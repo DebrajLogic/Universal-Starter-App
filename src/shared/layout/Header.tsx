@@ -37,6 +37,7 @@ export function Header({
   rightSlot,
   showThemeToggle = false,
 }: HeaderProps) {
+  const { mode, toggleMode } = useThemeMode();
   const [userId, setUserId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
