@@ -42,7 +42,7 @@ function ProviderRow({ provider, status, active, error, onToggle }: {
   onToggle: () => void;
 }) {
   return (
-    <div className={`rounded-xl border p-3 transition-colors ${active ? 'border-emerald-500/45 bg-emerald-500/[0.055] shadow-[inset_0_1px_0_rgba(16,185,129,0.08),0_0_0_1px_rgba(16,185,129,0.08)]' : 'border-color_3 bg-color_1/40'}">
+    <div className={'rounded-xl border p-3 transition-colors ' + (active ? 'border-emerald-500/45 bg-emerald-500/[0.055] shadow-[inset_0_1px_0_rgba(16,185,129,0.08),0_0_0_1px_rgba(16,185,129,0.08)]' : 'border-color_3 bg-color_1/40')}>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium">{provider.name}</p>
