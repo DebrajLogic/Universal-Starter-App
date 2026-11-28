@@ -28,7 +28,7 @@ function StatusBadge({ status, detail }: StatusEntry) {
       {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> :
        status === 'connected' || status === 'available' ? <CheckCircle2 size={12} /> :
        status === 'offline' ? <WifiOff size={12} /> : <AlertCircle size={12} />}
-      {status === 'connecting' ? 'Checking…' : status === 'connected' ? 'Ready' : status === 'available' ? 'Available' : status === 'offline' ? 'Not configured' : 'Check issue'}
+      {status === 'connecting' ? 'Checking…' : status === 'connected' ? 'Online' : 'Offline'}
       <span className="opacity-80">· {detail}</span>
     </span>
   );
@@ -42,7 +42,7 @@ function ProviderRow({ provider, status, active, error, onToggle }: {
   onToggle: () => void;
 }) {
   return (
-    <div className={'rounded-xl border p-3 transition-colors ' + (active ? 'border-emerald-500/45 bg-emerald-500/[0.055] shadow-[inset_0_1px_0_rgba(16,185,129,0.08),0_0_0_1px_rgba(16,185,129,0.08)]' : 'border-color_3 bg-color_1/40')}>
+    <div className={active ? 'my-2 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.045] px-3 py-3' : 'border-b border-color_3 py-3 last:border-b-0'}>
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium">{provider.name}</p>
@@ -219,13 +219,13 @@ export function ControlCenter() {
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Only a configured, verified adapter can become active. Offline providers stay unavailable.</p>
-                <div className="space-y-4 border-t border-color_3 pt-4">{renderProviders('db', DATABASE_PROVIDERS)}</div>
+                <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><ShieldCheck size={18} /><h3 className="font-semibold">Authentication</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Connection state is checked against the active authentication adapter.</p>
-                <div className="space-y-4 border-t border-color_3 pt-4">{renderProviders('auth', AUTH_PROVIDERS)}</div>
+                <div className="border-t border-color_3">{renderProviders('auth', AUTH_PROVIDERS)}</div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
                   <div className="min-w-0"><p className="text-sm font-medium">{user ? user.name : 'No account signed in'}</p><p className="text-xs text-color_5">{user ? user.email : 'Create an account or sign in'}</p></div>
                   {user ? <button type="button" disabled={busy} onClick={() => void handleSignOut()} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-sm font-medium hover:bg-color_1 disabled:opacity-50">{busy ? <LoaderCircle size={15} className="animate-spin" /> : <LogOut size={15} />}{busy ? 'Signing out…' : 'Sign out'}</button> :
