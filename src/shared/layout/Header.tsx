@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Check, Trash2, Package } from 'lucide-react';
+import { Bell, Check, Trash2, Package, Sun, Moon } from 'lucide-react';
+import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { cn } from '@/shared/utils/helpers';
 import { auth } from '@/AUTH/auth/auth_switch';
 import {
@@ -22,7 +23,9 @@ interface HeaderProps {
   brandHref?: string;
   navItems?: NavItem[];
   className?: string;
+  beforeNotifications?: React.ReactNode;
   rightSlot?: React.ReactNode;
+  showThemeToggle?: boolean;
 }
 
 export function Header({
@@ -32,6 +35,7 @@ export function Header({
   className,
   rightSlot,
 }: HeaderProps) {
+  const { mode, toggleMode } = useThemeMode();
   const [userId, setUserId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
