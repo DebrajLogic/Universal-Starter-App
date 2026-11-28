@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut, CircleHelp,
-  CheckCircle2, LoaderCircle, Palette, WifiOff, AlertCircle,
+  CheckCircle2, LoaderCircle, Palette, WifiOff,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH/auth/auth_switch';
@@ -19,15 +19,13 @@ function StatusBadge({ status, detail }: StatusEntry) {
   const styles: Record<Status, string> = {
     connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
     connecting: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-300',
-    available: 'border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300',
+    available: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
     offline: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
-    error: 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300',
+    error: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
   };
   return (
     <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[status]}>
-      {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> :
-       status === 'connected' || status === 'available' ? <CheckCircle2 size={12} /> :
-       status === 'offline' ? <WifiOff size={12} /> : <AlertCircle size={12} />}
+      {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : status === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
       {status === 'connecting' ? 'Checking…' : status === 'connected' ? 'Online' : 'Offline'}
       <span className="opacity-80">· {detail}</span>
     </span>
