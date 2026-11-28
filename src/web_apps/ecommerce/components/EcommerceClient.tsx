@@ -149,6 +149,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const [deleteAccountBusy, setDeleteAccountBusy] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [breadcrumbProductId, setBreadcrumbProductId] = useState<string | null>(null);
+  const [adminBreadcrumbSource, setAdminBreadcrumbSource] = useState('');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -174,6 +175,11 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
     db.getAll<{ id: string; name: string }>('ecom_categories').then(rows => { if (mounted) setCustomCategories(rows.map(row => row.name).filter(Boolean)); }).catch(() => undefined);
     return () => { mounted = false; };
   }, []);
+
+  useEffect(() => {
+    if (page === 'admin') setAdminBreadcrumbSource(new URLSearchParams(window.location.search).get('from') || '');
+    else setAdminBreadcrumbSource('');
+  }, [page]);
 
   useEffect(() => {
     if (page === 'dashboard') setAccountTab(slug[1] === 'settings' ? 'settings' : slug[1] === 'notifications' ? 'notifications' : 'overview');
@@ -659,7 +665,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const breadcrumbTrail: Array<{ label: string; href?: string }> = [];
   if (page !== 'home') {
     if (page === 'admin') {
-      const source = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('from') || '';
+      const source = adminBreadcrumbSource;
       const sourceMatch = source.match(/^\/ecommerce\/product\/([^/?#]+)/);
       breadcrumbTrail.push({ label: 'Shop', href: '/ecommerce' });
       if (sourceMatch) {
