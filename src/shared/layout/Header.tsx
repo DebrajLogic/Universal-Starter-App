@@ -36,6 +36,7 @@ export function Header({
   beforeNotifications,
   rightSlot,
   showThemeToggle = false,
+}: HeaderProps) {
   const [userId, setUserId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -86,6 +87,7 @@ export function Header({
           </Link>
           {showThemeToggle && <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3">{mode === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>}
         </div>
+        <nav className="flex items-center gap-3 sm:gap-4">
           {navItems.map(item => (
             <Link key={item.href} href={item.href} className="text-sm font-medium text-color_5 transition hover:text-color_4">
               {item.label}
