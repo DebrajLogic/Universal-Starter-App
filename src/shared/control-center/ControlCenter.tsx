@@ -24,7 +24,7 @@ function StatusBadge({ status, detail }: StatusEntry) {
     error: 'border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300',
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ${styles[status]}`}>
+    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[status]}>
       {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> :
        status === 'connected' || status === 'available' ? <CheckCircle2 size={12} /> :
        status === 'offline' ? <WifiOff size={12} /> : <AlertCircle size={12} />}
@@ -120,7 +120,7 @@ export function ControlCenter() {
   }, []);
 
   async function checkProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
-    const key = `${kind}:${provider.id}`;
+    const key = kind + ':' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
     setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Running adapter check' } }));
     if (provider.readiness === 'setup') {
@@ -168,14 +168,14 @@ export function ControlCenter() {
     if (!window.confirm('Delete ALL Universal Starter App data from this browser? This removes app database records, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched. This cannot be undone.')) return;
     const prefixes = ['app_db_', 'usa_', 'ecom_']; const keys: string[] = [];
     for (let i = 0; i < window.localStorage.length; i += 1) { const key = window.localStorage.key(i); if (key && prefixes.some(prefix => key.startsWith(prefix))) keys.push(key); }
-    keys.forEach(key => window.localStorage.removeItem(key)); setMessage(`Deleted ${keys.length} app data item(s). Other websites’ data was left untouched.`);
+    keys.forEach(key => window.localStorage.removeItem(key)); setMessage('Deleted ' + keys.length + ' app data item(s). Other websites’ data was left untouched.');
   }
 
   const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => (
     <ProviderRow key={provider.id} provider={provider}
-      status={statuses[`${kind}:${provider.id}`] ?? { state: 'offline', detail: 'No status check registered' }}
+      status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
       active={provider.active}
-      error={providerErrors[`${kind}:${provider.id}`]}
+      error={providerErrors[kind + ':' + provider.id]}
       onToggle={() => void checkProvider(kind, provider)} />
   ));
 
@@ -207,7 +207,7 @@ export function ControlCenter() {
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {(showAllThemes ? [...themes].sort((a,b) => Number(pinnedThemes.includes(b.name))-Number(pinnedThemes.includes(a.name))) : [...themes].filter(item => pinnedThemes.includes(item.name))).map(item => <div key={item.name} className="relative"><button type="button" onClick={() => setTheme(item.name)}
                     aria-pressed={theme.name === item.name}
-                    className={`rounded-lg border p-3 text-left transition ${theme.name === item.name ? 'border-color_6 bg-color_6/10 ring-1 ring-color_6' : 'border-color_3 hover:border-color_6'}`}>
+                    className={'rounded-lg border p-3 text-left transition ' + (theme.name === item.name ? 'border-color_6 bg-color_6/10 ring-1 ring-color_6' : 'border-color_3 hover:border-color_6')}>
                     <span className="block text-sm font-semibold">{item.name}</span>
                     <span className="mt-1 block text-xs text-color_5">{theme.name === item.name ? 'Currently active' : 'Select theme'}</span>
                     <span className="mt-2 flex gap-1">{Object.values(item[mode]).slice(0, 5).map((color, index) => <i key={index} className="h-3 w-5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}</span>
