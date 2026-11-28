@@ -75,11 +75,11 @@ export function ControlCenter() {
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
     const initial: Record<string, StatusEntry> = {};
-    for (const provider of DATABASE_PROVIDERS) initial[`db:${provider.id}`] = {
+    for (const provider of DATABASE_PROVIDERS) initial['db:' + provider.id] = {
       state: provider.readiness === 'ready' ? 'connected' : provider.readiness === 'available' ? 'available' : 'offline',
       detail: provider.statusLabel,
     };
-    for (const provider of AUTH_PROVIDERS) initial[`auth:${provider.id}`] = {
+    for (const provider of AUTH_PROVIDERS) initial['auth:' + provider.id] = {
       state: provider.readiness === 'ready' ? 'connected' : 'offline',
       detail: provider.statusLabel,
     };
