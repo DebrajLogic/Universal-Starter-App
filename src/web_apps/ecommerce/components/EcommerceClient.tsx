@@ -624,8 +624,12 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
         }
         breadcrumbTrail.push({ label: 'Shopping bag', href: '/ecommerce/cart' });
       }
-      breadcrumbTrail.push({ label: labels[page] || page });
-      if (page === 'admin') breadcrumbTrail.push({ label: ({ products: 'Products', orders: 'Orders', reviews: 'Reviews', analytics: 'Analytics' } as const)[adminTab] });
+      if (page === 'admin') {
+        breadcrumbTrail.push({ label: labels[page] || 'Admin dashboard', href: '/ecommerce/admin' });
+        breadcrumbTrail.push({ label: ({ products: 'Products', orders: 'Orders', reviews: 'Reviews', analytics: 'Analytics' } as const)[adminTab] });
+      } else {
+        breadcrumbTrail.push({ label: labels[page] || page });
+      }
     }
   }
 
