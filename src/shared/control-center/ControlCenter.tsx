@@ -15,7 +15,7 @@ import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './p
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
 
-function StatusBadge({ status, detail }: StatusEntry) {
+function StatusBadge({ state: status, detail }: StatusEntry) {
   const styles: Record<Status, string> = {
     connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
     connecting: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-300',
