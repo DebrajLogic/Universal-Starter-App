@@ -617,8 +617,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   if (page !== 'home') {
     if (page === 'admin') {
       breadcrumbTrail.push({ label: 'My account', href: '/ecommerce/dashboard' });
-      breadcrumbTrail.push({ label: 'Admin Dashboard', href: '/ecommerce/admin' });
-      breadcrumbTrail.push({ label: ({ products: 'Products', orders: 'Orders', reviews: 'Reviews', analytics: 'Analytics' } as const)[adminTab] });
+      breadcrumbTrail.push({ label: 'Admin Dashboard' });
     } else {
     breadcrumbTrail.push({ label: 'Shop', href: '/ecommerce' });
     if (page === 'dashboard') {
