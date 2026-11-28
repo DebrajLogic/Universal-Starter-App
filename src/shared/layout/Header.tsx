@@ -33,9 +33,9 @@ export function Header({
   brandHref = '/',
   navItems = [],
   className,
+  beforeNotifications,
   rightSlot,
-}: HeaderProps) {
-  const { mode, toggleMode } = useThemeMode();
+  showThemeToggle = false,
   const [userId, setUserId] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -80,16 +80,18 @@ export function Header({
   return (
     <header className={cn('w-full border-b border-color_3 bg-color_2 px-6 py-4', className)}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
-        <Link href={brandHref} className="text-lg font-bold tracking-tight text-color_4">
-          {brandName}
-        </Link>
-        <nav className="flex items-center gap-3 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <Link href={brandHref} className="truncate text-lg font-bold tracking-tight text-color_4">
+            {brandName}
+          </Link>
+          {showThemeToggle && <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3">{mode === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>}
+        </div>
           {navItems.map(item => (
             <Link key={item.href} href={item.href} className="text-sm font-medium text-color_5 transition hover:text-color_4">
               {item.label}
             </Link>
           ))}
-          {rightSlot}
+          {beforeNotifications}
           {userId && (
             <div className="relative">
               <button type="button" onClick={() => setNotificationsOpen(open => !open)} aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'} aria-expanded={notificationsOpen} className="relative rounded-full border border-color_3 p-2.5 text-color_4 transition hover:bg-color_3">
@@ -110,6 +112,7 @@ export function Header({
               </div>}
             </div>
           )}
+          {rightSlot}
         </nav>
       </div>
     </header>
