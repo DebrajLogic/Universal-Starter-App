@@ -41,24 +41,49 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
   onSelect: () => void;
   canSelect: boolean;
 }) {
+  const selectable = canSelect && !active;
   return (
-    <div className={active ? 'my-2 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.045] px-3 py-3' : 'border-b border-color_3 py-3 last:border-b-0'}>
+    <div
+      role={selectable ? "button" : undefined}
+      tabIndex={selectable ? 0 : undefined}
+      aria-disabled={!selectable}
+      onClick={selectable ? onSelect : undefined}
+      onKeyDown={selectable ? (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          onSelect();
+        }
+      } : undefined}
+      className={[
+        "my-2 rounded-xl border px-3 py-3 transition-all",
+        active
+          ? "border-emerald-500/50 bg-emerald-500/[0.06] shadow-sm"
+          : selectable
+            ? "cursor-pointer border-color_3 hover:-translate-y-0.5 hover:border-color_6 hover:bg-color_6/[0.045] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-color_6"
+            : "border-color_3",
+      ].join(" ")}
+    >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium">{provider.name}</p>
+          <p className="text-sm font-semibold">{provider.name}</p>
           <p className="text-xs text-color_5">{provider.detail}</p>
           <StatusBadge {...status} />
         </div>
-        <div className="flex shrink-0 items-center">
-          <div className="flex flex-col items-end gap-2">
-            {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]" />Active</span>}
-            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup'}
-              className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50">
-              {status.state === 'connecting' ? 'Checking…' : 'Test connection'}
-            </button>
-            {active ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span> : <button type="button" onClick={onSelect} disabled={!canSelect}
-              className="rounded-full bg-color_6 px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40">Select</button>}
-          </div>
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500" />Active</span>}
+          <button
+            type="button"
+            onClick={(event) => { event.stopPropagation(); onToggle(); }}
+            disabled={status.state === "connecting" || provider.readiness === "setup"}
+            className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50"
+          >
+            {status.state === "connecting" ? "Checking…" : "Test connection"}
+          </button>
+          {active
+            ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
+            : selectable
+              ? <span className="text-xs font-medium text-color_5">Click card to activate</span>
+              : <span className="text-xs text-color_5">{canSelect ? "Run a connection test first" : "Admin access required or provider unavailable"}</span>}
         </div>
       </div>
       {error && <div role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
@@ -119,18 +144,19 @@ export function ControlCenter() {
       setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'error', detail } }));
       // Provider errors are shown beside the matching provider row.
     }
-    const activeDatabaseProvider = DATABASE_PROVIDERS.find(provider => provider.id === selectedDatabase && provider.id !== 'localstorage');
-    if (activeDatabaseProvider) {
-      const key = 'db:' + activeDatabaseProvider.id;
+    // Check every MainApp-supported database, not just the active one.
+    // This lets an admin switch to any provider that reports Online.
+    for (const providerId of ["local-json", "appwrite"] as const) {
+      const key = "db:" + providerId;
       try {
-        const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(activeDatabaseProvider.id), { cache: 'no-store' });
+        const response = await fetch("/api/control-center/database-health?provider=" + encodeURIComponent(providerId), { cache: "no-store" });
         const result = await response.json();
-        if (!response.ok || !result.ok) throw new Error(result.error || 'Database connection check failed.');
-        setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server database responded' } }));
-        setProviderErrors(previous => ({ ...previous, [key]: '' }));
+        if (!response.ok || !result.ok) throw new Error(result.error || "Database connection check failed.");
+        setStatuses(previous => ({ ...previous, [key]: { state: "connected", detail: "Server database responded" } }));
+        setProviderErrors(previous => ({ ...previous, [key]: "" }));
       } catch (error) {
-        const detail = error instanceof Error ? error.message : 'Database connection check failed.';
-        setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail } }));
+        const detail = error instanceof Error ? error.message : "Database connection check failed.";
+        setStatuses(previous => ({ ...previous, [key]: { state: "error", detail } }));
         setProviderErrors(previous => ({ ...previous, [key]: detail }));
       }
     }
@@ -248,8 +274,10 @@ export function ControlCenter() {
 
   const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => {
     const active = kind === 'db' ? activeDatabase === provider.id : activeAuth === provider.id;
-    const canSelect = isAdmin && !active && statuses[kind + ':' + provider.id]?.state === 'connected' &&
-      (kind === 'db' ? provider.id === 'local-json' || provider.id === 'appwrite' : provider.id === 'local_session');
+    const supported = kind === 'db'
+      ? provider.id === 'local-json' || provider.id === 'appwrite'
+      : provider.id === 'local_session';
+    const canSelect = isAdmin && !active && supported && statuses[kind + ':' + provider.id]?.state === 'connected';
     return <ProviderRow key={provider.id} provider={provider}
       status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
       active={active}
@@ -305,13 +333,13 @@ export function ControlCenter() {
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
-                <p className="mb-3 text-xs text-color_5">Select a tested database to switch MainApp for everyone. Only admins can change this setting.</p>
+                <p className="mb-3 text-xs text-color_5">Click an Online database card to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><ShieldCheck size={18} /><h3 className="font-semibold">Authentication</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
-                <p className="mb-3 text-xs text-color_5">Local Auth is the active sign-in system. OAuth stays locked until its setup is complete.</p>
+                <p className="mb-3 text-xs text-color_5">Click an Online auth card to switch the sign-in provider. OAuth stays unavailable until its setup is complete.</p>
                 <div className="border-t border-color_3">{renderProviders('auth', AUTH_PROVIDERS)}</div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
                   <div className="min-w-0"><p className="text-sm font-medium">{user ? user.name : 'No account signed in'}</p><p className="text-xs text-color_5">{user ? user.email : 'Create an account or sign in'}</p></div>
@@ -320,7 +348,7 @@ export function ControlCenter() {
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the connection check passed. Offline means the provider is not reachable or not configured. Select changes the active provider for everyone; testing does not.</p></div>
+            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the connection check passed. Offline means the provider is not reachable or not configured. Click an Online provider card to make it active for everyone. Testing a connection does not switch providers.</p></div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
           </section>
