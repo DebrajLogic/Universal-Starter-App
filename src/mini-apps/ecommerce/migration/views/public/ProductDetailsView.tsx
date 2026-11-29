@@ -1,5 +1,4 @@
 import { auth } from "@/MainApp/server";
-import { getProductById } from "../../features/products/products.queries";
 import { getProductReviewContext } from "../../features/reviews/reviews.queries";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 import { ProductDetailsClient } from "../../features/products/components/ProductDetailsClient";
