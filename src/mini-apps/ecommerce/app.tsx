@@ -4,10 +4,7 @@
 // ============================================================================
 import { notFound } from 'next/navigation';
 import EcommerceRootLayout from './src/app/layout';
-import PublicLayout from './src/app/(public)/layout';
-import CustomerLayout from './src/app/(user)/layout';
-import AdminLayout from './src/app/(admin)/layout';
-import { ECOMMERCE_PAGE_MAP } from './src/app/route-map';
+import EcommerceClient from './src/controllers/EcommerceController';
 
 type EcommerceRouteKey = 'home' | 'product' | 'cart' | 'checkout' | 'thank-you' | 'orders' | 'dashboard' | 'admin';
 type EcommerceRoute = { key: EcommerceRouteKey; matches: (slug: string[]) => boolean };
@@ -27,8 +24,6 @@ export const ECOMMERCE_ROUTES: EcommerceRoute[] = [
 export default function EcommerceApp({ slug = [] }: { slug?: string[] }) {
  const route = ECOMMERCE_ROUTES.find(candidate => candidate.matches(slug));
  if (!route) notFound();
- const Page = ECOMMERCE_PAGE_MAP[route.key];
- const page = <Page slug={route.key === 'dashboard' ? slug.slice(1) : undefined} productId={route.key === 'product' ? slug[1] : undefined} />;
- const zonedPage = route.key === 'admin' ? <AdminLayout>{page}</AdminLayout> : route.key === 'dashboard' || route.key === 'orders' ? <CustomerLayout>{page}</CustomerLayout> : <PublicLayout>{page}</PublicLayout>;
- return <EcommerceRootLayout>{zonedPage}</EcommerceRootLayout>;
+ const controllerSlug = route.key === 'dashboard' ? slug.slice(1) : slug;
+ return <EcommerceRootLayout><EcommerceClient slug={controllerSlug} routeKey={route.key} /></EcommerceRootLayout>;
 }
