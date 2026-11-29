@@ -1,51 +1,49 @@
-'use client';
-
 // ============================================================================
-// CONTENT LIBRARY — MINI-APP ENTRY
-// Matches the mini-app's internal URL and selects the correct feature view.
+// CONTENT LIBRARY — SERVER ENTRY
+// Location: src/mini-apps/content-library/index.tsx
+// Purpose: Resolve the view, read the session and load first-page data on server.
+// Client components receive only safe user and resource props.
 // ============================================================================
 
-import { notFound } from 'next/navigation';
-import { AdminDashboard } from './features/content/components/admin/AdminDashboard';
-import { LibraryHome } from './features/content/components/public/LibraryHome';
-import { MyLibraryPage } from './features/bookmarks/components/MyLibraryPage';
-import { LibraryShell } from './shared/components/LibraryShell';
-import { useLibraryUser } from './shared/hooks/useLibraryUser';
-import { auth } from '@/MainApp';
+import { notFound } from "next/navigation";
+import { auth } from "@/MainApp/server";
+import { getLibraryContent, getAllLibraryContent } from "./features/content/content.queries";
+import { getUserBookmarks } from "./features/bookmarks/bookmark.queries";
+import { AdminDashboard } from "./features/content/components/admin/AdminDashboard";
+import { LibraryHome } from "./features/content/components/public/LibraryHome";
+import { MyLibraryPage } from "./features/bookmarks/components/MyLibraryPage";
+import { LibraryShell } from "./shared/components/LibraryShell";
 
-export default function ContentLibraryApp({ slug = [] }: { slug?: string[] }) {
-  const { user, checkingUser, setUser } = useLibraryUser();
-  const route = slug.join('/') || 'public';
+export default async function ContentLibraryApp({ slug = [] }: { slug?: string[] }) {
+  const route = slug.join("/") || "public";
+  if (!["public", "my-library", "admin"].includes(route)) notFound();
 
-  async function handleSignOut() {
-    await auth.signOut();
-    setUser(null);
-    window.dispatchEvent(new Event('usa-auth-change'));
-  }
+  const user = await auth.getCurrentUser();
 
-  if (!['public', 'my-library', 'admin'].includes(route)) {
-    notFound();
-  }
-
-  if (route === 'admin') {
+  if (route === "admin") {
+    const resources = user && auth.hasAccess(user.role, "admin") ? await getAllLibraryContent() : [];
     return (
-      <LibraryShell user={user} onSignOut={handleSignOut}>
-        <AdminDashboard user={user} checkingUser={checkingUser} />
+      <LibraryShell user={user}>
+        <AdminDashboard user={user} checkingUser={false} resources={resources} />
       </LibraryShell>
     );
   }
 
-  if (route === 'my-library') {
+  if (route === "my-library") {
+    const [bookmarks, resources] = user
+      ? await Promise.all([getUserBookmarks(user.id), getAllLibraryContent()])
+      : [[], []];
     return (
-      <LibraryShell user={user} onSignOut={handleSignOut}>
-        <MyLibraryPage user={user} checkingUser={checkingUser} />
+      <LibraryShell user={user}>
+        <MyLibraryPage user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} />
       </LibraryShell>
     );
   }
 
+  const resources = await getLibraryContent();
   return (
-    <LibraryShell user={user} onSignOut={handleSignOut}>
-      <LibraryHome user={user} />
+    <LibraryShell user={user}>
+      <LibraryHome user={user} resources={resources} />
     </LibraryShell>
   );
 }
