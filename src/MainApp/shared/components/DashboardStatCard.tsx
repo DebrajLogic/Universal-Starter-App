@@ -1,0 +1,17 @@
+import type { LucideIcon } from "lucide-react";
+
+export function DashboardStatCard({ label, value, icon: Icon }: {
+  label: string;
+  value: string | number;
+  icon: LucideIcon;
+}) {
+  return (
+    <div className="rounded-xl border border-color_3 bg-color_2 p-4">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-color_1 text-color_6">
+        <Icon size={16} />
+      </span>
+      <p className="mt-3 text-xs text-color_5">{label}</p>
+      <p className="mt-1 text-xl font-bold">{value}</p>
+    </div>
+  );
+}
