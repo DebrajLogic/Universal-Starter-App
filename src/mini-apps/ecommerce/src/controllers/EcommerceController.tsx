@@ -187,7 +187,22 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
 
   useEffect(() => {
     let mounted = true;
-    auth.getCurrentUser().then(async current => { if (mounted) { setUser(current); try { setCart(await getCart(current?.id ?? 'guest')); } catch { setCart([]); } setCartLoaded(true); setAuthChecked(true); } }).catch(() => { if (mounted) { setUser(null); setCart([]); setCartLoaded(true); setAuthChecked(true); } });
+    auth.getCurrentUser().then(current => {
+      if (!mounted) return;
+      setUser(current);
+      setAuthChecked(true);
+      void getCart(current?.id ?? 'guest')
+        .then(foundCart => { if (mounted) setCart(foundCart); })
+        .catch(() => { if (mounted) setCart([]); })
+        .finally(() => { if (mounted) setCartLoaded(true); });
+    }).catch(() => {
+      if (mounted) {
+        setUser(null);
+        setCart([]);
+        setCartLoaded(true);
+        setAuthChecked(true);
+      }
+    });
     void loadData();
     return () => { mounted = false; };
   }, [loadData]);
