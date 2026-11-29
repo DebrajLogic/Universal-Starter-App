@@ -1,29 +1,33 @@
 "use server";
-import { revalidatePath } from "next/cache";
-import { auth, db } from "@/MainApp/server";
-import type { CartLine, CartRecord } from "../../data/types";
+import { db } from "@/MainApp/server";
+import type { CartLine, CartRecord } from "../../shared/types";
+import { CartLineSchema, CartRecordSchema } from "./cart.types";
+import { getCartIdentity } from "./cart-owner";
 
-export async function saveCart(userId: string, items: CartLine[]): Promise<void> {
-  const user = await auth.getCurrentUser();
-  if (userId !== "guest" && (!user || user.id !== userId)) throw new Error("You can only save your own cart.");
-  const cleanItems = items.filter((item) => typeof item.product_id === "string" && Number.isInteger(item.quantity) && item.quantity > 0);
-  const carts = await db.getAll<CartRecord>("ecom_carts");
-  const matching = carts.filter((cart) => cart.user_id === userId);
-  const [primary, ...duplicates] = matching;
-  if (primary) await db.update("ecom_carts", primary.id, { items: cleanItems });
-  else await db.insert("ecom_carts", { user_id: userId, items: cleanItems });
+export async function saveCart(items: CartLine[]): Promise<void> {
+  const identity = await getCartIdentity(true);
+  const ownerId = identity.ownerId;
+  if (!ownerId) throw new Error("Your cart session could not be started. Refresh the page and try again.");
+
+  const cleanItems = (Array.isArray(items) ? items : []).flatMap(item => {
+    const parsed = CartLineSchema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+  const rawCarts = await db.getAll<unknown>("ecom_carts");
+  const carts: CartRecord[] = rawCarts.flatMap(row => {
+    const parsed = CartRecordSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+
+  const matching = carts.filter(cart => cart.user_id === ownerId || (identity.userId && identity.guestOwnerId && cart.user_id === identity.guestOwnerId));
+  const primary = matching.find(cart => cart.user_id === ownerId) ?? matching[0];
+  const duplicates = matching.filter(cart => cart.id !== primary?.id);
+
+  if (cleanItems.length === 0) {
+    for (const cart of matching) await db.remove("ecom_carts", cart.id);
+    return;
+  }
+  if (primary) await db.update("ecom_carts", primary.id, { user_id: ownerId, items: cleanItems });
+  else await db.insert("ecom_carts", { user_id: ownerId, items: cleanItems });
   for (const duplicate of duplicates) await db.remove("ecom_carts", duplicate.id);
-  revalidatePath("/ecommerce/cart");
-}
-
-export async function reduceProductStock(id: string, quantity: number) {
-  const user = await auth.getCurrentUser();
-  if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in to continue.");
-  if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product quantity.");
-  const product = await db.getById<{ id: string; name: string; stock: number; active: boolean }>("ecom_products", id);
-  if (!product || !product.active) throw new Error("This product is no longer available.");
-  if (product.stock < quantity) throw new Error(product.name + " does not have enough stock.");
-  const updated = await db.update("ecom_products", id, { stock: product.stock - quantity });
-  revalidatePath("/ecommerce");
-  return updated;
 }

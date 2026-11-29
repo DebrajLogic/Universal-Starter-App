@@ -1,34 +1,30 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import type { Order } from "../../data/types";
+import { OrderSchema, OrderStatusSchema, type OrderRecord } from "./orders.types";
 
-async function requireUser() {
-  const user = await auth.getCurrentUser();
-  if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in to continue.");
-  return user;
-}
 async function requireAdmin() {
-  const user = await requireUser();
-  if (!auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can perform this action.");
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can manage orders.");
   return user;
 }
-export async function createOrder(data: Omit<Partial<Order>, "id">) {
-  const user = await requireUser();
-  if (data.user_id !== user.id) throw new Error("Order owner does not match the signed-in account.");
-  const result = await db.insert("ecom_orders", data);
-  revalidatePath("/ecommerce/orders");
-  return result;
-}
-export async function updateOrder(id: string, data: Partial<Order>) {
+
+export async function updateOrderStatus(id: string, status: unknown) {
   await requireAdmin();
-  const result = await db.update("ecom_orders", id, data);
+  const parsedStatus = OrderStatusSchema.safeParse(status);
+  if (!id || !parsedStatus.success) throw new Error("Choose a valid order status.");
+  const existingRow = await db.getById<unknown>("ecom_orders", id);
+  const existing = OrderSchema.safeParse(existingRow);
+  if (!existing.success) throw new Error("This order no longer exists or contains invalid data.");
+  const updated = await db.update("ecom_orders", id, { status: parsedStatus.data });
   revalidatePath("/ecommerce/admin");
   revalidatePath("/ecommerce/orders");
-  return result;
+  return updated;
 }
-export async function deleteOrder(id: string) {
+
+export async function deleteOrderRecord(id: string) {
   await requireAdmin();
+  if (!id) throw new Error("An order ID is required.");
   await db.remove("ecom_orders", id);
   revalidatePath("/ecommerce/admin");
   revalidatePath("/ecommerce/orders");
