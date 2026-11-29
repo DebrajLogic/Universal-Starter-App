@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { LayoutDashboard, Menu, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -79,7 +80,7 @@ export function DashboardShell({
   description,
   roleLabel,
   navGroups = [],
-  activeItemId = "",
+  activeItemId,
   onNavigate,
   canAccessNavigationItem,
   sidebarTop,
@@ -96,6 +97,7 @@ export function DashboardShell({
   heightMode = "viewport",
 }: DashboardShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const pathname = usePathname();
   const enabled = { ...DEFAULT_FEATURES, ...features };
   const showMobileDrawer = enabled.mobileDrawer && enabled.sidebar && enabled.navigation && enabled.header;
   const showSidebar = enabled.sidebar;
@@ -141,7 +143,9 @@ export function DashboardShell({
                     <div className={showMobileDrawer ? "space-y-1" : "flex gap-1 lg:block lg:space-y-1"}>
                       {group.items.map((item) => {
                         const Icon = item.icon;
-                        const selected = activeItemId === item.id;
+                        const selected = activeItemId !== undefined
+                          ? activeItemId === item.id
+                          : !!item.href && (pathname === item.href || (item.href !== "/" && !!pathname?.startsWith(item.href + "/")));
                         const className = "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full " +
                           (selected ? "bg-color_6 text-white shadow-sm" : "text-color_5 hover:bg-color_3 hover:text-color_4");
                         const content = <>{Icon && <Icon size={16}/>}<span>{item.label}</span>{item.badge && <span className="ml-auto">{item.badge}</span>}</>;
