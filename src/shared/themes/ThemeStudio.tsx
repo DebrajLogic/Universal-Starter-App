@@ -40,7 +40,7 @@ const DEFAULT_PROMPT=[
 type Prompt={id:string;name:string;body:string;created_at?:string};
 const clone=(name:string,source:ThemePreset):ThemePreset=>({name,dark:{...source.dark},light:{...source.light}});
 function validPalette(value:unknown):value is ThemePalette{return Boolean(value&&typeof value==='object'&&FIELDS.every(({key})=>{const v=(value as Record<string,unknown>)[key];return typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);}));}
-function readAi(raw:string):ThemePreset{const clean=raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');const v=JSON.parse(clean) as Record<string,unknown>;if(typeof v.name!=='string'||!v.name.trim()||!validPalette(v.dark)||!validPalette(v.light))throw new Error('Add a name and all 8 valid HEX colors for both modes.');return{name:v.name.trim().slice(0,48),dark:v.dark,light:v.light};}
+function readAi(raw:string):ThemePreset{const clean=raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,'').replace(/\s*\x60\x60\x60$/,'');const v=JSON.parse(clean) as Record<string,unknown>;const expected=['name','dark','light'];if(Object.keys(v).length!==3||!expected.every(key=>key in v)||typeof v.name!=='string'||!v.name.trim()||!validPalette(v.dark)||!validPalette(v.light))throw new Error('Add a name and exactly 8 valid HEX colors for both modes.');return{name:v.name.trim().slice(0,48),dark:v.dark,light:v.light};}
 export function ThemeStudio(){
  const {mode,theme,setTheme,themes,customThemes,saveCustomTheme,deleteCustomTheme}=useThemeMode();
  const [editor,setEditor]=useState(false),[editing,setEditing]=useState<string|null>(null),[name,setName]=useState(''),[draft,setDraft]=useState<ThemePreset|null>(null);
