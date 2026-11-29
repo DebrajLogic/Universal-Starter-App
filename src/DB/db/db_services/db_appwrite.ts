@@ -358,13 +358,14 @@ function normalizeRow<T extends BaseRecord>(value: unknown): T {
   const updatedAt =
     typeof row.$updatedAt === "string" ? row.$updatedAt : undefined;
 
-  return {
+  const normalized: Record<string, unknown> = {
     ...payload,
     id,
     created_at: createdAt,
-    createdAt,
-    updatedAt,
-  } as T;
+  };
+  if (!Object.prototype.hasOwnProperty.call(payload, "createdAt") && createdAt) normalized.createdAt = createdAt;
+  if (!Object.prototype.hasOwnProperty.call(payload, "updatedAt") && updatedAt) normalized.updatedAt = updatedAt;
+  return normalized as T;
 }
 
 function toStoredPayload(data: Record<string, unknown>): { payload: string } {
