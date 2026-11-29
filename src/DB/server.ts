@@ -1,6 +1,12 @@
-// Server-only database entry point.
-// Import this from Server Components and Server Actions only.
-import 'server-only';
+// ============================================================================
+// SERVER DATABASE ENTRY POINT
+// Location: src/DB/server.ts
+// Purpose: Stable server-only database API for Server Components, queries,
+// and Server Actions. Mini-apps import this facade, not Appwrite directly.
+// Import: import { db } from "@/DB/server";
+// ============================================================================
 
-export { db_file } from './db/server/db_file';
-export type { BaseRecord, DbContract } from './db/db_contract';
+import "server-only";
+
+export { db } from "./db/db_server_switch";
+export type { BaseRecord, DbContract } from "./db/db_contract";
