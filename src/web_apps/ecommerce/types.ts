@@ -1,4 +1,4 @@
-import type { BaseRecord } from '@/DB/db/db_contract';
+import type { BaseRecord } from '@/DB';
 
 export type Product = BaseRecord & {
   name: string; description: string; category: string; price: number;
