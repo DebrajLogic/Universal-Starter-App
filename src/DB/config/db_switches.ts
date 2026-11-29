@@ -18,10 +18,11 @@ export const DB_SWITCHES = {
 
   // --------------------------------------------------------------------------
   // SERVER DATABASE
-  // Server-only provider. The Appwrite API key stays on the server.
+  // Appwrite is active. The file provider remains available for local testing.
   // --------------------------------------------------------------------------
   server: {
     appwrite: true,
+    file: false,
     supabase: false,
     firebase: false,
     mongodb: false,
