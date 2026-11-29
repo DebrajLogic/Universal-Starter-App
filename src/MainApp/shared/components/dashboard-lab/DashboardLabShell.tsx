@@ -266,3 +266,7 @@ export function DashboardLabShell({
     </div>
   );
 }
+
+/** Stable MainApp name for new mini-apps. DashboardLabShell remains as a backwards-compatible alias. */
+export const DashboardWorkspaceShell = DashboardLabShell;
+export type DashboardWorkspaceShellProps = DashboardLabShellProps;
