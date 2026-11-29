@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
@@ -103,7 +104,7 @@ function EmptyState({ label }: { label: string }) {
   return <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">{label}</div>;
 }
 
-function DataTable({ children }: { children: React.ReactNode }) {
+function DataTable({ children }: { children: ReactNode }) {
   return <div className="overflow-x-auto rounded-xl border border-color_3"><table className="w-full min-w-[620px] text-left text-xs">{children}</table></div>;
 }
 
