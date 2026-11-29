@@ -402,7 +402,7 @@ export async function upsertMongoRecord(collection: string, record: BaseRecord):
 export async function listMongoCollections(): Promise<string[]> {
   const database = await getDatabase();
   const items = await database.listCollections({}, { nameOnly: true }).toArray();
-  return items.map((item) => item.name).sort();
+  return items.filter((item) => item.type !== "view").map((item) => item.name).sort();
 }
 
 export async function countMongoRecords(collection: string): Promise<number> {
