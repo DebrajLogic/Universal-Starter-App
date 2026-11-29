@@ -10,6 +10,8 @@ function normalizeReviewRow(value: unknown): unknown {
     id: rawId === undefined || rawId === null ? undefined : String(rawId),
     created_at: rawCreatedAt instanceof Date ? rawCreatedAt.toISOString() : rawCreatedAt,
     body: row.body ?? row.comment ?? "",
+    visible: row.visible === "false" ? false : row.visible === "true" ? true : row.visible,
+    verified_purchase: row.verified_purchase === "false" ? false : row.verified_purchase === "true" ? true : row.verified_purchase,
   };
 }
 
@@ -32,18 +34,18 @@ export const ReviewSchema = z.preprocess(
   }),
 );
 
-export const ReviewInputSchema = z.object({
+export const ReviewInputSchema = z.preprocess(normalizeReviewRow, z.object({
   product_id: z.string().trim().min(1, "Product is required."),
   user_id: z.string().trim().min(1),
   order_id: z.string().trim().min(1, "A delivered order is required."),
   customer_name: z.string().trim().min(1, "Your name is required."),
   rating: ratingSchema,
   body: bodySchema,
-});
-export const ReviewUpdateSchema = z.object({
+}));
+export const ReviewUpdateSchema = z.preprocess(normalizeReviewRow, z.object({
   rating: ratingSchema.optional(),
   body: bodySchema.optional(),
-});
+}));
 
 export type Review = z.infer<typeof ReviewSchema>;
 export type ReviewInput = z.infer<typeof ReviewInputSchema>;
