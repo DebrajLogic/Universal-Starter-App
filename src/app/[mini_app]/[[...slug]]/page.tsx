@@ -15,8 +15,9 @@ export default async function MiniAppCatchAllPage({
   const config = MINI_APP_SWITCHES[mini_app];
   const AppComponent = getMiniApp(mini_app) as MiniAppComponent | null;
   if (!config || !AppComponent) notFound();
+  const global = await providerSettings.get();
   const settings = await providerSettings.getMiniApp(mini_app, {
-    enabled: config.enabled, database: "local-json", auth: "local_session",
+    enabled: config.enabled, database: global.database, auth: "local_session",
   });
   if (!settings.enabled) notFound();
   return <AppComponent slug={slug} />;
