@@ -42,7 +42,7 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (route === "dashboard/notifications") return <CustomerDashboardView tab="notifications" slug={slug} />;
   if (route === "dashboard/settings") return <CustomerDashboardView tab="settings" slug={slug} />;
   if (route === "orders") return <CustomerOrdersView slug={slug} />;
-  if (route === "admin") return <AdminDashboardView slug={slug} />;
+  if (route === "admin") return <AdminDashboardView slug={slug} isSuperAdmin={user?.role === "super_admin"} />;
   if (route === "admin/orders") return <AdminOrdersView slug={slug} />;
   if (route === "admin/products") return <AdminProductsView slug={slug} />;
   if (route === "admin/reviews") return <AdminReviewsView slug={slug} />;
