@@ -365,8 +365,6 @@ export const db_mongodb: DbContract = {
     collection: string,
     id: string
   ): Promise<void> {
-    const objectId = validateId(id);
-
     const col = await getCollection(collection);
 
     const result = await col.deleteOne(idFilter(id) as never);
