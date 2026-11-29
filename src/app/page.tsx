@@ -5,13 +5,11 @@ import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
 export default async function HomePage() {
+  const activeProviders = await providerSettings.get();
   const defaults = Object.fromEntries(Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [id, {
-    enabled: app.enabled, database: "local-json" as const, auth: "local_session" as const,
+    enabled: app.enabled, database: activeProviders.database, auth: "local_session" as const,
   }]));
-  const [activeProviders, miniApps] = await Promise.all([
-    providerSettings.get(),
-    providerSettings.getMiniApps(defaults),
-  ]);
+  const miniApps = await providerSettings.getMiniApps(defaults);
   const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([id]) => miniApps[id]?.enabled);
 
   return (
