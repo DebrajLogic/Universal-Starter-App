@@ -13,7 +13,7 @@ import { MetricCard } from "@/mini-apps/ecommerce/migration/shared/components/Me
 import { StatusPill } from "@/mini-apps/ecommerce/migration/features/orders/components/OrderStatus";
 import { ReviewCard } from "@/mini-apps/ecommerce/migration/features/reviews/components/ReviewCard";
 import { ContentCard } from "@/mini-apps/content-library/features/content/components/ContentCard";
-import { EcommercePageMap } from "./EcommercePageMap";
+import { EcommercePageMap, EcommerceComponentBlueprints } from "./EcommercePageMap";
 import type { Product, Review } from "@/mini-apps/ecommerce/migration/shared/types";
 import type { LibraryResource } from "@/mini-apps/content-library/features/content/content.types";
 
@@ -89,7 +89,9 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
         </button>}
       </div>
       {previewTab === "pages" && appId === "ecommerce" ? (
-          <EcommercePageMap />
+        <EcommercePageMap />
+      ) : appId === "ecommerce" ? (
+        <EcommerceComponentBlueprints />
       ) : (
       <>
       <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
