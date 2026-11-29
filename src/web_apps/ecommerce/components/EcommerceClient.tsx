@@ -20,7 +20,6 @@ import { Footer } from '@/shared/layout/Footer';
 import { notify } from '@/shared/plugins/toast/ToastPlugin';
 import { notifications, type AppNotification } from '@/shared/notifications';
 import { db } from '@/DB';
-import './account_cleanup';
 
 const PRODUCTS = [
   { name: 'Everyday Runner', description: 'A light, cushioned shoe built for daily miles and long walks.', category: 'Footwear', price: 3499, compare_at_price: 4299, stock: 18, featured: true },
