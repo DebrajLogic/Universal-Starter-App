@@ -11,11 +11,11 @@ Clone this repository to build and deploy ANY application—E-Commerce, SaaS, Bl
 1. **Zero Cross-App Imports:** Mini-apps inside `src/mini-apps/` are completely independent. Deleting any folder inside `src/mini-apps/` (and turning it `false` in `mini_app_switches.ts`) must never break the rest of the build.
 
 2. **One-Way Dependency Flow:**
-   - `src/mini-apps/*` can import from `src/DB/`, `src/AUTH/`, and `src/shared/`.
+   - `src/mini-apps/*` can import from `src/MainApp/` and approved shared UI/services.
    - `src/mini-apps/*` can **NEVER** import from another `src/mini-apps/*` folder.
    - `src/shared/` can **NEVER** import from `src/mini-apps/`.
 
-3. **Adapter-Only Infrastructure:** Business logic never calls Supabase, MongoDB, Firebase, or NextAuth directly. Always import `db` from `@/DB/db/db_switch` and `auth` from `@/AUTH/auth/auth_switch`.
+3. **Shared Capability Entry:** Mini-apps never import provider adapters or internal switch files. Use `import { auth, db, notifications } from '@/MainApp'` for shared capabilities.
 
 4. **Shared Database Table Prefixing:** Multiple deployed apps can share a single database instance. Prefix all tables/collections with the mini-app's name (e.g., `ecom_products`, `blog_posts`, `saas_workspaces`). Only the `users` table is shared.
 
@@ -52,11 +52,16 @@ universal-starter-app/
     │       └── health/
     │           └── route.ts     # 200 OK health check endpoint
     │
-    ├── mini_apps/                # 2. MINI-APPS (Delete-safe)
-    │   ├── mini_app_switches.ts  # ON/OFF switches for mini-apps
-    │   ├── ecommerce/           # Store app (tables: ecom_*)
-    │   ├── blog/                # Blog app (tables: blog_*)
-    │   └── saas/                # SaaS app (tables: saas_*)
+    ├── mini-apps/               # 2. MINI-APPS (each app owns its routes)
+    │   ├── mini_app_switches.ts # ON/OFF registry for mini-apps
+    │   ├── ecommerce/
+    │   │   ├── app.tsx          # E-Commerce route map and entry point
+    │   │   ├── app/             # App-level controller and orchestration
+    │   │   ├── components/      # E-Commerce-only UI, grouped by feature
+    │   │   ├── data/            # E-Commerce queries, actions, and types
+    │   │   └── account_cleanup.ts
+    │   ├── blog/app.tsx
+    │   └── saas/app.tsx
     │
     ├── DB/                      # 3. DATABASE SWITCHBOARD
     │   ├── config/
@@ -191,15 +196,19 @@ OPENAI_API_KEY=""
 ## 4. Developer & AI Workflows
 
 ### How to Add a New Mini-App
-1. Create a new folder: `src/mini-apps/<app_name>/` with an `app.tsx` entry component and its own route map.
-2. Prefix all database collections/tables inside that app with `<app_name>_`.
-3. Register `<app_name>` in `src/mini-apps/mini_app_switches.ts` and set `enabled: true`.
-4. Access it immediately at `/<app_name>`.
+1. Create `src/mini-apps/<app_name>/app.tsx` and define the app's route map there.
+2. Add app-owned `app/`, `pages/`, `components/`, `data/`, and `hooks/` folders as needed.
+3. Import shared capabilities from `@/MainApp`; never import DB/Auth provider files.
+4. Prefix database collections with `<app_name>_`.
+5. Register the app in `src/mini-apps/mini_app_switches.ts` and the MainApp route map in `src/app/[mini_app]/[[...slug]]/page.tsx`.
+6. If the app owns account data, add its cleanup module to `src/AUTH/account_cleanup_bootstrap.ts`.
+7. Access it at `/<app_name>`.
 
 ### How to Remove a Mini-App
-1. Delete `src/mini-apps/<app_name>/`.
-2. Remove `<app_name>` from `src/mini-apps/mini_app_switches.ts`.
-3. Run `npm run build` (no route files or shared layouts need editing).
+1. Remove the app from `src/mini-apps/mini_app_switches.ts` and the MainApp route map.
+2. Remove its account-cleanup import and Control Center overview entry, if registered.
+3. Delete `src/mini-apps/<app_name>/`.
+4. Run `npm run build`.
 
 ### How to Switch Database or Auth Providers
 1. Open `src/DB/config/db_switches.ts` (or `src/AUTH/config/auth_switches.ts`).
