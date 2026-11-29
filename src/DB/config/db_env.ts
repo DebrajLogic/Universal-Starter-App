@@ -6,7 +6,7 @@ import { DB_SWITCHES } from './db_switches';
 // =============================================================================
 const dbEnvSchema = z.object({
   // Supabase keys
-  NEXT_PUBLIC_SUPABASE_URL: DB_SWITCHES.supabase
+  NEXT_PUBLIC_SUPABASE_URL: DB_SWITCHES.server.supabase
     ? z.string().url('NEXT_PUBLIC_SUPABASE_URL is required when supabase is ON')
     : z.string().optional(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: DB_SWITCHES.supabase
@@ -14,7 +14,7 @@ const dbEnvSchema = z.object({
     : z.string().optional(),
 
   // MongoDB keys
-  MONGODB_URI: DB_SWITCHES.mongodb
+  MONGODB_URI: DB_SWITCHES.server.mongodb
     ? z.string().min(1, 'MONGODB_URI is required when mongodb is ON')
     : z.string().optional(),
   MONGODB_DB_NAME: DB_SWITCHES.mongodb
@@ -22,7 +22,7 @@ const dbEnvSchema = z.object({
     : z.string().optional(),
 
   // Firebase keys
-  NEXT_PUBLIC_FIREBASE_PROJECT_ID: DB_SWITCHES.firebase
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: DB_SWITCHES.server.firebase
     ? z.string().min(1, 'NEXT_PUBLIC_FIREBASE_PROJECT_ID is required when firebase is ON')
     : z.string().optional(),
 });
