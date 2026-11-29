@@ -1,7 +1,7 @@
 // ============================================================================
 // APPWRITE TABLESDB ADAPTER
 // Location: src/DB/db/db_services/db_appwrite.ts
-// Purpose: Implements the shared DbContract using Appwrite TablesDB rows.
+// Purpose: Schemaless JSON document storage on top of Appwrite TablesDB.
 // Important: SERVER-ONLY. Mini-apps import the stable MainApp DB contract.
 // ============================================================================
 
@@ -12,7 +12,6 @@ import type { BaseRecord, DbContract } from "../db_contract";
 
 // ============================================================================
 // 1. APPWRITE CLIENT CACHE
-// Reuses one connection during development and Next.js hot reload.
 // ============================================================================
 
 interface AppwriteCache {
@@ -25,20 +24,12 @@ declare global {
   var __appwriteDbCache: AppwriteCache | undefined;
 }
 
-// ============================================================================
-// 2. CONNECTION SETUP
-// Reads private environment variables. Never expose the API key to the browser.
-// ============================================================================
-
 function getConnection(): AppwriteCache {
-  // Hot reload can keep an older cache shape alive after switching from
-  // the Databases API to TablesDB. Reuse only a valid TablesDB cache.
   const cached = globalThis.__appwriteDbCache as AppwriteCache | undefined;
   if (cached?.tablesDB && typeof cached.tablesDB.createRow === "function") {
     return cached;
   }
 
-  // Discard stale cache entries from the previous adapter implementation.
   globalThis.__appwriteDbCache = undefined;
 
   const endpoint = process.env.APPWRITE_ENDPOINT;
@@ -62,19 +53,13 @@ function getConnection(): AppwriteCache {
 }
 
 // ============================================================================
-// 3. DATABASE AND TABLE ID VALIDATION
-// APPWRITE_DATABASE_ID is the TablesDB database ID.
-// DbContract's collection argument maps to an Appwrite TABLE ID.
+// 2. DATABASE AND ID VALIDATION
 // ============================================================================
 
 function getDatabaseId(): string {
   const databaseId = process.env.APPWRITE_DATABASE_ID;
   if (!databaseId) throw new Error("Missing APPWRITE_DATABASE_ID environment variable.");
   return validateAppwriteId(databaseId, "Database ID");
-}
-
-function validateTableId(tableId: string): string {
-  return validateAppwriteId(tableId, "Table ID");
 }
 
 function validateAppwriteId(id: string, label: string): string {
@@ -84,63 +69,177 @@ function validateAppwriteId(id: string, label: string): string {
   return id;
 }
 
+function validateTableId(tableId: string): string {
+  return validateAppwriteId(tableId, "Table ID");
+}
+
 function validateRowId(rowId: string): string {
   return validateAppwriteId(rowId, "Row ID");
 }
 
 // ============================================================================
-// 4. REQUEST HELPER
-// Keeps provider calls on the server and passes Appwrite errors through.
+// 3. APPWRITE ERROR HELPERS
 // ============================================================================
 
-async function execute<T>(operation: (tablesDB: TablesDB) => Promise<T>): Promise<T> {
+type AppwriteErrorLike = {
+  code?: number;
+  type?: string;
+  message?: string;
+};
+
+function errorCode(error: unknown): number | undefined {
+  return (error as AppwriteErrorLike | null)?.code;
+}
+
+function isNotFound(error: unknown): boolean {
+  return errorCode(error) === 404;
+}
+
+function isConflict(error: unknown): boolean {
+  return errorCode(error) === 409;
+}
+
+function isMissingTable(error: unknown): boolean {
+  if (!isNotFound(error)) return false;
+  const type = (error as AppwriteErrorLike)?.type ?? "";
+  const message = (error as AppwriteErrorLike)?.message ?? "";
+  return (
+    type.includes("table_not_found") ||
+    type.includes("collection_not_found") ||
+    /table.*not found|collection.*not found/i.test(message)
+  );
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// ============================================================================
+// 4. AUTOMATIC TABLE + PAYLOAD COLUMN SETUP
+// A mediumtext column supports payloads larger than Appwrite's 16 KB string
+// column limit. It can hold up to about 4 MB, so a 1 MB JSON document fits.
+// ============================================================================
+
+async function createPayloadColumn(
+  client: Client,
+  databaseId: string,
+  tableId: string
+): Promise<void> {
+  const endpoint = process.env.APPWRITE_ENDPOINT?.replace(/\/$/, "");
+  const projectId = process.env.APPWRITE_PROJECT_ID;
+  const apiKey = process.env.APPWRITE_API_KEY;
+
+  if (!endpoint || !projectId || !apiKey) {
+    throw new Error("Appwrite connection settings are incomplete.");
+  }
+
+  const response = await fetch(
+    `${endpoint}/tablesdb/${encodeURIComponent(databaseId)}/tables/${encodeURIComponent(tableId)}/columns/mediumtext`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Appwrite-Project": projectId,
+        "X-Appwrite-Key": apiKey,
+      },
+      body: JSON.stringify({ key: "payload", required: false }),
+      cache: "no-store",
+    }
+  );
+
+  if (!response.ok && response.status !== 409) {
+    const body = await response.text();
+    throw new Error(
+      `Appwrite could not create the payload column (HTTP ${response.status}): ${body}`
+    );
+  }
+}
+
+async function ensureTable(databaseId: string, tableId: string): Promise<void> {
+  const { tablesDB, client } = getConnection();
+
+  let tableExists = false;
+  try {
+    await tablesDB.getTable({ databaseId, tableId });
+    tableExists = true;
+  } catch (error) {
+    if (!isNotFound(error)) throw error;
+  }
+
+  if (!tableExists) {
+    try {
+      await tablesDB.createTable({ databaseId, tableId, name: tableId });
+    } catch (error) {
+      // Another request may have created this table at the same time.
+      if (!isConflict(error)) throw error;
+    }
+  }
+
+  // Existing tables are upgraded too. A 409 means the column already exists.
+  await createPayloadColumn(client, databaseId, tableId);
+
+  // Appwrite creates columns asynchronously. Wait until it can be used.
+  const maxAttempts = 20;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      const column = await tablesDB.getColumn({
+        databaseId,
+        tableId,
+        key: "payload",
+      });
+      if (column.status === "available") return;
+      if (column.status === "failed") {
+        throw new Error(`Appwrite failed to create the payload column for table "${tableId}".`);
+      }
+    } catch (error) {
+      if (isNotFound(error)) {
+        await wait(300);
+        continue;
+      }
+      throw error;
+    }
+    await wait(300);
+  }
+
+  throw new Error(
+    `Appwrite payload column for table "${tableId}" did not become available in time.`
+  );
+}
+
+async function executeWithTable<T>(
+  databaseId: string,
+  tableId: string,
+  operation: (tablesDB: TablesDB) => Promise<T>,
+  missingTableResult?: T
+): Promise<T> {
   const { tablesDB } = getConnection();
-  return operation(tablesDB);
+
+  try {
+    await ensureTable(databaseId, tableId);
+    return await operation(tablesDB);
+  } catch (error) {
+    if (!isMissingTable(error)) throw error;
+
+    // Repair a table removed between ensureTable() and the actual operation.
+    await ensureTable(databaseId, tableId);
+
+    try {
+      return await operation(tablesDB);
+    } catch (retryError) {
+      if (isMissingTable(retryError) && missingTableResult !== undefined) {
+        return missingTableResult;
+      }
+      throw retryError;
+    }
+  }
 }
 
 // ============================================================================
-// 5. ROW NORMALIZATION
-// Mini-apps receive { id, created_at }, not Appwrite's system field names.
-// ============================================================================
-
-function normalizeRow<T extends BaseRecord>(row: unknown): T {
-  if (typeof row !== "object" || row === null || Array.isArray(row)) {
-    throw new Error("Invalid Appwrite row returned.");
-  }
-
-  const record = row as Record<string, unknown>;
-  const nativeId = record.$id ?? record.id;
-  if (typeof nativeId !== "string") {
-    throw new Error("Appwrite row does not contain a valid ID.");
-  }
-
-  const normalized: Record<string, unknown> = { ...record };
-  delete normalized.$id;
-  delete normalized.$databaseId;
-  delete normalized.$tableId;
-  delete normalized.$permissions;
-  delete normalized.$createdAt;
-  delete normalized.$updatedAt;
-
-  normalized.id = nativeId;
-  normalized.created_at =
-    typeof record.created_at === "string"
-      ? record.created_at
-      : typeof record.$createdAt === "string"
-        ? record.$createdAt
-        : undefined;
-
-  return normalized as T;
-}
-
-// ============================================================================
-// 6. PAYLOAD SANITIZATION
-// Prevents mini-apps from overwriting IDs or Appwrite-managed metadata.
+// 5. JSON DOCUMENT SERIALIZATION + LEGACY ROW SUPPORT
 // ============================================================================
 
 function sanitizePayload(data: Record<string, unknown>): Record<string, unknown> {
   const sanitized: Record<string, unknown> = {};
-
   for (const [key, value] of Object.entries(data)) {
     if (
       key === "id" ||
@@ -148,90 +247,152 @@ function sanitizePayload(data: Record<string, unknown>): Record<string, unknown>
       key === "$id" ||
       key === "created_at" ||
       key === "createdAt" ||
+      key === "updatedAt" ||
       key.startsWith("$") ||
       key.startsWith("_")
-    ) continue;
-
-    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,254}$/.test(key)) {
-      throw new Error(`Invalid or unsafe Appwrite table column: ${key}`);
+    ) {
+      continue;
     }
     sanitized[key] = value;
   }
-
   return sanitized;
 }
 
+function parsePayload(row: Record<string, unknown>): Record<string, unknown> {
+  if (typeof row.payload === "string") {
+    try {
+      const parsed: unknown = JSON.parse(row.payload);
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Keep legacy fallback below for rows with malformed/old payload values.
+    }
+  }
+
+  // Legacy rows stored each field as a top-level Appwrite column.
+  const legacy: Record<string, unknown> = { ...row };
+  for (const key of [
+    "$id",
+    "$databaseId",
+    "$tableId",
+    "$permissions",
+    "$createdAt",
+    "$updatedAt",
+    "$sequence",
+    "id",
+    "created_at",
+    "payload",
+  ]) {
+    delete legacy[key];
+  }
+  return legacy;
+}
+
+function normalizeRow<T extends BaseRecord>(value: unknown): T {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Invalid Appwrite row returned.");
+  }
+
+  const row = value as Record<string, unknown>;
+  const id = row.$id ?? row.id;
+  if (typeof id !== "string") {
+    throw new Error("Appwrite row does not contain a valid ID.");
+  }
+
+  const createdAt =
+    typeof row.$createdAt === "string"
+      ? row.$createdAt
+      : typeof row.created_at === "string"
+        ? row.created_at
+        : undefined;
+  const updatedAt =
+    typeof row.$updatedAt === "string" ? row.$updatedAt : undefined;
+
+  return {
+    ...parsePayload(row),
+    id,
+    created_at: createdAt,
+    createdAt,
+    updatedAt,
+  } as T;
+}
+
+function toStoredPayload(data: Record<string, unknown>): { payload: string } {
+  return { payload: JSON.stringify(sanitizePayload(data)) };
+}
+
 // ============================================================================
-// 7. APPWRITE TABLESDB ADAPTER
-// Implements the same DbContract used by every mini-app.
+// 6. APPWRITE TABLESDB ADAPTER
 // ============================================================================
 
 export const db_appwrite: DbContract = {
-  // GET ALL ROWS — paginate so tables larger than one page are fully loaded.
   async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
 
-    return execute(async (tablesDB) => {
-      const records: T[] = [];
-      const pageSize = 100;
-      let offset = 0;
+    return executeWithTable(
+      databaseId,
+      tableId,
+      async (tablesDB) => {
+        const records: T[] = [];
+        const pageSize = 100;
+        let offset = 0;
 
-      while (true) {
-        const response = await tablesDB.listRows({
-          databaseId,
-          tableId,
-          queries: [Query.limit(pageSize), Query.offset(offset)],
-          total: false,
-        });
+        while (true) {
+          const response = await tablesDB.listRows({
+            databaseId,
+            tableId,
+            queries: [Query.limit(pageSize), Query.offset(offset)],
+            total: false,
+          });
 
-        records.push(...response.rows.map((row) => normalizeRow<T>(row)));
-        if (response.rows.length < pageSize) break;
-        offset += pageSize;
-      }
+          records.push(...response.rows.map((row) => normalizeRow<T>(row)));
+          if (response.rows.length < pageSize) break;
+          offset += pageSize;
+        }
 
-      return records;
-    });
+        return records;
+      },
+      []
+    );
   },
 
-  // GET BY ID — return null only when the requested row is not found.
   async getById<T extends BaseRecord>(collection: string, id: string): Promise<T | null> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
     const rowId = validateRowId(id);
 
     try {
-      return await execute(async (tablesDB) => {
+      return await executeWithTable(databaseId, tableId, async (tablesDB) => {
         const row = await tablesDB.getRow({ databaseId, tableId, rowId });
         return normalizeRow<T>(row);
       });
     } catch (error) {
-      if ((error as { code?: number })?.code === 404) return null;
+      if (isNotFound(error)) return null;
       throw error;
     }
   },
 
-  // INSERT — Appwrite creates the row ID and system timestamps.
   async insert<T extends object>(
     collection: string,
     data: T
   ): Promise<T & BaseRecord> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
-    const payload = sanitizePayload(data as Record<string, unknown>);
+    const stored = toStoredPayload(data as Record<string, unknown>);
 
-    return execute(async (tablesDB) => {
+    return executeWithTable(databaseId, tableId, async (tablesDB) => {
       const row = await tablesDB.createRow({
         databaseId,
         tableId,
         rowId: ID.unique(),
-        data: payload,
+        data: stored,
       });
       return normalizeRow<T & BaseRecord>(row);
     });
   },
 
-  // UPDATE — update only supplied columns; protect ID and created_at.
   async update<T extends object>(
     collection: string,
     id: string,
@@ -240,28 +401,33 @@ export const db_appwrite: DbContract = {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
     const rowId = validateRowId(id);
-    const payload = sanitizePayload(data as Record<string, unknown>);
 
-    return execute(async (tablesDB) => {
-      const row = await tablesDB.updateRow({ databaseId, tableId, rowId, data: payload });
+    return executeWithTable(databaseId, tableId, async (tablesDB) => {
+      const existing = await tablesDB.getRow({ databaseId, tableId, rowId });
+      const merged = {
+        ...parsePayload(existing as unknown as Record<string, unknown>),
+        ...sanitizePayload(data as Record<string, unknown>),
+      };
+
+      const row = await tablesDB.updateRow({
+        databaseId,
+        tableId,
+        rowId,
+        data: { payload: JSON.stringify(merged) },
+      });
       return normalizeRow<T & BaseRecord>(row);
     });
   },
 
-  // REMOVE — delete one row.
   async remove(collection: string, id: string): Promise<void> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
     const rowId = validateRowId(id);
 
-    await execute(async (tablesDB) => {
+    await executeWithTable(databaseId, tableId, async (tablesDB) => {
       await tablesDB.deleteRow({ databaseId, tableId, rowId });
     });
   },
 };
-
-// ============================================================================
-// 8. DEFAULT EXPORT
-// ============================================================================
 
 export default db_appwrite;
