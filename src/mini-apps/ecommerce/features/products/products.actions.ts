@@ -20,6 +20,9 @@ export async function createProduct(data: unknown) {
   if (!parsed.success) throw new Error(validationMessage(parsed.error));
   const result = await db.insert("ecom_products", parsed.data);
   revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
   return result;
 }
 
@@ -30,6 +33,9 @@ export async function updateProduct(id: string, data: unknown) {
   if (!parsed.success) throw new Error(validationMessage(parsed.error));
   const result = await db.update("ecom_products", id, parsed.data);
   revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
   return result;
 }
 
@@ -67,6 +73,8 @@ export async function importProducts(items: unknown): Promise<{ created: Product
   }
 
   revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
   return { created, errors };
 }
 
@@ -75,6 +83,9 @@ export async function deleteProduct(id: string) {
   if (!id) throw new Error("A product ID is required.");
   await db.remove("ecom_products", id);
   revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
 }
 
 export async function createProductCategory(name: string) {
@@ -85,6 +96,9 @@ export async function createProductCategory(name: string) {
   if (existing.some(item => item.name.toLowerCase() === cleanName.toLowerCase())) throw new Error("That category already exists.");
   const result = await db.insert("ecom_categories", { name: cleanName });
   revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
   return result;
 }
 
@@ -94,6 +108,7 @@ export async function createEcommercePrompt(data: { name: string; body: string }
   if (!name || !body) throw new Error("Prompt name and instructions are required.");
   const result = await db.insert("ecom_ai_prompts", { name, body });
   revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
   return result;
 }
 
@@ -103,6 +118,7 @@ export async function updateEcommercePrompt(id: string, data: { name: string; bo
   if (!id || !name || !body) throw new Error("Prompt details are incomplete.");
   const result = await db.update("ecom_ai_prompts", id, { name, body });
   revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
   return result;
 }
 
@@ -111,4 +127,5 @@ export async function deleteEcommercePrompt(id: string) {
   if (!id) throw new Error("A prompt ID is required.");
   await db.remove("ecom_ai_prompts", id);
   revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin");
 }
