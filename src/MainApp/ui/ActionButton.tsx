@@ -48,7 +48,7 @@ export function ActionButton({
       onClick={onClick ? handleClick : undefined}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={className}
+      className={`inline-flex items-center justify-center gap-2 ${className}`}
     >
       {loading ? (
         <LoaderCircle size={15} className="shrink-0 animate-spin" aria-hidden="true" />
