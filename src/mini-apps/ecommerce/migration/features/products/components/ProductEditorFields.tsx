@@ -32,7 +32,7 @@ export function ProductEditorFields({
         </select>
       </label>
       <CheckoutTextField id="product-price" label="Price (INR)" inputProps={{ type: "number", min: 1, value: value.price, onChange: e => update("price", e.target.value), required: true }} />
-      <CheckoutTextField id="product-discount" label="Discount (%)" inputProps={{ type: "number", min: 0, max: 95, value: value.discount, onChange: e => update("discount", e.target.value) }} />
+      <CheckoutTextField id="product-discount" label="Discount (%)" inputProps={{ type: "number", min: 0, max: 90, value: value.discount, onChange: e => update("discount", e.target.value) }} />
       <CheckoutTextField id="product-stock" label="Stock" inputProps={{ type: "number", min: 0, max: 99999, value: value.stock, onChange: e => update("stock", e.target.value), required: true }} />
       <div className="sm:col-span-2">
         <CheckoutTextField id="product-image" label="Image URLs (one per line)" multiline textareaProps={{ rows: 3, value: value.image, onChange: e => update("image", e.target.value), placeholder: "https://example.com/main-image.jpg\nhttps://example.com/side-view.jpg" }} />
