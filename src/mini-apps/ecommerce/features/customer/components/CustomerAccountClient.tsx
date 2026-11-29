@@ -6,18 +6,21 @@ import { Bell, LayoutDashboard, Settings, ShoppingBag, UserRound } from "lucide-
 import { AccountSecurity, AuthSignOutButton, ThemeStudio, notify, notifications } from "@/MainApp";
 import type { AuthUser, AppNotification } from "@/MainApp";
 import type { OrderRecord } from "../../orders/orders.types";
+import type { Review } from "../../../shared/types";
 import { CustomerAccountHeader } from "./CustomerAccountHeader";
 import { CustomerOrderMetrics } from "./CustomerOrderMetrics";
 import { CustomerNotificationList } from "./CustomerNotificationList";
 import { RecentOrderRow } from "../../orders/components/RecentOrderRow";
+import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { DashboardShell } from "@/MainApp/shared/components/DashboardShell";
 
-type Tab = "overview" | "notifications" | "settings";
+type Tab = "overview" | "orders" | "notifications" | "settings";
 
-export function CustomerAccountClient({ user, orders, initialNotifications, tab }: {
+export function CustomerAccountClient({ user, orders, reviews, initialNotifications, tab }: {
   user: AuthUser;
   orders: OrderRecord[];
+  reviews: Review[];
   initialNotifications: AppNotification[];
   tab: Tab;
 }) {
@@ -64,7 +67,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
         label: "Account",
         items: [
           { id: "overview", label: "Overview", icon: LayoutDashboard },
-          { id: "orders", label: "My orders", icon: ShoppingBag, href: "/ecommerce/orders" },
+          { id: "orders", label: "My orders", icon: ShoppingBag },
           {
             id: "notifications",
             label: "Notifications",
@@ -110,6 +113,8 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
               <ThemeStudio />
             </div>
           </>
+        ) : activeTab === "orders" ? (
+          <CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} />
         ) : (
           <>
             <CustomerOrderMetrics orders={orders} />
@@ -128,7 +133,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
                   action={<Link href="/ecommerce" className="underline">Browse products</Link>}
                 />
               )}
-              <Link href="/ecommerce/orders" className="mt-4 inline-block text-sm underline">View all orders</Link>
+              <button type="button" onClick={() => setActiveTab("orders")} className="mt-4 text-sm underline">View all orders</button>
             </div>
           </>
         )}
