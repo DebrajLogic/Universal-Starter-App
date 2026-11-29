@@ -100,11 +100,6 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies the active theme palette and light/dark mode.',miniAppSends:['Theme preference interaction when shown'],mainAppReturns:['Theme tokens and current color mode'],changeImpact:'Changes to theme tokens or provider behavior can affect the blog colors, text contrast, and shared components.'},
       {id:'toast',name:'Toast service',area:'SHARED SERVICE',role:'Displays feedback after the Subscribe button is clicked.',miniAppSends:['Static subscribe info message'],mainAppReturns:['Visible info toast'],changeImpact:'Changes to the toast API or message shape can break the current Subscribe feedback.'}
     ],
-    dependencies: [
-      {id:'shell',name:'Shared app shell',area:'LAYOUT',role:'Provides the common header and shared page shell.',miniAppSends:['Brand name and destination','Navigation labels and routes'],mainAppReturns:['Rendered shared header','Common navigation structure'],changeImpact:'Changes to Header props or shared layout behavior can affect the SaaS navigation and page frame.'},
-      {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies the active theme palette and light/dark mode.',miniAppSends:['Theme preference interaction when shown'],mainAppReturns:['Theme tokens and current color mode'],changeImpact:'Changes to theme tokens or provider behavior can affect the SaaS colors, text contrast, and shared components.'},
-      {id:'toast',name:'Toast service',area:'SHARED SERVICE',role:'Displays feedback after the Sync Data button is clicked.',miniAppSends:['Static workspace-synced success message'],mainAppReturns:['Visible success toast'],changeImpact:'Changes to the toast API or message shape can break the current Sync Data feedback.'}
-    ],
     flow: [
       {title:'Visitor',detail:'Opens a blog route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Subscribe click']},
       {title:'Blog mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Subscribe click handler']},
@@ -122,6 +117,11 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     outputs: [{group:'Current outputs',items:['SaaS dashboard shell and active route slug','Success toast after Sync Data is clicked']}],
     stores: [],
     services: [{name:'Toast service',role:'Shows the sync confirmation message.',direction:'SaaS UI → toast service',receives:'Static workspace-synced success message.',returns:'Visible success toast only; no workspace data or sync result.'}],
+    dependencies: [
+      {id:'shell',name:'Shared app shell',area:'LAYOUT',role:'Provides the common header and shared page shell.',miniAppSends:['Brand name and destination','Navigation labels and routes'],mainAppReturns:['Rendered shared header','Common navigation structure'],changeImpact:'Changes to Header props or shared layout behavior can affect the SaaS navigation and page frame.'},
+      {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies the active theme palette and light/dark mode.',miniAppSends:['Theme preference interaction when shown'],mainAppReturns:['Theme tokens and current color mode'],changeImpact:'Changes to theme tokens or provider behavior can affect the SaaS colors, text contrast, and shared components.'},
+      {id:'toast',name:'Toast service',area:'SHARED SERVICE',role:'Displays feedback after the Sync Data button is clicked.',miniAppSends:['Static workspace-synced success message'],mainAppReturns:['Visible success toast'],changeImpact:'Changes to the toast API or message shape can break the current Sync Data feedback.'}
+    ],
     flow: [
       {title:'Visitor',detail:'Opens a workspace route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Sync Data click']},
       {title:'SaaS mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Sync click handler']},
