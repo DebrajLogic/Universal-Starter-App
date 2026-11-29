@@ -32,7 +32,7 @@ export function Header({
   className,
   beforeNotifications,
   rightSlot,
-  showThemeToggle = false,
+  showThemeToggle = true,
   showMainAppDashboard,
 }: HeaderProps) {
   const { mode, toggleMode } = useThemeMode();
