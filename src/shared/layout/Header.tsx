@@ -21,6 +21,8 @@ interface HeaderProps {
   beforeNotifications?: React.ReactNode;
   rightSlot?: React.ReactNode;
   showThemeToggle?: boolean;
+  /** Optional role override for shells that already resolved the current user. */
+  showMainAppDashboard?: boolean;
 }
 
 export function Header({
@@ -31,6 +33,7 @@ export function Header({
   beforeNotifications,
   rightSlot,
   showThemeToggle = false,
+  showMainAppDashboard,
 }: HeaderProps) {
   const { mode, toggleMode } = useThemeMode();
   const [userId, setUserId] = useState<string | null>(null);
@@ -96,7 +99,7 @@ export function Header({
           <Link href={brandHref} className="truncate text-lg font-bold tracking-tight text-color_4">
             {brandName}
           </Link>
-          {isAdmin && <Link href="/" aria-label="Go to MainApp dashboard" title="MainApp dashboard" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-color_3 px-3 text-xs font-semibold text-color_4 transition hover:bg-color_3"><Home size={15}/><span className="hidden sm:inline">MainApp Dashboard</span></Link>}
+          {(showMainAppDashboard ?? isAdmin) && <Link href="/" aria-label="Go to MainApp dashboard" title="MainApp dashboard" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-color_3 px-3 text-xs font-semibold text-color_4 transition hover:bg-color_3"><Home size={15}/><span className="hidden sm:inline">MainApp Dashboard</span></Link>}
           {showThemeToggle && <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3">{mode === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>}
         </div>
         <nav className="flex items-center gap-3 sm:gap-4">
