@@ -54,9 +54,9 @@ export function DashboardShell({
   wrapperClassName = "mt-7",
 }: DashboardShellProps) {
   return (
-    <section className={wrapperClassName + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
-      <div className="grid min-h-[760px] lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="border-b border-color_3 bg-color_2/70 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-4">
+    <section className={wrapperClassName + " h-[calc(100dvh-9rem)] min-h-[480px] max-h-[960px] overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
+      <div className="grid h-full min-h-0 lg:grid-cols-[248px_minmax(0,1fr)]">
+        <aside className="max-h-[32vh] overflow-y-auto border-b border-color_3 bg-color_2/70 p-3 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r lg:p-4">
           <div className="flex items-center gap-3 px-2 py-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_6 text-white">
               <BrandIcon size={19} />
@@ -107,8 +107,8 @@ export function DashboardShell({
           {sidebarFooter && <div className="mt-4 border-t border-color_3 pt-3">{sidebarFooter}</div>}
         </aside>
 
-        <div className="min-w-0 p-4 sm:p-6 lg:p-8">
-          <header className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-color_3 pb-5">
+        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden p-0">
+          <header className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
             <div>
               {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_6">{eyebrow}</p>}
               <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
@@ -116,7 +116,9 @@ export function DashboardShell({
             </div>
             {roleLabel && <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1.5 text-[11px] font-medium text-color_5">{roleLabel}</span>}
           </header>
-          {children}
+          <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">
+            {children}
+          </main>
         </div>
       </div>
     </section>
