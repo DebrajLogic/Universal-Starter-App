@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { buildEcommerceBreadcrumbs } from "../lib/breadcrumbs";
+import { buildEcommerceBreadcrumbs, type EcommerceCrumb } from "../lib/breadcrumbs";
 
-export function EcommerceBreadcrumbs({ slug = [], activeTitle }: { slug?: string[]; activeTitle?: string }) {
-  const breadcrumbs = buildEcommerceBreadcrumbs(slug, activeTitle);
+export function EcommerceBreadcrumbs({ slug = [], activeTitle, breadcrumbs: explicitBreadcrumbs }: { slug?: string[]; activeTitle?: string; breadcrumbs?: EcommerceCrumb[] }) {
+  const breadcrumbs = explicitBreadcrumbs ?? buildEcommerceBreadcrumbs(slug, activeTitle);
   if (breadcrumbs.length === 0) return null;
 
   return <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">
