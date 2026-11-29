@@ -136,9 +136,18 @@ export function ControlCenter() {
 
   function togglePinnedTheme(name: string) { setPinnedThemes(current => { const next = current.includes(name) ? current.filter(item => item !== name) : current.length < 3 ? [...current, name] : current; window.localStorage.setItem('usa_pinned_themes', JSON.stringify(next)); return next; }); }
 
+  async function refreshMiniAppSettings() {
+    const result = await getMiniAppRuntimeSettings();
+    if (result.ok) setMiniAppSettings(result.settings);
+  }
+
+  function announceMiniAppSettingsChange() {
+    window.dispatchEvent(new Event('usa-mini-app-settings-change'));
+    try { window.localStorage.setItem('usa-mini-app-settings-updated', String(Date.now())); } catch { /* storage may be blocked */ }
+  }
+
   async function refreshStatus() {
-    const miniAppsResult = await getMiniAppRuntimeSettings();
-    if (miniAppsResult.ok) setMiniAppSettings(miniAppsResult.settings);
+    await refreshMiniAppSettings();
     let selectedDatabase = activeDatabase;
     try {
       const selected = await getActiveProviderSettings();
@@ -193,6 +202,19 @@ export function ControlCenter() {
     return () => window.removeEventListener('usa-auth-change', handleAuthChange);
   }, []);
 
+  useEffect(() => {
+    const handleSettingsChange = () => { void refreshMiniAppSettings(); };
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === 'usa-mini-app-settings-updated') void refreshMiniAppSettings();
+    };
+    window.addEventListener('usa-mini-app-settings-change', handleSettingsChange);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('usa-mini-app-settings-change', handleSettingsChange);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   async function checkProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
     const key = kind + ':' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
@@ -245,6 +267,7 @@ export function ControlCenter() {
       const result = await updateMiniAppRuntimeSettings(appId, patch);
       if (!result.ok) throw new Error(result.error);
       setMiniAppSettings(previous => ({ ...previous, [appId]: result.settings }));
+      announceMiniAppSettingsChange();
       setMessage('Mini-app settings saved.');
       router.refresh();
     } catch (error) {
