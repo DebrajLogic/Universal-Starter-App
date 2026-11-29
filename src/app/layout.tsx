@@ -25,7 +25,7 @@ const themeBootScript = `(() => {
       root.style.setProperty(key.replace('--color_', '--color-color_'), value);
     });
     root.classList.toggle('dark', mode === 'dark');
-    root.classList.toggle('theme-pure-black-glass', selected.name === 'Pure Black Glass');
+    root.classList.toggle('theme-pure-black-glass', selected.name === 'Pure Black Glass' || selected.name === 'Pumpkin Noir');
     root.style.colorScheme = mode;
   } catch (_) {}
 })();`;
