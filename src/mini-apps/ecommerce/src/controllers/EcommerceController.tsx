@@ -36,6 +36,7 @@ import AdminProductsScreen from '../../components/admin/Products/AdminProductsSc
 import CustomerOrdersScreen from '../../components/user/Orders/CustomerOrdersScreen';
 import CustomerDashboardScreen from '../../components/user/Dashboard/CustomerDashboardScreen';
 import { useAdminProductActions } from '../../features/admin-products/useAdminProductActions';
+import { useShoppingCart } from '../../features/cart/useShoppingCart';
 import { useAdminOrderActions } from '../../features/admin-orders/useAdminOrderActions';
 import { useProductReviews } from '../../features/reviews/useProductReviews';
 import { useAdminProductManagement } from '../../features/admin-products/useAdminProductManagement';
@@ -223,13 +224,11 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
 
   const { query, setQuery, category, setCategory, sort, setSort, activeProducts, bestSellers, purchasedProductIds, newArrivals, categories } = useStorefrontCatalog(products, orders, user?.id);
 
-  const cartDetails = useMemo(() => cart.map(line => {
-    const product = products.find(p => p.id === line.product_id);
-    return product ? { ...line, product } : null;
-  }).filter(Boolean) as (CartLine & { product: Product })[], [cart, products]);
-  const subtotal = cartDetails.reduce((sum, line) => sum + salePrice(line.product) * line.quantity, 0);
-  const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
-  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const { cartDetails, subtotal, shipping, cartCount, addToCart, updateQuantity } = useShoppingCart({
+    cart,
+    products,
+    setCart,
+  });
 
   const {
     checkoutAddress,
@@ -299,25 +298,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   // CUSTOMER ACTIONS
   // Cart, checkout, and review actions used by the storefront screens.
   // ============================================================================
-  function addToCart(product: Product) {
-    if (product.stock < 1) return notify.error('This item is out of stock.');
-    setCart(current => {
-      const found = current.find(line => line.product_id === product.id);
-      if (found) return current.map(line => line.product_id === product.id ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) } : line);
-      return [...current, { product_id: product.id, quantity: 1 }];
-    });
-    notify.success('Added to your bag.');
-  }
-
-  function updateQuantity(productId: string, quantity: number) {
-    const product = products.find(p => p.id === productId);
-    if (quantity <= 0) return setCart(current => current.filter(line => line.product_id !== productId));
-    if (product && quantity > product.stock) return notify.error('You have reached the available stock.');
-    setCart(current => current.map(line => line.product_id === productId ? { ...line, quantity } : line));
-  }
-
-
-
   // ============================================================================
   // ADMIN ACTIONS
   // Product, category, order, review, and stock changes live in this section.
