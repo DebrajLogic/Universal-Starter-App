@@ -1,6 +1,6 @@
 # Mini-app architecture
 
-Every mini-app uses shared capabilities. A mini-app must not import a database adapter, auth provider, or notification implementation.
+Every mini-app lives under `src/mini-apps/` and acts like a small app inside MainApp. It owns its routes, pages, components, data logic, and app-specific styles. It uses MainApp for shared capabilities and never imports a provider adapter, auth provider, or notification implementation.
 
 ## Public imports
 
@@ -86,6 +86,8 @@ await notifications.deleteForUser(user.id);
 Notifications use the shared database capability internally. Mini-apps do not need to know where notification records are stored.
 
 ## E-Commerce is the reference mini-app
+
+The app entry file owns route matching. The Next.js catch-all route only selects the mini-app; it does not know the mini-app's internal pages. This keeps URL rules close to the app that owns them.
 
 E-Commerce is the working example for new mini-apps:
 
