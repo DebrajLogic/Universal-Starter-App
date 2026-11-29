@@ -10,7 +10,7 @@ import type { CartLine } from "../../../shared/types";
 import type { CartDetail } from "../cart.types";
 import { money } from "../../../shared/lib/formatters";
 
-export function CartClient({ initialCart, userId }: { initialCart: CartDetail[]; userId: string | null }) {
+export function CartClient({ initialCart }: { initialCart: CartDetail[] }) {
   const [details, setDetails] = useState(initialCart);
   const saveQueue = useRef(Promise.resolve());
   const subtotal = useMemo(() => details.reduce((sum, line) => sum + line.product.price * line.quantity, 0), [details]);
@@ -32,7 +32,7 @@ export function CartClient({ initialCart, userId }: { initialCart: CartDetail[];
       detail: { count: next.reduce((total, line) => total + line.quantity, 0) },
     }));
     const lines: CartLine[] = next.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
-    saveQueue.current = saveQueue.current.catch(() => undefined).then(() => saveCart(userId ?? "guest", lines));
+    saveQueue.current = saveQueue.current.catch(() => undefined).then(() => saveCart(lines));
     try {
       await saveQueue.current;
     } catch (error) {
