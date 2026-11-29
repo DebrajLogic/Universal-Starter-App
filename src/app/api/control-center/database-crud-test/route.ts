@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
+import { db_appwrite } from '@/DB/db/db_services/db_appwrite';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -107,7 +108,6 @@ export async function POST(request: NextRequest) {
 
   // A fresh ID means this run can only delete the table it created.
   const tableId = ID.unique();
-  const rowId = ID.unique();
   const steps: Array<Record<string, unknown>> = [];
   let tableCreated = false;
   let failedAt: string | null = null;
@@ -135,90 +135,80 @@ export async function POST(request: NextRequest) {
   }
 
   // ========================================================================
-  // 5. CREATE, READ, UPDATE, READ AGAIN, AND DELETE A TEST ROW
+  // 5. TEST THE REAL SHARED APPWRITE ADAPTER
+  // This is important: row operations must pass through DbContract, not bypass it.
   // ========================================================================
 
   if (tableCreated) {
+    let createdRow: Awaited<ReturnType<typeof db_appwrite.insert>> | null = null;
+
     try {
-      await tablesDB.createRow({
-        databaseId: databaseId!,
-        tableId,
-        rowId,
-        data: {
-          probe: 'universal-starter-app-crud-test',
-          phase: 'created',
-        },
+      createdRow = await db_appwrite.insert(tableId, {
+        probe: 'universal-starter-app-crud-test',
+        phase: 'created',
       });
-      steps.push({ step: 'create_row', status: 'passed' });
+      steps.push({ step: 'create_row_through_adapter', status: 'passed' });
     } catch (error) {
-      failedAt = 'create_row';
+      failedAt = 'create_row_through_adapter';
       steps.push(failedStep(failedAt, error));
     }
 
-    if (!failedAt) {
+    if (!failedAt && createdRow) {
       try {
-        const row = await tablesDB.getRow({ databaseId: databaseId!, tableId, rowId });
-        const values = row as unknown as { probe?: string; phase?: string };
-        if (values.probe !== 'universal-starter-app-crud-test' || values.phase !== 'created') {
-          throw new Error('The row was returned, but its saved values did not match.');
+        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        if (!row || row.probe !== 'universal-starter-app-crud-test' || row.phase !== 'created') {
+          throw new Error('The adapter did not return the row with the saved values.');
         }
-        steps.push({ step: 'read_row', status: 'passed' });
+        steps.push({ step: 'read_row_through_adapter', status: 'passed' });
       } catch (error) {
-        failedAt = 'read_row';
+        failedAt = 'read_row_through_adapter';
         steps.push(failedStep(failedAt, error));
       }
     }
 
-    if (!failedAt) {
+    if (!failedAt && createdRow) {
       try {
-        await tablesDB.updateRow({
-          databaseId: databaseId!,
-          tableId,
-          rowId,
-          data: { phase: 'updated' },
-        });
-        steps.push({ step: 'update_row', status: 'passed' });
+        await db_appwrite.update(tableId, createdRow.id, { phase: 'updated' });
+        steps.push({ step: 'update_row_through_adapter', status: 'passed' });
       } catch (error) {
-        failedAt = 'update_row';
+        failedAt = 'update_row_through_adapter';
         steps.push(failedStep(failedAt, error));
       }
     }
 
-    if (!failedAt) {
+    if (!failedAt && createdRow) {
       try {
-        const row = await tablesDB.getRow({ databaseId: databaseId!, tableId, rowId });
-        const values = row as unknown as { phase?: string };
-        if (values.phase !== 'updated') {
-          throw new Error('The row update was not saved.');
+        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        if (!row || row.phase !== 'updated') {
+          throw new Error('The adapter did not save the updated value.');
         }
-        steps.push({ step: 'verify_update', status: 'passed' });
+        steps.push({ step: 'verify_update_through_adapter', status: 'passed' });
       } catch (error) {
-        failedAt = 'verify_update';
+        failedAt = 'verify_update_through_adapter';
         steps.push(failedStep(failedAt, error));
       }
     }
 
-    if (!failedAt) {
+    if (!failedAt && createdRow) {
       try {
-        await tablesDB.deleteRow({ databaseId: databaseId!, tableId, rowId });
-        steps.push({ step: 'delete_row', status: 'passed' });
+        await db_appwrite.remove(tableId, createdRow.id);
+        steps.push({ step: 'delete_row_through_adapter', status: 'passed' });
       } catch (error) {
-        failedAt = 'delete_row';
+        failedAt = 'delete_row_through_adapter';
         steps.push(failedStep(failedAt, error));
       }
     }
 
-    if (!failedAt) {
+    if (!failedAt && createdRow) {
       try {
-        await tablesDB.getRow({ databaseId: databaseId!, tableId, rowId });
-        throw new Error('The row still exists after the delete request.');
-      } catch (error) {
-        if ((error as { code?: number })?.code === 404) {
-          steps.push({ step: 'verify_row_deleted', status: 'passed' });
-        } else {
-          failedAt = 'verify_row_deleted';
-          steps.push(failedStep(failedAt, error));
+        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        if (row !== null) {
+          throw new Error('The adapter still returns the row after deletion.');
         }
+        steps.push({ step: 'verify_row_deleted_through_adapter', status: 'passed' });
+      } catch (error) {
+        failedAt = 'verify_row_deleted_through_adapter';
+        steps.push(failedStep(failedAt, error));
       }
     }
   }
