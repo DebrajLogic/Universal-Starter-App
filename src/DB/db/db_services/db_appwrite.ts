@@ -347,17 +347,19 @@ function normalizeRow<T extends BaseRecord>(value: unknown): T {
     throw new Error("Appwrite row does not contain a valid ID.");
   }
 
-  const createdAt =
+  const payload = parsePayload(row);
+  const metadataCreatedAt =
     typeof row.$createdAt === "string"
       ? row.$createdAt
       : typeof row.created_at === "string"
         ? row.created_at
         : undefined;
+  const createdAt = typeof payload.created_at === "string" ? payload.created_at : metadataCreatedAt;
   const updatedAt =
     typeof row.$updatedAt === "string" ? row.$updatedAt : undefined;
 
   return {
-    ...parsePayload(row),
+    ...payload,
     id,
     created_at: createdAt,
     createdAt,
@@ -494,7 +496,11 @@ export async function upsertAppwriteRecord(collection: string, record: BaseRecor
   const databaseId = getDatabaseId();
   const tableId = validateTableId(collection);
   const rowId = validateRowId(record.id);
-  const data = toStoredPayload(record as unknown as Record<string, unknown>);
+  const payload = { ...(record as unknown as Record<string, unknown>) };
+  delete payload.id;
+  delete payload._id;
+  delete payload.$id;
+  const data = { payload: JSON.stringify(payload) };
   await executeWithTable(databaseId, tableId, async (tablesDB) => {
     try {
       await tablesDB.createRow({ databaseId, tableId, rowId, data });
