@@ -125,7 +125,7 @@ function validateId(id: string): ObjectId | string {
   if (typeof id !== "string" || !id.trim() || id.includes(String.fromCharCode(0))) {
     throw new Error("Invalid MongoDB record ID.");
   }
-  return ObjectId.isValid(id) ? new ObjectId(id) : id;
+  return /^[a-fA-F0-9]{24}$/.test(id) ? new ObjectId(id) : id;
 }
 
 function idFilter(id: string): Record<string, unknown> {
@@ -382,13 +382,13 @@ export const db_mongodb: DbContract = {
 export default db_mongodb;
 
 export function canStoreMongoRecordId(id: string): boolean {
-  return typeof id === "string" && id.length > 0 && id.length <= 512 && !id.includes("\\0");
+  return typeof id === "string" && id.length > 0 && id.length <= 512 && !id.includes(String.fromCharCode(0));
 }
 
 export async function upsertMongoRecord(collection: string, record: BaseRecord): Promise<void> {
   if (!canStoreMongoRecordId(record.id)) throw new Error("MongoDB cannot store this record ID.");
   const col = await getCollection(collection);
-  const nativeId = ObjectId.isValid(record.id) ? new ObjectId(record.id) : record.id;
+  const nativeId = /^[a-fA-F0-9]{24}$/.test(record.id) ? new ObjectId(record.id) : record.id;
   const sanitized = sanitizePayload(record as unknown as Record<string, unknown>, false);
   await col.replaceOne(
     { _id: nativeId } as never,
