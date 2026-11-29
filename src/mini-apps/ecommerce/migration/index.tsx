@@ -1,20 +1,17 @@
 // ============================================================================
-// ECOMMERCE — NEW SERVER ENTRY (MIGRATION SCAFFOLD)
-// Mirrors the Content Library entry pattern.
-// This file is deliberately isolated and is not registered by MainApp.
+// ECOMMERCE — NEW SERVER ENTRY (MIGRATION)
+// Follows the Content Library route/role/view pattern.
+// This entry remains isolated until the migration is complete.
 // ============================================================================
 
 import { notFound } from "next/navigation";
 import { auth } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
+import { StorefrontView } from "./views/public/StorefrontView";
 
 type RequiredRole = "public" | "user" | "admin";
 type ViewName = "public" | "user" | "admin";
-
-type RouteConfig = {
-  requiredRole: RequiredRole;
-  view: ViewName;
-};
+type RouteConfig = { requiredRole: RequiredRole; view: ViewName };
 
 const ROUTES: Record<string, RouteConfig> = {
   public: { requiredRole: "public", view: "public" },
@@ -27,8 +24,6 @@ const ROUTES: Record<string, RouteConfig> = {
   admin: { requiredRole: "admin", view: "admin" },
 };
 
-// TODO: Add route-specific data loading and render the matching view as each
-// page is migrated. Keep this entry disconnected until the migration is ready.
 export default async function EcommerceMigrationApp({
   slug = [],
 }: {
@@ -41,11 +36,15 @@ export default async function EcommerceMigrationApp({
   const user: AuthUser | null = await auth.getCurrentUser();
   const hasAccess = auth.hasAccess(user?.role, routeConfig.requiredRole);
 
+  if (routeConfig.view === "public" && route === "public") {
+    return <StorefrontView />;
+  }
+
   return (
     <main className="mx-auto w-full max-w-7xl p-6">
-      <h1 className="text-2xl font-semibold">Ecommerce migration scaffold</h1>
+      <h1 className="text-2xl font-semibold">Ecommerce migration in progress</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Route: {route} · View: {routeConfig.view} · Access: {hasAccess ? "granted" : "restricted"}
+        Route: {route} · Access: {hasAccess ? "granted" : "restricted"}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         Signed in: {user ? "yes" : "no"}
