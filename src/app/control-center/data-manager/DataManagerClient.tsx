@@ -182,7 +182,9 @@ export default function DataManagerClient() {
         throw new Error((result.error || "Transfer failed.") + partial);
       }
       const details = (result.transferred as TransferResult[]).map((item) => item.appId + ": " + item.count + " copied, " + item.skipped + " already present → " + item.collection).join("; ");
-      if (operation === "move") {
+      if (operation === "move" && (result.transferred as TransferResult[]).some((item) => item.skipped > 0)) {
+        setMessage("Data copied, but source keys were kept because some destination records already existed. Review the destination before deleting the originals. " + details);
+      } else if (operation === "move") {
         const movedKeys = selectedAppGroups.flatMap((group) => group.entries.map((entry) => entry.key));
         movedKeys.forEach((key) => window.localStorage.removeItem(key));
         setSelectedApps([]);
