@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { LogOut, LoaderCircle } from 'lucide-react';
+import { LogOut } from 'lucide-react';
+import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { logoutMainAppUser } from '@/MainApp/data/auth.actions';
 
 interface AuthSignOutButtonProps {
@@ -36,9 +37,8 @@ export function AuthSignOutButton({
   }
 
   return (
-    <button type="button" onClick={() => void handleSignOut()} disabled={busy} className={className}>
-      {busy ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}
-      {busy ? 'Signing out…' : children}
-    </button>
+    <ActionButton type="button" onClick={handleSignOut} isLoading={busy} loadingText="Signing out…" icon={<LogOut size={15}/>} className={className}>
+      {children}
+    </ActionButton>
   );
 }
