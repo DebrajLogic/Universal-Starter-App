@@ -114,9 +114,9 @@ export function AdminDashboard({ user, checkingUser, resources = [] }: AdminDash
       {process.env.NODE_ENV === 'development' && (
         <section className="mt-8 rounded-2xl border border-color_3 bg-color_2 p-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Development tool</p>
-          <h2 className="mt-2 text-xl font-bold">Test the Appwrite connection</h2>
+          <h2 className="mt-2 text-xl font-bold">Test the active database provider</h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">
-            This test creates a temporary table, then creates, reads, updates, and deletes a row through the MainApp database contract. It removes the temporary table when finished. It does not touch your library data.
+            This test creates, reads, updates, and deletes a temporary test row through the MainApp database contract. It does not touch your library resources.
           </p>
 
           <form onSubmit={runCrudTest} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
