@@ -5,13 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight, Search, ShoppingBag, UserRound, X,
-  Package, Plus, Minus, Trash2, Pencil, Check, Truck, LoaderCircle, ChevronDown, ChevronRight, Star, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
+  Package, Plus, Minus, Trash2, Pencil, Check, Truck, ShieldCheck, LoaderCircle, ChevronDown, ChevronRight, Star, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../queries';
 import { createProduct, updateProduct, deleteProduct as removeProduct, createOrder, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../actions';
 import type { Product, Order, OrderItem, CartLine, Review } from '../types';
-import { AccountSecurity } from '@/AUTH/components/AccountSecurity';
-import { AuthSignOutButton } from '@/AUTH/components/AuthSignOutButton';
+import { AccountSecurity, AuthSignOutButton } from '@/AUTH/components';
 import { auth } from '@/AUTH';
 import type { AuthUser } from '@/AUTH';
 import { Header } from '@/shared/layout/Header';
