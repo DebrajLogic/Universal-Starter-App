@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { ActionButton } from "@/MainApp/ui/ActionButton";
 import Link from "next/link";
-import type { AuthUser } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp";
 import type { LibraryReview } from "../review.types";
 import { createLibraryReview, deleteLibraryReview, updateLibraryReview } from "../review.actions";
 
