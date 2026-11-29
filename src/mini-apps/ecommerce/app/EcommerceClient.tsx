@@ -17,13 +17,7 @@ import {
 import { getProducts, getOrders, getCart, getReviews } from '../data/queries';
 import { createProduct, updateProduct, deleteProduct as removeProduct, createOrder, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../data/actions';
 import type { Product, Order, OrderItem, CartLine, Review } from '../data/types';
-import { AccountSecurity, AuthSignOutButton } from '@/AUTH/components';
-import { auth, db, notifications, type AuthUser, type AppNotification } from '@/MainApp';
-import { Header } from '@/shared/layout/Header';
-import { useThemeMode } from '@/shared/themes/ThemeProvider';
-import { ThemeStudio } from '@/shared/themes/ThemeStudio';
-import { Footer } from '@/shared/layout/Footer';
-import { notify } from '@/shared/plugins/toast/ToastPlugin';
+import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../components/catalog/ProductArt';
 import { OrderProgress, StatusPill } from '../components/orders/OrderStatus';
 
