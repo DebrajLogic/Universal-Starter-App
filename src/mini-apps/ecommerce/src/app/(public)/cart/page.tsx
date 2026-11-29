@@ -1,5 +1,5 @@
 // ============================================================================
 // SHOPPING CART PAGE — /ecommerce/cart
 // ============================================================================
-import EcommerceClient from '../../../../app/EcommerceClient';
+import EcommerceClient from '../../controllers/EcommerceController';
 export default function CartPage() { return <EcommerceClient routeKey="cart" />; }
