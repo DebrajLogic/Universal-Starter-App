@@ -306,8 +306,6 @@ export const db_mongodb: DbContract = {
     id: string,
     data: T
   ): Promise<T & BaseRecord> {
-    const objectId = validateId(id);
-
     const col = await getCollection(collection);
 
     const sanitized = sanitizePayload(
