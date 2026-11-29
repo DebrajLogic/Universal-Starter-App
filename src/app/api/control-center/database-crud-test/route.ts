@@ -228,20 +228,21 @@ export async function POST(request: NextRequest) {
   // Even after a failed row operation, deleting this table removes test data.
   // ========================================================================
 
-  if (tableCreated) {
-    try {
-      await tablesDB.deleteTable({ databaseId: databaseId!, tableId });
-      steps.push({ step: 'cleanup_temporary_table', status: 'passed' });
-    } catch (error) {
+  try {
+    await tablesDB.deleteTable({ databaseId: databaseId!, tableId });
+    steps.push({ step: 'cleanup_temporary_table', status: 'passed' });
+  } catch (error) {
+    const details = getErrorDetails(error);
+    if (details.code === 404) {
+      steps.push({
+        step: 'cleanup_temporary_table',
+        status: 'passed',
+        note: 'The temporary table does not exist; nothing was left behind.',
+      });
+    } else {
       if (!failedAt) failedAt = 'cleanup_temporary_table';
       steps.push(failedStep('cleanup_temporary_table', error));
     }
-  } else {
-    steps.push({
-      step: 'cleanup_temporary_table',
-      status: 'not_needed',
-      note: 'The temporary table was not created.',
-    });
   }
 
   const ok = failedAt === null;
@@ -253,11 +254,9 @@ export async function POST(request: NextRequest) {
       status: ok ? 'passed' : 'failed',
       failedAt,
       steps,
-      cleanup: tableCreated
-        ? steps.some((step) => step.step === 'cleanup_temporary_table' && step.status === 'passed')
-          ? 'temporary table removed'
-          : 'temporary table cleanup failed; check the cleanup error above'
-        : 'no temporary table was created',
+      cleanup: steps.some((step) => step.step === 'cleanup_temporary_table' && step.status === 'passed')
+        ? 'temporary table removed or confirmed absent'
+        : 'temporary table cleanup failed; check the cleanup error above',
     },
     { status: ok ? 200 : 503, headers: { 'Cache-Control': 'no-store' } }
   );
