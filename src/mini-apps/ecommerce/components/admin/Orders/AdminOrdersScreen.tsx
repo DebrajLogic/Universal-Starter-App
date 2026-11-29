@@ -11,6 +11,7 @@ import { StatusPill } from '../../orders/OrderStatus';
 
 type AdminOrdersScreenProps = {
   orders: Order[];
+  loading?: boolean;
   onChangeStatus: (order: Order, status: Order['status']) => void | Promise<void>;
   onDelete: (order: Order) => void | Promise<void>;
 };
@@ -27,12 +28,13 @@ const STATUS_STYLES: Record<Order['status'], string> = {
 
 export default function AdminOrdersScreen({
   orders,
+  loading = false,
   onChangeStatus,
   onDelete,
 }: AdminOrdersScreenProps) {
   return (
     <div className="mt-5 max-h-[min(68vh,760px)] overflow-y-auto overscroll-contain rounded-2xl bg-color_2">
-      {orders.length === 0 ? (
+      {loading ? <div aria-busy="true" className="space-y-4 p-5">{[0,1,2,3].map(index => <div key={index} className="flex animate-pulse items-center justify-between gap-4 border-b border-color_3 pb-4"><div className="space-y-2"><div className="h-4 w-40 rounded bg-color_3"/><div className="h-3 w-56 max-w-full rounded bg-color_3"/></div><div className="h-8 w-24 rounded bg-color_3"/></div>)}</div> : orders.length === 0 ? (
         <p className="p-10 text-center text-sm text-color_5">Orders will appear here after checkout.</p>
       ) : (
         orders.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map(order => (
