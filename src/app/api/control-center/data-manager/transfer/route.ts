@@ -7,8 +7,6 @@ import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import type { DbContract } from "@/DB/db/db_contract";
 import type { LocalStorageExportEntry } from "@/MainApp/utils/local-storage-export";
 
-export const runtime = "nodejs";
-
 type TransferGroup = {
   appId: string;
   entries: LocalStorageExportEntry[];
@@ -58,7 +56,7 @@ export async function POST(request: NextRequest) {
   const settings = await providerSettings.get();
   const destination = body.target;
   const adapter: DbContract = destination === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
-  const transferred: Array<{ appId: string; collection: string; count: number }> = [];
+  const transferred: Array<{ appId: string; collection: string; count: number; skipped: number }> = [];
 
   try {
     for (const group of groups) {
@@ -100,8 +98,6 @@ export async function POST(request: NextRequest) {
         });
         transferRecord.count += 1;
       }
-
-
     }
   } catch (error) {
     console.error("[MainApp] Data transfer failed:", error);
