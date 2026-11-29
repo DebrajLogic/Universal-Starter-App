@@ -1,4 +1,4 @@
-// E-Commerce writes use MainApp's server-side Local JSON provider.
+// E-Commerce writes use MainApp's server-side database facade and active provider.
 import {
   createEcommerceProduct,
   updateEcommerceProduct,
