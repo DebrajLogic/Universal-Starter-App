@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CircleDot, Database, ExternalLink, FileInput, FileOutput, Layers3, Workflow } from 'lucide-react';
