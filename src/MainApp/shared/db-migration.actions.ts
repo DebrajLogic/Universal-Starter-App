@@ -151,8 +151,9 @@ export async function runDatabaseMigration(input: {
       for (const target of targets) {
         for (const record of records) await target.upsert(collection, record);
         const copied = await target.db.getAll<MigrationRecord>(collection);
-        const copiedIds = new Set(copied.map((record) => record.id));
-        const allSourceIdsExist = records.every((record) => copiedIds.has(record.id));
+        const copiedIdCounts = new Map<string, number>();
+        for (const record of copied) copiedIdCounts.set(record.id, (copiedIdCounts.get(record.id) ?? 0) + 1);
+        const allSourceIdsExist = records.every((record) => copiedIdCounts.get(record.id) === 1);
         const exactCount = copied.length === records.length;
         if (!allSourceIdsExist || (mode === "move" && !exactCount)) {
           summary.status = "failed";
