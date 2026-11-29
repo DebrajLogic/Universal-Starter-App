@@ -159,6 +159,28 @@ export async function createEcommerceCategory(name: string) {
   return db.insert("ecom_categories", { name });
 }
 
+export async function createEcommercePrompt(data: { name: string; body: string }) {
+  await requireAdmin();
+  const name = data.name.trim();
+  const body = data.body.trim();
+  if (!name || !body) throw new Error("Prompt name and instructions are required.");
+  return db.insert("ecom_ai_prompts", { name, body });
+}
+
+export async function updateEcommercePrompt(id: string, data: { name: string; body: string }) {
+  await requireAdmin();
+  const name = data.name.trim();
+  const body = data.body.trim();
+  if (!id || !name || !body) throw new Error("Prompt details are incomplete.");
+  return db.update("ecom_ai_prompts", id, { name, body });
+}
+
+export async function deleteEcommercePrompt(id: string) {
+  await requireAdmin();
+  if (!id) throw new Error("A prompt ID is required.");
+  return db.remove("ecom_ai_prompts", id);
+}
+
 export async function readEcommercePrompts() {
   await requireAdmin();
   return db.getAll<{ id: string; name: string; body: string; created_at?: string }>("ecom_ai_prompts");
