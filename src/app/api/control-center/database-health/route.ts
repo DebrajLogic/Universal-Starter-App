@@ -6,7 +6,6 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
-import { providerSettings } from '@/MainApp/data/provider-settings';
 
 // ============================================================================
 // 1. ERROR DETAILS
