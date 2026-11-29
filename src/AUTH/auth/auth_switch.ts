@@ -5,15 +5,11 @@ import { authDemo } from './auth_services/auth_demo';
 import { authLocalSession } from './auth_services/auth_local_session';
 import { authOAuth } from './auth_services/auth_oauth';
 
-// =============================================================================
-// AUTH SWITCHBOARD
 // Mini-apps import this stable facade. Provider details stay behind this file.
-// =============================================================================
 function getActiveAuth(): AuthContract {
   if (AUTH_SWITCHES.local_session) return authLocalSession;
   if (AUTH_SWITCHES.oauth) return authOAuth;
   if (AUTH_SWITCHES.demo) return authDemo;
-
   throw new Error('No auth provider is turned ON in src/AUTH/config/auth_switches.ts');
 }
 
