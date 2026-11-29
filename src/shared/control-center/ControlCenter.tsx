@@ -34,7 +34,7 @@ function StatusBadge({ state: status }: StatusEntry) {
   );
 }
 
-function ProviderRow({ provider, status, active, error, success, onToggle, onSelect, canSelect }: {
+function ProviderRow({ provider, status, active, error, success, onToggle, onSelect, canSelect, onErrorDismiss, onSuccessDismiss }: {
   provider: ProviderDefinition;
   status: StatusEntry;
   active: boolean;
@@ -220,13 +220,11 @@ export function ControlCenter() {
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server connection check passed' } }));
         const success = 'Database connection check passed.';
         setProviderSuccesses(previous => ({ ...previous, [key]: success }));
-        window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
         return;
       }
       await refreshStatus();
       const success = 'Connection check passed.';
       setProviderSuccesses(previous => ({ ...previous, [key]: success }));
-      window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'Unknown provider error';
       setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
