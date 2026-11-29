@@ -44,7 +44,7 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
       const images = form.image.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
       const payload = { name: form.name.trim(), description: form.description.trim(), category: form.category, price: Math.round(basePrice * (1 - discount / 100)), compare_at_price: discount > 0 ? basePrice : null, discount_percent: discount, stock, image: images[0] || "", images };
       if (editing) { await updateProduct(editing.id, payload); setProducts(current => current.map(item => item.id === editing.id ? { ...item, ...payload } : item)); }
-      else { const created = await createProduct({ ...payload, active: true }); setProducts(current => [{ ...payload, id: created.id, active: true }, ...current]); }
+      else { const created = await createProduct({ ...payload, active: true }); setProducts(current => [{ ...payload, id: created.id, active: true, featured: false }, ...current]); }
       setShowForm(false); setEditing(null); setForm(EMPTY_FORM);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this product."); }
     finally { setBusy(false); }
