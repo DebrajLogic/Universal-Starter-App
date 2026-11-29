@@ -41,7 +41,7 @@ export function MiniAppDetails({ appId }: { appId: string }) {
       <div className="mt-7 flex flex-wrap gap-2 rounded-2xl border border-color_3 p-2">
         <button type="button" onClick={() => setActiveTab('connections')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'connections' ? 'border border-color_5 text-color_4' : 'text-color_5 '}`}>Main App connections</button>
         <button type="button" onClick={() => setActiveTab('internal')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'internal' ? 'border border-color_5 text-color_4' : 'text-color_5 '}`}>Internal Workings</button>
-        <button type="button" onClick={() => setActiveTab('components')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'components' ? 'border border-color_5 text-color_4' : 'text-color_5 '}`}>UI & Component Preview</button>
+        <button type="button" onClick={() => setActiveTab('components')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'components' ? 'border border-color_5 text-color_4' : 'text-color_5 '}`}>UI & Component Blueprints</button>
       </div>
 
       {activeTab === 'connections' ? <MiniAppConnectionMap appName={app.name} dependencies={app.dependencies}/> : activeTab === 'components' ? <UIComponentShowcase appId={appId}/> : <div>
