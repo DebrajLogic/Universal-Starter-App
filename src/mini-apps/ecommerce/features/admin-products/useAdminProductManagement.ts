@@ -8,7 +8,8 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import type { Product } from '../../data/types';
 import { createProduct, updateProduct } from '../../data/actions';
-import { db, notify } from '@/MainApp';
+import { notify } from '@/MainApp';
+import { createEcommerceCategory } from '../../data/server-actions';
 
 type ProductForm = {
   name: string;
@@ -127,7 +128,7 @@ export function useAdminProductManagement({
 
     setCategoryBusy(true);
     try {
-      await db.insert('ecom_categories', { name });
+      await createEcommerceCategory(name);
       setCustomCategories(current => [...current, name]);
       setProductForm(current => ({ ...current, category: name }));
       setCategoryFilter(name);
