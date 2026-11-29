@@ -2,6 +2,15 @@ import { WEB_APP_SWITCHES } from '@/web_apps/web_app_switches';
 
 export type AppDataStore = { name: string; operations: string[]; purpose: string; };
 export type AppFlowStage = { title: string; detail: string; kind: 'input'|'app'|'service'|'storage'|'output'; items: string[]; };
+export type MiniAppDependency = {
+  id: string;
+  name: string;
+  area: string;
+  role: string;
+  miniAppSends: string[];
+  mainAppReturns: string[];
+  changeImpact: string;
+};
 export type MiniAppOverview = {
   id: string;
   name: string;
@@ -15,6 +24,7 @@ export type MiniAppOverview = {
   outputs: { group: string; items: string[] }[];
   stores: AppDataStore[];
   services: { name: string; role: string; direction: string; receives: string; returns: string }[];
+  dependencies: MiniAppDependency[];
   flow: AppFlowStage[];
   notes: string[];
 };
@@ -56,6 +66,13 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       {name:'DbContract',role:'Stable CRUD interface used by app queries and actions.',direction:'App ⇄ active DB adapter',receives:'Collection name; record ID for read/update/delete; typed data payload for create/update.',returns:'Record arrays; one record or null; created/updated record; completion for delete.'},
       {name:'Notification service',role:'Creates, reads, marks, and removes user notifications.',direction:'App ⇄ shared notification store',receives:'User ID, title, message, optional product/order details and link; notification ID for read/delete.',returns:'User notification records sorted newest first; saved notification; updated read state; delete completion.'}
     ],
+    dependencies: [
+      {id:'auth',name:'Authentication system',area:'AUTH',role:'Provides identity and account actions to the mini-app.',miniAppSends:['Get current user','Sign up / sign in credentials','Current + new password','Sign out or delete-account request'],mainAppReturns:['AuthUser or null','Sign-in / sign-up result','Password, sign-out, and delete completion'],changeImpact:'Changes to AuthContract, session shape, role rules, or auth events can affect customer sessions, protected account screens, checkout identity, and admin access.'},
+      {id:'database',name:'Database system',area:'DB',role:'Provides the storage adapter behind one stable CRUD contract.',miniAppSends:['Collection name','Record ID for lookup, update, or delete','Typed record data for create/update'],mainAppReturns:['Record lists','One record or null','Created or updated record','Delete completion'],changeImpact:'Changes to DbContract method names, record IDs, timestamps, or adapter behavior can affect every e-commerce query, action, product, cart, order, review, category, and prompt.'},
+      {id:'notifications',name:'Notification service',area:'SHARED SERVICE',role:'Stores and delivers account notifications using the shared database.',miniAppSends:['User ID, title, message','Optional product/order details and destination link','Notification ID to mark read or delete'],mainAppReturns:['Sorted notification records','Saved notification','Updated read state or delete completion'],changeImpact:'Changes to notification fields, collection rules, events, or function signatures can affect order alerts, the header bell, and the notifications page.'},
+      {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies active color tokens and light/dark mode to shared and mini-app UI.',miniAppSends:['Theme toggle action','Theme preference changes'],mainAppReturns:['Active theme palette and CSS tokens','Current light/dark mode'],changeImpact:'Changes to theme token names, provider hooks, or preference loading can affect colors, contrast, and layout across all e-commerce screens.'},
+      {id:'shell',name:'Shared app shell',area:'LAYOUT',role:'Provides the common header, navigation slots, and page-level visual shell.',miniAppSends:['Brand and route configuration','Navigation items and optional header slots'],mainAppReturns:['Rendered shared header','Common navigation and notification entry point'],changeImpact:'Changes to Header props, route behavior, or shared layout structure can affect navigation and the notification entry point across mini-apps.'}
+    ],
     flow: [
       {title:'People and screens',detail:'Shopper, signed-in customer, or store admin',kind:'input',items:['Route and page state','Search, filters, forms, clicks','Product, cart, order, review, and admin actions']},
       {title:'E-Commerce mini-app',detail:'EcommerceClient and its route-aware UI',kind:'app',items:['Validates form and page state','Applies shop and order rules','Calls app queries and actions']},
@@ -78,6 +95,16 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     outputs: [{group:'Current outputs',items:['Blog shell and active route slug','Info toast after Subscribe is clicked']}],
     stores: [],
     services: [{name:'Toast service',role:'Shows the subscribe feedback message.',direction:'Blog UI → toast service',receives:'Static subscribe info message.',returns:'Visible info toast only; no subscription record or API response.'}],
+    dependencies: [
+      {id:'shell',name:'Shared app shell',area:'LAYOUT',role:'Provides the common header and shared page shell.',miniAppSends:['Brand name and destination','Navigation labels and routes'],mainAppReturns:['Rendered shared header','Common navigation structure'],changeImpact:'Changes to Header props or shared layout behavior can affect the blog navigation and page frame.'},
+      {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies the active theme palette and light/dark mode.',miniAppSends:['Theme preference interaction when shown'],mainAppReturns:['Theme tokens and current color mode'],changeImpact:'Changes to theme tokens or provider behavior can affect the blog colors, text contrast, and shared components.'},
+      {id:'toast',name:'Toast service',area:'SHARED SERVICE',role:'Displays feedback after the Subscribe button is clicked.',miniAppSends:['Static subscribe info message'],mainAppReturns:['Visible info toast'],changeImpact:'Changes to the toast API or message shape can break the current Subscribe feedback.'}
+    ],
+    dependencies: [
+      {id:'shell',name:'Shared app shell',area:'LAYOUT',role:'Provides the common header and shared page shell.',miniAppSends:['Brand name and destination','Navigation labels and routes'],mainAppReturns:['Rendered shared header','Common navigation structure'],changeImpact:'Changes to Header props or shared layout behavior can affect the SaaS navigation and page frame.'},
+      {id:'themes',name:'Theme system',area:'THEMES',role:'Supplies the active theme palette and light/dark mode.',miniAppSends:['Theme preference interaction when shown'],mainAppReturns:['Theme tokens and current color mode'],changeImpact:'Changes to theme tokens or provider behavior can affect the SaaS colors, text contrast, and shared components.'},
+      {id:'toast',name:'Toast service',area:'SHARED SERVICE',role:'Displays feedback after the Sync Data button is clicked.',miniAppSends:['Static workspace-synced success message'],mainAppReturns:['Visible success toast'],changeImpact:'Changes to the toast API or message shape can break the current Sync Data feedback.'}
+    ],
     flow: [
       {title:'Visitor',detail:'Opens a blog route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Subscribe click']},
       {title:'Blog mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Subscribe click handler']},
