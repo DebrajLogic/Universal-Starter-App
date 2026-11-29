@@ -15,6 +15,7 @@ import { notify } from '@/MainApp';
 
 type Props = {
   orders: Order[];
+  loading?: boolean;
   userId: string;
   products: Product[];
   reviews: Review[];
@@ -32,6 +33,7 @@ type Props = {
 
 export default function CustomerOrdersScreen({
   orders,
+  loading = false,
   userId,
   products,
   reviews,
@@ -46,6 +48,8 @@ export default function CustomerOrdersScreen({
   busy,
   onSubmitReview,
 }: Props) {
+  if (loading) return <section aria-busy="true" className="space-y-4"><div className="h-8 w-48 animate-pulse rounded-lg bg-color_2"/>{[0,1,2].map(index => <div key={index} className="flex animate-pulse items-center gap-4 rounded-2xl bg-color_2 p-5"><div className="h-16 w-16 rounded-xl bg-color_3"/><div className="flex-1 space-y-2"><div className="h-4 w-2/3 rounded bg-color_3"/><div className="h-3 w-1/3 rounded bg-color_3"/></div><div className="h-8 w-20 rounded bg-color_3"/></div>)}</section>;
+
   const customerOrders = orders
     .filter(order => order.user_id === userId)
     .slice()
