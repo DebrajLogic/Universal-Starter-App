@@ -22,12 +22,10 @@ async function getActiveDatabase(provider: "local-json" | "appwrite"): Promise<D
   return provider === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
 }
 
-function providerCollectionId(collection: string, provider: "local-json" | "appwrite"): string {
-  if (provider !== "appwrite") return collection;
-  const envName = `APPWRITE_${collection.replace(/[^a-zA-Z0-9]/g, "_").toUpperCase()}_TABLE_ID`;
-  const configured = process.env[envName] ?? (collection === "content" ? process.env.APPWRITE_TABLE_ID : undefined);
-  if (!configured) throw new Error(`Missing ${envName}${collection === "content" ? " (or APPWRITE_TABLE_ID)" : ""} for the Appwrite provider.`);
-  return configured;
+function providerCollectionId(collection: string): string {
+  // MainApp collection names are the Appwrite Table IDs.
+  // Example: db.content -> "content", db.bookmarks -> "bookmarks".
+  return collection;
 }
 
 export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>, {
@@ -36,53 +34,53 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
     if (property === "getAll") return async <T extends BaseRecord>(collection: string) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
-      return active.getAll<T>(providerCollectionId(collection, settings.database));
+      return active.getAll<T>(providerCollectionId(collection));
     };
     if (property === "getById") return async <T extends BaseRecord>(collection: string, id: string) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
-      return active.getById<T>(providerCollectionId(collection, settings.database), id);
+      return active.getById<T>(providerCollectionId(collection), id);
     };
     if (property === "insert") return async <T extends object>(collection: string, data: T) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
-      return active.insert<T>(providerCollectionId(collection, settings.database), data);
+      return active.insert<T>(providerCollectionId(collection), data);
     };
     if (property === "update") return async <T extends object>(collection: string, id: string, data: T) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
-      return active.update<T>(providerCollectionId(collection, settings.database), id, data);
+      return active.update<T>(providerCollectionId(collection), id, data);
     };
     if (property === "remove") return async (collection: string, id: string) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
-      return active.remove(providerCollectionId(collection, settings.database), id);
+      return active.remove(providerCollectionId(collection), id);
     };
     return {
       get: async <T extends BaseRecord>() => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
-        return active.getAll<T>(providerCollectionId(property, settings.database));
+        return active.getAll<T>(providerCollectionId(property));
       },
       getById: async <T extends BaseRecord>(id: string) => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
-        return active.getById<T>(providerCollectionId(property, settings.database), id);
+        return active.getById<T>(providerCollectionId(property), id);
       },
       create: async <T extends BaseRecord>(data: Partial<T>) => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
-        return active.insert<Partial<T>>(providerCollectionId(property, settings.database), data) as Promise<T>;
+        return active.insert<Partial<T>>(providerCollectionId(property), data) as Promise<T>;
       },
       update: async <T extends object>(id: string, data: T) => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
-        return active.update<T>(providerCollectionId(property, settings.database), id, data);
+        return active.update<T>(providerCollectionId(property), id, data);
       },
       delete: async (id: string) => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
-        return active.remove(providerCollectionId(property, settings.database), id);
+        return active.remove(providerCollectionId(property), id);
       },
     };
   },
