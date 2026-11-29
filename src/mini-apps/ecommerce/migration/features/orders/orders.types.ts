@@ -1,11 +1,5 @@
 // Order-specific types shared by order features and their UI.
-
-export type OrderStatus =
-  | "placed"
-  | "processing"
-  | "shipped"
-  | "delivered"
-  | "cancelled";
+export type OrderStatus = "placed" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export type OrderItem = {
   product_id: string;
@@ -27,4 +21,5 @@ export type OrderRecord = {
   total: number;
   status: OrderStatus;
   address: string;
+  created_at?: string;
 };
