@@ -1,30 +1,22 @@
 'use client';
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShoppingBag, UserRound, ChevronDown } from "lucide-react";
 import { auth } from "@/MainApp";
+import { useEcommerceCart } from "./EcommerceStateProvider";
 
 type HeaderUser = { name: string; email: string; role: "public" | "user" | "admin" };
 
-export function EcommerceHeader({ user, initialCartCount }: { user: HeaderUser | null; initialCartCount: number }) {
+export function EcommerceHeader({ user }: { user: HeaderUser | null }) {
   const router = useRouter();
-  const [cartCount, setCartCount] = useState(initialCartCount);
+  const { cartCount } = useEcommerceCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const isAdmin = user?.role === "admin";
   const initials = (user?.name || user?.email || "Account")
     .trim().split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
-
-  useEffect(() => {
-    const updateCart = (event: Event) => {
-      const count = (event as CustomEvent<{ count?: number }>).detail?.count;
-      if (typeof count === "number" && Number.isFinite(count)) setCartCount(Math.max(0, count));
-    };
-    window.addEventListener("ecommerce-cart-change", updateCart);
-    return () => window.removeEventListener("ecommerce-cart-change", updateCart);
-  }, []);
 
   async function signOut() {
     setSigningOut(true);
