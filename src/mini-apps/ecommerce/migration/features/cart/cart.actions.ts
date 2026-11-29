@@ -1,5 +1,4 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { db } from "@/MainApp/server";
 import type { CartLine, CartRecord } from "../../shared/types";
 import { getCartIdentity } from "./cart-owner";
@@ -18,8 +17,11 @@ export async function saveCart(items: CartLine[]): Promise<void> {
   const matching = carts.filter(cart => cart.user_id === ownerId || (identity.userId && identity.guestOwnerId && cart.user_id === identity.guestOwnerId));
   const primary = matching.find(cart => cart.user_id === ownerId) ?? matching[0];
   const duplicates = matching.filter(cart => cart.id !== primary?.id);
+  if (cleanItems.length === 0) {
+    for (const cart of matching) await db.remove("ecom_carts", cart.id);
+    return;
+  }
   if (primary) await db.update("ecom_carts", primary.id, { user_id: ownerId, items: cleanItems });
   else await db.insert("ecom_carts", { user_id: ownerId, items: cleanItems });
   for (const duplicate of duplicates) await db.remove("ecom_carts", duplicate.id);
-  revalidatePath("/ecommerce/cart");
 }
