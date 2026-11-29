@@ -47,76 +47,6 @@ import { useAdminProductManagement } from '../../features/admin-products/useAdmi
 // Keep data reads/writes in ../data and reusable UI in ../components.
 // ============================================================================
 
-function EcommerceLoadingSkeleton({ page }: { page: string }) {
-  const cardCount = page === 'home' ? 8 : page === 'admin' ? 4 : 3;
-
-  return (
-    <div aria-busy="true" aria-label="Loading ShopCraft" className="min-h-screen bg-color_1 text-color_4">
-      <span className="sr-only">Loading ShopCraft content…</span>
-      <header className="flex h-20 items-center justify-between border-b border-color_3 px-5 sm:px-8">
-        <div className="h-6 w-36 animate-pulse rounded-md bg-color_2" />
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 animate-pulse rounded-full bg-color_2" />
-          <div className="h-10 w-10 animate-pulse rounded-full bg-color_2" />
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
-        {page === 'home' ? (
-          <>
-            <div className="mb-10 rounded-3xl bg-color_2 p-7 sm:p-10">
-              <div className="h-3 w-28 animate-pulse rounded bg-color_3" />
-              <div className="mt-5 h-10 max-w-lg animate-pulse rounded-lg bg-color_3" />
-              <div className="mt-3 h-4 max-w-md animate-pulse rounded bg-color_3" />
-              <div className="mt-7 h-11 w-32 animate-pulse rounded-full bg-color_3" />
-            </div>
-            <div className="mb-6 flex items-center justify-between">
-              <div className="h-7 w-40 animate-pulse rounded bg-color_2" />
-              <div className="h-9 w-28 animate-pulse rounded-full bg-color_2" />
-            </div>
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-              {Array.from({ length: cardCount }, (_, index) => (
-                <div key={index} className="animate-pulse">
-                  <div className="aspect-[4/5] rounded-2xl bg-color_2" />
-                  <div className="mt-4 h-4 w-3/4 rounded bg-color_2" />
-                  <div className="mt-2 h-3 w-1/2 rounded bg-color_2" />
-                  <div className="mt-3 h-4 w-1/3 rounded bg-color_2" />
-                </div>
-              ))}
-            </div>
-          </>
-        ) : page === 'product' ? (
-          <div className="grid gap-8 md:grid-cols-2">
-            <div className="aspect-square animate-pulse rounded-3xl bg-color_2" />
-            <div className="space-y-5 py-4">
-              <div className="h-4 w-24 animate-pulse rounded bg-color_2" />
-              <div className="h-10 w-4/5 animate-pulse rounded bg-color_2" />
-              <div className="h-7 w-1/3 animate-pulse rounded bg-color_2" />
-              <div className="h-24 w-full animate-pulse rounded-xl bg-color_2" />
-              <div className="h-12 w-48 animate-pulse rounded-full bg-color_2" />
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="mb-8 h-9 w-56 animate-pulse rounded-lg bg-color_2" />
-            <div className="space-y-4">
-              {Array.from({ length: cardCount }, (_, index) => (
-                <div key={index} className="flex animate-pulse items-center gap-4 rounded-2xl border border-color_3 p-4">
-                  <div className="h-20 w-20 shrink-0 rounded-xl bg-color_2" />
-                  <div className="min-w-0 flex-1 space-y-3">
-                    <div className="h-4 w-2/3 rounded bg-color_2" />
-                    <div className="h-3 w-1/3 rounded bg-color_2" />
-                  </div>
-                  <div className="h-8 w-20 rounded bg-color_2" />
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </main>
-    </div>
-  );
-}
-
 function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -127,7 +57,9 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const [reviewBody, setReviewBody] = useState('');
   const [orderReviewProductId, setOrderReviewProductId] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [productsLoaded, setProductsLoaded] = useState(false);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [reviewsLoaded, setReviewsLoaded] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [cartLoaded, setCartLoaded] = useState(false);
   const cartSaveQueue = useMemo(() => ({ current: Promise.resolve() as Promise<void> }), []);
@@ -176,6 +108,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const page = routeKey || slug[0] || 'home';
   const productSlug = slug[1] || '';
   const isAdmin = user?.role === 'admin';
+  const isProtectedPage = ['checkout', 'dashboard', 'orders', 'thank-you', 'admin'].includes(page);
   const { mode, toggleMode } = useThemeMode();
   useEffect(() => {
     if (page === 'cart' || page === 'checkout') {
@@ -214,27 +147,42 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   }, [page, slug[1]]);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [foundProducts, foundOrders, foundReviews] = await Promise.all([
-        getProducts(),
-        getOrders(),
-        getReviews(),
-      ]);
-      const validProducts = foundProducts.filter((product): product is Product =>
+    const productRequest = getProducts()
+      .then(foundProducts => setProducts(foundProducts.filter((product): product is Product =>
         Boolean(product && typeof product === 'object' && typeof product.id === 'string' &&
           typeof product.name === 'string' && typeof product.description === 'string' &&
           typeof product.category === 'string' && typeof product.price === 'number' &&
           typeof product.stock === 'number')
-      );
-      setProducts(validProducts);
-      setOrders(foundOrders.filter((order): order is Order => Boolean(order && typeof order === 'object' && typeof order.id === 'string')));
-      setReviews(foundReviews.filter((review): review is Review => Boolean(review && typeof review === 'object' && typeof review.id === 'string' && typeof review.product_id === 'string' && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5)));
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : 'Could not load the store.');
-    } finally {
-      setLoading(false);
-    }
+      )))
+      .catch(error => {
+        setProducts([]);
+        notify.error(error instanceof Error ? error.message : 'Could not load products.');
+      })
+      .finally(() => setProductsLoaded(true));
+
+    const orderRequest = getOrders()
+      .then(foundOrders => setOrders(foundOrders.filter((order): order is Order =>
+        Boolean(order && typeof order === 'object' && typeof order.id === 'string')
+      )))
+      .catch(error => {
+        setOrders([]);
+        notify.error(error instanceof Error ? error.message : 'Could not load orders.');
+      })
+      .finally(() => setOrdersLoaded(true));
+
+    const reviewRequest = getReviews()
+      .then(foundReviews => setReviews(foundReviews.filter((review): review is Review =>
+        Boolean(review && typeof review === 'object' && typeof review.id === 'string' &&
+          typeof review.product_id === 'string' && Number.isInteger(review.rating) &&
+          review.rating >= 1 && review.rating <= 5)
+      )))
+      .catch(error => {
+        setReviews([]);
+        notify.error(error instanceof Error ? error.message : 'Could not load reviews.');
+      })
+      .finally(() => setReviewsLoaded(true));
+
+    await Promise.all([productRequest, orderRequest, reviewRequest]);
   }, []);
 
   useEffect(() => {
@@ -283,9 +231,8 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
 
   useEffect(() => {
     if (!authChecked) return;
-    const protectedPage = ['checkout', 'dashboard', 'orders', 'thank-you'].includes(page) || page === 'admin';
-    if (protectedPage && !user) router.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
-  }, [authChecked, page, user]);
+    if (isProtectedPage && authChecked && !user) router.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
+  }, [authChecked, isProtectedPage, page, user]);
 
   const { query, setQuery, category, setCategory, sort, setSort, activeProducts, bestSellers, purchasedProductIds, newArrivals, categories } = useStorefrontCatalog(products, orders, user?.id);
 
@@ -448,9 +395,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     </div>
   );
 
-  if (loading || !authChecked) return <EcommerceLoadingSkeleton page={page} />;
-
-  if (page === 'admin' && !isAdmin) return (
+  if (page === 'admin' && authChecked && !isAdmin) return (
     <div className="min-h-screen bg-color_1 px-6 py-24 text-center"><ShieldCheck className="mx-auto mb-4" size={36}/><h1 className="text-2xl font-semibold">Admin access required</h1><p className="mt-2 text-color_5">This local account is not on the admin allowlist.</p><Link className="mt-6 inline-flex rounded-full bg-color_6 px-5 py-3 text-sm text-white" href="/ecommerce">Back to store</Link></div>
   );
 
@@ -462,6 +407,15 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
       <Header brandName="SHOPCRAFT" brandHref="/ecommerce" navItems={[{ label: 'Shop', href: '/ecommerce' }]} beforeNotifications={cartAction} rightSlot={accountAction} showThemeToggle />
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 lg:px-10">
+        {isProtectedPage && !authChecked ? (
+          <section aria-busy="true" aria-label="Checking account" className="py-8">
+            <div className="h-3 w-24 animate-pulse rounded bg-color_2" />
+            <div className="mt-4 h-10 w-64 max-w-full animate-pulse rounded-lg bg-color_2" />
+            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+              {Array.from({ length: 3 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-2xl bg-color_2" />)}
+            </div>
+          </section>
+        ) : <>
         {page !== 'home' && <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">{breadcrumbTrail.map((item, index) => <span key={item.label + index} className="inline-flex items-center gap-2">{index > 0 && <ChevronRight size={14} className="text-color_5"/>}{item.href ? <Link href={item.href} className="transition hover:text-color_4 hover:underline">{item.label}</Link> : <span aria-current="page" className="font-semibold text-color_4">{item.label}</span>}</span>)}</nav>}
         {page === 'home' && <Storefront
           newArrivals={newArrivals}
@@ -477,12 +431,15 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           activeProducts={activeProducts}
           purchasedProductIds={purchasedProductIds}
           addToCart={addToCart}
+          productsLoading={!productsLoaded}
+          ordersLoading={!ordersLoaded}
         />}
 
         {page === 'product' && (
           <ProductDetailsScreen
             productId={slug[1] || ''}
             products={products}
+            productsLoading={!productsLoaded}
             user={user}
             orders={orders}
             reviews={reviews}
@@ -501,7 +458,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         )}
 
         {page === 'cart' && (
-          <CartScreen cartDetails={cartDetails} subtotal={subtotal} shipping={shipping} breadcrumbProductId={breadcrumbProductId} updateQuantity={updateQuantity} />
+          <CartScreen cartDetails={cartDetails} subtotal={subtotal} shipping={shipping} breadcrumbProductId={breadcrumbProductId} updateQuantity={updateQuantity} isLoading={!cartLoaded || !productsLoaded} />
         )}
 
         {page === 'checkout' && (
@@ -544,7 +501,8 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
             averageOrderValue={averageOrderValue}
             categorySales={categorySales}
           />
-        )}{adminTab === 'products' && <AdminProductsScreen {...{ aiProductPrompt, aiPromptCopied, allProductCategories, busy, categoryBusy, categoryFilter, createProductCategory, editing, importProductsFromJson, jsonError, listedProducts, newCategoryName, productForm, productJson, productView, products, promptBusy, promptDraft, promptEditBody, promptEditId, promptEditName, promptName, saveProduct, savedPrompts, selectedAdminProductId, selectedProductImage, selectedPromptId, setAiPromptCopied, setCategoryFilter, setEditing, setJsonError, setNewCategoryName, setPreviewAdminImageIndex, setPreviewAdminProductId, setProductForm, setProductJson, setProducts, setPromptBusy, setPromptDraft, setPromptEditBody, setPromptEditId, setPromptEditName, setPromptName, setSavedPrompts, setSelectedAdminProductId, setSelectedProductImage, setSelectedPromptId, setShowCreateCategory, showCreateCategory }} />}{adminTab === 'orders' && <AdminOrdersScreen orders={orders} onChangeStatus={changeOrderStatus} onDelete={removeOrderRecord} />}{adminTab === 'reviews' && <AdminReviewsScreen products={products} reviews={reviews} onToggleVisibility={toggleReviewVisibility} />}</div></div></section>}
+        )}{adminTab === 'products' && <AdminProductsScreen {...{ aiProductPrompt, aiPromptCopied, allProductCategories, busy, categoryBusy, categoryFilter, createProductCategory, editing, importProductsFromJson, jsonError, listedProducts, newCategoryName, productForm, productJson, productView, products, productsLoading: !productsLoaded, promptBusy, promptDraft, promptEditBody, promptEditId, promptEditName, promptName, saveProduct, savedPrompts, selectedAdminProductId, selectedProductImage, selectedPromptId, setAiPromptCopied, setCategoryFilter, setEditing, setJsonError, setNewCategoryName, setPreviewAdminImageIndex, setPreviewAdminProductId, setProductForm, setProductJson, setProducts, setPromptBusy, setPromptDraft, setPromptEditBody, setPromptEditId, setPromptEditName, setPromptName, setSavedPrompts, setSelectedAdminProductId, setSelectedProductImage, setSelectedPromptId, setShowCreateCategory, showCreateCategory }} />}{adminTab === 'orders' && <AdminOrdersScreen orders={orders} onChangeStatus={changeOrderStatus} onDelete={removeOrderRecord} />}{adminTab === 'reviews' && <AdminReviewsScreen products={products} reviews={reviews} onToggleVisibility={toggleReviewVisibility} />}</div></div></section>}
+        </>}
       </main>
       <section className="mt-12 border-t-2 border-color_3 bg-color_2 text-color_4"><div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 sm:grid-cols-3"><div><p className="font-serif text-2xl">SHOPCRAFT</p><p className="mt-3 max-w-xs text-sm leading-6 text-color_5">Thoughtful things for everyday living. Built for the demo, ready to grow.</p></div><div><p className="text-xs font-bold uppercase tracking-widest">Explore</p><div className="mt-4 space-y-2 text-sm text-color_5"><Link className="block" href="/ecommerce">Shop all</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/orders')}>Order history</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/dashboard')}>My account</Link></div></div><div><p className="text-xs font-bold uppercase tracking-widest">Store information</p><p className="mt-4 text-sm leading-6 text-color_5">Checkout does not collect payment or create a real shipment.</p></div></div></section>
       {previewAdminProductId && (() => {
