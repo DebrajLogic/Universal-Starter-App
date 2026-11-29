@@ -1,6 +1,6 @@
 import { db } from '@/DB';
 import type { BaseRecord } from '@/DB';
-import { registerAccountCleanup } from '@/AUTH';
+import { registerAccountCleanup } from '@/AUTH/account_cleanup';
 
 export type AppNotification = BaseRecord & {
   user_id: string;
