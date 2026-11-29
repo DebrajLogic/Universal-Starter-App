@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 function normalizeImages(value: unknown): unknown {
+  if (value === undefined || value === null) return [];
   if (typeof value !== "string") return value;
   try {
     const parsed: unknown = JSON.parse(value);
@@ -33,16 +34,29 @@ function normalizeProductRow(value: unknown): unknown {
   };
 }
 
+function normalizeProductInput(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const row = value as Record<string, unknown>;
+  return {
+    ...row,
+    discount_percent: row.discount_percent ?? row.discount ?? 0,
+  };
+}
+
+function rejectBlankNumber(value: unknown): unknown {
+  return typeof value === "string" && !value.trim() ? Number.NaN : value;
+}
+
 const productFields = {
   name: z.string().trim().min(2, "Product name must have at least 2 characters."),
   description: z.string().trim().default(""),
   category: z.string().trim().min(1).default("General"),
-  price: z.coerce.number().finite("Enter a valid product price.").nonnegative("Price cannot be negative."),
+  price: z.preprocess(rejectBlankNumber, z.coerce.number().finite("Enter a valid product price.").nonnegative("Price cannot be negative.")),
   compare_at_price: z.coerce.number().finite().nonnegative().nullable().optional(),
-  discount_percent: z.coerce.number().int().min(0, "Discount cannot be negative.").max(90, "Discount cannot be above 90%.").default(0),
+  discount_percent: z.preprocess(rejectBlankNumber, z.coerce.number().int().min(0, "Discount cannot be negative.").max(90, "Discount cannot be above 90%.").default(0)),
   image: z.string().trim().optional(),
   images: z.preprocess(normalizeImages, z.array(z.string().trim()).default([])),
-  stock: z.coerce.number().int().nonnegative("Stock must be a whole number of zero or more.").default(0),
+  stock: z.preprocess(rejectBlankNumber, z.coerce.number().int().nonnegative("Stock must be a whole number of zero or more.").default(0)),
   active: z.preprocess(value => normalizeBoolean(value, true), z.boolean().default(true)),
   featured: z.preprocess(value => normalizeBoolean(value, false), z.boolean().default(false)),
 };
@@ -56,8 +70,9 @@ export const ProductSchema = z.preprocess(
   }),
 );
 
-export const ProductInputSchema = z.object(productFields);
-export const ProductUpdateSchema = ProductInputSchema.partial();
+const ProductInputObjectSchema = z.object(productFields);
+export const ProductInputSchema = z.preprocess(normalizeProductInput, ProductInputObjectSchema);
+export const ProductUpdateSchema = z.preprocess(normalizeProductInput, ProductInputObjectSchema.partial());
 
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductInput = z.infer<typeof ProductInputSchema>;
