@@ -12,7 +12,7 @@ function toActionError(error: unknown, fallback: string): ActionError {
 }
 async function requireAdmin() {
   const user = await localJsonAuth.getCurrentUser();
-  if (!user || user.role !== "admin") throw new Error("Only a MainApp admin can change provider settings.");
+  if (!user || (user.role !== "admin" && user.role !== "super_admin")) throw new Error("Only a MainApp admin can change provider settings.");
 }
 export async function getActiveProviderSettings(): Promise<ActiveProviderSettings | ActionError> {
   try { return await providerSettings.get(); }
@@ -21,12 +21,15 @@ export async function getActiveProviderSettings(): Promise<ActiveProviderSetting
 export async function selectMainAppDatabase(database: ActiveProviderSettings["database"]) {
   try {
     await requireAdmin();
-    if (database !== "local-json" && database !== "appwrite") throw new Error("This database provider is not supported.");
+    if (database !== "local-json" && database !== "appwrite" && database !== "mongodb") throw new Error("This database provider is not supported.");
     if (database === "local-json") {
       const { localJsonDb } = await import("./local-db");
       await localJsonDb.getAll("diagnostics");
-    } else {
+    } else if (database === "appwrite") {
       await db_appwrite.getAll("content");
+    } else {
+      const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb");
+      await db_mongodb.getAll("usa_provider_check");
     }
     return await providerSettings.setDatabase(database);
   } catch (error) { return toActionError(error, "Could not change the database provider."); }
@@ -57,7 +60,7 @@ export async function updateMiniAppRuntimeSettings(
     await requireAdmin();
     const app = MINI_APP_SWITCHES[appId];
     if (!app) throw new Error("Unknown mini-app.");
-    if (patch.database !== undefined && patch.database !== "local-json" && patch.database !== "appwrite") {
+    if (patch.database !== undefined && patch.database !== "local-json" && patch.database !== "appwrite" && patch.database !== "mongodb") {
       throw new Error("This database provider is not supported.");
     }
     if (patch.auth !== undefined && patch.auth !== "local_session") {
@@ -65,6 +68,7 @@ export async function updateMiniAppRuntimeSettings(
     }
     const global = await providerSettings.get();
     if (patch.database === "appwrite") await db_appwrite.getAll("content");
+    if (patch.database === "mongodb") { const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb"); await db_mongodb.getAll("usa_provider_check"); }
     const settings = await providerSettings.setMiniApp(appId, patch, {
       enabled: app.enabled, database: global.database, auth: "local_session",
     });
