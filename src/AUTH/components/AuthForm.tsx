@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Copy, LoaderCircle } from 'lucide-react';
-import { auth } from '../auth/auth_switch';
+import { loginMainAppUser, registerMainAppUser } from '@/MainApp/data/auth.actions';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
@@ -37,13 +37,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true);
 
     try {
-      if (isRegister) await auth.signUp(name, email, password);
-      else await auth.signIn(email, password);
+      if (isRegister) await registerMainAppUser(name, email, password);
+      else await loginMainAppUser(email, password);
 
       setName('');
       setEmail('');
       setPassword('');
-      window.dispatchEvent(new Event('usa-auth-change'));
       router.replace(safeDestination());
       router.refresh();
     } catch (err) {
