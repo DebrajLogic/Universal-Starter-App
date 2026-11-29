@@ -1,9 +1,6 @@
 // ============================================================================
-// CUSTOMER DASHBOARD PAGE
-// Route: /ecommerce/dashboard
+// CUSTOMER DASHBOARD PAGE — /ecommerce/dashboard
 // ============================================================================
 import EcommerceClient from '../../../../app/EcommerceClient';
-
-export default function CustomerDashboardPage({ slug = [] }: { slug?: string[] }) {
-  return <EcommerceClient slug={['dashboard', ...slug]} routeKey="dashboard" />;
-}
+import type { EcommercePageProps } from '../../page-types';
+export default function CustomerDashboardPage({ slug = [] }: EcommercePageProps) { return <EcommerceClient slug={['dashboard', ...slug]} routeKey="dashboard" />; }
