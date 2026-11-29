@@ -23,6 +23,7 @@ type CollectionApi<T extends LocalRecord = LocalRecord> = {
   create(data: Partial<T>): Promise<T>;
   update(id: string, data: Partial<T>): Promise<T>;
   delete(id: string): Promise<void>;
+  upsert(record: T): Promise<T>;
 };
 
 const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "local-db.json");
@@ -132,6 +133,20 @@ function makeCollection<T extends LocalRecord>(name: string): CollectionApi<T> {
         return structuredClone(updated);
       });
     },
+    async upsert(record) {
+      if (!record || typeof record.id !== "string" || !record.id.trim()) throw new Error("A migrated record must have a valid ID.");
+      return withLock(async () => {
+        const data = await readDatabase();
+        const rows = data[key] ?? [];
+        const index = rows.findIndex((row) => row.id === record.id);
+        const next = index < 0
+          ? [...rows, structuredClone(record)]
+          : rows.map((row, i) => i === index ? { ...row, ...structuredClone(record), id: row.id } : row);
+        data[key] = next;
+        await writeDatabase(data);
+        return structuredClone(next.find(row => row.id === record.id)!) as T;
+      });
+    },
     async delete(id) {
       return withLock(async () => {
         const data = await readDatabase();
@@ -148,6 +163,7 @@ export type LocalDatabase = {
   insert<T extends Partial<LocalRecord>>(collection: string, data: T): Promise<T & LocalRecord>;
   update<T extends object>(collection: string, id: string, data: T): Promise<T & LocalRecord>;
   remove(collection: string, id: string): Promise<void>;
+  upsert<T extends LocalRecord>(collection: string, record: T): Promise<T>;
 };
 
 // The Proxy creates a typed collection API on demand while keeping the older
@@ -160,6 +176,7 @@ export const localJsonDb = new Proxy({} as LocalDatabase, {
     if (property === "insert") return <T extends Partial<LocalRecord>>(name: string, input: T) => makeCollection<LocalRecord>(name).create(input) as Promise<T & LocalRecord>;
     if (property === "update") return <T extends object>(name: string, id: string, input: T) => makeCollection<LocalRecord>(name).update(id, input) as Promise<T & LocalRecord>;
     if (property === "remove") return (name: string, id: string) => makeCollection(name).delete(id);
+    if (property === "upsert") return <T extends LocalRecord>(name: string, record: T) => makeCollection<T>(name).upsert(record);
     return makeCollection(property);
   }
 });
@@ -199,3 +216,10 @@ export async function importRecordsIfCollectionEmpty(
 }
 
 export default localJsonDb;
+
+export async function listLocalJsonCollections(): Promise<string[]> {
+  return withLock(async () => {
+    const data = await readDatabase();
+    return Object.entries(data).filter(([, rows]) => Array.isArray(rows)).map(([name]) => name).sort();
+  });
+}
