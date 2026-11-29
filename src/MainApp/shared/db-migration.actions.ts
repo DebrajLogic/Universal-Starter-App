@@ -166,12 +166,6 @@ export async function runDatabaseMigration(input: {
       summary.status = mode === "move" ? "verified" : "copied";
     }
 
-    // Switch only after all targets pass verification, and before any source deletion.
-    if (input.switchActive) {
-      const targetKey = targetKeys[0];
-      await providerSettings.setDatabase(targetKey);
-    }
-
     if (mode === "move") {
       // Re-read every source collection before deleting anything. If a live write
       // changed the source while copying, abort cleanup and keep every source row.
@@ -206,6 +200,9 @@ export async function runDatabaseMigration(input: {
         summary.message = undefined;
       }
     }
+
+    // Change the active provider only after Copy is verified or Move cleanup completes.
+    if (input.switchActive) await providerSettings.setDatabase(targetKeys[0]);
 
     return {
       ok: true, sourceKey, targetKeys, mode, results,
