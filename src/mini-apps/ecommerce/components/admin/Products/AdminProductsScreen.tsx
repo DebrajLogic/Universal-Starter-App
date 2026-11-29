@@ -7,14 +7,34 @@
 // ============================================================================
 
 import Link from 'next/link';
+import type { Dispatch, SetStateAction } from 'react';
+import { db, notify } from '@/MainApp';
+import type { Product } from '../../../data/types';
 import {
   Package, Plus, Minus, Trash2, Pencil, Check, Eye, EyeOff,
-  FilePlus2, UploadCloud, List,
+  FilePlus2, UploadCloud, List, X,
 } from 'lucide-react';
 import { money, discountPercent, salePrice } from '../../../lib/formatters';
 import { ProductArt } from '../../catalog/ProductArt';
 
-type Props = Record<string, any>;
+type ProductForm = { name: string; description: string; category: string; price: string; discount: string; stock: string; image: string; images: string[] };
+type SavedPrompt = { id: string; name: string; body: string; created_at?: string };
+type Props = Record<string, any> & {
+  allProductCategories: string[];
+  products: Product[];
+  listedProducts: Product[];
+  savedPrompts: SavedPrompt[];
+  productForm: ProductForm;
+  setProducts: Dispatch<SetStateAction<Product[]>>;
+  setProductForm: Dispatch<SetStateAction<ProductForm>>;
+  setSavedPrompts: Dispatch<SetStateAction<SavedPrompt[]>>;
+  setEditing: Dispatch<SetStateAction<Product | null>>;
+};
+
+function formatReviewDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+}
 
 export default function AdminProductsScreen(props: Props) {
   const {
@@ -68,6 +88,50 @@ export default function AdminProductsScreen(props: Props) {
   setShowCreateCategory,
   showCreateCategory
   } = props;
+
+  // Product actions stay in this screen and use the shared client DB facade.
+  async function changeProductStock(product: Product, change: number) {
+    const stock = Math.max(0, product.stock + change);
+    await db.update('ecom_products', product.id, { stock });
+    setProducts(current => current.map(item => item.id === product.id ? { ...item, stock } : item));
+  }
+
+  async function setProductStock(product: Product, stockValue: number) {
+    const stock = Math.max(0, Math.min(99999, Math.floor(Number(stockValue) || 0)));
+    await db.update('ecom_products', product.id, { stock });
+    setProducts(current => current.map(item => item.id === product.id ? { ...item, stock } : item));
+    notify.success('Stock updated.');
+  }
+
+  function startEdit(product: Product) {
+    const basePrice = product.compare_at_price ?? product.price;
+    const discount = product.discount_percent ?? (product.compare_at_price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0);
+    setEditing(product);
+    setProductForm({
+      name: product.name,
+      description: product.description,
+      category: product.category,
+      price: String(basePrice),
+      discount: String(discount),
+      stock: String(product.stock),
+      image: product.image ?? product.images?.[0] ?? '',
+      images: product.images?.length ? [...product.images] : [product.image ?? ''],
+    });
+  }
+
+  async function toggleProduct(product: Product) {
+    const active = !product.active;
+    await db.update('ecom_products', product.id, { active });
+    setProducts(current => current.map(item => item.id === product.id ? { ...item, active } : item));
+    notify.success(active ? 'Product published.' : 'Product hidden.');
+  }
+
+  async function deleteProduct(product: Product) {
+    if (!window.confirm('Delete "' + product.name + '"? This cannot be undone.')) return;
+    await db.remove('ecom_products', product.id);
+    setProducts(current => current.filter(item => item.id !== product.id));
+    notify.success('Product deleted.');
+  }
 
   return (
     <div className="mt-6 space-y-6">
