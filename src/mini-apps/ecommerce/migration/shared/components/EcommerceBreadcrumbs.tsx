@@ -9,7 +9,7 @@ const STORAGE_KEY = "ecommerce-navigation-breadcrumbs";
 const SHOP_ENTRY: EcommerceCrumb = { label: "Shop", href: "/ecommerce" };
 
 function normalizePath(path: string): string {
-  const normalized = path.replace(/\\/+$/, "");
+  const normalized = path.replace(/\/+$/, "");
   return normalized || "/ecommerce";
 }
 
