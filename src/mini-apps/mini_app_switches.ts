@@ -29,4 +29,10 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
     description: 'Dashboard starter with prefixed saas_* collections.',
     tablePrefix: 'saas_',
   },
+  content_library: {
+    enabled: true,
+    name: 'Content Library',
+    description: 'A simple place to collect, organize, and share useful resources.',
+    tablePrefix: 'library_',
+  },
 };
