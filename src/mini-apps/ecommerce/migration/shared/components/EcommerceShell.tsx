@@ -6,7 +6,7 @@ import { EcommerceHeader } from "./EcommerceHeader";
 
 export async function EcommerceShell({ children }: { children: ReactNode }) {
   const user = await auth.getCurrentUser();
-  const cartLines = await getCartLines(user?.id ?? "guest");
+  const cartLines = await getCartLines();
   const cartCount = cartLines.reduce((total, line) => total + line.quantity, 0);
   return <div className="min-h-[60vh]">
     <header className="border-b border-color_3 bg-color_1">
