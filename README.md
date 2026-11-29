@@ -19,24 +19,19 @@ The showcase is read-only. Its sample data lives in component memory. It does no
 
 ## Visual previews
 
-## Real component and page previews
+### Full component and page gallery
 
-The [Ecommerce UI gallery](./docs/previews/ui-pages.html) shows the real component names with their source paths, plus full mock layouts for every public, customer, and admin page. Its Markdown source includes the CSS style block and HTML markup: [ui-pages.md](./docs/previews/ui-pages.md).
+Open the [Ecommerce UI gallery](./docs/previews/ui-pages.html) to see:
+- Real component names and source file paths beside each preview.
+- Component examples for product artwork, price, stock, metrics, order status, ratings, and reviews.
+- Full page compositions for all public, customer, and admin Ecommerce views.
+- Mock product, order, customer, and review data.
 
-These are visual references based on the current Tailwind classes and Atelier theme tokens. They use mock data only. GitHub strips CSS style blocks from Markdown rendering, so open the standalone HTML file to see the fully styled gallery.
+The companion [Markdown source](./docs/previews/ui-pages.md) contains the CSS `<style>` block and HTML markup. GitHub strips style blocks from rendered Markdown, so use the HTML file for the styled view.
 
+**Accuracy note:** The gallery is a source-informed static recreation, not a screenshot captured from the running app. It follows the real component markup, Tailwind class patterns, page structure, and Atelier theme tokens. The Admin Dashboard is marked as an approximation because it renders the legacy controller.
 
-These SVGs are design references built from the real component classes and the active **Atelier** theme palette. The live showcase uses CSS theme variables and updates when the app theme changes.
-
-### Ecommerce product card
-
-![Product card preview](./docs/previews/product-card.svg)
-
-### Admin metrics
-
-![Admin metrics preview](./docs/previews/admin-metrics.svg)
-
-### Hexagonal architecture
+### Architecture flow
 
 ![Architecture flow](./docs/previews/architecture-flow.svg)
 
