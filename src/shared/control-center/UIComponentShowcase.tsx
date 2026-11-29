@@ -6,15 +6,15 @@ import { ActionButton } from "@/MainApp/ui/ActionButton";
 import { Skeleton } from "@/MainApp/ui/Skeleton";
 import { Breadcrumbs } from "@/MainApp/ui/Breadcrumbs";
 import { useThemeMode } from "@/shared/themes/ThemeProvider";
-import { ProductArt } from "@/mini-apps/ecommerce/migration/features/catalog/components/ProductArt";
-import { ProductPrice } from "@/mini-apps/ecommerce/migration/features/catalog/components/ProductPrice";
-import { ProductStockBadge } from "@/mini-apps/ecommerce/migration/features/products/components/ProductStockBadge";
-import { MetricCard } from "@/mini-apps/ecommerce/migration/shared/components/MetricCard";
-import { StatusPill } from "@/mini-apps/ecommerce/migration/features/orders/components/OrderStatus";
-import { ReviewCard } from "@/mini-apps/ecommerce/migration/features/reviews/components/ReviewCard";
+import { ProductArt } from "@/mini-apps/ecommerce/features/catalog/components/ProductArt";
+import { ProductPrice } from "@/mini-apps/ecommerce/features/catalog/components/ProductPrice";
+import { ProductStockBadge } from "@/mini-apps/ecommerce/features/products/components/ProductStockBadge";
+import { MetricCard } from "@/mini-apps/ecommerce/shared/components/MetricCard";
+import { StatusPill } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
+import { ReviewCard } from "@/mini-apps/ecommerce/features/reviews/components/ReviewCard";
 import { ContentCard } from "@/mini-apps/content-library/features/content/components/ContentCard";
 import { EcommercePageMap, EcommerceComponentBlueprints } from "./EcommercePageMap";
-import type { Product, Review } from "@/mini-apps/ecommerce/migration/shared/types";
+import type { Product, Review } from "@/mini-apps/ecommerce/shared/types";
 import type { LibraryResource } from "@/mini-apps/content-library/features/content/content.types";
 
 const sampleProduct: Product = {
@@ -154,18 +154,18 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
         <p className="mt-1 text-xs text-color_5">These previews use the same components as the storefront and admin screens.</p>
         <div className="mt-5 grid gap-4 lg:grid-cols-2">
           <article className="overflow-hidden rounded-2xl border border-color_3 bg-color_1">
-            <p className="px-4 pt-4 font-mono text-[10px] text-color_5">ProductArt · src/mini-apps/ecommerce/migration/features/catalog/components/ProductArt.tsx</p><ProductArt product={sampleProduct} large/>
+            <p className="px-4 pt-4 font-mono text-[10px] text-color_5">ProductArt · src/mini-apps/ecommerce/features/catalog/components/ProductArt.tsx</p><ProductArt product={sampleProduct} large/>
             <div className="p-4">
               <p className="text-[10px] font-bold uppercase tracking-wider text-color_5">{sampleProduct.category}</p>
-              <h3 className="mt-1 font-semibold">{sampleProduct.name}</h3><p className="mt-1 font-mono text-[10px] text-color_5">ProductPrice · src/mini-apps/ecommerce/migration/features/catalog/components/ProductPrice.tsx</p>
+              <h3 className="mt-1 font-semibold">{sampleProduct.name}</h3><p className="mt-1 font-mono text-[10px] text-color_5">ProductPrice · src/mini-apps/ecommerce/features/catalog/components/ProductPrice.tsx</p>
               <div className="mt-2"><ProductPrice product={sampleProduct}/></div>
               <div className="mt-3 flex items-center justify-between gap-2"><span><ProductStockBadge stock={sampleProduct.stock}/><span className="mt-1 block font-mono text-[9px] text-color_5">ProductStockBadge · features/products/components/ProductStockBadge.tsx</span></span><span className="text-[10px] text-color_5">Mock catalog item</span></div>
             </div>
           </article>
           <div className="space-y-3">
-            <div><p className="mb-1 font-mono text-[10px] text-color_5">MetricCard · src/mini-apps/ecommerce/migration/shared/components/MetricCard.tsx</p><MetricCard label="Delivered revenue" value="₹48,920" icon={<Truck size={19}/>}/></div>
+            <div><p className="mb-1 font-mono text-[10px] text-color_5">MetricCard · src/mini-apps/ecommerce/shared/components/MetricCard.tsx</p><MetricCard label="Delivered revenue" value="₹48,920" icon={<Truck size={19}/>}/></div>
             <div className="rounded-2xl border border-color_3 bg-color_1 p-4">
-              <h3 className="text-sm font-semibold">StatusPill (OrderStatus)</h3><p className="mt-1 font-mono text-[10px] text-color_5">src/mini-apps/ecommerce/migration/features/orders/components/OrderStatus.tsx</p>
+              <h3 className="text-sm font-semibold">StatusPill (OrderStatus)</h3><p className="mt-1 font-mono text-[10px] text-color_5">src/mini-apps/ecommerce/features/orders/components/OrderStatus.tsx</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <StatusPill status="placed"/><StatusPill status="processing"/><StatusPill status="shipped"/><StatusPill status="delivered"/><StatusPill status="cancelled"/>
               </div>
@@ -173,7 +173,7 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
           </div>
         </div>
         <div className="mt-4 overflow-hidden rounded-2xl border border-color_3 bg-color_1">
-          <div className="border-b border-color_3 px-4 py-3"><h3 className="text-sm font-semibold">ReviewCard + StarRating</h3><p className="mt-1 font-mono text-[10px] text-color_5">src/mini-apps/ecommerce/migration/features/reviews/components/ReviewCard.tsx · StarRating.tsx</p></div>
+          <div className="border-b border-color_3 px-4 py-3"><h3 className="text-sm font-semibold">ReviewCard + StarRating</h3><p className="mt-1 font-mono text-[10px] text-color_5">src/mini-apps/ecommerce/features/reviews/components/ReviewCard.tsx · StarRating.tsx</p></div>
           <ReviewCard review={sampleReview} product={sampleProduct}/>
         </div>
       </section>
