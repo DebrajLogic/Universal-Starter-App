@@ -1,5 +1,5 @@
 import { db, registerAccountCleanup } from '@/MainApp';
-import type { CartRecord, Order, Review } from './types';
+import type { CartRecord, Order, Review } from './data/types';
 
 // E-Commerce owns these records and registers their cleanup with shared AUTH.
 registerAccountCleanup('ecommerce', async user => {
