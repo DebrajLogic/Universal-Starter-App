@@ -29,6 +29,8 @@ type Props = Record<string, any> & {
   setProductForm: Dispatch<SetStateAction<ProductForm>>;
   setSavedPrompts: Dispatch<SetStateAction<SavedPrompt[]>>;
   setEditing: Dispatch<SetStateAction<Product | null>>;
+  setSelectedAdminProductId: Dispatch<SetStateAction<string | null>>;
+  setShowCreateCategory: Dispatch<SetStateAction<boolean>>;
 };
 
 function formatReviewDate(value: string) {
