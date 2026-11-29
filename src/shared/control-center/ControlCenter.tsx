@@ -11,7 +11,7 @@ import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH/auth/auth_switch';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
-import { WEB_APP_SWITCHES } from '@/web_apps/web_app_switches';
+import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
@@ -216,9 +216,9 @@ export function ControlCenter() {
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
-                <div className="mb-3 flex items-center gap-2"><Boxes size={18}/><h3 className="font-semibold">Mini-apps</h3><span className="ml-auto text-xs text-color_5">{Object.values(WEB_APP_SWITCHES).filter(app=>app.enabled).length} enabled</span></div>
+                <div className="mb-3 flex items-center gap-2"><Boxes size={18}/><h3 className="font-semibold">Mini-apps</h3><span className="ml-auto text-xs text-color_5">{Object.values(MINI_APP_SWITCHES).filter(app=>app.enabled).length} enabled</span></div>
                 <p className="mb-3 text-xs text-color_5">Open an app overview to inspect its routes, features, inputs, outputs, data stores, and data flow.</p>
-                <div className="space-y-2">{Object.entries(WEB_APP_SWITCHES).map(([id,app])=><button type="button" key={id} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="flex w-full items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-3 text-left transition hover:border-color_6 hover:bg-color_6/5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_3 text-color_6"><Boxes size={18}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{app.name}</span><span className="mt-0.5 block text-xs text-color_5">{app.description}</span></span><span className={'rounded-full px-2.5 py-1 text-[10px] font-semibold '+(app.enabled?'bg-emerald-500/10 text-emerald-600':'bg-color_3 text-color_5')}>{app.enabled?'Enabled':'Disabled'}</span><ArrowUpRight size={15} className="shrink-0 text-color_5"/></button>)}</div>
+                <div className="space-y-2">{Object.entries(MINI_APP_SWITCHES).map(([id,app])=><button type="button" key={id} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="flex w-full items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-3 text-left transition hover:border-color_6 hover:bg-color_6/5"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_3 text-color_6"><Boxes size={18}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{app.name}</span><span className="mt-0.5 block text-xs text-color_5">{app.description}</span></span><span className={'rounded-full px-2.5 py-1 text-[10px] font-semibold '+(app.enabled?'bg-emerald-500/10 text-emerald-600':'bg-color_3 text-color_5')}>{app.enabled?'Enabled':'Disabled'}</span><ArrowUpRight size={15} className="shrink-0 text-color_5"/></button>)}</div>
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
