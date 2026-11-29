@@ -49,6 +49,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
   const firstName = user.name?.split(" ")[0] || "there";
   const page = {
     overview: { title: `Hello, ${firstName}.`, description: "Your orders and account details, all in one place." },
+    orders: { title: "Your orders", description: "Track purchases, review past orders, and manage your account." },
     notifications: { title: "Notifications", description: "Order updates and account messages." },
     settings: { title: "Settings", description: "Manage account security and store appearance." },
   }[activeTab];
