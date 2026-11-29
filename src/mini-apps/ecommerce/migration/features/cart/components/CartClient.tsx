@@ -28,6 +28,9 @@ export function CartClient({ initialCart, userId }: { initialCart: CartDetail[];
       ? current.filter(line => line.product.id !== productId)
       : current.map(line => line.product.id === productId ? { ...line, quantity } : line);
     setDetails(next);
+    window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
+      detail: { count: next.reduce((total, line) => total + line.quantity, 0) },
+    }));
     const lines: CartLine[] = next.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
     saveQueue.current = saveQueue.current.catch(() => undefined).then(() => saveCart(userId ?? "guest", lines));
     try {
