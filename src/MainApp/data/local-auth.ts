@@ -124,7 +124,8 @@ export const localJsonAuth = {
     const user = await locked(async () => {
       const data = await readFileData();
       if (data.users.some((item) => item.email === cleanEmail)) throw new Error("An account with this email already exists.");
-      const role: UserRole = cleanEmail === (process.env.MAINAPP_ADMIN_EMAIL ?? "").trim().toLowerCase() && !!process.env.MAINAPP_ADMIN_EMAIL ? "admin" : "user";
+      const adminEmail = (process.env.MAINAPP_ADMIN_EMAIL ?? (process.env.NODE_ENV === "development" ? "admin@local.test" : "")).trim().toLowerCase();
+      const role: UserRole = adminEmail && cleanEmail === adminEmail ? "admin" : "user";
       const created: StoredUser = { id: randomUUID(), name: cleanName, email: cleanEmail, role, password_hash, password_salt: salt };
       data.users.push(created);
       await writeFileData(data);
