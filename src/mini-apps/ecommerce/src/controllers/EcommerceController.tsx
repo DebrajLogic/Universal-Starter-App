@@ -24,6 +24,7 @@ import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThe
 import { ProductArt } from '../../components/catalog/ProductArt';
 import Storefront from '../../components/public/Storefront/Storefront';
 import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
+import { useStoreAnalytics } from '../../features/analytics/useStoreAnalytics';
 import { OrderProgress, StatusPill } from '../../components/orders/OrderStatus';
 
 // ============================================================================
@@ -222,11 +223,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const subtotal = cartDetails.reduce((sum, line) => sum + salePrice(line.product) * line.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
-  // Analytics are derived from delivered orders only.
-  const deliveredOrders = orders.filter(order => order.status === 'delivered');
-  const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.total, 0);
-  const deliveredUnits = deliveredOrders.reduce((sum, order) => sum + order.items.reduce((total, item) => total + item.quantity, 0), 0);
-
+  const { deliveredOrders, deliveredRevenue, deliveredUnits, averageOrderValue, categorySales } = useStoreAnalytics(orders, products);
 
   // ============================================================================
   // CUSTOMER ACTIONS
