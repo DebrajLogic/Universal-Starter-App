@@ -1,4 +1,3 @@
-import type { Product } from "../../../shared/types";
 import { CheckoutTextField } from "../../checkout/components/CheckoutTextField";
 
 export type ProductEditorValue = {

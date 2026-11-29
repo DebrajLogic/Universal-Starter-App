@@ -24,9 +24,9 @@ export function OrderAdminCard({
       <div className="flex items-center gap-3"><StatusPill status={order.status} /><strong>{money(order.total)}</strong></div>
     </button>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-      <OrderMetaRow label="Items" value={order.items.reduce((sum, item) => sum + item.quantity, 0)} />
-      <OrderMetaRow label="Shipping" value={order.shipping ? money(order.shipping) : "Free"} />
-      <OrderStatusSelect value={order.status} onChange={onStatusChange} disabled={busy} />
+      <OrderMetaRow label="Items">{order.items.reduce((sum, item) => sum + item.quantity, 0)}</OrderMetaRow>
+      <OrderMetaRow label="Shipping">{order.shipping ? money(order.shipping) : "Free"}</OrderMetaRow>
+      <OrderStatusSelect status={order.status} onChange={onStatusChange} disabled={busy} />
     </div>
     {expanded && <div className="mt-4 border-t border-color_3 pt-3"><OrderItemsList items={order.items} /><p className="mt-3 text-xs leading-5 text-color_5">Deliver to: {order.address}</p></div>}
   </article>;
