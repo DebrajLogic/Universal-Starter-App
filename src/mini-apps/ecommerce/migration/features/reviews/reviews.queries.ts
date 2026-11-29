@@ -1,6 +1,6 @@
 import "server-only";
 import { auth, db } from "@/MainApp/server";
-import type { Order, Review } from "../../shared/types";
+import type { Order, Product, Review } from "../../shared/types";
 
 export async function getProductReviewContext(productId: string): Promise<{ reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null }> {
   const user = await auth.getCurrentUser();
@@ -12,4 +12,17 @@ export async function getProductReviewContext(productId: string): Promise<{ revi
   const ownReview = user ? reviews.find(review => review.user_id === user.id) ?? null : null;
   const eligibleOrder = user ? allOrders.find(order => order.user_id === user.id && order.status === "delivered" && order.items?.some(item => item.product_id === productId)) : undefined;
   return { reviews, eligibleOrderId: eligibleOrder?.id ?? null, ownReview };
+}
+
+export async function getAdminReviews(): Promise<{ reviews: Review[]; products: Product[] }> {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can view customer reviews.");
+  const [reviews, products] = await Promise.all([
+    db.getAll<Review>("ecom_reviews"),
+    db.getAll<Product>("ecom_products"),
+  ]);
+  return {
+    reviews: reviews.filter(review => review && typeof review.id === "string").sort((a, b) => (b.created_at || "").localeCompare(a.created_at || "")),
+    products: products.filter(product => product && typeof product.id === "string"),
+  };
 }

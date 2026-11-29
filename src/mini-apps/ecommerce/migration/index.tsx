@@ -11,9 +11,12 @@ import { ProductDetailsView } from "./views/public/ProductDetailsView";
 import { CartView } from "./views/public/CartView";
 import { CheckoutView } from "./views/public/CheckoutView";
 import { ThankYouView } from "./views/public/ThankYouView";
+import { CustomerDashboardView } from "./views/user/CustomerDashboardView";
 import { CustomerOrdersView } from "./views/user/CustomerOrdersView";
 import { AdminOrdersView } from "./views/admin/AdminOrdersView";
 import { AdminAnalyticsView } from "./views/admin/AdminAnalyticsView";
+import { AdminProductsView } from "./views/admin/AdminProductsView";
+import { AdminReviewsView } from "./views/admin/AdminReviewsView";
 
 type RequiredRole = "public" | "user" | "admin";
 type ViewName = "public" | "user" | "admin";
@@ -30,6 +33,8 @@ const ROUTES: Record<string, RouteConfig> = {
   admin: { requiredRole: "admin", view: "admin" },
   "admin/orders": { requiredRole: "admin", view: "admin" },
   "admin/analytics": { requiredRole: "admin", view: "admin" },
+  "admin/products": { requiredRole: "admin", view: "admin" },
+  "admin/reviews": { requiredRole: "admin", view: "admin" },
 };
 
 export default async function EcommerceMigrationApp({ slug = [] }: { slug?: string[] }) {
@@ -51,8 +56,11 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (route === "cart") return <CartView />;
   if (route === "checkout") return <CheckoutView />;
   if (routeKey === "thank-you") return <ThankYouView orderId={slug[1]} />;
+  if (route === "dashboard") return <CustomerDashboardView />;
   if (route === "orders") return <CustomerOrdersView />;
   if (route === "admin/orders") return <AdminOrdersView />;
+  if (route === "admin/products") return <AdminProductsView />;
+  if (route === "admin/reviews") return <AdminReviewsView />;
   if (route === "admin/analytics" || route === "admin") return <AdminAnalyticsView />;
 
   return notFound();
