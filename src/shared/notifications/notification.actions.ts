@@ -1,0 +1,38 @@
+"use server";
+
+import { db } from '@/MainApp/server';
+import type { AppNotification } from './notifications';
+
+const COLLECTION = 'usa_notifications';
+
+export async function getNotificationRecords(userId: string): Promise<AppNotification[]> {
+  const rows = await db.getAll<AppNotification>(COLLECTION);
+  return rows
+    .filter(row => row.user_id === userId)
+    .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+}
+
+export async function createNotificationRecord(
+  data: Omit<Partial<AppNotification>, 'id'> & Pick<AppNotification, 'user_id' | 'title' | 'message'>,
+): Promise<AppNotification> {
+  const saved = await db.insert(COLLECTION, {
+    ...data,
+    created_at: new Date().toISOString(),
+  });
+  return saved as AppNotification;
+}
+
+export async function markNotificationReadRecord(id: string): Promise<void> {
+  await db.update(COLLECTION, id, { read_at: new Date().toISOString() });
+}
+
+export async function deleteNotificationRecord(id: string): Promise<void> {
+  await db.remove(COLLECTION, id);
+}
+
+export async function deleteUserNotificationRecords(userId: string): Promise<void> {
+  const rows = await db.getAll<AppNotification>(COLLECTION);
+  for (const row of rows.filter(item => item.user_id === userId)) {
+    await db.remove(COLLECTION, row.id);
+  }
+}
