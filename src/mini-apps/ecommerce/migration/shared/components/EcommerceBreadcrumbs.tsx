@@ -8,7 +8,7 @@ import { buildEcommerceBreadcrumbs, type EcommerceCrumb } from "../lib/breadcrum
 const STORAGE_KEY = "ecommerce-navigation-breadcrumbs";
 
 function normalizePath(path: string): string {
-  const normalized = path.replace(/\\/+$/, "");
+  const normalized = path.replace(/\/+$/, "");
   return normalized || "/ecommerce";
 }
 
