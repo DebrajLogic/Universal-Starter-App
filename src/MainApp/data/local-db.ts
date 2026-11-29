@@ -91,7 +91,7 @@ async function writeDatabase(data: DatabaseFile): Promise<void> {
 }
 
 function collectionName(name: string): string {
-  if (!/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(name)) throw new Error("Invalid database collection name.");
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(name)) throw new Error("Invalid database collection name.");
   return name;
 }
 
