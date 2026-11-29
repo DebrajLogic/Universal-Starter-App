@@ -14,6 +14,7 @@ import { AdminOrdersView } from "./views/admin/AdminOrdersView";
 import { AdminAnalyticsView } from "./views/admin/AdminAnalyticsView";
 import { AdminProductsView } from "./views/admin/AdminProductsView";
 import { AdminReviewsView } from "./views/admin/AdminReviewsView";
+import { DashboardLabView } from "./views/admin/DashboardLabView";
 
 type RequiredRole = "public" | "user" | "admin";
 const ROUTES: Record<string, RequiredRole> = {
@@ -42,6 +43,10 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (route === "dashboard/notifications") return <CustomerDashboardView tab="notifications" slug={slug} />;
   if (route === "dashboard/settings") return <CustomerDashboardView tab="settings" slug={slug} />;
   if (route === "orders") return <CustomerOrdersView slug={slug} />;
+  if (route === "admin/lab") {
+    if (user?.role !== "super_admin") notFound();
+    return <DashboardLabView />;
+  }
   if (route === "admin") return <AdminDashboardView slug={slug} isSuperAdmin={user?.role === "super_admin"} />;
   if (route === "admin/orders") return <AdminOrdersView slug={slug} />;
   if (route === "admin/products") return <AdminProductsView slug={slug} />;
