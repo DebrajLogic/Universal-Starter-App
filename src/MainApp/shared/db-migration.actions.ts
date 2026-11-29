@@ -189,6 +189,8 @@ export async function runDatabaseMigration(input: {
       // the source eligible for cleanup. Pause app writes during Move for safety.
       for (const { collection, records } of snapshots) {
         const summary = results.find((item) => item.collection === collection)!;
+        summary.status = "failed";
+        summary.message = "Target verified. Source cleanup started; retry only after checking this collection.";
         for (const record of records) await source.db.remove(collection, record.id);
         const remaining = await source.db.getAll<MigrationRecord>(collection);
         if (remaining.length !== 0) {
@@ -196,6 +198,7 @@ export async function runDatabaseMigration(input: {
           throw new Error("Source cleanup verification failed for " + collection + ". Target copies are safe; some source records may remain.");
         }
         summary.status = "cleared";
+        summary.message = undefined;
       }
     }
 
