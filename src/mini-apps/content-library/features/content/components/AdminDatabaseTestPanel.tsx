@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { LoaderCircle } from "lucide-react";
+import { ActionButton } from "@/MainApp/ui/ActionButton";
 
 interface CrudTestResult {
   ok?: boolean;
@@ -52,7 +52,7 @@ export function AdminDatabaseTestPanel() {
         <label className="flex-1 text-sm font-medium">Test value
           <input value={probe} onChange={(event) => setProbe(event.target.value)} required minLength={1} maxLength={120} className="mt-2 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-3 text-sm text-color_4 outline-none focus:border-color_6" placeholder="Enter a test value" />
         </label>
-        <button type="submit" disabled={testing || !probe.trim()} className="rounded-lg bg-color_6 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{testing && <LoaderCircle size={15} className="mr-2 inline animate-spin" aria-hidden="true" />}{testing ? "Testing database..." : "Run CRUD test"}</button>
+        <ActionButton type="submit" isLoading={testing} loadingText="Testing database..." disabled={!probe.trim()} className="rounded-lg bg-color_6 px-5 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Run CRUD test</ActionButton>
       </form>
       {requestError && <p role="alert" className="mt-4 rounded-lg border border-red-500/40 p-3 text-sm text-red-500">{requestError}</p>}
       {result && (
