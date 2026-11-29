@@ -31,7 +31,15 @@ declare global {
 // ============================================================================
 
 function getConnection(): AppwriteCache {
-  if (globalThis.__appwriteDbCache) return globalThis.__appwriteDbCache;
+  // Hot reload can keep an older cache shape alive after switching from
+  // the Databases API to TablesDB. Reuse only a valid TablesDB cache.
+  const cached = globalThis.__appwriteDbCache as AppwriteCache | undefined;
+  if (cached?.tablesDB && typeof cached.tablesDB.createRow === "function") {
+    return cached;
+  }
+
+  // Discard stale cache entries from the previous adapter implementation.
+  globalThis.__appwriteDbCache = undefined;
 
   const endpoint = process.env.APPWRITE_ENDPOINT;
   const projectId = process.env.APPWRITE_PROJECT_ID;
