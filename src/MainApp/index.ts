@@ -5,6 +5,7 @@ import { db } from '@/DB';
 import { notifications } from '@/shared/notifications';
 
 export { auth, db, notifications };
+export { registerAccountCleanup } from '@/AUTH/account_cleanup';
 export type { AuthUser } from '@/AUTH';
 export type { BaseRecord, DbContract } from '@/DB';
 export type { AppNotification } from '@/shared/notifications';
