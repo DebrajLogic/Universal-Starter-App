@@ -63,7 +63,7 @@ export function AdminWorkspaceClient({
       description="Manage your catalog, orders, customer feedback, and store performance."
       roleLabel="Store administrator"
       wrapperClassName="mt-4"
-      navGroups={[{ label: "Workspace", items: isSuperAdmin ? [...NAV_ITEMS, { id: "dashboard-lab", label: "Dashboard Lab", icon: FlaskConical, href: "/dashboard-lab" }] : NAV_ITEMS }]}
+      navGroups={[{ label: "Workspace", items: isSuperAdmin ? [...NAV_ITEMS, { id: "dashboard-lab", label: "Dashboard Lab", icon: FlaskConical, href: "/ecommerce/admin/lab" }] : NAV_ITEMS }]}
       activeItemId={activeTab}
       onNavigate={(id) => setActiveTab(id as WorkspaceTab)}
     >
