@@ -18,9 +18,8 @@ type CollectionFacade = {
   delete(id: string): Promise<void>;
 };
 
-async function getActiveDatabase(): Promise<DbContract> {
-  const settings = await providerSettings.get();
-  return settings.database === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
+async function getActiveDatabase(provider: "local-json" | "appwrite"): Promise<DbContract> {
+  return provider === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
 }
 
 function providerCollectionId(collection: string, provider: "local-json" | "appwrite"): string {
@@ -36,7 +35,7 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
     if (typeof property !== "string") return undefined;
     if (property === "getAll") return async <T extends BaseRecord>(collection: string) => {
       const settings = await providerSettings.get();
-      const active = await getActiveDatabase();
+      const active = await getActiveDatabase(settings.database);
       return active.getAll<T>(providerCollectionId(collection, settings.database));
     };
     if (property === "getById") return async <T extends BaseRecord>(collection: string, id: string) => {
