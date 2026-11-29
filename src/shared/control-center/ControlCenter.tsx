@@ -17,16 +17,15 @@ type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
 
 function StatusBadge({ state: status }: StatusEntry) {
-  const visualState = status === 'connected' ? 'connected' : status === 'available' || status === 'connecting' ? 'available' : 'offline';
+  const visualState = status === 'connected' ? 'connected' : 'offline';
   const styles = {
     connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
-    available: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300',
     offline: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
   };
   return (
     <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[visualState]}>
       {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : visualState === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
-      {visualState === 'connected' ? 'Online' : visualState === 'available' ? 'Available' : 'Offline'}
+      {visualState === 'connected' ? 'Online' : 'Offline'}
     </span>
   );
 }
@@ -78,7 +77,7 @@ export function ControlCenter() {
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
     const initial: Record<string, StatusEntry> = {};
     for (const provider of DATABASE_PROVIDERS) initial['db:' + provider.id] = {
-      state: provider.readiness === 'ready' ? 'connected' : provider.readiness === 'available' ? 'available' : 'offline',
+      state: 'offline',
       detail: provider.statusLabel,
     };
     for (const provider of AUTH_PROVIDERS) initial['auth:' + provider.id] = {
@@ -278,7 +277,7 @@ export function ControlCenter() {
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Available means adapter code is present. Online means its connection check passed. Offline means it is not configured or reachable. Provider activation remains controlled by the provider switchboard.</p></div>
+            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the provider's connection check passed. Offline means it is not configured, not selected, or not reachable. Testing a provider does not activate it.</p></div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
           </section>
