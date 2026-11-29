@@ -2,48 +2,13 @@
 
 import "server-only";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
-import { localJsonDb, listLocalJsonCollections } from "@/MainApp/data/local-db";
 import { providerSettings } from "@/MainApp/data/provider-settings";
-import { db_appwrite, listAppwriteCollections, upsertAppwriteRecord, canStoreAppwriteRecordId } from "@/DB/db/db_services/db_appwrite";
-import { db_mongodb, listMongoCollections, upsertMongoRecord, canStoreMongoRecordId } from "@/DB/db/db_services/db_mongodb";
-import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
+import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey, type MainAppDatabaseAdapter } from "@/MainApp/adapters/db";
+import type { BaseRecord } from "@/DB/db/db_contract";
 
-export type DatabaseKey = "local-json" | "appwrite" | "mongodb";
-export type MigrationMode = "copy" | "move";
+export type DatabaseKey = DatabaseAdapterKey;
+type Adapter = MainAppDatabaseAdapter;
 type MigrationRecord = BaseRecord & Record<string, unknown>;
-type Adapter = {
-  key: DatabaseKey;
-  db: DbContract;
-  listCollections(): Promise<string[]>;
-  upsert(collection: string, record: MigrationRecord): Promise<void>;
-  canStoreId(id: string): boolean;
-  canStoreCollection(collection: string): boolean;
-};
-
-function isConfigured(key: DatabaseKey): boolean {
-  if (key === "local-json") return true;
-  if (key === "appwrite") return Boolean(process.env.APPWRITE_ENDPOINT && process.env.APPWRITE_PROJECT_ID && process.env.APPWRITE_API_KEY && process.env.APPWRITE_DATABASE_ID);
-  return Boolean(process.env.MONGODB_URI && process.env.MONGODB_DB_NAME);
-}
-
-export async function getDatabaseAdapterByKey(key: DatabaseKey): Promise<Adapter> {
-  if (key === "local-json") return {
-    key, db: localJsonDb as unknown as DbContract, listCollections: listLocalJsonCollections,
-    upsert: async (collection, record) => { await localJsonDb.upsert(collection, record); },
-    canStoreId: (id) => typeof id === "string" && id.length > 0,
-    canStoreCollection: (collection) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(collection),
-  };
-  if (key === "appwrite") return {
-    key, db: db_appwrite, listCollections: listAppwriteCollections, upsert: upsertAppwriteRecord,
-    canStoreId: canStoreAppwriteRecordId,
-    canStoreCollection: (collection) => /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(collection),
-  };
-  return {
-    key, db: db_mongodb, listCollections: listMongoCollections, upsert: upsertMongoRecord,
-    canStoreId: canStoreMongoRecordId,
-    canStoreCollection: (collection) => /^[a-zA-Z0-9_-]+$/.test(collection),
-  };
-}
 
 async function requireSuperAdmin() {
   const user = await localJsonAuth.getCurrentUser();
@@ -70,7 +35,7 @@ export async function getDatabaseMigrationInventory(): Promise<DatabaseInventory
     { key: "mongodb", name: "MongoDB Atlas" },
   ];
   return Promise.all(definitions.map(async ({ key, name }) => {
-    const configured = isConfigured(key);
+    const configured = isDatabaseAdapterConfigured(key);
     if (!configured) return {
       key, name, configured: false, connected: false,
       detail: key === "appwrite"
@@ -79,7 +44,7 @@ export async function getDatabaseMigrationInventory(): Promise<DatabaseInventory
       collections: [], collectionCount: 0, recordCount: 0,
     };
     try {
-      const adapter = await getDatabaseAdapterByKey(key);
+      const adapter = await getDbAdapterByKey(key);
       const names = (await adapter.listCollections()).filter((name) => !name.startsWith("system."));
       const collections = await Promise.all(names.map(async (name) => ({
         name,
@@ -142,12 +107,12 @@ export async function runDatabaseMigration(input: {
     if (targetKeys.some((key) => !["local-json", "appwrite", "mongodb"].includes(key))) throw new Error("A target database is not supported.");
     if (input.switchActive && targetKeys.length !== 1) throw new Error("Choose exactly one target to switch the active MainApp database.");
 
-    const source = await getDatabaseAdapterByKey(sourceKey);
-    const targets = await Promise.all(targetKeys.map(getDatabaseAdapterByKey));
+    const source = await getDbAdapterByKey(sourceKey);
+    const targets = await Promise.all(targetKeys.map(getDbAdapterByKey));
     for (const key of targetKeys) {
-      if (!isConfigured(key)) throw new Error(key + " is not configured.");
+      if (!isDatabaseAdapterConfigured(key)) throw new Error(key + " is not configured.");
     }
-    if (!isConfigured(sourceKey)) throw new Error(sourceKey + " is not configured.");
+    if (!isDatabaseAdapterConfigured(sourceKey)) throw new Error(sourceKey + " is not configured.");
 
     const collectionNames = (await source.listCollections()).filter((name) => !name.startsWith("system."));
     const snapshots: Array<{ collection: string; records: MigrationRecord[] }> = [];
