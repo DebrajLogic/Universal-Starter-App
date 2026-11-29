@@ -13,6 +13,7 @@ import { MetricCard } from "@/mini-apps/ecommerce/migration/shared/components/Me
 import { StatusPill } from "@/mini-apps/ecommerce/migration/features/orders/components/OrderStatus";
 import { ReviewCard } from "@/mini-apps/ecommerce/migration/features/reviews/components/ReviewCard";
 import { ContentCard } from "@/mini-apps/content-library/features/content/components/ContentCard";
+import { EcommercePageMap } from "./EcommercePageMap";
 import type { Product, Review } from "@/mini-apps/ecommerce/migration/shared/types";
 import type { LibraryResource } from "@/mini-apps/content-library/features/content/content.types";
 
@@ -88,17 +89,7 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
         </button>}
       </div>
       {previewTab === "pages" && appId === "ecommerce" ? (
-        <section className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">
-          <div className="border-b border-color_3 p-5">
-            <h2 className="text-lg font-semibold">Ecommerce page compositions</h2>
-            <p className="mt-1 text-xs leading-5 text-color_5">All 12 views, with each page name, component names, and source paths. These are static source-based previews; the live component tab above renders the actual React components.</p>
-          </div>
-          <iframe title="Ecommerce full page and component gallery" src="/previews/ecommerce-ui-gallery.html" loading="lazy"
-            className="block w-full bg-white" style={{ height: "min(82vh, 1100px)", minHeight: "720px", border: 0 }} />
-          <div className="border-t border-color_3 px-5 py-3 text-xs text-color_5">
-            <a className="font-semibold text-color_6 underline" href="/previews/ecommerce-ui-gallery.html" target="_blank" rel="noreferrer">Open the gallery in a new tab</a>
-          </div>
-        </section>
+          <EcommercePageMap />
       ) : (
       <>
       <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
