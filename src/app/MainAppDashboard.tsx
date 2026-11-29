@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Activity, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CirclePause,
   Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw, Settings2,
-  ShieldCheck, SlidersHorizontal, Store, HardDrive, Cloud, Server,
+  ShieldCheck, SlidersHorizontal, Store, HardDrive,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
