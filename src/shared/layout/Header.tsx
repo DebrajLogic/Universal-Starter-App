@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Check, Trash2, Package, Sun, Moon } from 'lucide-react';
+import { Bell, Check, Trash2, Package, Sun, Moon, Home } from 'lucide-react';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { cn } from '@/shared/utils/helpers';
 import { auth } from '@/AUTH';
@@ -34,6 +34,7 @@ export function Header({
 }: HeaderProps) {
   const { mode, toggleMode } = useThemeMode();
   const [userId, setUserId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -61,8 +62,9 @@ export function Header({
     auth.getCurrentUser().then(user => {
       if (!active) return;
       setUserId(user?.id ?? null);
+      setIsAdmin(user?.role === 'admin');
       if (user) void refreshNotifications(user.id);
-    }).catch(() => { if (active) setUserId(null); });
+    }).catch(() => { if (active) { setUserId(null); setIsAdmin(false); } });
     const refresh = () => { if (userId) void refreshNotifications(userId); };
     window.addEventListener('usa-notifications-change', refresh);
     window.addEventListener('usa-auth-change', refresh);
@@ -95,6 +97,7 @@ export function Header({
             {brandName}
           </Link>
           {showThemeToggle && <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3">{mode === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>}
+          {isAdmin && <Link href="/" aria-label="MainApp home" title="MainApp home" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3"><Home size={16}/></Link>}
         </div>
         <nav className="flex items-center gap-3 sm:gap-4">
           {navItems.map(item => (
