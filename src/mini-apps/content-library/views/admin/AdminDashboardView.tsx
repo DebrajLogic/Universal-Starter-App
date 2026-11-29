@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { AuthUser } from '@/MainApp/server';
+import type { AuthUser } from "@/MainApp";
 import type { LibraryResource } from '../../features/content/content.types';
 import { AdminContentSummary } from '../../features/content/components/AdminContentSummary';
 import { AdminDatabaseTestPanel } from '../../features/content/components/AdminDatabaseTestPanel';
