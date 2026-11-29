@@ -51,6 +51,8 @@ export const auth = {
   login: (email: string, password: string) => localJsonAuth.login(email, password),
   register: (name: string, email: string, password: string) => localJsonAuth.register(name, email, password),
   logout: () => localJsonAuth.logout(),
+  changePassword: (currentPassword: string, newPassword: string) => localJsonAuth.changePassword(currentPassword, newPassword),
+  deleteAccount: () => localJsonAuth.deleteAccount(),
   hasAccess: (userRole: "public" | "user" | "admin" | null | undefined, requiredRole: "public" | "user" | "admin") =>
     localJsonAuth.hasAccess(userRole, requiredRole),
   signIn: (email: string, password: string) => localJsonAuth.login(email, password),
