@@ -10,7 +10,8 @@ export function ProgressBar({
 }) {
   const safeMax = Number.isFinite(max) && max > 0 ? max : 0;
   const safeValue = Number.isFinite(value) ? Math.max(0, value) : 0;
-  const width = safeMax ? Math.min(100, (safeValue / safeMax) * 100) : 0;
+  const boundedValue = safeMax ? Math.min(safeMax, safeValue) : 0;
+  const width = safeMax ? (boundedValue / safeMax) * 100 : 0;
 
   return (
     <div
@@ -18,7 +19,7 @@ export function ProgressBar({
       role="progressbar"
       aria-valuemin={0}
       aria-valuemax={safeMax || 100}
-      aria-valuenow={safeValue}
+      aria-valuenow={boundedValue}
     >
       <div
         className={"h-full rounded-full " + (tone === "success" ? "bg-emerald-600" : "bg-color_6")}

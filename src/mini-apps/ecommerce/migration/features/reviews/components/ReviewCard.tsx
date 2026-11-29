@@ -1,4 +1,5 @@
 // Review item shared by public product details and admin review lists.
+import type { ReactNode } from "react";
 import type { Product, Review } from "../../../shared/types";
 import { formatReviewDate } from "../../../shared/lib/formatters";
 import { ProductArt } from "../../catalog/components/ProductArt";
@@ -11,7 +12,7 @@ export function ReviewCard({
 }: {
   review: Review;
   product?: Product | null;
-  footer?: React.ReactNode;
+  footer?: ReactNode;
 }) {
   return (
     <article className="flex flex-wrap items-start justify-between gap-4 border-b border-color_3 p-5">
