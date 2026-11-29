@@ -3,7 +3,7 @@ import { getProductCategories, getEcommercePrompts } from "../../features/catalo
 import { AdminProductsClient } from "../../features/products/components/AdminProductsClient";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
-export async function AdminProductsView() {
+export async function AdminProductsView({ slug = [] }: { slug?: string[] }) {
   const [products, categories, prompts] = await Promise.all([getAdminProducts(), getProductCategories(), getEcommercePrompts()]);
-  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "Admin dashboard", href: "/ecommerce/admin" }, { label: "Products" }]}><AdminProductsClient initialProducts={products} initialCategories={categories} initialPrompts={prompts} /></EcommerceShell>;
+  return <EcommerceShell slug={slug}><AdminProductsClient initialProducts={products} initialCategories={categories} initialPrompts={prompts} /></EcommerceShell>;
 }
