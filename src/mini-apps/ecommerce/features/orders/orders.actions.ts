@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import { OrderSchema, OrderStatusSchema, type OrderRecord } from "./orders.types";
+import { OrderSchema, OrderStatusSchema } from "./orders.types";
 
 async function requireAdmin() {
   const user = await auth.getCurrentUser();
