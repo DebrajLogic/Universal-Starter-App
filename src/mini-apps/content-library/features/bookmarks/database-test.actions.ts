@@ -39,13 +39,14 @@ export async function listDatabaseTestRecords() {
 export async function saveDatabaseTestRecord(message: string) {
   const user = await requireUser();
   const cleanMessage = message.trim();
-  if (!cleanMessage || cleanMessage.length > 240) {
+  if (!cleanMessage || cleanMessage.length > 120) {
     throw new Error("Enter a message between 1 and 240 characters.");
   }
 
   const settings = await providerSettings.get();
   const record = await db.content.create<DatabaseTestRecord>({
     title: TEST_PREFIX + cleanMessage,
+    tags: [],
     description: "MainApp database switch test record",
     type: "note",
     url: "",
