@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CircleDot, Database, ExternalLink, FileInput, FileOutput, Layers3, Workflow } from 'lucide-react';
 import { getMiniAppOverview } from './mini_app_registry';
+import { MiniAppConnectionMap } from './MiniAppConnectionMap';
 
 const stageStyles = {
   input: 'border-sky-500/40 bg-sky-500/5',
@@ -12,6 +14,7 @@ const stageStyles = {
 const stageIcons = { input: FileInput, app: Boxes, service: Layers3, storage: Database, output: FileOutput };
 
 export function MiniAppDetails({ appId }: { appId: string }) {
+  const [activeTab, setActiveTab] = useState<'connections' | 'internal'>('connections');
   const app = getMiniAppOverview(appId);
   if (!app) return null;
   return <main className="min-h-screen bg-color_1 text-color_4">
@@ -32,6 +35,12 @@ export function MiniAppDetails({ appId }: { appId: string }) {
         </div>
       </section>
 
+      <div className="mt-7 flex flex-wrap gap-2 rounded-2xl border border-color_3 bg-color_2 p-2">
+        <button type="button" onClick={() => setActiveTab('connections')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'connections' ? 'bg-color_6 text-white' : 'text-color_5 hover:bg-color_3'}`}>Main App connections</button>
+        <button type="button" onClick={() => setActiveTab('internal')} className={`rounded-xl px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'internal' ? 'bg-color_6 text-white' : 'text-color_5 hover:bg-color_3'}`}>Internal Workings</button>
+      </div>
+
+      {activeTab === 'connections' ? <MiniAppConnectionMap appName={app.name} dependencies={app.dependencies}/> : <div>
       <section className="mt-8"><div className="flex items-center gap-2"><Workflow size={18}/><h2 className="text-xl font-semibold">How data moves through this app</h2></div><p className="mt-1 text-sm text-color_5">This diagram is built from the app map below. Each box shows one real step in the current flow.</p>
         <div className={"mt-5 grid gap-3 "+(app.flow.length===5?"lg:grid-cols-5":"lg:grid-cols-4")}>{app.flow.map((stage,index)=>{const Icon=stageIcons[stage.kind];return <div key={stage.title} className="relative min-w-0"><article className={'h-full rounded-2xl border p-4 '+stageStyles[stage.kind]}><div className="flex items-center gap-2"><Icon size={17}/><h3 className="text-sm font-semibold">{stage.title}</h3></div><p className="mt-2 text-xs leading-5 text-color_5">{stage.detail}</p><ul className="mt-3 space-y-2">{stage.items.map(item=><li key={item} className="flex gap-2 text-xs leading-5"><CheckCircle2 size={13} className="mt-0.5 shrink-0 text-color_6"/><span>{item}</span></li>)}</ul></article>{index<app.flow.length-1&&<span className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-color_5 lg:block"><ArrowRight size={18}/></span>}{index<app.flow.length-1&&<div className="flex justify-center py-2 text-color_5 lg:hidden"><ArrowDown size={18}/></div>}</div>})}</div>
       </section>
@@ -50,6 +59,7 @@ export function MiniAppDetails({ appId }: { appId: string }) {
       <p className="mt-4 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs leading-5 text-color_5">This diagram and these maps are rendered from the mini-app registry, not from a generated image. When the app gains a route, input, output, API, or data collection, update its registry entry so this overview stays accurate. This is a code map, not live network tracing.</p>
       <section className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5"><h2 className="text-sm font-semibold">Scope and current limits</h2><ul className="mt-3 space-y-2">{app.notes.map(note=><li key={note} className="text-xs leading-6 text-color_5">{note}</li>)}</ul></section>
       <div className="mt-8 flex justify-between border-t border-color_3 pt-5"><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-color_5 hover:text-color_4"><ArrowLeft size={15}/> Main app</Link><Link href={app.route} className="inline-flex items-center gap-2 text-sm font-semibold text-color_6 hover:underline">Open {app.name}<ExternalLink size={14}/></Link></div>
+      </div>}
     </div>
   </main>;
 }
