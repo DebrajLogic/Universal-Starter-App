@@ -31,7 +31,7 @@ export function ProductDetailsClient({ product, reviews: initialReviews, eligibl
     const previous = cart;
     setCart(next);
     try {
-      await saveCart(userId ?? "guest", next);
+      await saveCart(next);
       window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
         detail: { count: next.reduce((total, item) => total + item.quantity, 0) },
       }));
