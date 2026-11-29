@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -16,7 +16,6 @@ import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth } f
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
-type DatabaseTestResult = { ok?: boolean; provider?: string; input?: string; failedAt?: string | null; error?: string; cleanup?: string; steps?: Array<{ step: string; status: string; note?: string; error?: { code?: number | string | null; type?: string | null; message?: string } }> };
 
 function StatusBadge({ state: status }: StatusEntry) {
   const visualState = status === 'connected' ? 'connected' : 'offline';
@@ -105,11 +104,6 @@ export function ControlCenter() {
   const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
   const [activeDatabase, setActiveDatabase] = useState<string>('local-json');
   const [activeAuth, setActiveAuth] = useState<string>('local_session');
-  const [databaseTestProvider, setDatabaseTestProvider] = useState<'local-json' | 'appwrite'>('local-json');
-  const [databaseTestValue, setDatabaseTestValue] = useState('MainApp database test');
-  const [databaseTestBusy, setDatabaseTestBusy] = useState(false);
-  const [databaseTestResult, setDatabaseTestResult] = useState<DatabaseTestResult | null>(null);
-  const [databaseTestError, setDatabaseTestError] = useState('');
   const isAdmin = (user as (AuthUser & { role?: string }) | null)?.role === 'admin';
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
@@ -235,29 +229,6 @@ export function ControlCenter() {
     }
   }
 
-  async function runDatabaseTest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setDatabaseTestBusy(true);
-    setDatabaseTestResult(null);
-    setDatabaseTestError('');
-    try {
-      const response = await fetch('/api/control-center/database-crud-test', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider: databaseTestProvider, probe: databaseTestValue.trim() }),
-      });
-      const result = (await response.json()) as DatabaseTestResult;
-      setDatabaseTestResult(result);
-      if (!response.ok && !result.failedAt) {
-        setDatabaseTestError(result.error || 'The database test could not run.');
-      }
-    } catch (error) {
-      setDatabaseTestError(error instanceof Error ? error.message : 'Could not reach the database test endpoint.');
-    } finally {
-      setDatabaseTestBusy(false);
-    }
-  }
-
   async function handleSignOut() {
     setBusy(true);
     setMessage('');
@@ -367,49 +338,7 @@ export function ControlCenter() {
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Click an Online database card to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
-                {isAdmin && process.env.NODE_ENV === 'development' && (
-                  <div className="mt-4 border-t border-color_3 pt-4">
-                    <h4 className="text-sm font-semibold">Run a database CRUD test</h4>
-                    <p className="mt-1 text-xs leading-5 text-color_5">Choose either provider. This test creates, reads, updates, and deletes a temporary record without changing the active database setting.</p>
-                    <form onSubmit={runDatabaseTest} className="mt-3 space-y-3">
-                      <label className="block text-xs font-medium">
-                        Database provider
-                        <select value={databaseTestProvider} onChange={event => setDatabaseTestProvider(event.target.value as 'local-json' | 'appwrite')} className="mt-1.5 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4">
-                          <option value="local-json">Local JSON</option>
-                          <option value="appwrite">Appwrite</option>
-                        </select>
-                      </label>
-                      <label className="block text-xs font-medium">
-                        Test value
-                        <input value={databaseTestValue} onChange={event => setDatabaseTestValue(event.target.value)} required minLength={1} maxLength={120} placeholder="Enter a value to save and read" className="mt-1.5 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4 outline-none focus:border-color_6" />
-                      </label>
-                      <button type="submit" disabled={databaseTestBusy || !databaseTestValue.trim()} className="w-full rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
-                        {databaseTestBusy ? 'Running CRUD test…' : 'Run CRUD test'}
-                      </button>
-                    </form>
-                    {databaseTestError && <p role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs leading-5 text-red-600">{databaseTestError}</p>}
-                    {databaseTestResult && (
-                      <div className="mt-3 rounded-lg border border-color_3 bg-color_1 p-3">
-                        <p className="text-sm font-semibold">{databaseTestResult.ok ? 'All database checks passed' : 'Database test failed'}</p>
-                        <p className="mt-1 text-xs text-color_5">Provider: {databaseTestResult.provider === 'appwrite' ? 'Appwrite' : 'Local JSON'}</p>
-                        {databaseTestResult.failedAt && <p className="mt-1 text-xs text-red-600">Failed at: {databaseTestResult.failedAt.replaceAll('_', ' ')}</p>}
-                        <ul className="mt-3 space-y-2">
-                          {databaseTestResult.steps?.map(step => (
-                            <li key={step.step} className="text-xs">
-                              <div className="flex items-center justify-between gap-3">
-                                <span>{step.step.replaceAll('_', ' ')}</span>
-                                <span className={step.status === 'passed' ? 'font-semibold text-emerald-600' : 'font-semibold text-red-600'}>{step.status}</span>
-                              </div>
-                              {step.error && <p className="mt-1 break-words text-red-600">{[step.error.code, step.error.type, step.error.message].filter(Boolean).join(' — ')}</p>}
-                              {step.note && <p className="mt-1 text-color_5">{step.note}</p>}
-                            </li>
-                          ))}
-                        </ul>
-                        {databaseTestResult.cleanup && <p className="mt-3 border-t border-color_3 pt-2 text-xs text-color_5">Cleanup: {databaseTestResult.cleanup}</p>}
-                      </div>
-                    )}
-                  </div>
-                )}
+
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
