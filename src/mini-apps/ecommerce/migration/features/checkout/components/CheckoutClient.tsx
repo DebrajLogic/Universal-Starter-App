@@ -1,6 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";\nimport Link from "next/link";
 import type { CartDetail } from "../../cart/cart.types";
 import { money } from "../../../shared/lib/formatters";
 import { CheckoutDeliveryFields, type CheckoutDeliveryDetails } from "./CheckoutDeliveryFields";
@@ -9,6 +9,7 @@ import { CheckoutPlaceOrderButton } from "./CheckoutPlaceOrderButton";
 import { DemoPaymentNotice } from "./DemoPaymentNotice";
 import { CheckoutNotice } from "./CheckoutNotice";
 import { placeEcommerceOrder } from "../checkout.actions";
+import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 
 const EMPTY_DETAILS: CheckoutDeliveryDetails = { name: "", phone: "", address: "", city: "", postal: "" };
 
@@ -17,7 +18,7 @@ export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
   const [details, setDetails] = useState(EMPTY_DETAILS);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const subtotal = cartDetails.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.product.price * line.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +35,7 @@ export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
     }
   }
 
-  return <section className="mx-auto max-w-5xl py-8">
+  if (!cart.length) return <section className="mx-auto max-w-5xl py-20 text-center"><h1 className="font-serif text-4xl">Your bag is empty</h1><p className="mt-3 text-sm text-color_5">Add a few products before you check out.</p><Link href="/ecommerce" className="mt-6 inline-flex rounded-full bg-color_6 px-6 py-3 text-sm text-white">Continue shopping</Link></section>;\n\n  return <section className="mx-auto max-w-5xl py-8">
     <p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Almost yours</p>
     <h1 className="mt-2 font-serif text-5xl">Checkout</h1>
     <div className="mt-10 grid gap-10 md:grid-cols-[1fr_340px]">
@@ -45,7 +46,7 @@ export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
         <DemoPaymentNotice />
         <CheckoutPlaceOrderButton busy={busy} label={"Place demo order · " + money(subtotal + shipping)} />
       </form>
-      <CheckoutSummary items={cartDetails.map(line => ({ id: line.product.id, name: line.product.name, quantity: line.quantity, lineTotal: line.product.price * line.quantity }))} subtotal={subtotal} shipping={shipping} />
+      <CheckoutSummary items={cart.map(line => ({ id: line.product.id, name: line.product.name, quantity: line.quantity, lineTotal: line.product.price * line.quantity }))} subtotal={subtotal} shipping={shipping} />
     </div>
   </section>;
 }
