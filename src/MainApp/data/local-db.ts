@@ -141,7 +141,7 @@ function makeCollection<T extends LocalRecord>(name: string): CollectionApi<T> {
         const index = rows.findIndex((row) => row.id === record.id);
         const next = index < 0
           ? [...rows, structuredClone(record)]
-          : rows.map((row, i) => i === index ? { ...row, ...structuredClone(record), id: row.id } : row);
+          : rows.map((row, i) => i === index ? structuredClone(record) : row);
         data[key] = next;
         await writeDatabase(data);
         return structuredClone(next.find(row => row.id === record.id)!) as T;
