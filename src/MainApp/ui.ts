@@ -13,9 +13,11 @@ export { DashboardStatCard } from "./shared/components/DashboardStatCard";
 export { DashboardCategoryTabs, type DashboardCategoryTab } from "./shared/components/DashboardCategoryTabs";
 
 
-/** Experimental workspace shell. Safe to adopt without importing mini-app code. */
+/** Shared workspace shell for new mini-apps. Safe to use without importing mini-app code. */
 export {
   DashboardLabShell,
+  DashboardWorkspaceShell,
+  type DashboardWorkspaceShellProps,
   type DashboardLabShellProps,
   type DashboardLabFeatures,
   type DashboardLabNavItem,
