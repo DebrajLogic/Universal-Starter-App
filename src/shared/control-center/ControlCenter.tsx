@@ -50,7 +50,7 @@ function ProviderRow({ provider, status, active, error, success, onToggle }: {
         <div className="flex shrink-0 items-center">
           <div className="flex flex-col items-end gap-2">
             {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]" />Active</span>}
-            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup'}
+            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup' || (provider.id === 'local-json' && !provider.active)}
               className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50">
               {status.state === 'connecting' ? 'Checking…' : 'Test connection'}
             </button>
@@ -103,16 +103,20 @@ export function ControlCenter() {
       setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'error', detail } }));
       // Provider errors are shown beside the matching provider row.
     }
-    try {
-      const response = await fetch('/api/control-center/database-health?provider=local-json', { cache: 'no-store' });
-      const result = await response.json();
-      if (!response.ok || !result.ok) throw new Error(result.error || 'Local JSON database check failed.');
-      setStatuses(previous => ({ ...previous, 'db:local-json': { state: 'connected', detail: 'Server database responded' } }));
-      setProviderErrors(previous => ({ ...previous, 'db:local-json': '' }));
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Local JSON database check failed.';
-      setStatuses(previous => ({ ...previous, 'db:local-json': { state: 'error', detail } }));
-      setProviderErrors(previous => ({ ...previous, 'db:local-json': detail }));
+    const activeDatabase = DATABASE_PROVIDERS.find(provider => provider.active && provider.id !== 'localstorage');
+    if (activeDatabase) {
+      const key = 'db:' + activeDatabase.id;
+      try {
+        const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(activeDatabase.id), { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Database connection check failed.');
+        setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server database responded' } }));
+        setProviderErrors(previous => ({ ...previous, [key]: '' }));
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Database connection check failed.';
+        setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail } }));
+        setProviderErrors(previous => ({ ...previous, [key]: detail }));
+      }
     }
     try {
       await auth.getCurrentUser();
@@ -142,7 +146,7 @@ export function ControlCenter() {
       return;
     }
     try {
-      if (kind === 'db' && provider.id === 'local-json') {
+      if (kind === 'db' && provider.id === 'local-json' && provider.active) {
         const response = await fetch('/api/control-center/database-crud-test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -150,7 +154,7 @@ export function ControlCenter() {
         });
         const result = await response.json();
         if (!response.ok || !result.ok) {
-          const failedStep = Array.isArray(result.steps) ? result.steps.find((step: { status?: string }) => step.status === 'failed') : null;
+          const failedStep = Array.isArray(result.steps) ? result.steps.find((step: { status?: string; error?: { message?: string } }) => step.status === 'failed') : null;
           throw new Error(failedStep?.error?.message || result.error || result.failedAt || 'Local JSON CRUD test failed.');
         }
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'CRUD test passed' } }));
