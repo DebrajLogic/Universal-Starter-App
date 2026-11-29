@@ -1,5 +1,5 @@
 // Mini-app data queries. The app depends on the stable DB contract, never on a provider.
-import { db } from '@/DB/db/db_switch';
+import { db } from '@/DB';
 import type { Product, Order, CartRecord, CartLine } from './types';
 
 export async function getProducts(): Promise<Product[]> {
