@@ -8,7 +8,7 @@ import { CheckoutClient } from "../../features/checkout/components/CheckoutClien
 export async function CheckoutView() {
   const user = await auth.getCurrentUser();
   if (!user) return <EcommerceShell><EmptyState title="Sign in to checkout" description="Your bag is ready. Sign in to place your order." action={<Link href="/login?next=%2Fecommerce%2Fcheckout" className="inline-flex rounded-full bg-color_6 px-5 py-3 text-sm font-semibold text-white">Sign in</Link>} /></EcommerceShell>;
-  const cartDetails = await getCartDetails(user.id);
+  const cartDetails = await getCartDetails();
   if (!cartDetails.length) return <EcommerceShell><EmptyState title="Your bag is empty" description="Add a few products before you check out." action={<Link href="/ecommerce" className="underline">Continue shopping</Link>} /></EcommerceShell>;
   return <EcommerceShell><CheckoutClient cartDetails={cartDetails} /></EcommerceShell>;
 }
