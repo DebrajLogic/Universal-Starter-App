@@ -1,4 +1,4 @@
-// E-Commerce reads use MainApp's server-side Local JSON provider.
+// E-Commerce reads use MainApp's server-side database facade and active provider.
 import {
   readEcommerceCollection,
   readEcommerceCart,
