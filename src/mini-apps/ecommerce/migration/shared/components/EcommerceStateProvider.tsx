@@ -36,6 +36,15 @@ export function EcommerceStateProvider({
 
   useEffect(() => setProducts(initialProducts), [initialProducts]);
 
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (dirtyRef.current) {
+      void persist(cartRef.current).catch(error => {
+        notify.error(error instanceof Error ? error.message : "Your bag could not be saved.");
+      });
+    }
+  }, [persist]);
+
   const persist = useCallback((snapshot: CartDetail[]) => {
     const lines = snapshot.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
     const nextSave = saveQueueRef.current.catch(() => undefined).then(() => saveCart(lines));
