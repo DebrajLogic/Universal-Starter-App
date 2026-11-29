@@ -6,7 +6,7 @@ import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
 export async function ThankYouView({ orderId }: { orderId?: string }) {
   const order = orderId ? await getCustomerOrderById(orderId) : null;
-  return <EcommerceShell>
+  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "Order confirmation" }]}>
     <section className="mx-auto max-w-3xl py-12 sm:py-20">
       <div className="rounded-3xl border border-color_3 bg-color_2 px-6 py-10 text-center shadow-sm sm:px-12">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><span className="text-3xl">✓</span></div>
