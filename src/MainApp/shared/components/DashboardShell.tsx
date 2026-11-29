@@ -54,7 +54,7 @@ export function DashboardShell({
   wrapperClassName = "mt-7",
 }: DashboardShellProps) {
   return (
-    <section className={wrapperClassName + " h-[calc(100dvh-11rem)] min-h-[420px] overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
+    <section className={wrapperClassName + " h-[calc(100dvh-11rem)] min-h-0 overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
       <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside className="max-h-[32vh] overflow-y-auto border-b border-color_3 bg-color_2/70 p-3 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r lg:p-4">
           <div className="flex items-center gap-3 px-2 py-3">
