@@ -19,7 +19,7 @@ Clone this repository to build and deploy ANY application—E-Commerce, SaaS, Bl
 
 4. **Shared Database Table Prefixing:** Multiple deployed apps can share a single database instance. Prefix all tables/collections with the mini-app's name (e.g., `ecom_products`, `blog_posts`, `saas_workspaces`). Only the `users` table is shared.
 
-5. **App-Controlled Chrome:** `src/app/layout.tsx` provides only the bare HTML shell and global plugins. Each `mini_app` renders its own custom-styled Header and Footer (or imports the default ones from `src/shared/layout/`).
+5. **App-Controlled Chrome:** `src/app/layout.tsx` provides only the bare HTML shell and global plugins. Each `mini-app` renders its own custom-styled Header and Footer (or imports the default ones from `src/shared/layout/`).
 
 ---
 
@@ -40,7 +40,7 @@ universal-starter-app/
 └── src/
     ├── app/                     # 1. NEXT.JS ROUTING (Traffic cop)
     │   ├── layout.tsx           # Bare HTML shell + global plugins
-    │   ├── page.tsx             # Home page (lists active mini_apps)
+    │   ├── page.tsx             # Home page (lists active mini-apps)
     │   ├── not-found.tsx        # Global 404 page
     │   ├── [mini_app]/
     │   │   └── [[...slug]]/
