@@ -13,6 +13,7 @@ import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { ActionButton } from '@/MainApp/ui/ActionButton';
+import { FeedbackMessage } from '@/shared/FeedbackMessage';
 import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
@@ -42,6 +43,8 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
   onToggle: () => void;
   onSelect: () => void;
   canSelect: boolean;
+  onErrorDismiss?: () => void;
+  onSuccessDismiss?: () => void;
 }) {
   const selectable = canSelect && !active;
   return (
@@ -91,8 +94,8 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
             ? <span className="text-xs font-medium text-color_5">Click card to activate</span>
             : <span className="text-xs text-color_5">{canSelect ? "Run a connection test first" : "Admin access required or provider unavailable"}</span>}
       </span>
-      {error && <div role="alert" className="basis-full rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
-      {success && <div role="status" className="basis-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-5 text-emerald-700 dark:text-emerald-300"><b className="mr-1">Success:</b>{success}</div>}
+      {error && <FeedbackMessage type="error" message={error} prefix="Connection failed" className="basis-full text-xs" onDismiss={() => onErrorDismiss?.()} />}
+      {success && <FeedbackMessage type="success" message={success} prefix="Success" className="basis-full text-xs" onDismiss={() => onSuccessDismiss?.()} />}
     </div>
   );
 }
@@ -208,7 +211,6 @@ export function ControlCenter() {
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'CRUD test passed' } }));
         const success = 'Database create, read, update, and delete checks passed.';
         setProviderSuccesses(previous => ({ ...previous, [key]: success }));
-        window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
         return;
       }
       if (kind === 'db' && provider.id !== 'localstorage') {
@@ -229,8 +231,6 @@ export function ControlCenter() {
       const detail = error instanceof Error ? error.message : 'Unknown provider error';
       setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
       setProviderErrors(previous => ({ ...previous, [key]: detail }));
-      const visibleFor = Math.min(5000, Math.max(2500, 1800 + detail.length * 18));
-      window.setTimeout(() => setProviderErrors(previous => previous[key] === detail ? { ...previous, [key]: '' } : previous), visibleFor);
     }
   }
 
@@ -295,6 +295,8 @@ export function ControlCenter() {
       canSelect={canSelect}
       error={providerErrors[kind + ':' + provider.id]}
       success={providerSuccesses[kind + ':' + provider.id]}
+      onErrorDismiss={() => setProviderErrors(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
+      onSuccessDismiss={() => setProviderSuccesses(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
       onToggle={() => void checkProvider(kind, provider)}
       onSelect={() => void activateProvider(kind, provider)} />;
   });
