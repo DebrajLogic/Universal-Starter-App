@@ -665,6 +665,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         {page === 'home' && <Storefront
           newArrivals={newArrivals}
           bestSellers={bestSellers}
+          reviews={reviews}
           query={query}
           setQuery={setQuery}
           sort={sort}
