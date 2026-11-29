@@ -32,15 +32,15 @@ export type DashboardShellFeatures = {
 };
 
 type DashboardShellProps = {
-  brandName: string;
+  brandName?: string;
   brandSubtitle?: string;
   brandIcon?: LucideIcon;
   eyebrow?: string;
-  title: string;
+  title?: string;
   description?: string;
   roleLabel?: string;
-  navGroups: DashboardNavigationGroup[];
-  activeItemId: string;
+  navGroups?: DashboardNavigationGroup[];
+  activeItemId?: string;
   onNavigate?: (id: string) => void;
   /** Optional client-side visibility check. Secure each destination on the server too. */
   canAccessNavigationItem?: (item: DashboardNavigationItem) => boolean;
@@ -71,15 +71,15 @@ const DEFAULT_FEATURES: Required<DashboardShellFeatures> = {
 };
 
 export function DashboardShell({
-  brandName,
+  brandName = "Workspace",
   brandSubtitle,
   brandIcon: BrandIcon = LayoutDashboard,
   eyebrow,
   title,
   description,
   roleLabel,
-  navGroups,
-  activeItemId,
+  navGroups = [],
+  activeItemId = "",
   onNavigate,
   canAccessNavigationItem,
   sidebarTop,
@@ -167,7 +167,7 @@ export function DashboardShell({
                 {showMobileDrawer && <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open dashboard navigation" className="mt-1 rounded-lg border border-color_3 p-2 text-color_5 lg:hidden"><Menu size={18}/></button>}
                 <div>
                   {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_6">{eyebrow}</p>}
-                  <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>
+                  {title && <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>}
                   {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-color_5">{description}</p>}
                 </div>
               </div>
