@@ -15,7 +15,8 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Pro
   if (!/^[0-9A-Za-z -]{4,12}$/.test(postal)) throw new Error("Enter a valid PIN or postal code.");
 
   const [cartRows, products] = await Promise.all([db.getAll<CartRecord>("ecom_carts"), db.getAll<Product>("ecom_products")]);
-  const ownedCarts = cartRows.filter(cart => cart.user_id === user.id);
+  // Include a guest cart left behind when the customer signed in after shopping.
+  const ownedCarts = cartRows.filter(cart => cart.user_id === user.id || cart.user_id === "guest");
   const quantities = new Map<string, number>();
   for (const cart of ownedCarts) for (const line of cart.items ?? []) {
     if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1) continue;
