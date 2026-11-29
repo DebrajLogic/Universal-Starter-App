@@ -55,11 +55,9 @@ export async function getDatabaseMigrationInventory(): Promise<DatabaseInventory
     };
     try {
       const adapter = await getDbAdapterByKey(key);
-      const names = (await adapter.listCollections()).filter((name) => !name.startsWith("system."));
-      const collections = await Promise.all(names.map(async (name) => ({
-        name,
-        count: (await adapter.db.getAll<MigrationRecord>(name)).length,
-      })));
+      const collections = (await adapter.getCollectionStats())
+        .filter((item) => !item.name.startsWith("system."))
+        .sort((a, b) => a.name.localeCompare(b.name));
       return {
         key, name, configured: true, connected: true, detail: "Connection verified",
         collections, collectionCount: collections.length,
