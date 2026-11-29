@@ -2,38 +2,35 @@
 
 // ============================================================================
 // CONTENT LIBRARY — SHARED APP SHELL
-// Keeps the header, account links, navigation, and footer in one place.
+// Location: shared/components/LibraryShell.tsx
+// Purpose: Shared header, navigation, sign-out action, and footer.
 // ============================================================================
 
-import Link from 'next/link';
-import { Header, Footer, type AuthUser } from '@/MainApp';
+import Link from "next/link";
+import { Header } from "@/shared/layout/Header";
+import { Footer } from "@/shared/layout/Footer";
+import { signOutLibraryUser } from "../../features/content/auth.actions";
+import type { AuthUser } from "@/MainApp/server";
 
 interface LibraryShellProps {
   user: AuthUser | null;
-  onSignOut: () => void;
   children: React.ReactNode;
 }
 
-export function LibraryShell({ user, onSignOut, children }: LibraryShellProps) {
+export function LibraryShell({ user, children }: LibraryShellProps) {
   const accountLinks = user ? (
     <div className="flex items-center gap-3">
       <span className="hidden text-xs text-color_5 sm:inline">{user.name} · {user.role}</span>
-      <button
-        type="button"
-        onClick={onSignOut}
-        className="rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold text-color_4 hover:bg-color_3"
-      >
-        Sign out
-      </button>
+      <form action={signOutLibraryUser}>
+        <button type="submit" className="rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold text-color_4 hover:bg-color_3">
+          Sign out
+        </button>
+      </form>
     </div>
   ) : (
     <div className="flex items-center gap-3">
-      <Link href="/login?next=%2Fcontent_library" className="text-sm font-semibold text-color_5 hover:text-color_4">
-        Sign in
-      </Link>
-      <Link href="/register?next=%2Fcontent_library" className="rounded-lg bg-color_6 px-3 py-2 text-sm font-semibold text-white hover:opacity-90">
-        Create account
-      </Link>
+      <Link href="/login?next=%2Fcontent_library" className="text-sm font-semibold text-color_5 hover:text-color_4">Sign in</Link>
+      <Link href="/register?next=%2Fcontent_library" className="rounded-lg bg-color_6 px-3 py-2 text-sm font-semibold text-white hover:opacity-90">Create account</Link>
     </div>
   );
 
@@ -43,9 +40,9 @@ export function LibraryShell({ user, onSignOut, children }: LibraryShellProps) {
         brandName="Content Library"
         brandHref="/content_library"
         navItems={[
-          { label: 'Library', href: '/content_library' },
-          ...(user ? [{ label: 'My Library', href: '/content_library/my-library' }] : []),
-          ...(user?.role === 'admin' ? [{ label: 'Admin', href: '/content_library/admin' }] : []),
+          { label: "Library", href: "/content_library" },
+          ...(user ? [{ label: "My Library", href: "/content_library/my-library" }] : []),
+          ...(user?.role === "admin" ? [{ label: "Admin", href: "/content_library/admin" }] : []),
         ]}
         rightSlot={accountLinks}
       />
