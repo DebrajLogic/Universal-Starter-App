@@ -7,8 +7,7 @@ Every mini-app uses shared capabilities. A mini-app must not import a database a
 Use these entry points:
 
 ```ts
-import { auth, db, notifications } from '@/MainApp';
-import { registerAccountCleanup } from '@/AUTH/account_cleanup';
+import { auth, db, notifications, registerAccountCleanup } from '@/MainApp';
 ```
 
 Do not import from provider or implementation paths such as:
@@ -90,8 +89,8 @@ Notifications use the shared database capability internally. Mini-apps do not ne
 
 E-Commerce is the working example for new mini-apps:
 
-- `src/web_apps/ecommerce/queries.ts` — reads through `@/DB`.
-- `src/web_apps/ecommerce/actions.ts` — writes through `@/DB`.
+- `src/web_apps/ecommerce/queries.ts` — reads through `@/MainApp`.
+- `src/web_apps/ecommerce/actions.ts` — writes through `@/MainApp`.
 - `src/web_apps/ecommerce/components/EcommerceClient.tsx` — uses public AUTH, DB, and notification entry points.
 - `src/web_apps/ecommerce/account_cleanup.ts` — registers E-Commerce-owned data cleanup.
 - Shared account screens and actions live under `src/AUTH`.
