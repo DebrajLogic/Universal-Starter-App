@@ -1,0 +1,52 @@
+// ============================================================================
+/* MINI-APP REGISTRY GENERATOR
+ * Finds mini-app folders and writes a compile-safe import manifest.
+ * A deleted mini-app disappears from the manifest before Next.js compiles.
+ */
+// ============================================================================
+
+import { readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+
+const projectRoot = process.cwd();
+const miniAppsRoot = join(projectRoot, 'src', 'mini-apps');
+const outputFile = join(miniAppsRoot, 'registry.generated.ts');
+
+const toIdentifier = (name) => {
+  const identifier = name.replace(/[^a-zA-Z0-9_$]/g, '_');
+  return /^[0-9]/.test(identifier) ? `mini_${identifier}` : identifier;
+};
+
+const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => {
+    const folder = join(miniAppsRoot, entry.name);
+    const indexFile = join(folder, 'index.tsx');
+    const legacyAppFile = join(folder, 'app.tsx');
+
+    if (existsSync(indexFile)) return { name: entry.name, file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\.tsx$/, '') };
+    if (existsSync(legacyAppFile)) return { name: entry.name, file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\.tsx$/, '') };
+    return null;
+  })
+  .filter(Boolean)
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const imports = entries.map((entry, index) => {
+  const identifier = `MiniApp_${toIdentifier(entry.name)}_${index}`;
+  return { identifier, statement: `import ${identifier} from '${entry.file}';`, name: entry.name };
+});
+
+const source = [
+  '// AUTO-GENERATED FILE. DO NOT EDIT BY HAND.',
+  '// Recreated by scripts/generate-mini-app-registry.mjs before dev and build.',
+  "import type { ComponentType } from 'react';",
+  ...imports.map((item) => item.statement),
+  '',
+  'export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {',
+  ...imports.map((item) => `  '${item.name}': ${item.identifier},`),
+  '};',
+  '',
+].join('\n');
+
+writeFileSync(outputFile, source);
+console.log(`Mini-app registry generated: ${entries.length} app(s).`);
