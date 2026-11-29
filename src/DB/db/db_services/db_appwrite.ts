@@ -1,30 +1,19 @@
+// ============================================================================
+// APPWRITE DATABASE ADAPTER
+// Location: src/DB/db/db_services/db_appwrite.ts
+// Purpose: Implements the shared DbContract using Appwrite's server SDK.
+// Important: This file is SERVER-ONLY. Never import it into client components.
+// ============================================================================
+
+import "server-only";
 
 import { Client, Databases, ID, Query } from "node-appwrite";
 import type { BaseRecord, DbContract } from "../db_contract";
 
-// --------------------------------------------------
-// DATABASE ADAPTER CONTRACT
-// --------------------------------------------------
-
-export interface DatabaseAdapter {
-  getAll<T>(table: string): Promise<T[]>;
-  getById<T>(table: string, id: string): Promise<T | null>;
-  insert<T>(
-    table: string,
-    data: Omit<T, "id" | "createdAt">
-  ): Promise<T>;
-  update<T>(
-    table: string,
-    id: string,
-    data: Partial<T>
-  ): Promise<T>;
-  remove(table: string, id: string): Promise<boolean>;
-}
-
-// --------------------------------------------------
-// GLOBAL CLIENT CACHE
-// Prevents duplicate clients during Next.js hot reload.
-// --------------------------------------------------
+// ============================================================================
+// 1. APPWRITE CLIENT CACHE
+// Reuses one connection during development and Next.js hot reload.
+// ============================================================================
 
 interface AppwriteCache {
   client: Client;
@@ -36,10 +25,11 @@ declare global {
   var __appwriteDbCache: AppwriteCache | undefined;
 }
 
-// --------------------------------------------------
-// CONNECTION HELPER
-// Credentials are loaded lazily.
-// --------------------------------------------------
+// ============================================================================
+// 2. CONNECTION SETUP
+// Reads private environment variables and creates the Appwrite connection.
+// The API key must never use a NEXT_PUBLIC_ prefix.
+// ============================================================================
 
 function getConnection(): AppwriteCache {
   if (globalThis.__appwriteDbCache) {
@@ -61,133 +51,111 @@ function getConnection(): AppwriteCache {
     .setProject(projectId)
     .setKey(apiKey);
 
-  const databases = new Databases(client);
-
-  globalThis.__appwriteDbCache = {
+  const connection = {
     client,
-    databases,
+    databases: new Databases(client),
   };
 
-  return globalThis.__appwriteDbCache;
+  globalThis.__appwriteDbCache = connection;
+
+  return connection;
 }
 
-// --------------------------------------------------
-// DATABASE ID HELPER
-// --------------------------------------------------
+// ============================================================================
+// 3. DATABASE AND ID VALIDATION
+// Appwrite collection names in this contract are Appwrite Collection IDs.
+// ============================================================================
 
 function getDatabaseId(): string {
   const databaseId = process.env.APPWRITE_DATABASE_ID;
 
   if (!databaseId) {
-    throw new Error(
-      "Missing APPWRITE_DATABASE_ID environment variable."
-    );
+    throw new Error("Missing APPWRITE_DATABASE_ID environment variable.");
   }
 
-  validateAppwriteId(databaseId, "Database ID");
-
-  return databaseId;
+  return validateAppwriteId(databaseId, "Database ID");
 }
 
-// --------------------------------------------------
-// VALIDATION HELPERS
-// --------------------------------------------------
-
-function validateTable(table: string): string {
-  if (
-    typeof table !== "string" ||
-    !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(table)
-  ) {
-    throw new Error(`Invalid Appwrite collection name: ${table}`);
-  }
-
-  return table;
+function validateCollectionId(collectionId: string): string {
+  return validateAppwriteId(collectionId, "Collection ID");
 }
 
-function validateAppwriteId(
-  id: string,
-  label = "Document ID"
-): string {
+function validateAppwriteId(id: string, label: string): string {
   if (
     typeof id !== "string" ||
     !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(id)
   ) {
-    throw new Error(`Invalid ${label}: ${id}`);
+    throw new Error(`Invalid Appwrite ${label}: ${id}`);
   }
 
   return id;
 }
 
-// --------------------------------------------------
-// ERROR HANDLING
-// Reset cached client after failed requests.
-// --------------------------------------------------
+function validateDocumentId(documentId: string): string {
+  return validateAppwriteId(documentId, "Document ID");
+}
+
+// ============================================================================
+// 4. APPWRITE REQUEST HELPER
+// Keeps connection handling in one place.
+// Appwrite errors are passed through so callers can handle 404 and permissions.
+// ============================================================================
 
 async function execute<T>(
   operation: (databases: Databases) => Promise<T>
 ): Promise<T> {
-  const connection = getConnection();
-
-  try {
-    return await operation(connection.databases);
-  } catch (error) {
-    globalThis.__appwriteDbCache = undefined;
-    throw error;
-  }
+  const { databases } = getConnection();
+  return operation(databases);
 }
 
-// --------------------------------------------------
-// DOCUMENT NORMALIZATION
-// Always expose a plain string id.
-// --------------------------------------------------
+// ============================================================================
+// 5. DOCUMENT NORMALIZATION
+// Converts Appwrite's $id and $createdAt into our shared record shape:
+// { id, created_at }.
+// Mini-apps never need to know Appwrite's internal field names.
+// ============================================================================
 
-function normalizeDocument<T>(document: unknown): T {
+function normalizeDocument<T extends BaseRecord>(document: unknown): T {
   if (
     typeof document !== "object" ||
-    document === null
+    document === null ||
+    Array.isArray(document)
   ) {
     throw new Error("Invalid Appwrite document returned.");
   }
 
   const record = document as Record<string, unknown>;
-
   const nativeId = record.$id ?? record.id;
 
   if (typeof nativeId !== "string") {
-    throw new Error(
-      "Appwrite document does not contain a valid ID."
-    );
+    throw new Error("Appwrite document does not contain a valid ID.");
   }
 
-  const normalized = { ...record };
+  const normalized: Record<string, unknown> = { ...record };
 
   delete normalized.$id;
   delete normalized.$collectionId;
   delete normalized.$databaseId;
   delete normalized.$permissions;
-
-  normalized.id = nativeId;
-
-  if (typeof normalized.createdAt !== "string") {
-    normalized.createdAt =
-      typeof record.$createdAt === "string"
-        ? record.$createdAt
-        : new Date().toISOString();
-  }
-
   delete normalized.$createdAt;
   delete normalized.$updatedAt;
 
-  // Keep compatibility with the shared database contract.
-  const contractRecord = normalized as unknown as BaseRecord | DbContract;
+  normalized.id = nativeId;
+  normalized.created_at =
+    typeof record.created_at === "string"
+      ? record.created_at
+      : typeof record.$createdAt === "string"
+        ? record.$createdAt
+        : undefined;
 
-  return contractRecord as T;
+  return normalized as T;
 }
 
-// --------------------------------------------------
-// PAYLOAD SANITIZATION
-// Blocks system-field overwrites and unsafe keys.
-// --------------------------------------------------
+// ============================================================================
+// 6. PAYLOAD SANITIZATION
+// Prevents mini-apps from overwriting IDs or Appwrite-managed metadata.
+// Only normal document attributes are sent to Appwrite.
+// ============================================================================
 
 function sanitizePayload(
   data: Record<string, unknown>
@@ -199,25 +167,16 @@ function sanitizePayload(
       key === "id" ||
       key === "_id" ||
       key === "$id" ||
+      key === "created_at" ||
       key === "createdAt" ||
-      key === "$createdAt" ||
-      key === "$updatedAt" ||
-      key === "$permissions" ||
-      key === "$collectionId" ||
-      key === "$databaseId"
+      key.startsWith("$") ||
+      key.startsWith("_")
     ) {
       continue;
     }
 
-    // Reject operator-style and path-style keys.
-    if (
-      !/^[a-zA-Z][a-zA-Z0-9_]{0,254}$/.test(key) ||
-      key.startsWith("$") ||
-      key.includes(".")
-    ) {
-      throw new Error(
-        `Invalid or unsafe document field: ${key}`
-      );
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,254}$/.test(key)) {
+      throw new Error(`Invalid or unsafe Appwrite document field: ${key}`);
     }
 
     sanitized[key] = value;
@@ -226,24 +185,23 @@ function sanitizePayload(
   return sanitized;
 }
 
-// --------------------------------------------------
-// DATABASE ADAPTER
-// Appwrite DocumentsDB implementation.
-// --------------------------------------------------
+// ============================================================================
+// 7. APPWRITE DATABASE ADAPTER
+// Implements the exact shared DbContract used by every mini-app.
+// ============================================================================
 
-export const db_appwrite: DatabaseAdapter = {
-
-  // ------------------------------------------------
+export const db_appwrite: DbContract = {
+  // --------------------------------------------------------------------------
   // GET ALL
-  // Retrieves every document with pagination.
-  // ------------------------------------------------
+  // Loads every document, using pagination to avoid Appwrite's page-size cap.
+  // --------------------------------------------------------------------------
 
-  async getAll<T>(table: string): Promise<T[]> {
-    const collectionId = validateTable(table);
+  async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
     const databaseId = getDatabaseId();
+    const collectionId = validateCollectionId(collection);
 
     return execute(async (databases) => {
-      const results: T[] = [];
+      const records: T[] = [];
       const pageSize = 100;
       let offset = 0;
 
@@ -251,43 +209,38 @@ export const db_appwrite: DatabaseAdapter = {
         const response = await databases.listDocuments({
           databaseId,
           collectionId,
-          queries: [
-            Query.limit(pageSize),
-            Query.offset(offset),
-          ],
+          queries: [Query.limit(pageSize), Query.offset(offset)],
         });
 
-        const documents = response.documents;
-
-        results.push(
-          ...documents.map((document) =>
+        records.push(
+          ...response.documents.map((document) =>
             normalizeDocument<T>(document)
           )
         );
 
-        if (documents.length < pageSize) {
+        if (response.documents.length < pageSize) {
           break;
         }
 
         offset += pageSize;
       }
 
-      return results;
+      return records;
     });
   },
 
-  // ------------------------------------------------
+  // --------------------------------------------------------------------------
   // GET BY ID
-  // Returns null when the document does not exist.
-  // ------------------------------------------------
+  // Returns null when Appwrite reports that the document does not exist.
+  // --------------------------------------------------------------------------
 
-  async getById<T>(
-    table: string,
+  async getById<T extends BaseRecord>(
+    collection: string,
     id: string
   ): Promise<T | null> {
-    const collectionId = validateTable(table);
-    const documentId = validateAppwriteId(id);
     const databaseId = getDatabaseId();
+    const collectionId = validateCollectionId(collection);
+    const documentId = validateDocumentId(id);
 
     try {
       return await execute(async (databases) => {
@@ -300,11 +253,7 @@ export const db_appwrite: DatabaseAdapter = {
         return normalizeDocument<T>(document);
       });
     } catch (error) {
-      const statusCode = (
-        error as { code?: number }
-      )?.code;
-
-      if (statusCode === 404) {
+      if ((error as { code?: number })?.code === 404) {
         return null;
       }
 
@@ -312,24 +261,19 @@ export const db_appwrite: DatabaseAdapter = {
     }
   },
 
-  // ------------------------------------------------
+  // --------------------------------------------------------------------------
   // INSERT
-  // Automatically generates ID and ISO createdAt.
-  // Retrieves the inserted document before returning.
-  // ------------------------------------------------
+  // Appwrite creates the document ID and system creation timestamp.
+  // No created_at collection attribute is required.
+  // --------------------------------------------------------------------------
 
-  async insert<T>(
-    table: string,
-    data: Omit<T, "id" | "createdAt">
-  ): Promise<T> {
-    const collectionId = validateTable(table);
+  async insert<T extends Partial<BaseRecord>>(
+    collection: string,
+    data: T
+  ): Promise<T & BaseRecord> {
     const databaseId = getDatabaseId();
-
-    const payload = sanitizePayload(
-      data as Record<string, unknown>
-    );
-
-    payload.createdAt = new Date().toISOString();
+    const collectionId = validateCollectionId(collection);
+    const payload = sanitizePayload(data as Record<string, unknown>);
 
     return execute(async (databases) => {
       const created = await databases.createDocument({
@@ -339,121 +283,65 @@ export const db_appwrite: DatabaseAdapter = {
         data: payload,
       });
 
-      const documentId = created.$id;
-
-      if (!documentId) {
-        throw new Error(
-          "Appwrite insert succeeded but returned no document ID."
-        );
-      }
-
       const document = await databases.getDocument({
         databaseId,
         collectionId,
-        documentId,
+        documentId: created.$id,
       });
 
-      if (!document) {
-        throw new Error(
-          `Inserted document ${documentId} could not be retrieved.`
-        );
-      }
-
-      return normalizeDocument<T>(document);
+      return normalizeDocument<T & BaseRecord>(document);
     });
   },
 
-  // ------------------------------------------------
+  // --------------------------------------------------------------------------
   // UPDATE
-  // Protects IDs and createdAt from modification.
-  // Throws when the document does not exist.
-  // ------------------------------------------------
+  // Updates only supplied attributes. ID and created_at remain protected.
+  // --------------------------------------------------------------------------
 
-  async update<T>(
-    table: string,
+  async update<T extends object>(
+    collection: string,
     id: string,
-    data: Partial<T>
-  ): Promise<T> {
-    const collectionId = validateTable(table);
-    const documentId = validateAppwriteId(id);
+    data: T
+  ): Promise<T & BaseRecord> {
     const databaseId = getDatabaseId();
-
-    const payload = sanitizePayload(
-      data as Record<string, unknown>
-    );
+    const collectionId = validateCollectionId(collection);
+    const documentId = validateDocumentId(id);
+    const payload = sanitizePayload(data as Record<string, unknown>);
 
     return execute(async (databases) => {
-      // Verify the document exists before updating.
-      await databases.getDocument({
-        databaseId,
-        collectionId,
-        documentId,
-      });
-
-      await databases.updateDocument({
+      const updated = await databases.updateDocument({
         databaseId,
         collectionId,
         documentId,
         data: payload,
       });
 
-      // Retrieve the updated document.
-      const updated = await databases.getDocument({
+      return normalizeDocument<T & BaseRecord>(updated);
+    });
+  },
+
+  // --------------------------------------------------------------------------
+  // REMOVE
+  // Deletes a document. Matches DbContract's Promise<void> return type.
+  // --------------------------------------------------------------------------
+
+  async remove(collection: string, id: string): Promise<void> {
+    const databaseId = getDatabaseId();
+    const collectionId = validateCollectionId(collection);
+    const documentId = validateDocumentId(id);
+
+    await execute(async (databases) => {
+      await databases.deleteDocument({
         databaseId,
         collectionId,
         documentId,
       });
-
-      if (!updated) {
-        throw new Error(
-          `Updated document ${documentId} could not be retrieved.`
-        );
-      }
-
-      return normalizeDocument<T>(updated);
     });
-  },
-
-  // ------------------------------------------------
-  // REMOVE
-  // Deletes a document by its validated ID.
-  // Returns false when the document does not exist.
-  // ------------------------------------------------
-
-  async remove(
-    table: string,
-    id: string
-  ): Promise<boolean> {
-    const collectionId = validateTable(table);
-    const documentId = validateAppwriteId(id);
-    const databaseId = getDatabaseId();
-
-    try {
-      return await execute(async (databases) => {
-        await databases.deleteDocument({
-          databaseId,
-          collectionId,
-          documentId,
-        });
-
-        return true;
-      });
-    } catch (error) {
-      const statusCode = (
-        error as { code?: number }
-      )?.code;
-
-      if (statusCode === 404) {
-        return false;
-      }
-
-      throw error;
-    }
   },
 };
 
-// --------------------------------------------------
-// DEFAULT EXPORT
-// --------------------------------------------------
+// ============================================================================
+// 8. DEFAULT EXPORT
+// ============================================================================
 
 export default db_appwrite;
