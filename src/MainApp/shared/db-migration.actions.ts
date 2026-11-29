@@ -3,11 +3,11 @@
 import "server-only";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { providerSettings } from "@/MainApp/data/provider-settings";
-import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey, type MainAppDatabaseAdapter } from "@/MainApp/adapters/db";
+import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import type { BaseRecord } from "@/DB/db/db_contract";
 
 export type DatabaseKey = DatabaseAdapterKey;
-type Adapter = MainAppDatabaseAdapter;
+export type MigrationMode = "copy" | "move";
 type MigrationRecord = BaseRecord & Record<string, unknown>;
 
 async function requireSuperAdmin() {
