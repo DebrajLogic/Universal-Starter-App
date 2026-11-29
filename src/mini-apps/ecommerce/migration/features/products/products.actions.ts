@@ -79,7 +79,7 @@ export async function deleteProduct(id: string) {
 
 export async function createProductCategory(name: string) {
   await requireAdmin();
-  const cleanName = name.trim().replace(/\\s+/g, " ");
+  const cleanName = name.trim().replace(/\s+/g, " ");
   if (!cleanName) throw new Error("Enter a category name.");
   const existing = await db.getAll<{ id: string; name: string }>("ecom_categories");
   if (existing.some(item => item.name.toLowerCase() === cleanName.toLowerCase())) throw new Error("That category already exists.");
