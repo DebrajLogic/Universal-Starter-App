@@ -674,6 +674,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           setCategory={setCategory}
           activeProducts={activeProducts}
           purchasedProductIds={purchasedProductIds}
+          addToCart={addToCart}
         />}
 
         {page === 'product' && (() => {
