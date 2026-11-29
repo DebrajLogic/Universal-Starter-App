@@ -55,7 +55,7 @@ import { AccountSecurity, AuthSignOutButton } from '@/AUTH/components';
 
 ### Register app data cleanup
 
-Each mini-app owns its own records. Register a cleanup callback once from a client-side mini-app entry module. Load that module from the mini-app client entry with a side-effect import (E-Commerce does this in `EcommerceClient.tsx`):
+Each mini-app owns its own records. Register a cleanup callback in that mini-app's cleanup module. Then add one import for that module to `src/AUTH/account_cleanup_bootstrap.ts`. AUTH loads this manifest when an account is deleted, so cleanup runs for every registered mini-app, not only the mini-app currently open:
 
 ```ts
 registerAccountCleanup('my-mini-app', async user => {
@@ -66,7 +66,7 @@ registerAccountCleanup('my-mini-app', async user => {
 });
 ```
 
-The shared `auth.deleteAccount()` flow runs registered cleanup callbacks before deleting the auth account. The shared notifications service registers its own cleanup, so mini-apps only delete the records they own. If cleanup fails, account deletion stops and reports the error so the user is not signed out before cleanup finishes.
+The shared `auth.deleteAccount()` flow loads the cleanup manifest, runs every registered callback, and only then deletes the auth account. The shared notifications service registers its own cleanup, so mini-apps only delete the records they own. If cleanup fails, account deletion stops and reports the error so the user is not signed out before cleanup finishes.
 
 The current LocalStorage adapter has no transaction support. If one cleanup step succeeds and a later step fails, some app data may already be deleted. Production adapters should add a durable server-side deletion workflow.
 
