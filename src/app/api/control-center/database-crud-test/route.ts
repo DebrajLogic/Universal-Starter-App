@@ -8,6 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/MainApp/server';
 import type { BaseRecord } from '@/DB/db/db_contract';
+import { MAINAPP_PROVIDERS } from '@/MainApp/config/providers';
 
 // ============================================================================
 // 1. ERROR DETAILS
@@ -85,6 +86,83 @@ export async function POST(request: NextRequest) {
       { ok: false, error: 'Test value must contain between 1 and 120 characters.' },
       { status: 400 }
     );
+  }
+
+  // ========================================================================
+  // 3. LOCAL JSON PROVIDER TEST
+  // Does not need Appwrite credentials or temporary remote tables.
+  // ========================================================================
+
+  if (MAINAPP_PROVIDERS.database === "local-json") {
+    const collection = "diagnostics";
+    const steps: Array<Record<string, unknown>> = [];
+    let failedAt: string | null = null;
+    let createdRow: CrudTestRow | null = null;
+
+    try {
+      createdRow = await db.insert<CrudTestRow>(collection, { probe, phase: "created" });
+      steps.push({ step: "create_row_through_mainapp", status: "passed" });
+    } catch (error) {
+      failedAt = "create_row_through_mainapp";
+      steps.push(failedStep(failedAt, error));
+    }
+
+    if (!failedAt && createdRow) {
+      try {
+        const row = await db.getById<CrudTestRow>(collection, createdRow.id);
+        if (!row || row.probe !== probe || row.phase !== "created") throw new Error("The JSON provider did not return the saved row.");
+        steps.push({ step: "read_row_through_mainapp", status: "passed" });
+      } catch (error) {
+        failedAt = "read_row_through_mainapp";
+        steps.push(failedStep(failedAt, error));
+      }
+    }
+
+    if (!failedAt && createdRow) {
+      try {
+        await db.update(collection, createdRow.id, { phase: "updated" });
+        steps.push({ step: "update_row_through_mainapp", status: "passed" });
+      } catch (error) {
+        failedAt = "update_row_through_mainapp";
+        steps.push(failedStep(failedAt, error));
+      }
+    }
+
+    if (!failedAt && createdRow) {
+      try {
+        const row = await db.getById<CrudTestRow>(collection, createdRow.id);
+        if (!row || row.phase !== "updated") throw new Error("The JSON provider did not save the updated value.");
+        steps.push({ step: "verify_update_through_mainapp", status: "passed" });
+      } catch (error) {
+        failedAt = "verify_update_through_mainapp";
+        steps.push(failedStep(failedAt, error));
+      }
+    }
+
+    if (createdRow) {
+      try {
+        await db.remove(collection, createdRow.id);
+        steps.push({ step: "delete_row_through_mainapp", status: "passed" });
+        const row = await db.getById<CrudTestRow>(collection, createdRow.id);
+        if (row) throw new Error("The JSON provider still returns the row after deletion.");
+        steps.push({ step: "verify_row_deleted_through_mainapp", status: "passed" });
+      } catch (error) {
+        if (!failedAt) failedAt = "delete_row_through_mainapp";
+        steps.push(failedStep(failedAt, error));
+      }
+    }
+
+    const ok = failedAt === null;
+    return NextResponse.json({
+      ok,
+      provider: "local-json",
+      test: "mainapp_server_entry_crud",
+      input: probe,
+      status: ok ? "passed" : "failed",
+      failedAt,
+      steps,
+      cleanup: "test row removed; diagnostics collection retained empty",
+    }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
   }
 
   // ========================================================================
