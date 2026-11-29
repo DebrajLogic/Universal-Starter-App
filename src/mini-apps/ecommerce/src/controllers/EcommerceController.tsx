@@ -15,7 +15,7 @@ import {
   ShoppingBag, UserRound, Package, Check, ShieldCheck, LoaderCircle, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
-import { createProduct, updateProduct, saveCart, createReview, updateReview } from '../../data/actions';
+import { createProduct, updateProduct, saveCart } from '../../data/actions';
 import type { Product, Order, CartLine, Review } from '../../data/types';
 import { PRODUCTS } from '../../data/seed';
 import { money, discountPercent, salePrice } from '../../lib/formatters';
@@ -37,6 +37,7 @@ import CustomerOrdersScreen from '../../components/user/Orders/CustomerOrdersScr
 import CustomerDashboardScreen from '../../components/user/Dashboard/CustomerDashboardScreen';
 import { useAdminProductActions } from '../../features/admin-products/useAdminProductActions';
 import { useAdminOrderActions } from '../../features/admin-orders/useAdminOrderActions';
+import { useProductReviews } from '../../features/reviews/useProductReviews';
 
 // ============================================================================
 // APP STATE
@@ -264,6 +265,15 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     setOrders,
     setReviews,
   });
+  const { submitProductReview } = useProductReviews({
+    user,
+    orders,
+    reviews,
+    reviewRating,
+    reviewBody,
+    setReviews,
+    setBusy,
+  });
 
   // ============================================================================
   // CUSTOMER ACTIONS
@@ -434,27 +444,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     } finally {
       setBusy(false);
     }
-  }
-
-  async function submitProductReview(product: Product) {
-    if (!user) { notify.error('Sign in to write a review.'); return; }
-    const eligibleOrder = orders.find(order => order.user_id === user.id && order.status === 'delivered' && order.items.some(item => item.product_id === product.id));
-    if (!eligibleOrder) { notify.error('You can review this product after its order is delivered.'); return; }
-    const existing = reviews.find(review => review.product_id === product.id && review.user_id === user.id);
-    const body = reviewBody.trim();
-    if (body.length > 1000) { notify.error('Keep your review under 1,000 characters.'); return; }
-    setBusy(true);
-    try {
-      if (existing) {
-        await updateReview(existing.id, { rating: reviewRating, body, customer_name: user.name });
-        setReviews(current => current.map(review => review.id === existing.id ? { ...review, rating: reviewRating, body, customer_name: user.name } : review));
-      } else {
-        const saved = await createReview({ product_id: product.id, user_id: user.id, order_id: eligibleOrder.id, customer_name: user.name, rating: reviewRating, body, visible: true, verified_purchase: true });
-        setReviews(current => [...current, saved as Review]);
-      }
-      notify.success(existing ? 'Your review was updated.' : 'Thanks for sharing your review.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save your review.'); }
-    finally { setBusy(false); }
   }
 
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
