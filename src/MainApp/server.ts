@@ -11,7 +11,7 @@ import { localJsonDb } from "./data/local-db";
 import { localJsonAuth } from "./data/local-auth";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
-import { notifications } from "@/shared/notifications";
+
 
 type CollectionFacade = {
   get<T extends BaseRecord>(): Promise<T[]>;
@@ -50,6 +50,11 @@ export const auth = {
   signOut: () => localJsonAuth.logout(),
 };
 
-export const services = { notifications };
+export const services = {
+  access: {
+    hasAccess: (userRole: "public" | "user" | "admin" | null | undefined, requiredRole: "public" | "user" | "admin") =>
+      localJsonAuth.hasAccess(userRole, requiredRole),
+  },
+};
 export type AuthUser = NonNullable<Awaited<ReturnType<typeof auth.getCurrentUser>>>;
 export type { BaseRecord, DbContract };
