@@ -159,7 +159,9 @@ export function DashboardLabShell({
                     <div className="space-y-1">
                       {group.items.map((item) => {
                         const Icon = item.icon ?? LayoutDashboard;
-                        const selected = pathname === item.href || (item.href !== "/" && !!pathname?.startsWith(item.href + "/"));
+                        const [itemPath, itemQuery = ""] = item.href.split("?");
+                        const itemTab = new URLSearchParams(itemQuery).get(tabParam);
+                        const selected = pathname === itemPath && (itemTab ? activeTab === itemTab : true);
                         return (
                           <Link
                             key={item.id}
