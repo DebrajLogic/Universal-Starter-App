@@ -46,7 +46,7 @@ await auth.deleteAccount();
 Shared login and registration live in `src/AUTH/components/AuthForm.tsx`. Reuse the public component barrel for account flows:
 
 ```tsx
-import { AccountSecurity, AuthSignOutButton } from '@/AUTH/components';
+import { AccountSecurity, AuthSignOutButton } from '@/MainApp';
 ```
 
 `AccountSecurity` handles password changes and account deletion. `AuthSignOutButton` handles sign-out and redirect.
