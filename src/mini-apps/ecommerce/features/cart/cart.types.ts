@@ -6,6 +6,7 @@ function normalizeCartRecord(value: unknown): unknown {
   const row = value as Record<string, unknown>;
   const rawId = row.id ?? row.$id ?? row._id;
   let items = row.items;
+  if (items === undefined || items === null) items = [];
   if (typeof items === "string") {
     try { items = JSON.parse(items) as unknown; } catch { items = []; }
   }
