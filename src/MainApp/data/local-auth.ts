@@ -162,6 +162,42 @@ export const localJsonAuth = {
     jar.delete(SESSION_COOKIE);
   },
 
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    if (newPassword.length < 8 || newPassword.length > 128) throw new Error("New password must be 8 to 128 characters.");
+    const jar = await cookies();
+    const token = jar.get(SESSION_COOKIE)?.value;
+    if (!token) throw new Error("Sign in again before changing your password.");
+    await locked(async () => {
+      const data = await readFileData();
+      const session = data.sessions.find((item) => item.token_hash === hashToken(token) && Date.parse(item.expires_at) > Date.now());
+      if (!session) throw new Error("Your session has expired. Sign in again.");
+      const index = data.users.findIndex((item) => item.id === session.user_id);
+      if (index < 0) throw new Error("Your account could not be found.");
+      const user = data.users[index];
+      const attempted = Buffer.from(await passwordHash(currentPassword, user.password_salt), "hex");
+      const expected = Buffer.from(user.password_hash, "hex");
+      if (attempted.length !== expected.length || !timingSafeEqual(attempted, expected)) throw new Error("Your current password is incorrect.");
+      const salt = randomBytes(16).toString("hex");
+      data.users[index] = { ...user, password_salt: salt, password_hash: await passwordHash(newPassword, salt) };
+      await writeFileData(data);
+    });
+  },
+
+  async deleteAccount(): Promise<void> {
+    const jar = await cookies();
+    const token = jar.get(SESSION_COOKIE)?.value;
+    if (!token) throw new Error("Sign in again before deleting your account.");
+    await locked(async () => {
+      const data = await readFileData();
+      const session = data.sessions.find((item) => item.token_hash === hashToken(token));
+      if (!session) throw new Error("Your session has expired. Sign in again.");
+      data.users = data.users.filter((item) => item.id !== session.user_id);
+      data.sessions = data.sessions.filter((item) => item.user_id !== session.user_id);
+      await writeFileData(data);
+    });
+    jar.delete(SESSION_COOKIE);
+  },
+
   hasAccess(userRole: UserRole | null | undefined, requiredRole: UserRole): boolean {
     if (!userRole) return false;
     return roleRank(userRole) >= roleRank(requiredRole);
