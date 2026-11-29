@@ -15,10 +15,9 @@ import {
   ShoppingBag, UserRound, Package, Check, ShieldCheck, LoaderCircle, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
-import { createProduct, saveCart } from '../../data/actions';
+import { saveCart } from '../../data/actions';
 import { readEcommerceCollection, readEcommercePrompts } from '../../data/server-actions';
 import type { Product, Order, CartLine, Review } from '../../data/types';
-import { PRODUCTS } from '../../data/seed';
 import { money, discountPercent, salePrice } from '../../lib/formatters';
 import { AuthSignOutButton, Header, Footer, useThemeMode, auth, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../../components/catalog/ProductArt';
@@ -157,13 +156,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           typeof product.category === 'string' && typeof product.price === 'number' &&
           typeof product.stock === 'number')
       );
-      if (validProducts.length === 0) {
-        for (const product of PRODUCTS) await createProduct({ ...product, active: true });
-        const seededProducts = await getProducts();
-        setProducts(seededProducts.filter((product): product is Product => Boolean(product && typeof product === 'object' && typeof product.id === 'string' && typeof product.name === 'string')));
-      } else {
-        setProducts(validProducts);
-      }
+      setProducts(validProducts);
       setOrders(foundOrders.filter((order): order is Order => Boolean(order && typeof order === 'object' && typeof order.id === 'string')));
       setReviews(foundReviews.filter((review): review is Review => Boolean(review && typeof review === 'object' && typeof review.id === 'string' && typeof review.product_id === 'string' && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5)));
     } catch (error) {
