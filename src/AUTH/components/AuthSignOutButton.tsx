@@ -9,6 +9,7 @@ interface AuthSignOutButtonProps {
   className?: string;
   children?: ReactNode;
   onError?: (message: string) => void;
+  onStart?: () => void;
 }
 
 export function AuthSignOutButton({
@@ -16,11 +17,13 @@ export function AuthSignOutButton({
   className = '',
   children = 'Sign out',
   onError,
+  onStart,
 }: AuthSignOutButtonProps) {
   const [busy, setBusy] = useState(false);
 
   async function handleSignOut() {
     if (busy) return;
+    onStart?.();
     setBusy(true);
     try {
       await auth.signOut();
