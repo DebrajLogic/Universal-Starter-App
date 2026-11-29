@@ -21,7 +21,7 @@ export default async function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
       <Header brandName="Universal Starter App" />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
+      <main className="mx-auto w-full max-w-screen-2xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {isAdmin ? <MainAppDashboard initialSettings={miniApps} isSuperAdmin={isSuperAdmin} /> : <>
           <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
           <p className="mt-2 text-color_5">Select an enabled mini-app to open it.</p>
