@@ -4,8 +4,10 @@ import Link from "next/link";
 import type { AuthUser } from "@/MainApp/server";
 import type { LibraryResource } from "../../features/content/content.types";
 import { ContentCard } from "../../features/content/components/ContentCard";
+import { ReviewSection } from "../../features/reviews/components/ReviewSection";
+import type { LibraryReview } from "../../features/reviews/review.types";
 
-export function PublicHomeView({ user, resources }: { user: AuthUser | null; resources: LibraryResource[] }) {
+export function PublicHomeView({ user, resources, reviews }: { user: AuthUser | null; resources: LibraryResource[]; reviews: LibraryReview[] }) {
   return (
     <>
       <div className="max-w-3xl">
@@ -31,6 +33,7 @@ export function PublicHomeView({ user, resources }: { user: AuthUser | null; res
           </div>
         ) : <p className="mt-5 rounded-xl border border-dashed border-color_3 p-6 text-sm text-color_5">No published resources yet. Check back soon.</p>}
       </section>
+      <ReviewSection user={user} reviews={reviews} />
     </>
   );
 }
