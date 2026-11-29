@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { notify } from "@/MainApp";
-import { createReview, updateReview } from "../../../../features/reviews/reviews.actions";
+import { createReview, updateReview } from "../../reviews/reviews.actions";
 import { saveCart } from "../../cart/cart.actions";
 import { ProductArt } from "../../catalog/components/ProductArt";
 import type { CartLine, Product, Review } from "../../../shared/types";
