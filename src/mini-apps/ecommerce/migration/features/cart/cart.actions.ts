@@ -20,9 +20,11 @@ export async function saveCart(items: CartLine[]): Promise<void> {
     }
   }
   const carts = await db.getAll<CartRecord>("ecom_carts");
-  const matching = carts.filter(cart => cart.user_id === ownerId);
-  const [primary, ...duplicates] = matching;
-  if (primary) await db.update("ecom_carts", primary.id, { items: cleanItems });
+  // When a guest signs in, fold the guest cart into the signed-in cart.
+  const matching = carts.filter(cart => cart.user_id === ownerId || (user && cart.user_id === "guest"));
+  const primary = matching.find(cart => cart.user_id === ownerId) ?? matching[0];
+  const duplicates = matching.filter(cart => cart.id !== primary?.id);
+  if (primary) await db.update("ecom_carts", primary.id, { user_id: ownerId, items: cleanItems });
   else await db.insert("ecom_carts", { user_id: ownerId, items: cleanItems });
   for (const duplicate of duplicates) await db.remove("ecom_carts", duplicate.id);
   revalidatePath("/ecommerce/cart");
