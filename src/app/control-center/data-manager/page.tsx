@@ -5,7 +5,7 @@ import DataManagerClient from "./DataManagerClient";
 export default async function DataManagerPage() {
   const user = await localJsonAuth.getCurrentUser().catch(() => null);
   if (!user) redirect("/login?next=" + encodeURIComponent("/control-center/data-manager"));
-  if (user.role !== "admin") redirect("/");
+  if (user.role !== "admin" && user.role !== "super_admin") redirect("/");
 
   return <DataManagerClient />;
 }
