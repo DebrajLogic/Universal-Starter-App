@@ -35,6 +35,11 @@ export type DashboardLabFeatures = {
   collapsibleSidebar?: boolean;
   breadcrumbs?: boolean;
   subTabs?: boolean;
+  search?: boolean;
+  headerActions?: boolean;
+  sidebarTop?: boolean;
+  sidebarFooter?: boolean;
+  banner?: boolean;
   rightDrawer?: boolean;
   footer?: boolean;
 };
@@ -70,6 +75,11 @@ const DEFAULT_FEATURES: Required<DashboardLabFeatures> = {
   collapsibleSidebar: false,
   breadcrumbs: true,
   subTabs: true,
+  search: true,
+  headerActions: true,
+  sidebarTop: true,
+  sidebarFooter: true,
+  banner: true,
   rightDrawer: true,
   footer: true,
 };
@@ -105,7 +115,7 @@ export function DashboardLabShell({
     .map((group) => ({ ...group, items: (group.items ?? []).filter(Boolean) }))
     .filter((group) => group.items.length > 0);
   const hasNavigation = enabled.navigation && visibleGroups.length > 0;
-  const showSidebar = enabled.sidebar && (hasNavigation || !!sidebarTop || !!sidebarFooter);
+  const showSidebar = enabled.sidebar && (hasNavigation || (enabled.sidebarTop && !!sidebarTop) || (enabled.sidebarFooter && !!sidebarFooter));
   const showRightDrawer = enabled.rightDrawer && !!rightDrawerSlot;
   const activeTab = searchParams.get(tabParam);
   const shellStyle = { "--dashboard-lab-accent": brandAccent } as CSSProperties & Record<"--dashboard-lab-accent", string>;
@@ -150,7 +160,7 @@ export function DashboardLabShell({
               </button>
             </div>
 
-            {sidebarTop && <div className="border-b border-color_3 p-3">{sidebarTop}</div>}
+            {enabled.sidebarTop && sidebarTop && <div className="border-b border-color_3 p-3">{sidebarTop}</div>}
 
             {hasNavigation && (
               <nav aria-label={brandName + " navigation"} className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
@@ -187,7 +197,7 @@ export function DashboardLabShell({
               </nav>
             )}
 
-            {sidebarFooter && <div className="border-t border-color_3 p-3">{sidebarFooter}</div>}
+            {enabled.sidebarFooter && sidebarFooter && <div className="border-t border-color_3 p-3">{sidebarFooter}</div>}
 
             {enabled.collapsibleSidebar && (
               <button type="button" onClick={() => setCollapsed((value) => !value)} className="hidden items-center justify-center border-t border-color_3 p-3 text-color_5 hover:bg-color_3 lg:flex" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
@@ -214,15 +224,15 @@ export function DashboardLabShell({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  {searchSlot}
-                  {headerActions}
+                  {enabled.search && searchSlot}
+                  {enabled.headerActions && headerActions}
                 </div>
               </div>
               {enabled.breadcrumbs && breadcrumbs && <div className="mt-3">{breadcrumbs}</div>}
             </header>
           )}
 
-          {bannerSlot && <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">{bannerSlot}</div>}
+          {enabled.banner && bannerSlot && <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">{bannerSlot}</div>}
 
           {enabled.subTabs && subTabs.length > 0 && (
             <nav aria-label="Workspace sections" className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 bg-color_1 px-4 pt-2 sm:px-6 lg:px-8">
