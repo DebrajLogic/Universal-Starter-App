@@ -4,9 +4,15 @@ import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 import { notify } from '@/shared/plugins/toast/ToastPlugin';
 
-// =============================================================================
-// BLOG MINI-APP (Uses color_1..8 tokens & isolated blog_* data)
-// =============================================================================
+// ============================================================================
+// BLOG MINI-APP ENTRY
+// Owns the blog shell and the route list for /blog.
+// ============================================================================
+export const BLOG_ROUTES = [
+  { path: '/', label: 'Articles' },
+  { path: '/drafts', label: 'Drafts' },
+] as const;
+
 export default function BlogApp({ slug }: { slug?: string[] }) {
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
