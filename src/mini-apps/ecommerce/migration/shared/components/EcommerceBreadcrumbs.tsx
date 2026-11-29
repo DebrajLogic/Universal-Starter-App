@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buildEcommerceBreadcrumbs } from "../lib/breadcrumbs";
 
 export function EcommerceBreadcrumbs({ slug = [], activeTitle }: { slug?: string[]; activeTitle?: string }) {
@@ -8,7 +9,7 @@ export function EcommerceBreadcrumbs({ slug = [], activeTitle }: { slug?: string
     {breadcrumbs.map((crumb, index) => <span key={crumb.label + index} className="inline-flex items-center gap-2">
       {index > 0 && <span aria-hidden="true">›</span>}
       {crumb.href
-        ? <a href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</a>
+        ? <Link href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</Link>
         : <span aria-current="page" className="font-semibold text-color_4">{crumb.label}</span>}
     </span>)}
   </nav>;
