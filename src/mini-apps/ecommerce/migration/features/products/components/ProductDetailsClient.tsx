@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { notify } from "@/MainApp";
 import { createReview, updateReview } from "../../reviews/reviews.actions";
-import { saveCart } from "../../cart/cart.actions";
+import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 import { ProductArt } from "../../catalog/components/ProductArt";
-import type { CartLine, Product, Review } from "../../../shared/types";
+import type { Product, Review } from "../../../shared/types";
 import { discountPercent, formatReviewDate, money } from "../../../shared/lib/formatters";
 
-type Props = { product: Product | null; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string; initialCart: CartLine[] };
+type Props = { product: Product | null; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
 
 export function ProductDetailsClient({ product, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName, initialCart }: Props) {
   const [cart, setCart] = useState(initialCart);
@@ -22,26 +22,9 @@ export function ProductDetailsClient({ product, reviews: initialReviews, eligibl
   const images = product.images?.length ? product.images : product.image ? [product.image] : [];
   const productReviews = reviews.filter(review => review.product_id === product.id && review.visible !== false);
   const average = productReviews.length ? productReviews.reduce((sum, review) => sum + review.rating, 0) / productReviews.length : 0;
-  const line = cart.find(item => item.product_id === product.id);
+  const line = cart.find(item => item.product.id === product.id);
 
-  async function changeCart(quantity: number) {
-    const next = quantity < 1 ? cart.filter(item => item.product_id !== product.id) : line
-      ? cart.map(item => item.product_id === product.id ? { ...item, quantity: Math.min(quantity, product.stock) } : item)
-      : [...cart, { product_id: product.id, quantity: Math.min(quantity, product.stock) }];
-    const previous = cart;
-    setCart(next);
-    try {
-      await saveCart(next);
-      window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
-        detail: { count: next.reduce((total, item) => total + item.quantity, 0) },
-      }));
-      notify.success("Bag updated.");
-    } catch (error) {
-      setCart(previous);
-      notify.error(error instanceof Error ? error.message : "Could not update your bag.");
-    }
-  }
-  async function submitReview() {
+  function changeCart(quantity: number) {\n    setQuantity(product, quantity);\n  }\n  async function submitReview() {
     if (!userId || (!eligibleOrderId && !ownReview)) return;
     setBusy(true);
     try {
