@@ -117,11 +117,11 @@ export function ControlCenter() {
       setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'error', detail } }));
       // Provider errors are shown beside the matching provider row.
     }
-    const activeDatabase = DATABASE_PROVIDERS.find(provider => provider.active && provider.id !== 'localstorage');
-    if (activeDatabase) {
-      const key = 'db:' + activeDatabase.id;
+    const activeDatabaseProvider = DATABASE_PROVIDERS.find(provider => provider.id === activeDatabase && provider.id !== 'localstorage');
+    if (activeDatabaseProvider) {
+      const key = 'db:' + activeDatabaseProvider.id;
       try {
-        const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(activeDatabase.id), { cache: 'no-store' });
+        const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(activeDatabaseProvider.id), { cache: 'no-store' });
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error || 'Database connection check failed.');
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server database responded' } }));
@@ -160,7 +160,7 @@ export function ControlCenter() {
       return;
     }
     try {
-      if (kind === 'db' && provider.id === 'local-json' && provider.active) {
+      if (kind === 'db' && provider.id === 'local-json' && activeDatabase === 'local-json') {
         const response = await fetch('/api/control-center/database-crud-test', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
