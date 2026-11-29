@@ -29,7 +29,7 @@ export const auth = {
   changePassword: changeMainAppPassword,
   deleteAccount: deleteMainAppAccount,
   hasAccess(userRole: keyof typeof roleRank | null | undefined, requiredRole: keyof typeof roleRank) {
-    return Boolean(userRole && roleRank[userRole] >= roleRank[requiredRole]);
+    return userRole ? roleRank[userRole] >= roleRank[requiredRole] : requiredRole === "public";
   },
 };
 
