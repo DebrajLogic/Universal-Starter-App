@@ -89,7 +89,7 @@ export function ControlCenter() {
       detail: provider.statusLabel,
     };
     for (const provider of AUTH_PROVIDERS) initial['auth:' + provider.id] = {
-      state: provider.readiness === 'ready' ? 'connected' : 'offline',
+      state: 'offline',
       detail: provider.statusLabel,
     };
     return initial;
