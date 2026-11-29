@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
 import { getLibraryContent, getAllLibraryContent } from "./features/content/content.queries";
+import { getLibraryReviews } from "./features/reviews/review.queries";
 import { getUserBookmarks } from "./features/bookmarks/bookmark.queries";
 import { PublicHomeView } from "./views/public/PublicHomeView";
 import { MyBookmarksView } from "./views/user/MyBookmarksView";
@@ -32,10 +33,13 @@ export default async function ContentLibraryApp({ slug = [] }: { slug?: string[]
   const hasAccess = auth.hasAccess(user?.role, routeConfig.requiredRole);
 
   if (routeConfig.view === "public") {
-    const resources = await getLibraryContent();
+    const [resources, reviews] = await Promise.all([
+      getLibraryContent(),
+      getLibraryReviews().catch(() => []),
+    ]);
     return (
       <LibraryShell user={user}>
-        <PublicHomeView user={user} resources={resources} />
+        <PublicHomeView user={user} resources={resources} reviews={reviews} />
       </LibraryShell>
     );
   }
