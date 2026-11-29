@@ -29,7 +29,7 @@ export function MiniAppDetails({ appId }: { appId: string }) {
           <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{app.name}</h1>
           <p className="mt-2 text-sm font-medium text-color_4">{app.tagline}</p>
           <p className="mt-4 max-w-4xl text-sm leading-7 text-color_5">{app.summary}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3"><Link href={app.route} className="inline-flex items-center gap-2 rounded-full bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Open mini-app <ArrowUpRight size={14}/></Link><span className="rounded-full border border-color_3 px-3 py-2 text-xs text-color_5">Route: {app.route}</span></div>
+          <div className="mt-5 flex flex-wrap items-center gap-3"><Link href={app.route} className="inline-flex items-center gap-2 rounded-full border border-color_3 bg-color_1 px-4 py-2.5 text-xs font-semibold text-color_4">Open mini-app <ArrowUpRight size={14}/></Link><span className="rounded-full border border-color_3 px-3 py-2 text-xs text-color_5">Route: {app.route}</span></div>
         </div>
         <div className="grid gap-0 divide-y divide-color_3 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="p-5"><p className="text-xs text-color_5">Features</p><p className="mt-1 text-2xl font-semibold tabular-nums">{app.features.length}</p></div>
