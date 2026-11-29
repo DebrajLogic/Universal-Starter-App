@@ -1,5 +1,6 @@
 'use client';
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { notify } from "@/MainApp";
 import { createReview, updateReview } from "../../reviews/reviews.actions";
@@ -11,6 +12,7 @@ import { discountPercent, formatReviewDate, money } from "../../../shared/lib/fo
 type Props = { productId: string; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
 
 export function ProductDetailsClient({ productId, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName }: Props) {
+  const router = useRouter();
   const { cart, products, setQuantity } = useEcommerceCart();
   const product = products.find(item => item.id === productId) ?? null;
   const [reviews, setReviews] = useState(initialReviews);
@@ -54,12 +56,13 @@ export function ProductDetailsClient({ productId, reviews: initialReviews, eligi
         {images.length > 1 && <div className="grid grid-cols-4 gap-3">{images.map((image, index) => <button key={image + index} type="button" onClick={() => setImageIndex(index)} aria-label={"Show image " + (index + 1)} aria-pressed={index === imageIndex} className={"aspect-square overflow-hidden rounded-xl border-2 " + (index === imageIndex ? "border-color_6" : "border-color_3")}><img src={image} alt={product.name + " view " + (index + 1)} className="h-full w-full object-cover"/></button>)}</div>}
       </div>
       <div className="flex flex-col justify-center"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">{product.category}</p><h1 className="mt-3 font-serif text-4xl sm:text-5xl">{product.name}</h1>
-        <div className="mt-3 text-sm">{productReviews.length ? <a href="#product-reviews" className="text-color_5 underline">{average.toFixed(1)} / 5 · {productReviews.length} reviews</a> : <span className="text-color_5">No reviews yet</span>}</div>
+        <div className="mt-3 flex items-center gap-2 text-sm">{productReviews.length ? <><span className="flex items-center gap-0.5" aria-label={average.toFixed(1) + " out of 5 stars"}>{[1,2,3,4,5].map(n => <Star key={n} size={15} className={n <= Math.round(average) ? "fill-amber-400 text-amber-500" : "text-color_5"}/>)}</span><span className="font-semibold">{average.toFixed(1)}</span><a href="#product-reviews" className="text-color_5 underline">{productReviews.length} {productReviews.length === 1 ? "review" : "reviews"}</a></> : <span className="text-color_5">No reviews yet</span>}</div>
         <p className="mt-5 text-2xl">{money(product.price)} {discountPercent(product) > 0 && <><del className="ml-2 text-base text-color_5">{money(product.compare_at_price || product.price)}</del><span className="ml-2 text-xs font-semibold text-amber-800">{discountPercent(product)}% OFF</span></>}</p>
         <p className="mt-6 whitespace-pre-wrap leading-7 text-color_5">{product.description}</p>
         <p className="mt-6 text-sm">{product.stock > 0 ? (product.stock < 5 ? "Only " + product.stock + " left" : product.stock + " available") : "Currently sold out"}</p>
         {line ? <div className="mt-8 flex max-w-sm items-center justify-between rounded-full border border-color_3 bg-color_2 p-1.5"><button type="button" onClick={() => void changeCart(line.quantity - 1)} aria-label="Remove one"><Minus/></button><span>{line.quantity} in bag</span><button type="button" disabled={line.quantity >= product.stock} onClick={() => void changeCart(line.quantity + 1)} aria-label="Add one" className="disabled:opacity-40"><Plus/></button></div>
         : <button type="button" disabled={product.stock < 1} onClick={() => void changeCart(1)} className="mt-8 inline-flex max-w-sm items-center justify-center gap-2 rounded-full bg-color_6 px-6 py-4 text-sm font-semibold text-white disabled:opacity-40"><ShoppingBag size={17}/> Add to bag</button>}
+        <button type="button" disabled={product.stock < 1} onClick={() => { if (!line) setQuantity(product, 1); router.push("/ecommerce/checkout"); }} className="mt-3 inline-flex w-full max-w-sm items-center justify-center rounded-full border border-color_3 px-6 py-4 text-sm font-semibold transition hover:border-color_6 disabled:cursor-not-allowed disabled:opacity-40">Buy now</button>
         <div className="mt-8 grid max-w-sm grid-cols-2 gap-4 border-t border-color_3 pt-6 text-xs text-color_5"><p>Free shipping<br/><b className="mt-1 inline-block text-color_4">Orders over ₹3,000</b></p><p>Easy support<br/><b className="mt-1 inline-block text-color_4">We're here to help</b></p></div>
       </div>
     </div>
