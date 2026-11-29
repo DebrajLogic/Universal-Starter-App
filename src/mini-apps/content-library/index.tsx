@@ -50,7 +50,7 @@ export default async function ContentLibraryApp({ slug = [] }: { slug?: string[]
 
     return (
       <LibraryShell user={user}>
-        <MyBookmarksView user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} />
+        <MyBookmarksView user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} hasAccess={hasAccess} />
       </LibraryShell>
     );
   }
