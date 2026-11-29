@@ -2,12 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
 import { notifications } from "@/shared/notifications";
-import type { CartRecord, Product } from "../../shared/types";
+import type { CartLine, CartRecord, Product } from "../../shared/types";
 import type { OrderItem, OrderRecord } from "../orders/orders.types";
 import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
 import { getCartIdentity } from "../cart/cart-owner";
 
-export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Promise<{ id: string }> {
+export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cartLines: CartLine[]): Promise<{ id: string }> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in before placing an order.");
   const name = details.name.trim(), phone = details.phone.trim(), street = details.address.trim(), city = details.city.trim(), postal = details.postal.trim();
@@ -19,10 +19,12 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Pro
   const [cartRows, products] = await Promise.all([db.getAll<CartRecord>("ecom_carts"), db.getAll<Product>("ecom_products")]);
   // Include this browser's private guest cart if the customer signed in after shopping.
   const ownedCarts = cartRows.filter(cart => cart.user_id === user.id || (identity.guestOwnerId && cart.user_id === identity.guestOwnerId));
+  // The client sends only product IDs and quantities. Prices and stock always
+  // come from the fresh server-side product rows below.
   const quantities = new Map<string, number>();
-  for (const cart of ownedCarts) for (const line of cart.items ?? []) {
-    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1) continue;
-    quantities.set(line.product_id, Math.max(quantities.get(line.product_id) ?? 0, line.quantity));
+  for (const line of Array.isArray(cartLines) ? cartLines : []) {
+    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 999) continue;
+    quantities.set(line.product_id, (quantities.get(line.product_id) ?? 0) + line.quantity);
   }
   if (!quantities.size) throw new Error("Your bag is empty.");
 
