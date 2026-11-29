@@ -1,20 +1,22 @@
 "use client";
+
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";\nimport Link from "next/link";
-import type { CartDetail } from "../../cart/cart.types";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { money } from "../../../shared/lib/formatters";
+import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 import { CheckoutDeliveryFields, type CheckoutDeliveryDetails } from "./CheckoutDeliveryFields";
 import { CheckoutSummary } from "./CheckoutSummary";
 import { CheckoutPlaceOrderButton } from "./CheckoutPlaceOrderButton";
 import { DemoPaymentNotice } from "./DemoPaymentNotice";
 import { CheckoutNotice } from "./CheckoutNotice";
 import { placeEcommerceOrder } from "../checkout.actions";
-import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 
 const EMPTY_DETAILS: CheckoutDeliveryDetails = { name: "", phone: "", address: "", city: "", postal: "" };
 
-export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
+export function CheckoutClient() {
   const router = useRouter();
+  const { cart, flushCart, clearAfterCheckout } = useEcommerceCart();
   const [details, setDetails] = useState(EMPTY_DETAILS);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,13 @@ export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
     setError("");
     setBusy(true);
     try {
-      const order = await placeEcommerceOrder(details);
+      if (!cart.length) throw new Error("Your bag is empty.");
+      await flushCart();
+      const order = await placeEcommerceOrder(
+        details,
+        cart.map(line => ({ product_id: line.product.id, quantity: line.quantity })),
+      );
+      clearAfterCheckout();
       router.push("/ecommerce/thank-you/" + order.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "We could not place your order. Please try again.");
@@ -35,7 +43,9 @@ export function CheckoutClient({ cartDetails }: { cartDetails: CartDetail[] }) {
     }
   }
 
-  if (!cart.length) return <section className="mx-auto max-w-5xl py-20 text-center"><h1 className="font-serif text-4xl">Your bag is empty</h1><p className="mt-3 text-sm text-color_5">Add a few products before you check out.</p><Link href="/ecommerce" className="mt-6 inline-flex rounded-full bg-color_6 px-6 py-3 text-sm text-white">Continue shopping</Link></section>;\n\n  return <section className="mx-auto max-w-5xl py-8">
+  if (!cart.length) return <section className="mx-auto max-w-5xl py-20 text-center"><h1 className="font-serif text-4xl">Your bag is empty</h1><p className="mt-3 text-sm text-color_5">Add a few products before you check out.</p><Link href="/ecommerce" className="mt-6 inline-flex rounded-full bg-color_6 px-6 py-3 text-sm text-white">Continue shopping</Link></section>;
+
+  return <section className="mx-auto max-w-5xl py-8">
     <p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Almost yours</p>
     <h1 className="mt-2 font-serif text-5xl">Checkout</h1>
     <div className="mt-10 grid gap-10 md:grid-cols-[1fr_340px]">
