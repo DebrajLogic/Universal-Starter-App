@@ -43,7 +43,7 @@ const feedbackStyles = {
 function getVisibleDuration(message: string): number {
   const words = message.trim().split(/\s+/).filter(Boolean).length;
   const readingTime = words * 300 + message.length * 14;
-  return Math.min(9000, Math.max(2400, 1400 + readingTime));
+  return Math.min(7000, Math.max(1800, 1400 + readingTime - 2000));
 }
 
 export function FeedbackMessage({
