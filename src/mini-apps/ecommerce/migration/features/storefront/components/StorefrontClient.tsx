@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
-import type { CartLine, Product, Review } from "../../../shared/types";
+import type { Product, Review } from "../../../shared/types";
 import { StorefrontPresentation } from "./StorefrontPresentation";
 
 type Props = {
