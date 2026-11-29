@@ -60,7 +60,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       <Header brandName="Universal Starter App" />
       <main className="mx-auto flex w-full max-w-md flex-1 items-center px-5 py-12">
         <section className="w-full rounded-2xl border border-color_3 bg-color_2 p-6 shadow-xl sm:p-8">
-          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Local account</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Server account</p>
           <h1 className="mt-2 text-2xl font-bold">{isRegister ? 'Create your account' : 'Welcome back'}</h1>
           <p className="mt-2 text-sm text-color_5">{isRegister ? 'Create an account to enter the mini-app.' : 'Sign in to continue to your mini-app.'}</p>
 
@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </Link>
           </p>
           <p className="mt-6 rounded-lg bg-color_1 p-3 text-xs leading-5 text-color_5">
-            Local testing only. Accounts and sessions stay in this browser. This is not secure authentication for a public website.
+            Local development auth. Password hashes and sessions stay on the server; the browser receives an HttpOnly session cookie. Use a managed auth provider before a public launch.
           </p>
         </section>
       </main>
