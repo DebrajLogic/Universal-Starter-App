@@ -1,5 +1,5 @@
 "use server";
-import { localJsonAuth } from "@/MainApp/data/local-auth";
+import { auth } from "@/MainApp/server";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import type { BaseRecord } from "@/DB/db/db_contract";
@@ -19,8 +19,8 @@ function stableSerialize(value: unknown): string {
 }
 
 async function requireSuperAdmin() {
-  const user = await localJsonAuth.getCurrentUser();
-  if (!user || user.role !== "super_admin") throw new Error("Only a Level 1 super_admin can access database migration.");
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "super_admin")) throw new Error("Only a Level 1 super_admin can access database migration.");
   return user;
 }
 
