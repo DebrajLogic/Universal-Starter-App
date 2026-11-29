@@ -477,33 +477,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete order.'); }
   }
 
-  async function changeProductStock(product: Product, amount: number) {
-    const nextStock = Math.max(0, product.stock + amount);
-    try {
-      await updateProduct(product.id, { stock: nextStock });
-      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
-      notify.success('Stock updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
-  }
-
-  async function setProductStock(product: Product, value: number) {
-    const nextStock = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-    try {
-      await updateProduct(product.id, { stock: nextStock });
-      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
-      notify.success('Stock updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
-  }
-
-  function startEdit(product: Product) {
-    setEditing(product);
-    setProductView('add');
-    const existingImages = Array.isArray(product.images) && product.images.length ? product.images : product.image ? [product.image] : [''];
-    setProductForm({ name: product.name, description: product.description, category: product.category, price: String(product.compare_at_price || product.price), discount: String(discountPercent(product)), stock: String(product.stock), image: existingImages[0] || '', images: existingImages });
-    setSelectedProductImage(0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
   const currentRoutePath = page === 'product' ? '/ecommerce/product/' + productSlug
     : page === 'dashboard' ? '/ecommerce/dashboard' + (slug[1] ? '/' + slug[1] : '')
