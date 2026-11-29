@@ -318,25 +318,6 @@ export function ControlCenter() {
 
             <div className="mt-6 space-y-4">
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
-                <div className="mb-3 flex items-center gap-2"><Palette size={18} /><h3 className="font-semibold">Appearance</h3></div>
-                <div className="flex items-center justify-between gap-3 border-b border-color_3 pb-3">
-                  <div><p className="text-sm font-medium">Color mode</p><p className="text-xs text-color_5">Switch between light and dark</p></div>
-                  <button type="button" onClick={toggleMode} className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold">{mode === 'dark' ? 'Dark mode' : 'Light mode'} · Switch</button>
-                </div>
-                <p className="mb-2 mt-3 text-xs font-medium text-color_5">Choose a theme</p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {(showAllThemes ? [...themes].sort((a,b) => Number(pinnedThemes.includes(b.name))-Number(pinnedThemes.includes(a.name))) : [...themes].filter(item => pinnedThemes.includes(item.name))).map(item => <div key={item.name} className="relative"><button type="button" onClick={() => setTheme(item.name)}
-                    aria-pressed={theme.name === item.name}
-                    className={'rounded-lg border p-3 text-left transition ' + (theme.name === item.name ? 'border-color_6 bg-color_6/10 ring-1 ring-color_6' : 'border-color_3 hover:border-color_6')}>
-                    <span className="block text-sm font-semibold">{item.name}</span>
-                    <span className="mt-1 block text-xs text-color_5">{theme.name === item.name ? 'Currently active' : 'Select theme'}</span>
-                    <span className="mt-2 flex gap-1">{Object.values(item[mode]).slice(0, 5).map((color, index) => <i key={index} className="h-3 w-5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}</span>
-                  </button><button type="button" onClick={() => togglePinnedTheme(item.name)} className="absolute right-2 top-2 rounded-md border border-color_3 bg-color_1 px-2 py-1 text-[10px] font-semibold">{pinnedThemes.includes(item.name) ? 'Pinned' : 'Pin'}</button></div>)}
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3"><p className="text-xs text-color_5">Pin up to 3 favorites · {themes.length} themes available</p><button type="button" onClick={() => setShowAllThemes(value => !value)} className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold">{showAllThemes ? 'Show featured' : 'More themes'}</button></div>
-              </div>
-
-              <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><Boxes size={18}/><h3 className="font-semibold">Mini-apps</h3><span className="ml-auto text-xs text-color_5">{Object.values(MINI_APP_SWITCHES).filter(app=>app.enabled).length} enabled</span></div>
                 <p className="mb-3 text-xs text-color_5">Open an app overview to inspect its routes, features, inputs, outputs, data stores, and data flow.</p>
                 <div className="space-y-2">{Object.entries(MINI_APP_SWITCHES).map(([id,app])=><div key={id} className="flex flex-wrap items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_3 text-color_6"><Boxes size={18}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{app.name}</span><span className="mt-0.5 block text-xs text-color_5">{app.description}</span></span><span className={'rounded-full px-2.5 py-1 text-[10px] font-semibold '+(app.enabled?'bg-emerald-500/10 text-emerald-600':'bg-color_3 text-color_5')}>{app.enabled?'Enabled':'Disabled'}</span><button type="button" disabled={!app.enabled} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6 disabled:opacity-40">Overview</button><Link href={'/'+id} onClick={()=>setIsOpen(false)} aria-disabled={!app.enabled} className={'rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white '+(!app.enabled?'pointer-events-none opacity-40':'')}>Open app</Link></div>)}</div>
@@ -360,6 +341,25 @@ export function ControlCenter() {
                     <Link href="/login" onClick={() => setIsOpen(false)} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-sm font-semibold text-white hover:opacity-90"><LogIn size={15} /> Sign in</Link>}
                 </div>
               </div>
+              <div className="rounded-xl border border-color_3 bg-color_2 p-4">
+                <div className="mb-3 flex items-center gap-2"><Palette size={18} /><h3 className="font-semibold">Appearance</h3></div>
+                <div className="flex items-center justify-between gap-3 border-b border-color_3 pb-3">
+                  <div><p className="text-sm font-medium">Color mode</p><p className="text-xs text-color_5">Switch between light and dark</p></div>
+                  <button type="button" onClick={toggleMode} className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold">{mode === 'dark' ? 'Dark mode' : 'Light mode'} · Switch</button>
+                </div>
+                <p className="mb-2 mt-3 text-xs font-medium text-color_5">Choose a theme</p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(showAllThemes ? [...themes].sort((a,b) => Number(pinnedThemes.includes(b.name))-Number(pinnedThemes.includes(a.name))) : [...themes].filter(item => pinnedThemes.includes(item.name))).map(item => <div key={item.name} className="relative"><button type="button" onClick={() => setTheme(item.name)}
+                    aria-pressed={theme.name === item.name}
+                    className={'rounded-lg border p-3 text-left transition ' + (theme.name === item.name ? 'border-color_6 bg-color_6/10 ring-1 ring-color_6' : 'border-color_3 hover:border-color_6')}>
+                    <span className="block text-sm font-semibold">{item.name}</span>
+                    <span className="mt-1 block text-xs text-color_5">{theme.name === item.name ? 'Currently active' : 'Select theme'}</span>
+                    <span className="mt-2 flex gap-1">{Object.values(item[mode]).slice(0, 5).map((color, index) => <i key={index} className="h-3 w-5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}</span>
+                  </button><button type="button" onClick={() => togglePinnedTheme(item.name)} className="absolute right-2 top-2 rounded-md border border-color_3 bg-color_1 px-2 py-1 text-[10px] font-semibold">{pinnedThemes.includes(item.name) ? 'Pinned' : 'Pin'}</button></div>)}
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3"><p className="text-xs text-color_5">Pin up to 3 favorites · {themes.length} themes available</p><button type="button" onClick={() => setShowAllThemes(value => !value)} className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold">{showAllThemes ? 'Show featured' : 'More themes'}</button></div>
+              </div>
+
             </div>
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the connection check passed. Offline means the provider is not reachable or not configured. Click an Online provider card to make it active for everyone. Testing a connection does not switch providers.</p></div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
