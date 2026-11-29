@@ -15,7 +15,7 @@ import {
   ShoppingBag, UserRound, Package, Check, ShieldCheck, LoaderCircle, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
-import { createProduct, updateProduct, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../../data/actions';
+import { createProduct, updateProduct, saveCart, createReview, updateReview } from '../../data/actions';
 import type { Product, Order, CartLine, Review } from '../../data/types';
 import { PRODUCTS } from '../../data/seed';
 import { money, discountPercent, salePrice } from '../../lib/formatters';
@@ -36,6 +36,7 @@ import AdminProductsScreen from '../../components/admin/Products/AdminProductsSc
 import CustomerOrdersScreen from '../../components/user/Orders/CustomerOrdersScreen';
 import CustomerDashboardScreen from '../../components/user/Dashboard/CustomerDashboardScreen';
 import { useAdminProductActions } from '../../features/admin-products/useAdminProductActions';
+import { useAdminOrderActions } from '../../features/admin-orders/useAdminOrderActions';
 
 // ============================================================================
 // APP STATE
@@ -259,6 +260,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     setSelectedProductImage,
     loadData,
   });
+  const { toggleReviewVisibility, changeOrderStatus, removeOrderRecord } = useAdminOrderActions({
+    setOrders,
+    setReviews,
+  });
 
   // ============================================================================
   // CUSTOMER ACTIONS
@@ -450,32 +455,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
       notify.success(existing ? 'Your review was updated.' : 'Thanks for sharing your review.');
     } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save your review.'); }
     finally { setBusy(false); }
-  }
-
-  async function toggleReviewVisibility(review: Review) {
-    try {
-      await updateReview(review.id, { visible: review.visible === false });
-      setReviews(current => current.map(item => item.id === review.id ? { ...item, visible: item.visible === false } : item));
-      notify.success(review.visible === false ? 'Review is now public.' : 'Review hidden from the store.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update review.'); }
-  }
-
-  async function changeOrderStatus(order: Order, status: Order['status']) {
-    try {
-      await persistOrderUpdate(order.id, { status });
-      if (status !== order.status) await notifications.create({ user_id: order.user_id, title: status === 'cancelled' ? 'Order cancelled' : status === 'delivered' ? 'Order delivered' : status === 'shipped' ? 'Order shipped' : status === 'processing' ? 'Order processing' : 'Order placed', product_name: order.items[0]?.name, product_image: order.items[0]?.image, order_id: order.id, message: order.items.length > 1 ? `${order.items[0]?.name || 'Your item'} and ${order.items.length - 1} more item(s) — ${status}.` : `${order.items[0]?.name || 'Your item'} — ${status}.`, href: '/ecommerce/orders' }).catch(() => undefined);
-      setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
-      notify.success('Order status updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update order.'); }
-  }
-
-  async function removeOrderRecord(order: Order) {
-    if (!window.confirm('Delete order #' + order.id.slice(0, 8) + '? This cannot be undone.')) return;
-    try {
-      await removeOrder(order.id);
-      setOrders(current => current.filter(item => item.id !== order.id));
-      notify.success('Order deleted.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete order.'); }
   }
 
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
