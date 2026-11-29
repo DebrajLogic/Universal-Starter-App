@@ -12,6 +12,7 @@ import { auth } from '@/AUTH/auth/auth_switch';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
+import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
@@ -37,6 +38,8 @@ function ProviderRow({ provider, status, active, error, success, onToggle }: {
   error?: string;
   success?: string;
   onToggle: () => void;
+  onSelect: () => void;
+  canSelect: boolean;
 }) {
   return (
     <div className={active ? 'my-2 rounded-lg border border-emerald-500/40 bg-emerald-500/[0.045] px-3 py-3' : 'border-b border-color_3 py-3 last:border-b-0'}>
@@ -49,10 +52,12 @@ function ProviderRow({ provider, status, active, error, success, onToggle }: {
         <div className="flex shrink-0 items-center">
           <div className="flex flex-col items-end gap-2">
             {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]" />Active</span>}
-            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup' || (provider.id === 'local-json' && !provider.active)}
+            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup'}
               className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50">
               {status.state === 'connecting' ? 'Checking…' : 'Test connection'}
             </button>
+            {active ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span> : <button type="button" onClick={onSelect} disabled={!canSelect}
+              className="rounded-full bg-color_6 px-3 py-1.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-40">Select</button>}
           </div>
         </div>
       </div>
@@ -72,6 +77,9 @@ export function ControlCenter() {
   const [message, setMessage] = useState('');
   const [providerErrors, setProviderErrors] = useState<Record<string, string>>({});
   const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
+  const [activeDatabase, setActiveDatabase] = useState<string>('local-json');
+  const [activeAuth, setActiveAuth] = useState<string>('local_session');
+  const isAdmin = (user as (AuthUser & { role?: string }) | null)?.role === 'admin';
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
@@ -92,6 +100,13 @@ export function ControlCenter() {
   function togglePinnedTheme(name: string) { setPinnedThemes(current => { const next = current.includes(name) ? current.filter(item => item !== name) : current.length < 3 ? [...current, name] : current; window.localStorage.setItem('usa_pinned_themes', JSON.stringify(next)); return next; }); }
 
   async function refreshStatus() {
+    try {
+      const selected = await getActiveProviderSettings();
+      setActiveDatabase(selected.database);
+      setActiveAuth(selected.auth);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not load active provider settings.');
+    }
     try {
       const storage = window.localStorage;
       storage.setItem('__usa_storage_check__', 'ok');
@@ -208,14 +223,40 @@ export function ControlCenter() {
     keys.forEach(key => window.localStorage.removeItem(key)); setMessage('Deleted ' + keys.length + ' app data item(s). Other websites’ data was left untouched.');
   }
 
-  const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => (
-    <ProviderRow key={provider.id} provider={provider}
+  async function activateProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
+    const key = kind + ':' + provider.id;
+    setProviderErrors(previous => ({ ...previous, [key]: '' }));
+    setProviderSuccesses(previous => ({ ...previous, [key]: '' }));
+    try {
+      if (kind === 'db') {
+        const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite');
+        setActiveDatabase(result.database);
+      } else {
+        const result = await selectMainAppAuth(provider.id as 'local_session');
+        setActiveAuth(result.auth);
+      }
+      const success = provider.name + ' is now active for everyone.';
+      setProviderSuccesses(previous => ({ ...previous, [key]: success }));
+      router.refresh();
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Provider could not be selected.';
+      setProviderErrors(previous => ({ ...previous, [key]: detail }));
+    }
+  }
+
+  const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => {
+    const active = kind === 'db' ? activeDatabase === provider.id : activeAuth === provider.id;
+    const canSelect = isAdmin && !active && statuses[kind + ':' + provider.id]?.state === 'connected' &&
+      (kind === 'db' ? provider.id === 'local-json' || provider.id === 'appwrite' : provider.id === 'local_session');
+    return <ProviderRow key={provider.id} provider={provider}
       status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
-      active={provider.active}
+      active={active}
+      canSelect={canSelect}
       error={providerErrors[kind + ':' + provider.id]}
       success={providerSuccesses[kind + ':' + provider.id]}
-      onToggle={() => void checkProvider(kind, provider)} />
-  ));
+      onToggle={() => void checkProvider(kind, provider)}
+      onSelect={() => void activateProvider(kind, provider)} />;
+  });
 
   return (
     <>
@@ -262,13 +303,13 @@ export function ControlCenter() {
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
-                <p className="mb-3 text-xs text-color_5">Only a configured, verified adapter can become active. Offline providers stay unavailable.</p>
+                <p className="mb-3 text-xs text-color_5">Select a tested database to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><ShieldCheck size={18} /><h3 className="font-semibold">Authentication</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
-                <p className="mb-3 text-xs text-color_5">Connection state is checked against the active authentication adapter.</p>
+                <p className="mb-3 text-xs text-color_5">Local Auth is the active sign-in system. OAuth stays locked until its setup is complete.</p>
                 <div className="border-t border-color_3">{renderProviders('auth', AUTH_PROVIDERS)}</div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
                   <div className="min-w-0"><p className="text-sm font-medium">{user ? user.name : 'No account signed in'}</p><p className="text-xs text-color_5">{user ? user.email : 'Create an account or sign in'}</p></div>
@@ -277,7 +318,7 @@ export function ControlCenter() {
                 </div>
               </div>
             </div>
-            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the provider's connection check passed. Offline means it is not configured, not selected, or not reachable. Testing a provider does not activate it.</p></div>
+            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the connection check passed. Offline means the provider is not reachable or not configured. Select changes the active provider for everyone; testing does not.</p></div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
           </section>
