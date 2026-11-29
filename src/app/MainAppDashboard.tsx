@@ -194,6 +194,8 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
 
   return (
     <DashboardShell
+      heightMode="parent"
+      wrapperClassName="mt-0"
       brandName="MainApp"
       brandSubtitle="Control workspace"
       brandIcon={LayoutDashboard}
