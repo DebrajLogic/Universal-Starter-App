@@ -3,8 +3,6 @@ import { stat } from "node:fs/promises";
 import path from "node:path";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 
-export const runtime = "nodejs";
-
 export async function GET() {
   const user = await localJsonAuth.getCurrentUser();
   if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
