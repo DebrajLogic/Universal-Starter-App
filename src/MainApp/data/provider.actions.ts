@@ -21,8 +21,11 @@ export async function selectMainAppDatabase(database: ActiveProviderSettings["da
     const { localJsonDb } = await import("./local-db");
     await localJsonDb.getAll("diagnostics");
   } else {
-    const tableId = process.env.APPWRITE_CONTENT_TABLE_ID ?? process.env.APPWRITE_TABLE_ID ?? "6b0bb6eb003c3b5bec92";
-    await db_appwrite.getAll(tableId);
+    const contentTableId = process.env.APPWRITE_CONTENT_TABLE_ID ?? process.env.APPWRITE_TABLE_ID ?? "6b0bb6eb003c3b5bec92";
+    const bookmarksTableId = process.env.APPWRITE_BOOKMARKS_TABLE_ID;
+    if (!bookmarksTableId) throw new Error("Set APPWRITE_BOOKMARKS_TABLE_ID before selecting Appwrite. MainApp needs both content and bookmarks tables.");
+    await db_appwrite.getAll(contentTableId);
+    await db_appwrite.getAll(bookmarksTableId);
   }
 
   return providerSettings.setDatabase(database);
