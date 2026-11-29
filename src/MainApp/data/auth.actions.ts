@@ -23,3 +23,11 @@ export async function loginMainAppUser(email: string, password: string) {
 export async function logoutMainAppUser() {
   return auth.logout();
 }
+
+export async function changeMainAppPassword(currentPassword: string, newPassword: string) {
+  return auth.changePassword(currentPassword, newPassword);
+}
+
+export async function deleteMainAppAccount() {
+  return auth.deleteAccount();
+}
