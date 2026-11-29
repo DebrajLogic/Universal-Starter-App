@@ -112,9 +112,11 @@ export function ControlCenter() {
   const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
   const [activeDatabase, setActiveDatabase] = useState<string>('local-json');
   const [activeAuth, setActiveAuth] = useState<string>('local_session');
-  const [miniAppSettings, setMiniAppSettings] = useState<Record<string, { enabled: boolean; database: 'local-json' | 'appwrite'; auth: 'local_session' }>>({});
+  const [miniAppSettings, setMiniAppSettings] = useState<Record<string, { enabled: boolean; database: 'local-json' | 'appwrite' | 'mongodb'; auth: 'local_session' }>>({});
   const [miniAppBusy, setMiniAppBusy] = useState<Record<string, boolean>>({});
-  const isAdmin = (user as (AuthUser & { role?: string }) | null)?.role === 'admin';
+  const currentRole = (user as (AuthUser & { role?: string }) | null)?.role;
+  const isAdmin = currentRole === 'admin' || currentRole === 'super_admin';
+  const isSuperAdmin = currentRole === 'super_admin';
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
@@ -282,7 +284,7 @@ export function ControlCenter() {
     setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Connecting...' } }));
     try {
       if (kind === 'db') {
-        const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite');
+        const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite' | 'mongodb');
         if ('ok' in result && result.ok === false) throw new Error(result.error);
         setActiveDatabase(result.database);
       } else {
@@ -304,7 +306,7 @@ export function ControlCenter() {
   const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => {
     const active = kind === 'db' ? activeDatabase === provider.id : activeAuth === provider.id;
     const supported = kind === 'db'
-      ? provider.id === 'local-json' || provider.id === 'appwrite'
+      ? provider.id === 'local-json' || provider.id === 'appwrite' || provider.id === 'mongodb'
       : provider.id === 'local_session';
     const canSelect = isAdmin && !active && supported && statuses[kind + ':' + provider.id]?.state === 'connected';
     return <ProviderRow key={provider.id} provider={provider}
@@ -351,7 +353,7 @@ export function ControlCenter() {
                         <button type="button" role="switch" aria-checked={setting.enabled} aria-label={'Turn '+app.name+(setting.enabled?' off':' on')} disabled={disabled} onClick={()=>void updateMiniAppSetting(id,{enabled:!setting.enabled})} className={'relative h-7 w-12 shrink-0 rounded-full border transition disabled:opacity-50 '+(setting.enabled?'border-emerald-600 bg-emerald-600':'border-color_3 bg-color_3')}><span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all '+(setting.enabled?'left-[25px]':'left-0.5')}/></button>
                       </div>
                       <div className="mt-4 grid gap-3 border-t border-color_3 pt-3 sm:grid-cols-2">
-                        <label className="block"><span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-color_5">Database</span><select value={setting.database} disabled={disabled} onChange={event=>void updateMiniAppSetting(id,{database:event.target.value as 'local-json'|'appwrite'})} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs text-color_4 disabled:opacity-50"><option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option></select></label>
+                        <label className="block"><span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-color_5">Database</span><select value={setting.database} disabled={disabled} onChange={event=>void updateMiniAppSetting(id,{database:event.target.value as 'local-json'|'appwrite'})} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs text-color_4 disabled:opacity-50"><option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option><option value="mongodb">MongoDB</option></select></label>
                         <label className="block"><span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-color_5">Authentication</span><select value={setting.auth} disabled className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs text-color_4 opacity-70"><option value="local_session">Local Session (active)</option><option value="oauth" disabled>OAuth (not configured)</option></select></label>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={!setting.enabled} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6 disabled:opacity-40">Manage app</button><Link href={id==='content_library'?'/content_library':'/'+id} onClick={()=>setIsOpen(false)} aria-disabled={!setting.enabled} className={'rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white '+(!setting.enabled?'pointer-events-none opacity-40':'')}>Open app</Link></div>
@@ -364,6 +366,7 @@ export function ControlCenter() {
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Click an Online database card to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
+                {isSuperAdmin && <Link href="/control-center/database-migration" className="mt-4 inline-flex items-center gap-2 rounded-lg border border-color_3 px-4 py-2.5 text-sm font-semibold hover:border-color_6"><Database size={16}/> Database Migration Studio</Link>}
                 {isAdmin && <button type="button" onClick={() => { setIsOpen(false); router.push('/control-center/data-manager'); }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"><Database size={16} /> Manage data</button>}
 
               </div>
