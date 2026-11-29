@@ -1,4 +1,4 @@
-import type { EcommerceCrumb } from "../components/EcommerceShell";
+export type EcommerceCrumb = { label: string; href?: string };
 
 const ROUTE_LABELS: Record<string, string> = {
   public: "Shop",
