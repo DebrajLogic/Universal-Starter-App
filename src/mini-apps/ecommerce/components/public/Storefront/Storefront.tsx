@@ -28,11 +28,14 @@ type StorefrontProps = {
   activeProducts: Product[];
   purchasedProductIds: Set<string>;
   addToCart: (product: Product) => void;
+  productsLoading?: boolean;
+  ordersLoading?: boolean;
 };
 
 export default function Storefront({
   newArrivals, bestSellers, reviews, query, setQuery, sort, setSort,
   categories, category, setCategory, activeProducts, purchasedProductIds, addToCart,
+  productsLoading = false,
 }: StorefrontProps) {
   return (
     <>
@@ -59,13 +62,20 @@ export default function Storefront({
             </div>
             <div className="mt-7 flex flex-wrap gap-2">{categories.map(c => <button key={c} onClick={() => setCategory(c)} className={'rounded-full px-4 py-2 text-xs font-semibold transition ' + (category === c ? 'bg-color_6 text-white' : 'border border-color_3 bg-color_2 text-color_5 hover:border-color_6')}>{c}</button>)}</div>
             <div className="mt-7 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {activeProducts.map(product => <article key={product.id} className="group">
+              {productsLoading ? Array.from({ length: 6 }, (_, index) => (
+                <div key={'product-skeleton-' + index} aria-hidden="true" className="animate-pulse">
+                  <div className="aspect-[4/5] rounded-2xl bg-color_2" />
+                  <div className="mt-4 h-3 w-1/4 rounded bg-color_2" />
+                  <div className="mt-2 h-4 w-3/4 rounded bg-color_2" />
+                  <div className="mt-3 h-4 w-1/3 rounded bg-color_2" />
+                </div>
+              )) : activeProducts.map(product => <article key={product.id} className="group">
                 <Link href={'/ecommerce/product/' + product.id} className="block overflow-hidden rounded-2xl"><div className="transition duration-500 group-hover:scale-[1.02]"><ProductArt product={product}/></div></Link>
                 <div className="flex items-start justify-between gap-3 pt-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-color_5">{product.category}</p>{purchasedProductIds.has(product.id) && <span className="mt-1 inline-flex rounded-full bg-color_3 px-2 py-0.5 text-[10px] font-medium text-color_5">Purchased before</span>}<Link href={'/ecommerce/product/' + product.id} className="mt-1 block font-medium hover:underline">{product.name}</Link>{(() => { const visibleReviews = reviews.filter(review => review.product_id === product.id && review.visible !== false); const average = visibleReviews.length ? visibleReviews.reduce((sum, review) => sum + review.rating, 0) / visibleReviews.length : 0; return visibleReviews.length ? <div className="mt-1 flex items-center gap-1.5"><Star size={12} className="fill-amber-400 text-amber-500"/><span className="text-xs font-semibold">{average.toFixed(1)}</span><span className="text-[11px] text-color_5">({visibleReviews.length})</span></div> : <p className="mt-1 text-[11px] text-color_5">No reviews yet</p>; })()}<p className="mt-1 text-sm text-color_5">{money(salePrice(product))} {discountPercent(product) > 0 && <><del className="ml-1 text-xs text-color_5">{money(product.compare_at_price || product.price)}</del><span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">{discountPercent(product)}% OFF</span></>}</p></div><button onClick={() => addToCart(product)} disabled={product.stock < 1} className="rounded-full border border-color_3 p-3 transition hover:bg-color_6 hover:text-white disabled:opacity-40" aria-label={'Add ' + product.name + ' to bag'}><Plus size={17}/></button></div>
                 <p className="mt-2 text-xs text-color_5">{product.stock > 0 ? (product.stock < 5 ? 'Only ' + product.stock + ' left' : 'In stock') : 'Sold out'}</p>
               </article>)}
             </div>
-            {activeProducts.length === 0 && <div className="py-20 text-center text-sm text-color_5">No products match that search. Try another term.</div>}
+            {!productsLoading && activeProducts.length === 0 && <div className="py-20 text-center text-sm text-color_5">No products match that search. Try another term.</div>}
           </section>
         </>
   );
