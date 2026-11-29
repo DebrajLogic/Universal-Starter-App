@@ -174,6 +174,28 @@ async function ensureTable(databaseId: string, tableId: string): Promise<void> {
     }
   }
 
+  // Tables also need time to finish provisioning before their first column
+  // can be added. This matters most on the first request to a new collection.
+  let tableReady = false;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      const table = await tablesDB.getTable({ databaseId, tableId });
+      if (table.status === "available") {
+        tableReady = true;
+        break;
+      }
+      if (table.status === "failed") {
+        throw new Error(`Appwrite failed to create table "${tableId}".`);
+      }
+    } catch (error) {
+      if (!isNotFound(error)) throw error;
+    }
+    await wait(300);
+  }
+  if (!tableReady) {
+    throw new Error(`Appwrite table "${tableId}" did not become available in time.`);
+  }
+
   // Existing tables are upgraded too. Avoid sending a create request when the
   // payload column is already present.
   let payloadColumnExists = false;
