@@ -10,7 +10,6 @@ import { EmptyState } from "../../../shared/components/EmptyState";
 
 const EMPTY_FORM: ProductEditorValue = { name: "", description: "", category: "", price: "1999", discount: "0", stock: "10", image: "" };
 const DEFAULT_PROMPT = "Create one realistic product for each category in the list below. Use Indian rupee prices, clear product names, useful 60–100 word descriptions, stock values from 5 to 20, and 3–5 real image URLs per product. Return only valid JSON in this shape: { \"products\": [{ \"name\": \"\", \"description\": \"\", \"category\": \"\", \"price\": 1999, \"discount_percent\": 0, \"stock\": 10, \"images\": [], \"active\": true, \"featured\": false }] }.";
-type ImportProduct = { name: string; description: string; category: string; price: number; discount_percent?: number; stock: number; image?: string; images?: string[]; active?: boolean; featured?: boolean };
 
 export function AdminProductsClient({ initialProducts, initialCategories, initialPrompts = [] }: { initialProducts: Product[]; initialCategories: string[]; initialPrompts?: SavedProductPrompt[] }) {
   const [products, setProducts] = useState(initialProducts);
