@@ -11,24 +11,30 @@ interface ThemeContextValue {
   theme: ThemePreset;
   setTheme: (name: string) => void;
   themes: readonly ThemePreset[];
+  customThemes: readonly ThemePreset[];
+  saveCustomTheme: (theme: ThemePreset, replaceName?: string) => void;
+  deleteCustomTheme: (name: string) => void;
 }
 const ThemeContext = createContext<ThemeContextValue>({
   mode: 'dark', toggleMode: () => {}, theme: ACTIVE_THEME,
-  setTheme: () => {}, themes: THEME_REGISTRY,
+  setTheme: () => {}, themes: THEME_REGISTRY, customThemes: [], saveCustomTheme: () => {}, deleteCustomTheme: () => {},
 });
 export const useThemeMode = () => useContext(ThemeContext);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<ColorMode>('dark');
   const [themeName, setThemeName] = useState<string>(ACTIVE_THEME.name);
+  const [customThemes, setCustomThemes] = useState<ThemePreset[]>([]);
   const [preferencesLoaded, setPreferencesLoaded] = useState(false);
-  const theme = useMemo(() => THEME_REGISTRY.find(item => item.name === themeName) ?? ACTIVE_THEME, [themeName]);
+  const themes = useMemo(() => [...THEME_REGISTRY, ...customThemes], [customThemes]);
+  const theme = useMemo(() => themes.find(item => item.name === themeName) ?? ACTIVE_THEME, [themeName, themes]);
 
   useEffect(() => {
     const savedMode = window.localStorage.getItem('usa_color_mode');
     const savedTheme = window.localStorage.getItem('usa_theme_name');
+    try { const stored = JSON.parse(window.localStorage.getItem('usa_custom_themes') || '[]') as ThemePreset[]; if (Array.isArray(stored)) setCustomThemes(stored.filter(item => item && typeof item.name === 'string' && item.dark && item.light)); } catch { /* Ignore invalid custom themes. */ }
     if (savedMode === 'light' || savedMode === 'dark') setMode(savedMode);
-    if (savedTheme && THEME_REGISTRY.some(item => item.name === savedTheme)) setThemeName(savedTheme);
+    if (savedTheme) setThemeName(savedTheme);
     setPreferencesLoaded(true);
   }, []);
 
@@ -53,8 +59,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setTheme: (name: string) => {
       if (THEME_REGISTRY.some(item => item.name === name)) setThemeName(name);
     },
-    themes: THEME_REGISTRY,
-  }), [mode, theme]);
+    themes,
+    customThemes,
+    saveCustomTheme: (nextTheme: ThemePreset, replaceName?: string) => {
+      if (THEME_REGISTRY.some(item => item.name === nextTheme.name)) throw new Error('Choose a different name. Built-in themes cannot be replaced.');
+      setCustomThemes(current => { const next = [...current.filter(item => item.name !== (replaceName || nextTheme.name)), nextTheme]; window.localStorage.setItem('usa_custom_themes', JSON.stringify(next)); return next; });
+      setThemeName(nextTheme.name);
+    },
+    deleteCustomTheme: (name: string) => {
+      setCustomThemes(current => { const next = current.filter(item => item.name !== name); window.localStorage.setItem('usa_custom_themes', JSON.stringify(next)); return next; });
+      setThemeName(current => current === name ? ACTIVE_THEME.name : current);
+    },
+  }), [mode, theme, themes, customThemes]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
