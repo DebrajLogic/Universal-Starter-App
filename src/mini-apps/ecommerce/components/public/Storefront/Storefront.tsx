@@ -26,11 +26,12 @@ type StorefrontProps = {
   setCategory: Dispatch<SetStateAction<string>>;
   activeProducts: Product[];
   purchasedProductIds: Set<string>;
+  addToCart: (product: Product) => void;
 };
 
 export default function Storefront({
   newArrivals, bestSellers, query, setQuery, sort, setSort,
-  categories, category, setCategory, activeProducts, purchasedProductIds,
+  categories, category, setCategory, activeProducts, purchasedProductIds, addToCart,
 }: StorefrontProps) {
   return (
 
