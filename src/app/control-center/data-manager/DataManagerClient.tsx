@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Database, HardDrive, RefreshCw, Trash2, Upload, GripVertical } from "lucide-react";
 import { exportLocalStorageToJson, type LocalStorageJsonExport } from "@/MainApp/utils/local-storage-export";
@@ -109,7 +109,7 @@ export default function DataManagerClient() {
     setSelectedApps((current) => current.includes(appId) ? current.filter((item) => item !== appId) : [...current, appId]);
   }
 
-  function handleDrop(event: React.DragEvent<HTMLDivElement>, target: "local-json" | "appwrite") {
+  function handleDrop(event: DragEvent<HTMLDivElement>, target: "local-json" | "appwrite") {
     event.preventDefault();
     const appId = event.dataTransfer.getData("text/mini-app-id");
     if (!appId || (appId !== "mainapp" && !snapshot?.miniApps[appId]) || (appId === "mainapp" && !snapshot)) return;
