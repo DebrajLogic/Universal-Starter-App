@@ -55,7 +55,7 @@ export function DashboardShell({
 }: DashboardShellProps) {
   return (
     <section className={wrapperClassName + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
-      <div className="grid min-h-[640px] lg:grid-cols-[248px_minmax(0,1fr)]">
+      <div className="grid min-h-[760px] lg:grid-cols-[248px_minmax(0,1fr)]">
         <aside className="border-b border-color_3 bg-color_2/70 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-4">
           <div className="flex items-center gap-3 px-2 py-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_6 text-white">
