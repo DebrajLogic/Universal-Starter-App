@@ -1,2 +1,5 @@
-// TODO: Move checkout form and checkout result types here.
-export type CheckoutFeatureTypes = never;
+import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
+
+export type CheckoutFormValue = CheckoutDeliveryDetails;
+export type CheckoutResult = { id: string };
+export type CheckoutPriceSummary = { subtotal: number; shipping: number; total: number };

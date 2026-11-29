@@ -1,2 +1,5 @@
-// TODO: Move product review types here.
-export type ReviewFeatureTypes = never;
+import type { Review } from "../../shared/types";
+
+export type ReviewFormValue = { rating: number; body: string };
+export type ReviewRecord = Review;
+export type ReviewModerationValue = { visible: boolean };

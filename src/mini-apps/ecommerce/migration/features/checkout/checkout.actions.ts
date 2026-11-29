@@ -1,6 +1,92 @@
 "use server";
+import { revalidatePath } from "next/cache";
+import { auth, db } from "@/MainApp/server";
+import type { CartRecord, Product } from "../../shared/types";
+import type { OrderItem, OrderRecord } from "../orders/orders.types";
+import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
 
-// TODO: Move checkout and order-placement mutations here.
-// Re-check prices, stock, and cart ownership on the server.
+export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Promise<{ id: string }> {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in before placing an order.");
 
-export {};
+  const name = details.name.trim();
+  const phone = details.phone.trim();
+  const street = details.address.trim();
+  const city = details.city.trim();
+  const postal = details.postal.trim();
+  if (!name || !phone || !street || !city || !postal) throw new Error("Complete every delivery field before placing your order.");
+
+  const [cartRows, products] = await Promise.all([
+    db.getAll<CartRecord>("ecom_carts"),
+    db.getAll<Product>("ecom_products"),
+  ]);
+  const ownedCarts = cartRows.filter(cart => cart.user_id === user.id);
+  const quantities = new Map<string, number>();
+  for (const cart of ownedCarts) {
+    for (const line of cart.items ?? []) {
+      if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1) continue;
+      quantities.set(line.product_id, Math.max(quantities.get(line.product_id) ?? 0, line.quantity));
+    }
+  }
+  if (!quantities.size) throw new Error("Your bag is empty.");
+
+  const orderItems: OrderItem[] = [];
+  const stockUpdates: Array<{ product: Product; nextStock: number; quantity: number }> = [];
+  for (const [productId, quantity] of quantities) {
+    const product = products.find(item => item.id === productId && item.active);
+    if (!product) throw new Error("A product in your bag is no longer available.");
+    if (!Number.isInteger(product.stock) || product.stock < quantity) throw new Error(product.name + " does not have enough stock.");
+    const price = Number(product.price);
+    if (!Number.isFinite(price) || price <= 0) throw new Error(product.name + " has an invalid price.");
+    orderItems.push({
+      product_id: product.id,
+      name: product.name,
+      price,
+      quantity,
+      image: product.images?.[0] || product.image,
+      category: product.category,
+    });
+    stockUpdates.push({ product, nextStock: product.stock - quantity, quantity });
+  }
+
+  const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
+  const orderData: Omit<Partial<OrderRecord>, "id"> = {
+    user_id: user.id,
+    customer_name: name,
+    customer_email: user.email,
+    items: orderItems,
+    subtotal,
+    shipping,
+    total: subtotal + shipping,
+    status: "placed",
+    address: [street, city, postal].join(", "),
+    created_at: new Date().toISOString(),
+  };
+
+  const changed: Array<{ id: string; previousStock: number }> = [];
+  let createdOrderId: string | null = null;
+  try {
+    for (const update of stockUpdates) {
+      await db.update("ecom_products", update.product.id, { stock: update.nextStock });
+      changed.push({ id: update.product.id, previousStock: update.product.stock });
+    }
+    const created = await db.insert("ecom_orders", orderData);
+    if (!created || typeof created.id !== "string") throw new Error("The order could not be saved.");
+    createdOrderId = created.id;
+
+    for (const cart of ownedCarts) await db.remove("ecom_carts", cart.id);
+  } catch (error) {
+    if (createdOrderId) await db.remove("ecom_orders", createdOrderId).catch(() => undefined);
+    for (const item of changed.reverse()) {
+      await db.update("ecom_products", item.id, { stock: item.previousStock }).catch(() => undefined);
+    }
+    throw error;
+  }
+
+  revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/cart");
+  revalidatePath("/ecommerce/checkout");
+  revalidatePath("/ecommerce/orders");
+  return { id: createdOrderId! };
+}
