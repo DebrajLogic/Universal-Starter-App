@@ -122,6 +122,8 @@ export async function runDatabaseMigration(input: {
     }
     if (!isDatabaseAdapterConfigured(sourceKey)) throw new Error(sourceKey + " is not configured.");
 
+    // Confirm every adapter is reachable before the first target write.
+    await Promise.all(targets.map((target) => target.listCollections()));
     const collectionNames = (await source.listCollections()).filter((name) => !name.startsWith("system."));
     const snapshots: Array<{ collection: string; records: MigrationRecord[] }> = [];
     for (const collection of collectionNames) {
