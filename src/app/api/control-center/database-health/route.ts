@@ -66,13 +66,15 @@ export async function GET(request: NextRequest) {
       const projectId = process.env.APPWRITE_PROJECT_ID;
       const apiKey = process.env.APPWRITE_API_KEY;
       const databaseId = process.env.APPWRITE_DATABASE_ID;
-      const tableId = '6b0bb6eb003c3b5bec92';
+      const tableId = process.env.APPWRITE_CONTENT_TABLE_ID ?? process.env.APPWRITE_TABLE_ID ?? '6b0bb6eb003c3b5bec92';
+      const bookmarksTableId = process.env.APPWRITE_BOOKMARKS_TABLE_ID;
 
       const missing = [
         !endpoint ? 'APPWRITE_ENDPOINT' : null,
         !projectId ? 'APPWRITE_PROJECT_ID' : null,
         !apiKey ? 'APPWRITE_API_KEY' : null,
         !databaseId ? 'APPWRITE_DATABASE_ID' : null,
+        !bookmarksTableId ? 'APPWRITE_BOOKMARKS_TABLE_ID' : null,
       ].filter(Boolean);
 
       if (missing.length > 0) {
@@ -113,12 +115,8 @@ export async function GET(request: NextRequest) {
 
       // STEP B: Check the table and read permission without loading all its rows.
       try {
-        await tablesDB.listRows({
-          databaseId: databaseId!,
-          tableId,
-          queries: [],
-          total: false,
-        });
+        await tablesDB.listRows({ databaseId: databaseId!, tableId, queries: [], total: false });
+        await tablesDB.listRows({ databaseId: databaseId!, tableId: bookmarksTableId!, queries: [], total: false });
       } catch (error) {
         const details = getErrorDetails(error);
         return NextResponse.json(
@@ -128,7 +126,7 @@ export async function GET(request: NextRequest) {
             stage: 'table',
             error: details.display,
             details: { code: details.code, type: details.type, message: details.message },
-            hint: 'Check the table ID and ensure the API key has the required row-read scope.',
+            hint: 'Check the content and bookmarks table IDs and ensure the API key has the required row-read scope.',
           },
           { status: 503 }
         );
