@@ -4,6 +4,7 @@ import { localJsonDb } from "@/MainApp/data/local-db";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import type { DbContract } from "@/DB/db/db_contract";
 import type { LocalStorageExportEntry } from "@/MainApp/utils/local-storage-export";
 
 export const runtime = "nodejs";
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest) {
 
   const settings = await providerSettings.get();
   const destination = body.target;
-  const adapter = destination === "appwrite" ? db_appwrite : localJsonDb;
+  const adapter: DbContract = destination === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
   const transferred: Array<{ appId: string; collection: string; count: number }> = [];
 
   try {
@@ -69,6 +70,12 @@ export async function POST(request: NextRequest) {
       const config = MINI_APP_SWITCHES[group.appId];
       const collection = config.tablePrefix + "legacy_storage";
       let count = 0;
+      const existingRows = await adapter.getAll<{ id: string; storageKey?: string; importedFrom?: string }>(collection);
+      const existingKeys = new Set(
+        existingRows
+          .filter((row) => row.importedFrom === "browser-localStorage" && typeof row.storageKey === "string")
+          .map((row) => row.storageKey as string)
+      );
 
       for (const entry of group.entries) {
         if (
@@ -80,6 +87,8 @@ export async function POST(request: NextRequest) {
         ) {
           throw new Error("A storage item has an invalid key or value format.");
         }
+
+        if (existingKeys.has(entry.key)) continue;
 
         await adapter.insert(collection, {
           storageKey: entry.key,
