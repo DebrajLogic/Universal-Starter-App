@@ -23,7 +23,7 @@ export function StorefrontClient({
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const { addToCart } = useEcommerceCart();
+  const { addToCart, products } = useEcommerceCart();
 
   const categories = useMemo(() => [
     "All",
