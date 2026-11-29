@@ -13,8 +13,8 @@ export default async function MiniAppLayout({
   const { mini_app } = await params;
   if (mini_app !== "ecommerce") return children;
 
-  // This layout stays mounted while customers move between Ecommerce routes.
-  // Load the catalog and persisted cart once, then share them across the mini-app.
+  // The layout stays mounted across Ecommerce route changes.
+  // Fetch the catalog and cart once, then share them across the mini-app.
   const [initialProducts, cartLines] = await Promise.all([getActiveProducts(), getCartLines()]);
   const productsById = new Map(initialProducts.map(product => [product.id, product]));
   const initialCart = cartLines.flatMap(line => {
