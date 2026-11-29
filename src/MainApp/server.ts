@@ -33,7 +33,8 @@ async function getDatabaseForCollection(collection: string): Promise<DbContract>
   const entry = Object.entries(MINI_APP_SWITCHES).find(([, app]) => app.tablePrefix && collection.startsWith(app.tablePrefix));
   if (entry) {
     const [appId, app] = entry;
-    const settings = await providerSettings.getMiniApp(appId, { enabled: app.enabled, database: "local-json", auth: "local_session" });
+    const global = await providerSettings.get();
+    const settings = await providerSettings.getMiniApp(appId, { enabled: app.enabled, database: global.database, auth: "local_session" });
     return getActiveDatabase(settings.database);
   }
   const settings = await providerSettings.get();
