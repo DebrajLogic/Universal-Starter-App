@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@/MainApp/server";
 import { EcommerceHeader } from "./EcommerceHeader";
 import { EcommerceBreadcrumbs } from "./EcommerceBreadcrumbs";
+import { ThemeToggleButton } from "@/shared/ui/ThemeToggleButton";
 import type { EcommerceCrumb } from "../lib/breadcrumbs";
 
 export type { EcommerceCrumb } from "../lib/breadcrumbs";
@@ -13,7 +14,10 @@ export async function EcommerceShell({ children, breadcrumbs, slug = [], activeT
   return <div className="min-h-[60vh]">
     <header className="border-b border-color_3 bg-color_1">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <Link href="/ecommerce" className="font-serif text-2xl font-semibold tracking-tight">ShopCraft<span className="text-color_6">.</span></Link>
+        <div className="flex items-center gap-3">
+          <Link href="/ecommerce" className="font-serif text-2xl font-semibold tracking-tight">ShopCraft<span className="text-color_6">.</span></Link>
+          <ThemeToggleButton />
+        </div>
         <nav aria-label="Store navigation" className="flex flex-wrap items-center gap-4 text-sm">
           <Link href="/ecommerce" className="text-color_5 hover:text-color_4">Shop</Link>
           <EcommerceHeader user={user ? { name: user.name, email: user.email, role: user.role } : null} />
