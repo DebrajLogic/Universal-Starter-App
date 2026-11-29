@@ -2,6 +2,8 @@
 import { localJsonAuth } from "./local-auth";
 import { providerSettings, type ActiveProviderSettings } from "./provider-settings";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
+import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import type { MiniAppProviderSettings } from "./provider-settings";
 type ActionError = { ok: false; error: string };
 function toActionError(error: unknown, fallback: string): ActionError {
   const message = error instanceof Error ? error.message : fallback;
@@ -35,4 +37,34 @@ export async function selectMainAppAuth(auth: ActiveProviderSettings["auth"]) {
     if (auth !== "local_session") throw new Error("OAuth is not configured yet. Local Auth remains the only supported auth provider.");
     return await providerSettings.get();
   } catch (error) { return toActionError(error, "Could not change the auth provider."); }
+}
+
+export async function getMiniAppRuntimeSettings() {
+  try {
+    const defaults = Object.fromEntries(Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [id, {
+      enabled: app.enabled, database: "local-json" as const, auth: "local_session" as const,
+    }]));
+    return { ok: true as const, settings: await providerSettings.getMiniApps(defaults) };
+  } catch (error) { return toActionError(error, "Could not load mini-app settings."); }
+}
+
+export async function updateMiniAppRuntimeSettings(
+  appId: string,
+  patch: Partial<MiniAppProviderSettings>
+) {
+  try {
+    await requireAdmin();
+    const app = MINI_APP_SWITCHES[appId];
+    if (!app) throw new Error("Unknown mini-app.");
+    if (patch.database !== undefined && patch.database !== "local-json" && patch.database !== "appwrite") {
+      throw new Error("This database provider is not supported.");
+    }
+    if (patch.auth !== undefined && patch.auth !== "local_session") {
+      throw new Error("This authentication provider is not configured.");
+    }
+    const settings = await providerSettings.setMiniApp(appId, patch, {
+      enabled: app.enabled, database: "local-json", auth: "local_session",
+    });
+    return { ok: true as const, settings };
+  } catch (error) { return toActionError(error, "Could not update mini-app settings."); }
 }
