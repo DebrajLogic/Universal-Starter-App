@@ -274,7 +274,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         setAuthVerified(true);
       }
     });
-    if (!ecommerceSessionCache.productsLoaded || !ecommerceSessionCache.ordersLoaded || !ecommerceSessionCache.reviewsLoaded) {
+    // The legacy admin workspace keeps a session cache for fast navigation.
+    // Refresh its source collections whenever the admin route is opened so
+    // orders, products, and reviews changed elsewhere do not stay stale.
+    if (page === 'admin' || !ecommerceSessionCache.productsLoaded || !ecommerceSessionCache.ordersLoaded || !ecommerceSessionCache.reviewsLoaded) {
       void loadData();
     }
     return () => { mounted = false; };
