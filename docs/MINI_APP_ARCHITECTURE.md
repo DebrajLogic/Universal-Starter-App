@@ -66,7 +66,7 @@ registerAccountCleanup('my-mini-app', async user => {
 });
 ```
 
-The shared `auth.deleteAccount()` flow runs registered cleanup callbacks before deleting the auth account. If cleanup fails, account deletion stops and reports the error so the user is not signed out before cleanup finishes.
+The shared `auth.deleteAccount()` flow runs registered cleanup callbacks before deleting the auth account. The shared notifications service registers its own cleanup, so mini-apps only delete the records they own. If cleanup fails, account deletion stops and reports the error so the user is not signed out before cleanup finishes.
 
 The current LocalStorage adapter has no transaction support. If one cleanup step succeeds and a later step fails, some app data may already be deleted. Production adapters should add a durable server-side deletion workflow.
 
