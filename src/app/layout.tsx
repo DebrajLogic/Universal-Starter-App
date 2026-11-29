@@ -17,7 +17,9 @@ const themeBootScript = `(() => {
     const savedMode = localStorage.getItem('usa_color_mode');
     const mode = savedMode === 'light' ? 'light' : 'dark';
     const savedName = localStorage.getItem('usa_theme_name');
-    const selected = data.themes.find((item) => item.name === savedName)
+    let customThemes = [];
+    try { customThemes = JSON.parse(localStorage.getItem('usa_custom_themes') || '[]'); } catch (_) {}
+    const selected = [...data.themes, ...(Array.isArray(customThemes) ? customThemes : [])].find((item) => item.name === savedName)
       || data.themes.find((item) => item.name === data.activeThemeName);
     if (!selected) return;
     const root = document.documentElement;
