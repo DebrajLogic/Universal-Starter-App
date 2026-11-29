@@ -26,7 +26,7 @@ function validateReview(input: { rating: number; comment: string }) {
 export async function createLibraryReview(input: { rating: number; comment: string }) {
   const user = await requireReviewUser();
   const comment = validateReview(input);
-  const review = await db.reviews.create<Omit<LibraryReview, "id">>({
+  const review = await db.reviews.create<LibraryReview>({
     userId: user.id,
     userName: user.name,
     rating: input.rating,
