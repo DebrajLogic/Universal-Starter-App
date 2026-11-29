@@ -57,7 +57,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     toggleMode: () => setMode(prev => prev === 'dark' ? 'light' : 'dark'),
     theme,
     setTheme: (name: string) => {
-      if (THEME_REGISTRY.some(item => item.name === name)) setThemeName(name);
+      if (themes.some(item => item.name === name)) setThemeName(name);
     },
     themes,
     customThemes,
