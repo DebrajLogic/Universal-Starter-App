@@ -440,6 +440,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
             productId={slug[1] || ''}
             products={products}
             productsLoading={!productsLoaded}
+            reviewsLoading={!reviewsLoaded}
             user={user}
             orders={orders}
             reviews={reviews}
