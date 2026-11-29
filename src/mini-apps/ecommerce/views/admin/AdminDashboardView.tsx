@@ -4,9 +4,8 @@ import { getAdminOrders } from "../../features/orders/orders.queries";
 import { getStoreAnalytics } from "../../features/analytics/analytics.queries";
 import { getAdminReviews } from "../../features/reviews/reviews.queries";
 import { AdminWorkspaceClient } from "./AdminWorkspaceClient";
-import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
-export async function AdminDashboardView({ slug = [], isSuperAdmin = false }: { slug?: string[]; isSuperAdmin?: boolean }) {
+export async function AdminDashboardView({ isSuperAdmin = false }: { slug?: string[]; isSuperAdmin?: boolean }) {
   const [products, orders, analytics, categories, prompts, reviewData] = await Promise.all([
     getAdminProducts(),
     getAdminOrders(),
@@ -17,17 +16,15 @@ export async function AdminDashboardView({ slug = [], isSuperAdmin = false }: { 
   ]);
 
   return (
-    <EcommerceShell slug={slug} activeTitle="Admin dashboard">
-      <AdminWorkspaceClient
-        products={products}
-        categories={categories}
-        prompts={prompts}
-        orders={orders}
-        reviews={reviewData.reviews}
-        reviewProducts={reviewData.products}
-        analytics={analytics}
-        isSuperAdmin={isSuperAdmin}
-      />
-    </EcommerceShell>
+    <AdminWorkspaceClient
+      products={products}
+      categories={categories}
+      prompts={prompts}
+      orders={orders}
+      reviews={reviewData.reviews}
+      reviewProducts={reviewData.products}
+      analytics={analytics}
+      isSuperAdmin={isSuperAdmin}
+    />
   );
 }
