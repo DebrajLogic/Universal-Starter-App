@@ -1,6 +1,6 @@
 # Ecommerce migration
 
-The new Ecommerce entry now lives at `src/mini-apps/ecommerce/index.tsx`. The registry generator selects this entry before the legacy `app.tsx` file. The old implementation remains in place as a rollback copy until the new version passes local testing.
+The new Ecommerce entry lives at `src/mini-apps/ecommerce/index.tsx`. The mini-app registry generator selects this entry before the legacy `app.tsx` file. The generated registry is also updated to point at the new entry. The old implementation remains in place as a rollback copy until local testing passes.
 
 ## Migrated routes
 
@@ -18,6 +18,7 @@ The new Ecommerce entry now lives at `src/mini-apps/ecommerce/index.tsx`. The re
 - Admin order status changes and deletion.
 - Delivered-order revenue, units, category revenue, best sellers, and status counts.
 - Customer account overview, notifications, account security, and theme studio.
+- Ecommerce account cleanup remains registered when the new entry loads.
 
 ## Architecture rules
 
