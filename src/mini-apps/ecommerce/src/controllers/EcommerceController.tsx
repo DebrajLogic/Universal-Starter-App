@@ -34,6 +34,7 @@ import { OrderProgress, StatusPill } from '../../components/orders/OrderStatus';
 import AdminReviewsScreen from '../../components/admin/Reviews/AdminReviewsScreen';
 import AdminOrdersScreen from '../../components/admin/Orders/AdminOrdersScreen';
 import AdminAnalyticsScreen from '../../components/admin/Analytics/AdminAnalyticsScreen';
+import { useAdminProductActions } from '../../features/admin-products/useAdminProductActions';
 
 // ============================================================================
 // APP STATE
@@ -249,6 +250,14 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     setBusy,
   });
   const { deliveredOrders, deliveredRevenue, deliveredUnits, averageOrderValue, categorySales } = useStoreAnalytics(orders, products);
+  const { toggleProduct, deleteProduct, changeProductStock, setProductStock, startEdit } = useAdminProductActions({
+    setProducts,
+    setEditing,
+    setProductView,
+    setProductForm,
+    setSelectedProductImage,
+    loadData,
+  });
 
   // ============================================================================
   // CUSTOMER ACTIONS
@@ -419,26 +428,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     } finally {
       setBusy(false);
     }
-  }
-
-  async function toggleProduct(product: Product) {
-    try {
-      await updateProduct(product.id, { active: !product.active });
-      await loadData();
-      notify.success(product.active ? 'Product hidden from the store.' : 'Product is live in the store.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Update failed.'); }
-  }
-
-  async function deleteProduct(product: Product) {
-    if (!window.confirm('Delete “' + product.name + '”? This cannot be undone.')) return;
-    setBusy(true);
-    try {
-      await removeProduct(product.id);
-      setEditing(current => current?.id === product.id ? null : current);
-      await loadData();
-      notify.success('Product deleted.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete product.'); }
-    finally { setBusy(false); }
   }
 
   async function submitProductReview(product: Product) {
