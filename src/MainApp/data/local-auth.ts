@@ -17,7 +17,7 @@ const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "local-auth
 const SESSION_COOKIE = "mainapp_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 
-export type UserRole = "public" | "user" | "admin";
+export type UserRole = "public" | "user" | "admin" | "super_admin";
 export interface MainAppUser {
   id: string;
   name: string;
@@ -76,10 +76,12 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 function safeUser(user: StoredUser): MainAppUser {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+  const superAdminEmail = (process.env.MAINAPP_SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase();
+  const role = superAdminEmail && user.email.toLowerCase() === superAdminEmail ? "super_admin" : user.role;
+  return { id: user.id, name: user.name, email: user.email, role };
 }
 function roleRank(role: UserRole): number {
-  return ({ public: 0, user: 1, admin: 2 })[role];
+  return ({ public: 0, user: 1, admin: 2, super_admin: 3 })[role];
 }
 async function passwordHash(password: string, salt: string): Promise<string> {
   return (await scrypt(password, salt, 64) as Buffer).toString("hex");
@@ -125,7 +127,8 @@ export const localJsonAuth = {
       const data = await readFileData();
       if (data.users.some((item) => item.email === cleanEmail)) throw new Error("An account with this email already exists.");
       const adminEmail = (process.env.MAINAPP_ADMIN_EMAIL ?? (process.env.NODE_ENV === "development" ? "admin@local.test" : "")).trim().toLowerCase();
-      const role: UserRole = adminEmail && cleanEmail === adminEmail ? "admin" : "user";
+      const superAdminEmail = (process.env.MAINAPP_SUPER_ADMIN_EMAIL ?? "").trim().toLowerCase();
+      const role: UserRole = superAdminEmail && cleanEmail === superAdminEmail ? "super_admin" : adminEmail && cleanEmail === adminEmail ? "admin" : "user";
       const created: StoredUser = { id: randomUUID(), name: cleanName, email: cleanEmail, role, password_hash, password_salt: salt };
       data.users.push(created);
       await writeFileData(data);
