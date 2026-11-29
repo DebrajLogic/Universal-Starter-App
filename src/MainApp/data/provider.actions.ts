@@ -41,8 +41,9 @@ export async function selectMainAppAuth(auth: ActiveProviderSettings["auth"]) {
 
 export async function getMiniAppRuntimeSettings() {
   try {
+    const global = await providerSettings.get();
     const defaults = Object.fromEntries(Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [id, {
-      enabled: app.enabled, database: "local-json" as const, auth: "local_session" as const,
+      enabled: app.enabled, database: global.database, auth: "local_session" as const,
     }]));
     return { ok: true as const, settings: await providerSettings.getMiniApps(defaults) };
   } catch (error) { return toActionError(error, "Could not load mini-app settings."); }
@@ -62,8 +63,10 @@ export async function updateMiniAppRuntimeSettings(
     if (patch.auth !== undefined && patch.auth !== "local_session") {
       throw new Error("This authentication provider is not configured.");
     }
+    const global = await providerSettings.get();
+    if (patch.database === "appwrite") await db_appwrite.getAll("content");
     const settings = await providerSettings.setMiniApp(appId, patch, {
-      enabled: app.enabled, database: "local-json", auth: "local_session",
+      enabled: app.enabled, database: global.database, auth: "local_session",
     });
     return { ok: true as const, settings };
   } catch (error) { return toActionError(error, "Could not update mini-app settings."); }
