@@ -36,6 +36,8 @@ export default function DataManagerClient() {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [selectedApps, setSelectedApps] = useState<string[]>([]);
   const [destination, setDestination] = useState<"local-json" | "appwrite">("local-json");
+  const [workspaceSource, setWorkspaceSource] = useState<string>("");
+  const [operation, setOperation] = useState<"copy" | "move" | "delete">("copy");
   const [statuses, setStatuses] = useState<DatabaseStatus[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -110,6 +112,34 @@ export default function DataManagerClient() {
     setSelectedApps((current) => current.includes(appId) ? current.filter((item) => item !== appId) : [...current, appId]);
   }
 
+  function handleDatabaseDragStart(event: DragEvent<HTMLDivElement>, databaseId: string) {
+    event.dataTransfer.setData("text/database-id", databaseId);
+    event.dataTransfer.effectAllowed = "copy";
+  }
+
+  function handleWorkspaceDrop(event: DragEvent<HTMLDivElement>, slot: "source" | "destination") {
+    event.preventDefault();
+    const databaseId = event.dataTransfer.getData("text/database-id");
+    if (!databaseId) return;
+
+    if (slot === "source") {
+      if (databaseId !== "localstorage") {
+        setError("Only browser LocalStorage is available as a migration source right now.");
+        return;
+      }
+      setWorkspaceSource(databaseId);
+      setError("");
+      return;
+    }
+
+    if (databaseId !== "local-json" && databaseId !== "appwrite") {
+      setError("This database does not have a transfer adapter yet. Choose Local JSON or Appwrite as the destination.");
+      return;
+    }
+    setDestination(databaseId);
+    setError("");
+  }
+
   function handleDrop(event: DragEvent<HTMLDivElement>, target: "local-json" | "appwrite") {
     event.preventDefault();
     const appId = event.dataTransfer.getData("text/mini-app-id");
@@ -120,12 +150,20 @@ export default function DataManagerClient() {
   }
 
   async function transferSelected() {
+    if (operation === "delete") {
+      deleteSelected();
+      return;
+    }
+    if (workspaceSource !== "localstorage") {
+      setError("Drag Browser LocalStorage into the Source box before starting.");
+      return;
+    }
     if (selectedAppGroups.length === 0) {
       setError("Select or drag at least one mini-app data group first.");
       return;
     }
     const count = selectedAppGroups.reduce((total, group) => total + group.entries.length, 0);
-    if (!window.confirm("Transfer " + count + " LocalStorage item(s) to " + (destination === "appwrite" ? "Appwrite" : "Local JSON") + "? The original browser data will stay untouched.")) return;
+    if (!window.confirm((operation === "move" ? "Move " : "Copy ") + count + " LocalStorage item(s) to " + (destination === "appwrite" ? "Appwrite" : "Local JSON") + (operation === "move" ? "? Source keys will be deleted from this browser only after the copy succeeds." : "? The original browser data will stay untouched."))) return;
 
     setBusy(true);
     setError("");
@@ -144,7 +182,16 @@ export default function DataManagerClient() {
         throw new Error((result.error || "Transfer failed.") + partial);
       }
       const details = (result.transferred as TransferResult[]).map((item) => item.appId + ": " + item.count + " copied, " + item.skipped + " already present → " + item.collection).join("; ");
-      setMessage("Transfer complete. " + result.totalTransferred + " item(s) copied. " + details + " Original LocalStorage is unchanged.");
+      if (operation === "move") {
+        const movedKeys = selectedAppGroups.flatMap((group) => group.entries.map((entry) => entry.key));
+        movedKeys.forEach((key) => window.localStorage.removeItem(key));
+        setSelectedApps([]);
+        setSelectedKeys([]);
+        refreshSnapshot();
+        setMessage("Move complete. " + result.totalTransferred + " item(s) copied and " + movedKeys.length + " source key(s) deleted from this browser. " + details);
+      } else {
+        setMessage("Copy complete. " + result.totalTransferred + " item(s) copied. " + details + " Original LocalStorage is unchanged.");
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Transfer failed.");
     } finally {
@@ -208,7 +255,7 @@ export default function DataManagerClient() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {statuses.map((database) => {
             const canReceive = database.id === "local-json" || database.id === "appwrite";
-            return <div key={database.id} onDragOver={canReceive ? (event) => event.preventDefault() : undefined} onDrop={canReceive ? (event) => handleDrop(event, database.id as "local-json" | "appwrite") : undefined}
+            return <div key={database.id} draggable onDragStart={(event) => handleDatabaseDragStart(event, database.id)} onDragOver={canReceive ? (event) => event.preventDefault() : undefined} onDrop={canReceive ? (event) => handleDrop(event, database.id as "local-json" | "appwrite") : undefined}
               onClick={canReceive ? () => setDestination(database.id as "local-json" | "appwrite") : undefined}
               className={"rounded-xl border p-4 " + (destination === database.id ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3 bg-color_1") + (canReceive ? " cursor-pointer" : "")}>
               <div className="flex items-center gap-2"><Database size={18}/><h3 className="font-semibold">{database.name}</h3><span className={"ml-auto h-2.5 w-2.5 rounded-full " + statusColor(database.state)} /></div>
@@ -217,6 +264,34 @@ export default function DataManagerClient() {
               {canReceive && <p className="mt-2 text-xs text-color_6">{destination === database.id ? "Selected destination" : "Drop mini-app data here"}</p>}
             </div>;
           })}
+        </div>
+      </section>
+
+      <section className="mb-8 rounded-2xl border-2 border-dashed border-color_3 bg-color_1 p-4 sm:p-5">
+        <div className="mb-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Workspace</p>
+          <h2 className="mt-1 text-xl font-bold">Build a database action</h2>
+          <p className="mt-1 text-sm text-color_5">Drag database cards from above into the empty slots. Then choose what to do with the selected data.</p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleWorkspaceDrop(event, "source")} className="min-h-28 rounded-xl border-2 border-dashed border-color_3 bg-color_2 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-color_5">Source database</p>
+            {workspaceSource === "localstorage" ? <div className="mt-3 flex items-center gap-2"><HardDrive size={18}/><span className="font-semibold">Browser LocalStorage</span><button type="button" onClick={() => setWorkspaceSource("")} className="ml-auto text-xs underline">Remove</button></div> : <p className="mt-3 text-sm text-color_5">Drop a source database here</p>}
+          </div>
+          <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleWorkspaceDrop(event, "destination")} className="min-h-28 rounded-xl border-2 border-dashed border-color_3 bg-color_2 p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-color_5">Destination database</p>
+            <div className="mt-3 flex items-center gap-2"><Database size={18}/><span className="font-semibold">{destination === "appwrite" ? "Appwrite" : "Local JSON"}</span><span className="ml-auto text-xs text-color_5">Drop another database to change</span></div>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="min-w-48 flex-1 text-sm font-medium">Action
+            <select value={operation} onChange={(event) => setOperation(event.target.value as "copy" | "move" | "delete")} className="mt-1 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2">
+              <option value="copy">Copy data (keep source)</option>
+              <option value="move">Transfer data (copy, then delete source)</option>
+              <option value="delete">Delete selected LocalStorage keys</option>
+            </select>
+          </label>
+          <p className="max-w-xl text-xs text-color_5">{operation === "copy" ? "Copy keeps the original LocalStorage keys." : operation === "move" ? "Move copies to the destination first. It deletes source keys only after the copy succeeds." : "Delete removes only keys selected in the LocalStorage preview. It does not delete server database records."}</p>
         </div>
       </section>
 
@@ -245,7 +320,7 @@ export default function DataManagerClient() {
           <select id="data-target" value={destination} onChange={(event) => setDestination(event.target.value as "local-json" | "appwrite")} className="rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm">
             <option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option>
           </select>
-          <button type="button" disabled={busy || selectedApps.length === 0} onClick={() => void transferSelected()} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>{busy ? "Transferring…" : "Transfer selected data"}</button>
+          <button type="button" disabled={busy || (operation === "delete" ? selectedKeys.length === 0 : selectedApps.length === 0 || workspaceSource !== "localstorage")} onClick={() => void transferSelected()} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>{busy ? "Working…" : operation === "copy" ? "Copy selected data" : operation === "move" ? "Transfer selected data" : "Delete selected data"}</button>
         </div>
         <p className="mt-3 text-xs text-color_5">Transfers copy data into a mini-app-specific legacy collection. They do not overwrite existing app records or delete the source.</p>
       </section>
