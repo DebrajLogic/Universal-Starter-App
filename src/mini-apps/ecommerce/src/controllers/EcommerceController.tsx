@@ -7,7 +7,7 @@
 // Reusable visual pieces live in ../../components/, grouped by feature.
 // ============================================================================
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import '@/mini-apps/ecommerce/account_cleanup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -16,8 +16,8 @@ import {
   Package, Plus, Minus, Trash2, Pencil, Check, Truck, ShieldCheck, LoaderCircle, ChevronDown, ChevronRight, Star, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
-import { createProduct, updateProduct, deleteProduct as removeProduct, createOrder, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../../data/actions';
-import type { Product, Order, OrderItem, CartLine, Review } from '../../data/types';
+import { createProduct, updateProduct, deleteProduct as removeProduct, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../../data/actions';
+import type { Product, Order, CartLine, Review } from '../../data/types';
 import { PRODUCTS } from '../../data/seed';
 import { money, formatReviewDate, discountPercent, salePrice } from '../../lib/formatters';
 import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
