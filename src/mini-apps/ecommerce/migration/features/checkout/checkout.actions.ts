@@ -7,7 +7,7 @@ import type { OrderItem, OrderRecord } from "../orders/orders.types";
 import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
 import { getCartIdentity } from "../cart/cart-owner";
 
-export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cartLines: CartLine[]): Promise<{ id: string }> {
+export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cartLines: Array<CartLine & { expectedPrice: number }>): Promise<{ id: string }> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in before placing an order.");
   const name = details.name.trim(), phone = details.phone.trim(), street = details.address.trim(), city = details.city.trim(), postal = details.postal.trim();
@@ -23,7 +23,7 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cart
   // come from the fresh server-side product rows below.
   const quantities = new Map<string, number>();
   for (const line of Array.isArray(cartLines) ? cartLines : []) {
-    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99999) continue;
+    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99999 || !Number.isFinite(line.expectedPrice)) continue;
     const nextQuantity = (quantities.get(line.product_id) ?? 0) + line.quantity;
     if (nextQuantity > 99999) throw new Error("The quantity for an item is too high.");
     quantities.set(line.product_id, nextQuantity);
