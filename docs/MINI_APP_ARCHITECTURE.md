@@ -45,11 +45,17 @@ await auth.signOut();
 await auth.deleteAccount();
 ```
 
-Shared login and registration live in `src/AUTH/components/AuthForm.tsx`. Reuse `AccountSecurity` for password changes and account deletion, and `AuthSignOutButton` for sign-out controls.
+Shared login and registration live in `src/AUTH/components/AuthForm.tsx`. Reuse the public component barrel for account flows:
+
+```tsx
+import { AccountSecurity, AuthSignOutButton } from '@/AUTH/components';
+```
+
+`AccountSecurity` handles password changes and account deletion. `AuthSignOutButton` handles sign-out and redirect.
 
 ### Register app data cleanup
 
-Each mini-app owns its own records. Register a cleanup callback once from a client-side mini-app entry module:
+Each mini-app owns its own records. Register a cleanup callback once from a client-side mini-app entry module. Load that module from the mini-app client entry with a side-effect import (E-Commerce does this in `EcommerceClient.tsx`):
 
 ```ts
 registerAccountCleanup('my-mini-app', async user => {
