@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, Boxes, CheckCircle2, CirclePause, Database, Settings2 } from 'lucide-react';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
-import { updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
+import { getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
 
 type DatabaseProvider = 'local-json' | 'appwrite' | 'mongodb';
 type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: 'local_session' };
@@ -16,6 +16,31 @@ export function MainAppDashboard({ initialSettings }: { initialSettings: Record<
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState('');
 
+  useEffect(() => { setSettings(initialSettings); }, [initialSettings]);
+
+  async function refreshMiniAppSettings() {
+    const result = await getMiniAppRuntimeSettings();
+    if (result.ok) setSettings(result.settings);
+  }
+
+  function announceMiniAppSettingsChange() {
+    window.dispatchEvent(new Event('usa-mini-app-settings-change'));
+    try { window.localStorage.setItem('usa-mini-app-settings-updated', String(Date.now())); } catch { /* storage may be blocked */ }
+  }
+
+  useEffect(() => {
+    const handleSettingsChange = () => { void refreshMiniAppSettings(); };
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.key === 'usa-mini-app-settings-updated') void refreshMiniAppSettings();
+    };
+    window.addEventListener('usa-mini-app-settings-change', handleSettingsChange);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('usa-mini-app-settings-change', handleSettingsChange);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
   async function updateApp(appId: string, patch: Partial<MiniAppSetting>) {
     setBusy(current => ({ ...current, [appId]: true }));
     setNotice('');
@@ -23,6 +48,7 @@ export function MainAppDashboard({ initialSettings }: { initialSettings: Record<
       const result = await updateMiniAppRuntimeSettings(appId, patch);
       if (!result.ok) throw new Error(result.error);
       setSettings(current => ({ ...current, [appId]: result.settings }));
+      announceMiniAppSettingsChange();
       setNotice(MINI_APP_SWITCHES[appId].name + ' settings saved.');
       router.refresh();
     } catch (error) {
