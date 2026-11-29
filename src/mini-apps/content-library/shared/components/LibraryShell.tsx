@@ -1,0 +1,56 @@
+'use client';
+
+// ============================================================================
+// CONTENT LIBRARY — SHARED APP SHELL
+// Keeps the header, account links, navigation, and footer in one place.
+// ============================================================================
+
+import Link from 'next/link';
+import { Header, Footer, type AuthUser } from '@/MainApp';
+
+interface LibraryShellProps {
+  user: AuthUser | null;
+  onSignOut: () => void;
+  children: React.ReactNode;
+}
+
+export function LibraryShell({ user, onSignOut, children }: LibraryShellProps) {
+  const accountLinks = user ? (
+    <div className="flex items-center gap-3">
+      <span className="hidden text-xs text-color_5 sm:inline">{user.name} · {user.role}</span>
+      <button
+        type="button"
+        onClick={onSignOut}
+        className="rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold text-color_4 hover:bg-color_3"
+      >
+        Sign out
+      </button>
+    </div>
+  ) : (
+    <div className="flex items-center gap-3">
+      <Link href="/login?next=%2Fcontent_library" className="text-sm font-semibold text-color_5 hover:text-color_4">
+        Sign in
+      </Link>
+      <Link href="/register?next=%2Fcontent_library" className="rounded-lg bg-color_6 px-3 py-2 text-sm font-semibold text-white hover:opacity-90">
+        Create account
+      </Link>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
+      <Header
+        brandName="Content Library"
+        brandHref="/content_library"
+        navItems={[
+          { label: 'Library', href: '/content_library' },
+          ...(user ? [{ label: 'My Library', href: '/content_library/my-library' }] : []),
+          ...(user?.role === 'admin' ? [{ label: 'Admin', href: '/content_library/admin' }] : []),
+        ]}
+        rightSlot={accountLinks}
+      />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">{children}</main>
+      <Footer appName="Content Library" />
+    </div>
+  );
+}
