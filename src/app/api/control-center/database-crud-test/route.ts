@@ -9,10 +9,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/MainApp/server';
 import type { BaseRecord } from '@/DB/db/db_contract';
 
-
 // ============================================================================
 // 1. ERROR DETAILS
-// Return useful Appwrite diagnostics without exposing credentials.
 // ============================================================================
 
 function getErrorDetails(error: unknown) {
@@ -48,9 +46,7 @@ function failedStep(step: string, error: unknown) {
 }
 
 // ============================================================================
-// 2. SAFE TEST GATE
-// This destructive diagnostic is intentionally unavailable in production.
-// The browser must call it from this same app origin.
+// 2. SAFE TEST GATE + FORM INPUT
 // ============================================================================
 
 export async function POST(request: NextRequest) {
@@ -76,8 +72,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let probe: string;
+  try {
+    const body = (await request.json()) as { probe?: unknown };
+    probe = typeof body.probe === 'string' ? body.probe.trim() : '';
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Send a valid JSON request.' }, { status: 400 });
+  }
+
+  if (!probe || probe.length > 120) {
+    return NextResponse.json(
+      { ok: false, error: 'Test value must contain between 1 and 120 characters.' },
+      { status: 400 }
+    );
+  }
+
   // ========================================================================
-  // 3. APPWRITE CONNECTION
+  // 3. APPWRITE CONNECTION CONFIGURATION
   // ========================================================================
 
   const endpoint = process.env.APPWRITE_ENDPOINT;
@@ -117,8 +128,7 @@ export async function POST(request: NextRequest) {
   let failedAt: string | null = null;
 
   // ========================================================================
-  // 4. CREATE TEMPORARY TABLE AND ITS OWN COLUMNS
-  // node-appwrite 21.1.0 supports creating columns with the table.
+  // 4. CREATE A TEMPORARY TABLE WITH TEST COLUMNS
   // ========================================================================
 
   try {
@@ -139,8 +149,7 @@ export async function POST(request: NextRequest) {
   }
 
   // ========================================================================
-  // 5. TEST THE MAINAPP SERVER ENTRY POINT
-  // Row operations pass through MainApp/server -> DB/server -> active provider.
+  // 5. TEST CRUD THROUGH MAINAPP -> DB -> ACTIVE PROVIDER
   // ========================================================================
 
   if (tableCreated) {
@@ -148,7 +157,7 @@ export async function POST(request: NextRequest) {
 
     try {
       createdRow = await db.insert<CrudTestRow>(tableId, {
-        probe: 'universal-starter-app-crud-test',
+        probe,
         phase: 'created',
       });
       steps.push({ step: 'create_row_through_mainapp', status: 'passed' });
@@ -160,7 +169,7 @@ export async function POST(request: NextRequest) {
     if (!failedAt && createdRow) {
       try {
         const row = await db.getById<CrudTestRow>(tableId, createdRow.id);
-        if (!row || row.probe !== 'universal-starter-app-crud-test' || row.phase !== 'created') {
+        if (!row || row.probe !== probe || row.phase !== 'created') {
           throw new Error('The adapter did not return the row with the saved values.');
         }
         steps.push({ step: 'read_row_through_mainapp', status: 'passed' });
@@ -219,7 +228,6 @@ export async function POST(request: NextRequest) {
 
   // ========================================================================
   // 6. ALWAYS REMOVE THE TEMPORARY TABLE
-  // Even after a failed row operation, deleting this table removes test data.
   // ========================================================================
 
   try {
@@ -245,6 +253,7 @@ export async function POST(request: NextRequest) {
       ok,
       provider: 'appwrite',
       test: 'mainapp_server_entry_crud',
+      input: probe,
       status: ok ? 'passed' : 'failed',
       failedAt,
       steps,
