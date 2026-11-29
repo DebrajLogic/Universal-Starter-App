@@ -8,6 +8,7 @@
 // ============================================================================
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import '@/mini-apps/ecommerce/account_cleanup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -29,10 +30,11 @@ import ProductDetailsScreen from '../../components/public/ProductDetails/Product
 import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
 import { useStoreAnalytics } from '../../features/analytics/useStoreAnalytics';
 import { useCheckout } from '../../features/checkout/useCheckout';
-import AdminReviewsScreen from '../../components/admin/Reviews/AdminReviewsScreen';
-import AdminOrdersScreen from '../../components/admin/Orders/AdminOrdersScreen';
-import AdminAnalyticsScreen from '../../components/admin/Analytics/AdminAnalyticsScreen';
-import AdminProductsScreen from '../../components/admin/Products/AdminProductsScreen';
+const AdminModuleSkeleton = () => <div aria-busy="true" className="mt-6 space-y-4"><div className="h-8 w-56 animate-pulse rounded-lg bg-color_2"/><div className="grid gap-4 sm:grid-cols-2"><div className="h-32 animate-pulse rounded-2xl bg-color_2"/><div className="h-32 animate-pulse rounded-2xl bg-color_2"/></div><div className="h-48 animate-pulse rounded-2xl bg-color_2"/></div>;
+const AdminReviewsScreen = dynamic(() => import('../../components/admin/Reviews/AdminReviewsScreen'), { loading: AdminModuleSkeleton });
+const AdminOrdersScreen = dynamic(() => import('../../components/admin/Orders/AdminOrdersScreen'), { loading: AdminModuleSkeleton });
+const AdminAnalyticsScreen = dynamic(() => import('../../components/admin/Analytics/AdminAnalyticsScreen'), { loading: AdminModuleSkeleton });
+const AdminProductsScreen = dynamic(() => import('../../components/admin/Products/AdminProductsScreen'), { loading: AdminModuleSkeleton });
 import CustomerOrdersScreen from '../../components/user/Orders/CustomerOrdersScreen';
 import CustomerDashboardScreen from '../../components/user/Dashboard/CustomerDashboardScreen';
 import { useAdminProductActions } from '../../features/admin-products/useAdminProductActions';
