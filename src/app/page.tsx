@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
-import { DB_SWITCHES } from '@/DB/config/db_switches';
+import { MAINAPP_PROVIDERS } from '@/MainApp/config/providers';
 import { AUTH_SWITCHES } from '@/AUTH/config/auth_switches';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
@@ -11,7 +11,7 @@ import { Footer } from '@/shared/layout/Footer';
 // ============================================================================
 export default function HomePage() {
   const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([, cfg]) => cfg.enabled);
-  const activeDb = Object.entries(DB_SWITCHES).find(([, isOn]) => isOn)?.at(0) || 'none';
+  const activeDb = MAINAPP_PROVIDERS.database;
   const activeAuth = Object.entries(AUTH_SWITCHES).find(([, isOn]) => isOn)?.at(0) || 'none';
 
   return (
