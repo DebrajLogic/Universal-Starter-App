@@ -174,26 +174,24 @@ async function ensureTable(databaseId: string, tableId: string): Promise<void> {
     }
   }
 
-  // Tables also need time to finish provisioning before their first column
-  // can be added. This matters most on the first request to a new collection.
+  // A Table object does not expose the same lifecycle status field as a
+  // Column object. Confirm readiness by successfully retrieving the table.
+  // A newly created table can briefly return 404 while provisioning finishes.
   let tableReady = false;
   for (let attempt = 0; attempt < 20; attempt += 1) {
     try {
-      const table = await tablesDB.getTable({ databaseId, tableId });
-      if (table.status === "available") {
-        tableReady = true;
-        break;
-      }
-      if (table.status === "failed") {
-        throw new Error(`Appwrite failed to create table "${tableId}".`);
-      }
+      await tablesDB.getTable({ databaseId, tableId });
+      tableReady = true;
+      break;
     } catch (error) {
       if (!isNotFound(error)) throw error;
     }
     await wait(300);
   }
   if (!tableReady) {
-    throw new Error(`Appwrite table "${tableId}" did not become available in time.`);
+    throw new Error(
+      `Appwrite table "${tableId}" was created but could not be retrieved yet. Check the database ID and API key permissions.`
+    );
   }
 
   // Existing tables are upgraded too. Avoid sending a create request when the
