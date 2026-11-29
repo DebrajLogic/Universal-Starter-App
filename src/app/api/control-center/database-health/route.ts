@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       const projectId = process.env.APPWRITE_PROJECT_ID;
       const apiKey = process.env.APPWRITE_API_KEY;
       const databaseId = process.env.APPWRITE_DATABASE_ID;
-      const tableId = process.env.APPWRITE_CONTENT_TABLE_ID ?? process.env.APPWRITE_TABLE_ID ?? '6b0bb6eb003c3b5bec92';
+      const tableId = 'content';
 
       const missing = [
         !endpoint ? 'APPWRITE_ENDPOINT' : null,
@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
             stage: 'table',
             error: details.display,
             details: { code: details.code, type: details.type, message: details.message },
-            hint: 'Check the existing content table ID and ensure the API key has the required row-read scope.',
+            hint: 'Check that a table named "content" exists in this Appwrite database and that the API key has the required row-read scope.',
           },
           { status: 503 }
         );
