@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ID, Client, TablesDB } from "node-appwrite";
 import { localJsonDb } from "@/MainApp/data/local-db";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
+import { providerSettings } from "@/MainApp/data/provider-settings";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 
@@ -54,11 +55,11 @@ export async function POST(request: NextRequest) {
   let probe: string;
   try {
     const body = (await request.json()) as { provider?: unknown; probe?: unknown };
-    provider = body.provider === "appwrite" ? "appwrite" : body.provider === "local-json" ? "local-json" : "local-json";
+    const selectedProvider = body.provider === "local-json" || body.provider === "appwrite"
+      ? body.provider
+      : (await providerSettings.get()).database;
+    provider = selectedProvider;
     probe = typeof body.probe === "string" ? body.probe.trim() : "";
-    if (body.provider !== "local-json" && body.provider !== "appwrite") {
-      return NextResponse.json({ ok: false, error: "Choose Local JSON or Appwrite." }, { status: 400 });
-    }
   } catch {
     return NextResponse.json({ ok: false, error: "Send a valid JSON request." }, { status: 400 });
   }
