@@ -62,7 +62,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     themes,
     customThemes,
     saveCustomTheme: (nextTheme: ThemePreset, replaceName?: string) => {
-      if (THEME_REGISTRY.some(item => item.name === nextTheme.name)) throw new Error('Choose a different name. Built-in themes cannot be replaced.');
+      if (THEME_REGISTRY.some(item => item.name.toLowerCase() === nextTheme.name.toLowerCase())) throw new Error('Choose a different name. Built-in themes cannot be replaced.');
+      if (customThemes.some(item => item.name.toLowerCase() === nextTheme.name.toLowerCase() && item.name !== (replaceName || nextTheme.name))) throw new Error('A custom theme with that name already exists.');
       setCustomThemes(current => { const next = [...current.filter(item => item.name !== (replaceName || nextTheme.name)), nextTheme]; window.localStorage.setItem('usa_custom_themes', JSON.stringify(next)); return next; });
       setThemeName(nextTheme.name);
     },
