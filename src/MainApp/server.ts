@@ -13,26 +13,28 @@ import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { notifications } from "@/shared/notifications";
 
+type CollectionFacade = {
+  get<T extends BaseRecord>(): Promise<T[]>;
+  getById<T extends BaseRecord>(id: string): Promise<T | null>;
+  create<T extends BaseRecord>(data: Partial<T>): Promise<T>;
+  update<T extends object>(id: string, data: T): Promise<T & BaseRecord>;
+  delete(id: string): Promise<void>;
+};
+
 const legacyDb: DbContract = MAINAPP_PROVIDERS.database === "appwrite" ? db_appwrite : localJsonDb;
 
-function createCollectionFacade(collection: string) {
-  return {
-    get: <T extends BaseRecord>() => legacyDb.getAll<T>(collection),
-    getById: <T extends BaseRecord>(id: string) => legacyDb.getById<T>(collection, id),
-    create: <T extends Partial<BaseRecord>>(data: T) => legacyDb.insert<T>(collection, data),
-    update: <T extends object>(id: string, data: T) => legacyDb.update<T>(collection, id, data),
-    delete: (id: string) => legacyDb.remove(collection, id),
-  };
-}
-
-// Supports db.content.get() and the legacy DbContract methods.
-export const db = new Proxy(legacyDb as DbContract & Record<string, unknown>, {
+// Proxy supports db.content.get() and the legacy DbContract methods.
+export const db = new Proxy(legacyDb as DbContract & Record<string, CollectionFacade>, {
   get(target, property: string | symbol) {
     if (typeof property !== "string") return Reflect.get(target, property);
-    if (["getAll", "getById", "insert", "update", "remove"].includes(property)) {
-      return Reflect.get(target, property);
-    }
-    return createCollectionFacade(property);
+    if (["getAll", "getById", "insert", "update", "remove"].includes(property)) return Reflect.get(target, property);
+    return {
+      get: <T extends BaseRecord>() => legacyDb.getAll<T>(property),
+      getById: <T extends BaseRecord>(id: string) => legacyDb.getById<T>(property, id),
+      create: <T extends BaseRecord>(data: Partial<T>) => legacyDb.insert<Partial<T>>(property, data) as Promise<T>,
+      update: <T extends object>(id: string, data: T) => legacyDb.update<T>(property, id, data),
+      delete: (id: string) => legacyDb.remove(property, id),
+    };
   },
 });
 
