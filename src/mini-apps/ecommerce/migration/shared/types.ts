@@ -31,3 +31,9 @@ export type Review = {
 };
 
 export type CartLine = { product_id: string; quantity: number };
+
+export type CartRecord = {
+  id: string;
+  user_id: string;
+  items: CartLine[];
+};

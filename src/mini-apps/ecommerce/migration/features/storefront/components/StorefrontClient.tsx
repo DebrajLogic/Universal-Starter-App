@@ -12,6 +12,7 @@ type Props = {
   bestSellerUnits: Record<string, number>;
   purchasedProductIds: string[];
   userId: string | null;
+  initialCart: CartLine[];
 };
 
 export function StorefrontClient({
@@ -20,11 +21,12 @@ export function StorefrontClient({
   bestSellerUnits,
   purchasedProductIds,
   userId,
+  initialCart,
 }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(initialCart);
 
   const categories = useMemo(() => [
     "All",
