@@ -45,3 +45,30 @@ export async function createProductCategory(name: string) {
   revalidatePath("/ecommerce");
   return result;
 }
+
+export async function createEcommercePrompt(data: { name: string; body: string }) {
+  await requireAdmin();
+  const name = data.name.trim();
+  const body = data.body.trim();
+  if (!name || !body) throw new Error("Prompt name and instructions are required.");
+  const result = await db.insert("ecom_ai_prompts", { name, body });
+  revalidatePath("/ecommerce/admin/products");
+  return result;
+}
+
+export async function updateEcommercePrompt(id: string, data: { name: string; body: string }) {
+  await requireAdmin();
+  const name = data.name.trim();
+  const body = data.body.trim();
+  if (!id || !name || !body) throw new Error("Prompt details are incomplete.");
+  const result = await db.update("ecom_ai_prompts", id, { name, body });
+  revalidatePath("/ecommerce/admin/products");
+  return result;
+}
+
+export async function deleteEcommercePrompt(id: string) {
+  await requireAdmin();
+  if (!id) throw new Error("A prompt ID is required.");
+  await db.remove("ecom_ai_prompts", id);
+  revalidatePath("/ecommerce/admin/products");
+}

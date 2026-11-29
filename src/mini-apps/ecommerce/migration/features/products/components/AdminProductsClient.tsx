@@ -62,11 +62,11 @@ export function AdminProductsClient({ initialProducts, initialCategories }: { in
         compare_at_price: discount > 0 ? basePrice : undefined,
         discount_percent: discount,
         stock,
-        image: images[0],
+        ...(images[0] ? { image: images[0] } : {}),
         images,
       };
       if (editing) {
-        const updated = await updateProduct(editing.id, payload);
+        await updateProduct(editing.id, payload);
         setProducts(current => current.map(item => item.id === editing.id ? { ...item, ...payload } : item));
       } else {
         const created = await createProduct({ ...payload, active: true });

@@ -13,6 +13,7 @@ import { CheckoutView } from "./views/public/CheckoutView";
 import { ThankYouView } from "./views/public/ThankYouView";
 import { CustomerDashboardView } from "./views/user/CustomerDashboardView";
 import { CustomerOrdersView } from "./views/user/CustomerOrdersView";
+import { AdminDashboardView } from "./views/admin/AdminDashboardView";
 import { AdminOrdersView } from "./views/admin/AdminOrdersView";
 import { AdminAnalyticsView } from "./views/admin/AdminAnalyticsView";
 import { AdminProductsView } from "./views/admin/AdminProductsView";
@@ -58,10 +59,11 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (routeKey === "thank-you") return <ThankYouView orderId={slug[1]} />;
   if (route === "dashboard") return <CustomerDashboardView />;
   if (route === "orders") return <CustomerOrdersView />;
+  if (route === "admin") return <AdminDashboardView />;
   if (route === "admin/orders") return <AdminOrdersView />;
   if (route === "admin/products") return <AdminProductsView />;
   if (route === "admin/reviews") return <AdminReviewsView />;
-  if (route === "admin/analytics" || route === "admin") return <AdminAnalyticsView />;
+  if (route === "admin/analytics") return <AdminAnalyticsView />;
 
   return notFound();
 }
