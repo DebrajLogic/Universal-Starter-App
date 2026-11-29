@@ -78,7 +78,8 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const [productsLoaded, setProductsLoaded] = useState(() => ecommerceSessionCache.productsLoaded);
   const [ordersLoaded, setOrdersLoaded] = useState(() => ecommerceSessionCache.ordersLoaded);
   const [reviewsLoaded, setReviewsLoaded] = useState(() => ecommerceSessionCache.reviewsLoaded);
-  const [authChecked, setAuthChecked] = useState(() => ecommerceSessionCache.authLoaded);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authVerified, setAuthVerified] = useState(false);
   const [cartLoaded, setCartLoaded] = useState(() => ecommerceSessionCache.cartLoaded);
   const cartSaveQueue = useMemo(() => ({ current: Promise.resolve() as Promise<void> }), []);
   const [busy, setBusy] = useState(false);
@@ -233,6 +234,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
       ecommerceSessionCache.authLoaded = true;
       setUser(current);
       setAuthChecked(true);
+      setAuthVerified(true);
 
       if (ecommerceSessionCache.cartLoaded && ecommerceSessionCache.cartOwnerId === ownerId) {
         setCart(ecommerceSessionCache.cart);
@@ -269,6 +271,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         setCart([]);
         setCartLoaded(true);
         setAuthChecked(true);
+        setAuthVerified(true);
       }
     });
     if (!ecommerceSessionCache.productsLoaded || !ecommerceSessionCache.ordersLoaded || !ecommerceSessionCache.reviewsLoaded) {
@@ -278,7 +281,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   }, [loadData]);
 
   useEffect(() => {
-    if (!cartLoaded) return;
+    if (!cartLoaded || !authVerified) return;
     const ownerId = user?.id ?? 'guest';
     const snapshot = cart.map(line => ({ ...line }));
     ecommerceSessionCache.cart = snapshot;
@@ -288,7 +291,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
       .catch(() => undefined)
       .then(() => saveCart(ownerId, snapshot))
       .catch(error => notify.error(error instanceof Error ? error.message : 'Could not save your bag.'));
-  }, [cart, cartLoaded, user, cartSaveQueue]);
+  }, [cart, cartLoaded, authVerified, user, cartSaveQueue]);
 
   useEffect(() => {
     if (productsLoaded) {
