@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { auth } from '../auth/auth_switch';
+import { changeMainAppPassword, deleteMainAppAccount } from '@/MainApp/data/auth.actions';
 
 type NoticeType = 'success' | 'error';
 
@@ -33,7 +33,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
     }
     setPasswordBusy(true);
     try {
-      await auth.changePassword(currentPassword, newPassword);
+      await changeMainAppPassword(currentPassword, newPassword);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -49,8 +49,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
     if (deleteConfirmation !== 'DELETE') return;
     setDeleteBusy(true);
     try {
-      await auth.deleteAccount();
-      window.dispatchEvent(new Event('usa-auth-change'));
+      await deleteMainAppAccount();
       onNotice?.('success', 'Your account has been deleted.');
       window.location.replace(redirectTo);
     } catch (error) {
