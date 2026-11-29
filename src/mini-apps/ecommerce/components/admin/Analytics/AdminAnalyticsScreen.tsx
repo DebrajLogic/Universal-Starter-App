@@ -6,7 +6,7 @@
 // Calculations stay in the analytics and catalog feature hooks.
 // ============================================================================
 
-import type { Order, Product } from '../../../data/types';
+import type { Order } from '../../../data/types';
 import type { BestSeller } from '../../../features/storefront/useStorefrontCatalog';
 import { money } from '../../../lib/formatters';
 import { ProductArt } from '../../catalog/ProductArt';
@@ -15,7 +15,6 @@ type CategorySale = { name: string; revenue: number };
 
 type AdminAnalyticsScreenProps = {
   orders: Order[];
-  products: Product[];
   bestSellers: BestSeller[];
   deliveredRevenue: number;
   deliveredOrders: Order[];
