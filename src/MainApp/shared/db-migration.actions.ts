@@ -10,6 +10,15 @@ export type DatabaseKey = DatabaseAdapterKey;
 export type MigrationMode = "copy" | "move";
 type MigrationRecord = BaseRecord & Record<string, unknown>;
 
+function stableSerialize(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableSerialize).join(",") + "]";
+  if (value && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + stableSerialize(object[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+
 async function requireSuperAdmin() {
   const user = await localJsonAuth.getCurrentUser();
   if (!user || user.role !== "super_admin") throw new Error("Only a Level 1 super_admin can access database migration.");
@@ -164,7 +173,19 @@ export async function runDatabaseMigration(input: {
     }
 
     if (mode === "move") {
-      // All targets have been verified. Only now is the source eligible for cleanup.
+      // Re-read every source collection before deleting anything. If a live write
+      // changed the source while copying, abort cleanup and keep every source row.
+      for (const { collection, records } of snapshots) {
+        const latest = await source.db.getAll<MigrationRecord>(collection);
+        const originalById = new Map(records.map((record) => [record.id, stableSerialize(record)]));
+        const unchanged = latest.length === records.length && latest.every((record) =>
+          originalById.get(record.id) === stableSerialize(record)
+        );
+        if (!unchanged) throw new Error("Source collection " + collection + " changed during transfer. Source cleanup was cancelled; no source collection was cleared.");
+      }
+
+      // All targets and the unchanged source snapshot are verified. Only now is
+      // the source eligible for cleanup. Pause app writes during Move for safety.
       for (const { collection, records } of snapshots) {
         const summary = results.find((item) => item.collection === collection)!;
         for (const record of records) await source.db.remove(collection, record.id);
