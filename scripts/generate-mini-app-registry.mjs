@@ -24,8 +24,22 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
     const indexFile = join(folder, 'index.tsx');
     const legacyAppFile = join(folder, 'app.tsx');
 
-    if (existsSync(indexFile)) return { name: entry.name, file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\.tsx$/, '') };
-    if (existsSync(legacyAppFile)) return { name: entry.name, file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\.tsx$/, '') };
+    if (existsSync(indexFile)) {
+      return {
+        name: entry.name,
+        routeNames: [...new Set([entry.name, entry.name.replace(/-/g, '_')])],
+        file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\.tsx$/, ''),
+      };
+    }
+
+    if (existsSync(legacyAppFile)) {
+      return {
+        name: entry.name,
+        routeNames: [entry.name],
+        file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\.tsx$/, ''),
+      };
+    }
+
     return null;
   })
   .filter(Boolean)
@@ -33,8 +47,16 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
 
 const imports = entries.map((entry, index) => {
   const identifier = `MiniApp_${toIdentifier(entry.name)}_${index}`;
-  return { identifier, statement: `import ${identifier} from '${entry.file}';`, name: entry.name };
+  return {
+    identifier,
+    statement: `import ${identifier} from '${entry.file}';`,
+    routeNames: entry.routeNames,
+  };
 });
+
+const registryEntries = imports.flatMap((item) =>
+  item.routeNames.map((routeName) => `  '${routeName}': ${item.identifier},`)
+);
 
 const source = [
   '// AUTO-GENERATED FILE. DO NOT EDIT BY HAND.',
@@ -43,10 +65,10 @@ const source = [
   ...imports.map((item) => item.statement),
   '',
   'export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {',
-  ...imports.map((item) => `  '${item.name}': ${item.identifier},`),
+  ...registryEntries,
   '};',
   '',
 ].join('\n');
 
 writeFileSync(outputFile, source);
-console.log(`Mini-app registry generated: ${entries.length} app(s).`);
+console.log(`Mini-app registry generated: ${entries.length} app folder(s).`);
