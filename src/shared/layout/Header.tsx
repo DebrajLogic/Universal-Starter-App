@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { Bell, Check, Trash2, Package, Sun, Moon } from 'lucide-react';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { cn } from '@/shared/utils/helpers';
-import { auth } from '@/AUTH/auth/auth_switch';
+import { auth } from '@/AUTH';
 import {
   deleteNotification,
   getNotifications,
   markNotificationRead,
   type AppNotification,
-} from '@/shared/notifications/notifications';
+} from '@/shared/notifications';
 
 export interface NavItem {
   label: string;
