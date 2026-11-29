@@ -2,52 +2,7 @@
 
 import { db } from "@/MainApp/server";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
-import { providerSettings } from "@/MainApp/data/provider-settings";
-import { localJsonDb, importRecordsIfCollectionEmpty } from "@/MainApp/data/local-db";
 import type { Product, Order, CartRecord, CartLine, Review } from "./types";
-import { PRODUCTS } from "./seed";
-
-const COLLECTIONS = [
-  "ecom_products",
-  "ecom_orders",
-  "ecom_carts",
-  "ecom_reviews",
-  "ecom_categories",
-  "ecom_ai_prompts",
-] as const;
-type EcommerceCollection = typeof COLLECTIONS[number];
-
-function isCollection(value: string): value is EcommerceCollection {
-  return (COLLECTIONS as readonly string[]).includes(value);
-}
-
-async function migrateLegacyCollections(): Promise<void> {
-  const settings = await providerSettings.get();
-  if (settings.database !== "local-json") return;
-
-  const legacy = await localJsonDb.getAll<{
-    id: string;
-    storageKey?: string;
-    data?: unknown;
-    valueFormat?: string;
-    importedFrom?: string;
-  }>("ecom_legacy_storage");
-
-  for (const row of legacy) {
-    if (row.importedFrom !== "browser-localStorage" ||
-        row.valueFormat !== "json" ||
-        typeof row.storageKey !== "string" ||
-        !row.storageKey.startsWith("app_db_")) continue;
-
-    const collection = row.storageKey.slice("app_db_".length);
-    if (!isCollection(collection) || !Array.isArray(row.data)) continue;
-
-    await importRecordsIfCollectionEmpty(
-      collection,
-      row.data as Array<Record<string, unknown>>,
-    );
-  }
-}
 
 async function getUser() {
   return localJsonAuth.getCurrentUser();
@@ -65,22 +20,10 @@ async function requireUser() {
   return user;
 }
 
-async function ready() {
-  await migrateLegacyCollections();
-}
-
 export async function readEcommerceCollection(collection: EcommerceCollection) {
-  await ready();
   const user = await getUser();
 
-  if (collection === "ecom_products") {
-    let products = await db.getAll<Product>("ecom_products");
-    if (products.length === 0) {
-      for (const product of PRODUCTS) await db.insert("ecom_products", { ...product, active: true });
-      products = await db.getAll<Product>("ecom_products");
-    }
-    return products;
-  }
+  if (collection === "ecom_products") return db.getAll<Product>("ecom_products");
 
   if (collection === "ecom_orders") {
     if (!user) return [];
@@ -101,7 +44,6 @@ export async function readEcommerceCollection(collection: EcommerceCollection) {
 }
 
 export async function readEcommerceCart(userId: string): Promise<CartLine[]> {
-  await ready();
   const user = await getUser();
   if (userId !== "guest" && (!user || user.id !== userId)) {
     throw new Error("You can only access your own cart.");
@@ -121,25 +63,21 @@ export async function readEcommerceCart(userId: string): Promise<CartLine[]> {
 }
 
 export async function readEcommerceProduct(id: string): Promise<Product | null> {
-  await ready();
   return db.getById<Product>("ecom_products", id);
 }
 
 export async function createEcommerceProduct(data: Partial<Product>) {
   await requireAdmin();
-  await ready();
   return db.insert("ecom_products", data);
 }
 
 export async function updateEcommerceProduct(id: string, data: Partial<Product>) {
   await requireAdmin();
-  await ready();
   return db.update("ecom_products", id, data);
 }
 
 export async function reduceEcommerceProductStock(id: string, quantity: number) {
   await requireUser();
-  await ready();
   if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product quantity.");
   const product = await db.getById<Product>("ecom_products", id);
   if (!product || !product.active) throw new Error("This product is no longer available.");
@@ -149,26 +87,22 @@ export async function reduceEcommerceProductStock(id: string, quantity: number) 
 
 export async function deleteEcommerceProduct(id: string) {
   await requireAdmin();
-  await ready();
   return db.remove("ecom_products", id);
 }
 
 export async function createEcommerceOrder(data: Omit<Partial<Order>, "id">) {
   const user = await requireUser();
-  await ready();
   if (data.user_id !== user.id) throw new Error("Order owner does not match the signed-in account.");
   return db.insert("ecom_orders", data);
 }
 
 export async function updateEcommerceOrder(id: string, data: Partial<Order>) {
   await requireAdmin();
-  await ready();
   return db.update("ecom_orders", id, data);
 }
 
 export async function deleteEcommerceOrder(id: string) {
   await requireAdmin();
-  await ready();
   return db.remove("ecom_orders", id);
 }
 
@@ -177,7 +111,6 @@ export async function saveEcommerceCart(userId: string, items: CartLine[]): Prom
   if (userId !== "guest" && (!user || user.id !== userId)) {
     throw new Error("You can only save your own cart.");
   }
-  await ready();
   const carts = await db.getAll<CartRecord>("ecom_carts");
   const matching = carts.filter(cart => cart.user_id === userId);
   const [primary, ...duplicates] = matching;
@@ -188,7 +121,6 @@ export async function saveEcommerceCart(userId: string, items: CartLine[]): Prom
 
 export async function createEcommerceReview(data: Omit<Partial<Review>, "id">) {
   const user = await requireUser();
-  await ready();
   if (data.user_id !== user.id) throw new Error("Review owner does not match the signed-in account.");
   if (!data.product_id || !data.order_id || !data.customer_name) throw new Error("Review details are incomplete.");
   if (!Number.isInteger(data.rating) || (data.rating ?? 0) < 1 || (data.rating ?? 0) > 5) throw new Error("Choose a rating from 1 to 5 stars.");
@@ -208,7 +140,6 @@ export async function createEcommerceReview(data: Omit<Partial<Review>, "id">) {
 
 export async function updateEcommerceReview(id: string, data: Partial<Review>) {
   const user = await requireUser();
-  await ready();
   const existing = await db.getById<Review>("ecom_reviews", id);
   if (!existing || (existing.user_id !== user.id && user.role !== "admin")) throw new Error("You cannot edit this review.");
   if (user.role !== "admin" && ("visible" in data || "verified_purchase" in data || "user_id" in data || "order_id" in data || "product_id" in data)) {
@@ -219,7 +150,6 @@ export async function updateEcommerceReview(id: string, data: Partial<Review>) {
 
 export async function deleteEcommerceReview(id: string) {
   const user = await requireUser();
-  await ready();
   const existing = await db.getById<Review>("ecom_reviews", id);
   if (!existing || (existing.user_id !== user.id && user.role !== "admin")) throw new Error("You cannot delete this review.");
   return db.remove("ecom_reviews", id);
@@ -227,20 +157,17 @@ export async function deleteEcommerceReview(id: string) {
 
 export async function createEcommerceCategory(name: string) {
   await requireAdmin();
-  await ready();
   return db.insert("ecom_categories", { name });
 }
 
 export async function readEcommercePrompts() {
   await requireAdmin();
-  await ready();
   return db.getAll<{ id: string; name: string; body: string; created_at?: string }>("ecom_ai_prompts");
 }
 
 export async function cleanupEcommerceAccount(userId: string) {
   const user = await requireUser();
   if (user.id !== userId && user.role !== "admin") throw new Error("You cannot clean up another account.");
-  await ready();
   const [orders, reviews, carts] = await Promise.all([
     db.getAll<Order>("ecom_orders"),
     db.getAll<Review>("ecom_reviews"),
