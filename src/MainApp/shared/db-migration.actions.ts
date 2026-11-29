@@ -191,8 +191,14 @@ export async function runDatabaseMigration(input: {
       for (const { collection, records } of snapshots) {
         const summary = results.find((item) => item.collection === collection)!;
         summary.status = "failed";
-        summary.message = "Target verified. Source cleanup started; retry only after checking this collection.";
-        for (const record of records) await source.db.remove(collection, record.id);
+        summary.message = "Target verified. Source cleanup started; check this collection before retrying.";
+        for (const record of records) {
+          const current = await source.db.getById<MigrationRecord>(collection, record.id);
+          if (!current || stableSerialize(current) !== stableSerialize(record)) {
+            throw new Error("Source record " + record.id + " changed during cleanup in " + collection + ". Remaining source records were kept.");
+          }
+          await source.db.remove(collection, record.id);
+        }
         const remaining = await source.db.getAll<MigrationRecord>(collection);
         if (remaining.length !== 0) {
           summary.status = "failed";
