@@ -3,11 +3,12 @@
 // ============================================================================
 // E-COMMERCE APP CONTROLLER
 // Coordinates screen state, user actions, and feature UI for the E-Commerce app.
-// Route matching lives in ../app.tsx. Data access lives in ../data/.
-// Reusable visual pieces live in ../components/, grouped by feature.
+// Route matching lives in ../../app.tsx. Data access lives in ../../data/.
+// Reusable visual pieces live in ../../components/, grouped by feature.
 // ============================================================================
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import '@/mini-apps/ecommerce/account_cleanup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
