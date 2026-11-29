@@ -29,6 +29,7 @@ import ThankYouScreen from '../../components/public/ThankYou/ThankYouScreen';
 import ProductDetailsScreen from '../../components/public/ProductDetails/ProductDetailsScreen';
 import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
 import { useStoreAnalytics } from '../../features/analytics/useStoreAnalytics';
+import { useCheckout } from '../../features/checkout/useCheckout';
 import { OrderProgress, StatusPill } from '../../components/orders/OrderStatus';
 
 // ============================================================================
@@ -52,12 +53,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const cartSaveQueue = useMemo(() => ({ current: Promise.resolve() as Promise<void> }), []);
   const [busy, setBusy] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [checkoutAddress, setCheckoutAddress] = useState('');
-  const [checkoutName, setCheckoutName] = useState('');
-  const [checkoutPhone, setCheckoutPhone] = useState('');
-  const [checkoutCity, setCheckoutCity] = useState('');
-  const [checkoutPostal, setCheckoutPostal] = useState('');
-  const [formError, setFormError] = useState('');
   const [editing, setEditing] = useState<Product | null>(null);
   const [productForm, setProductForm] = useState({ name: '', description: '', category: 'Footwear', price: '1999', discount: '0', stock: '10', image: '', images: [''] });
   const [selectedProductImage, setSelectedProductImage] = useState(0);
@@ -227,6 +222,29 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const subtotal = cartDetails.reduce((sum, line) => sum + salePrice(line.product) * line.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+
+  const {
+    checkoutAddress,
+    setCheckoutAddress,
+    checkoutName,
+    setCheckoutName,
+    checkoutPhone,
+    setCheckoutPhone,
+    checkoutCity,
+    setCheckoutCity,
+    checkoutPostal,
+    setCheckoutPostal,
+    formError,
+    placeOrder,
+  } = useCheckout({
+    user,
+    cartDetails,
+    subtotal,
+    shipping,
+    loadData,
+    setCart,
+    setBusy,
+  });
   const { deliveredOrders, deliveredRevenue, deliveredUnits, averageOrderValue, categorySales } = useStoreAnalytics(orders, products);
 
   // ============================================================================
@@ -250,40 +268,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     setCart(current => current.map(line => line.product_id === productId ? { ...line, quantity } : line));
   }
 
-  async function placeOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError('');
-    if (!checkoutName.trim() || !checkoutPhone.trim() || !checkoutAddress.trim() || !checkoutCity.trim() || !checkoutPostal.trim()) {
-      setFormError('Complete every delivery field before placing your order.'); return;
-    }
-    if (cartDetails.length === 0) { setFormError('Your bag is empty.'); return; }
-    setBusy(true);
-    try {
-      const freshProducts = await getProducts();
-      const orderItems: OrderItem[] = [];
-      for (const line of cartDetails) {
-        const latest = freshProducts.find(p => p.id === line.product.id);
-        if (!latest || !latest.active || latest.stock < line.quantity) throw new Error(latest ? latest.name + ' does not have enough stock.' : 'A product in your bag is no longer available.');
-        orderItems.push({ product_id: latest.id, name: latest.name, price: salePrice(latest), quantity: line.quantity, image: latest.images?.[0] || latest.image, category: latest.category });
-      }
-      for (const item of orderItems) {
-        const latest = freshProducts.find(p => p.id === item.product_id)!;
-        await updateProduct(latest.id, { stock: latest.stock - item.quantity });
-      }
-      const order = await createOrder({
-        user_id: user!.id, customer_name: checkoutName.trim(), customer_email: user!.email,
-        items: orderItems, subtotal, shipping, total: subtotal + shipping,
-        status: 'placed', address: [checkoutAddress, checkoutCity, checkoutPostal].join(', '),
-      });
-      setCart([]);
-      await notifications.create({ user_id: user!.id, title: 'Order placed', product_name: orderItems[0]?.name, product_image: orderItems[0]?.image, order_id: order.id, message: orderItems.length > 1 ? `${orderItems[0].name} and ${orderItems.length - 1} more item(s) are in your order.` : `${orderItems[0]?.name || 'Your item'} is in your order.`, href: '/ecommerce/orders' }).catch(() => undefined);
-      await loadData();
-      window.location.href = '/ecommerce/thank-you/' + order.id;
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'We could not place your order. Please try again.');
-      await loadData();
-    } finally { setBusy(false); }
-  }
+
 
   // ============================================================================
   // ADMIN ACTIONS
