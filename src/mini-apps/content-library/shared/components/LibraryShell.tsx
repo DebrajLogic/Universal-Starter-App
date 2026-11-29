@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { Header } from "@/shared/layout/Header";
 import { Footer } from "@/shared/layout/Footer";
+import { ActionButton } from "@/MainApp/ui/ActionButton";
 import { signOutLibraryUser } from "../auth.actions";
 import type { AuthUser } from "@/MainApp/server";
 
@@ -21,11 +22,17 @@ export function LibraryShell({ user, children }: LibraryShellProps) {
   const accountLinks = user ? (
     <div className="flex items-center gap-3">
       <span className="hidden text-xs text-color_5 sm:inline">{user.name} · {user.role}</span>
-      <form action={signOutLibraryUser}>
-        <button type="submit" className="rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold text-color_4 hover:bg-color_3">
-          Sign out
-        </button>
-      </form>
+      <ActionButton
+        type="button"
+        onClick={async () => {
+          await signOutLibraryUser();
+          window.location.assign("/login");
+        }}
+        loadingText="Signing out..."
+        className="rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold text-color_4 hover:bg-color_3 disabled:opacity-50"
+      >
+        Sign out
+      </ActionButton>
     </div>
   ) : (
     <div className="flex items-center gap-3">
