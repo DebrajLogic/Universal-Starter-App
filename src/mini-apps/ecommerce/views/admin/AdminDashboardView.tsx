@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BarChart3, LayoutDashboard, MessageSquare, Package, ShoppingBag } from "lucide-react";
 import { getAdminProducts } from "../../features/products/products.queries";
+import { getProductCategories, getEcommercePrompts } from "../../features/catalog/catalog.queries";
+import { AdminProductsClient } from "../../features/products/components/AdminProductsClient";
 import { getAdminOrders } from "../../features/orders/orders.queries";
 import { getStoreAnalytics } from "../../features/analytics/analytics.queries";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
@@ -14,10 +16,12 @@ const ADMIN_NAV = [
 ];
 
 export async function AdminDashboardView({ slug = [] }: { slug?: string[] }) {
-  const [products, orders, analytics] = await Promise.all([
+  const [products, orders, analytics, categories, prompts] = await Promise.all([
     getAdminProducts(),
     getAdminOrders(),
     getStoreAnalytics(),
+    getProductCategories(),
+    getEcommercePrompts(),
   ]);
   return (
     <EcommerceShell slug={slug} activeTitle="Admin dashboard">
@@ -66,17 +70,8 @@ export async function AdminDashboardView({ slug = [] }: { slug?: string[] }) {
             </div>
           </aside>
 
-          <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1 p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-color_5">Workspace overview</p>
-            <h2 className="mt-2 font-serif text-3xl">Your store at a glance</h2>
-            <p className="mt-2 text-sm text-color_5">Pick a section from the left to manage your store.</p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              {ADMIN_NAV.map(({ href, label }) => (
-                <Link key={href} href={href} className="rounded-xl border border-color_3 px-4 py-3 text-sm font-semibold text-color_4 transition hover:bg-color_2">
-                  Open {label.toLowerCase()} →
-                </Link>
-              ))}
-            </div>
+          <div className="min-w-0">
+            <AdminProductsClient initialProducts={products} initialCategories={categories} initialPrompts={prompts} />
           </div>
         </div>
       </section>
