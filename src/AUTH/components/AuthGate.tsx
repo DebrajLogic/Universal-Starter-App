@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { LoaderCircle } from 'lucide-react';
-import { auth } from '@/AUTH/auth/auth_switch';
+import { auth } from '@/AUTH';
 
 function AuthGateContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
