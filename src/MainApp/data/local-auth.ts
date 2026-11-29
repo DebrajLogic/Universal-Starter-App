@@ -89,7 +89,7 @@ async function setSession(userId: string): Promise<void> {
   const now = new Date();
   await locked(async () => {
     const data = await readFileData();
-    data.sessions = data.sessions.filter((session) => session.user_id !== userId && Date.parse(session.expires_at) > now.getTime());
+    data.sessions = data.sessions.filter((session) => Date.parse(session.expires_at) > now.getTime());
     data.sessions.push({ token_hash: hashToken(token), user_id: userId, created_at: now.toISOString(), expires_at: new Date(now.getTime() + SESSION_TTL_MS).toISOString() });
     await writeFileData(data);
   });
