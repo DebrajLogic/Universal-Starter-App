@@ -21,7 +21,7 @@ type CollectionFacade = {
   delete(id: string): Promise<void>;
 };
 
-const legacyDb: DbContract = MAINAPP_PROVIDERS.database === "appwrite" ? db_appwrite : localJsonDb;
+const legacyDb: DbContract = MAINAPP_PROVIDERS.database === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
 
 // Proxy supports db.content.get() and the legacy DbContract methods.
 export const db = new Proxy(legacyDb as DbContract & Record<string, CollectionFacade>, {
