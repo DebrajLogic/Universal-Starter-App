@@ -701,7 +701,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
         <Link onClick={() => setAccountMenuOpen(false)} href={withBreadcrumbContext('/ecommerce/orders')} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">My orders</Link>
         <Link onClick={() => setAccountMenuOpen(false)} href={withBreadcrumbContext('/ecommerce/dashboard/settings')} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">Settings</Link>
         {isAdmin && <Link onClick={() => setAccountMenuOpen(false)} href={adminHref} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">Admin dashboard</Link>}
-        <button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="mt-1 flex w-full items-center gap-2 border-t border-color_3 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"><LogOut size={15}/> Sign out</button>
+        <AuthSignOutButton onStart={() => setAccountMenuOpen(false)} onError={message => notify.error(message)} redirectTo="/login?next=%2Fecommerce" className="mt-1 flex w-full items-center gap-2 border-t border-color_3 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"/>
       </div>}
     </div>
   );
