@@ -27,8 +27,14 @@ export type DashboardShellFeatures = {
   navigation?: boolean;
   header?: boolean;
   roleBadge?: boolean;
+  sidebarTop?: boolean;
+  sidebarSlot?: boolean;
   sidebarStatus?: boolean;
   sidebarFooter?: boolean;
+  headerActions?: boolean;
+  profileSlot?: boolean;
+  statusSlot?: boolean;
+  footerSlot?: boolean;
   mobileDrawer?: boolean;
 };
 
@@ -66,8 +72,14 @@ const DEFAULT_FEATURES: Required<DashboardShellFeatures> = {
   navigation: true,
   header: true,
   roleBadge: true,
+  sidebarTop: true,
+  sidebarSlot: true,
   sidebarStatus: true,
   sidebarFooter: true,
+  headerActions: true,
+  profileSlot: true,
+  statusSlot: true,
+  footerSlot: true,
   mobileDrawer: false,
 };
 
@@ -132,8 +144,8 @@ export function DashboardShell({
               {showMobileDrawer && <button type="button" onClick={() => setMobileNavOpen(false)} aria-label="Close navigation" className="rounded-lg p-2 text-color_5 hover:bg-color_3 lg:hidden"><X size={18}/></button>}
             </div>
 
-            {sidebarTop && <div className="px-2 pb-3">{sidebarTop}</div>}
-            {sidebarSlot && <div className="px-2 pb-3">{sidebarSlot}</div>}
+            {enabled.sidebarTop && sidebarTop && <div className="px-2 pb-3">{sidebarTop}</div>}
+            {enabled.sidebarSlot && sidebarSlot && <div className="px-2 pb-3">{sidebarSlot}</div>}
 
             {enabled.navigation && (
               <nav aria-label={brandName + " dashboard navigation"} className={"mt-3 " + (showMobileDrawer ? "space-y-5" : "flex gap-1 overflow-x-auto pb-1 lg:block lg:space-y-5 lg:overflow-visible")}>
@@ -177,16 +189,16 @@ export function DashboardShell({
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                 {enabled.roleBadge && roleLabel && <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1.5 text-[11px] font-medium text-color_5">{roleLabel}</span>}
-                {profileSlot}
-                {headerActions}
+                {enabled.profileSlot && profileSlot}
+                {enabled.headerActions && headerActions}
               </div>
             </header>
           )}
           <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">
             {children}
           </main>
-          {statusSlot && <div className="shrink-0 border-t border-color_3 px-4 py-2 sm:px-6 lg:px-8">{statusSlot}</div>}
-          {footerSlot && <div className="shrink-0 border-t border-color_3 px-4 py-3 sm:px-6 lg:px-8">{footerSlot}</div>}
+          {enabled.statusSlot && statusSlot && <div className="shrink-0 border-t border-color_3 px-4 py-2 sm:px-6 lg:px-8">{statusSlot}</div>}
+          {enabled.footerSlot && footerSlot && <div className="shrink-0 border-t border-color_3 px-4 py-3 sm:px-6 lg:px-8">{footerSlot}</div>}
         </div>
       </div>
     </section>
