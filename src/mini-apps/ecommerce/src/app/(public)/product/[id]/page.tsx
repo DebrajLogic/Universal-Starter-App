@@ -1,9 +1,6 @@
 // ============================================================================
-// PRODUCT DETAILS PAGE
-// Route: /ecommerce/product/:id
+// PRODUCT DETAILS PAGE — /ecommerce/product/:id
 // ============================================================================
 import EcommerceClient from '../../../../../app/EcommerceClient';
-
-export default function ProductDetailsPage({ params }: { params: { id: string } }) {
-  return <EcommerceClient slug={['product', params.id]} routeKey="product" />;
-}
+import type { EcommercePageProps } from '../../../page-types';
+export default function ProductDetailsPage({ productId }: EcommercePageProps) { return <EcommerceClient slug={['product', productId || '']} routeKey="product" />; }
