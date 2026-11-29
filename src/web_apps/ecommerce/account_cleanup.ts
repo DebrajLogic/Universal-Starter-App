@@ -1,5 +1,4 @@
-import { db } from '@/DB';
-import { registerAccountCleanup } from '@/AUTH/account_cleanup';
+import { db, registerAccountCleanup } from '@/MainApp';
 import type { CartRecord, Order, Review } from './types';
 
 // E-Commerce owns these records and registers their cleanup with shared AUTH.
