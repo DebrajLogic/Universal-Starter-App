@@ -87,18 +87,60 @@ Notifications use the shared database capability internally. Mini-apps do not ne
 
 ## E-Commerce is the reference mini-app
 
-The app entry file owns route matching. The Next.js catch-all route only selects the mini-app; it does not know the mini-app's internal pages. This keeps URL rules close to the app that owns them.
+Each mini-app gets its own internal app tree. MainApp has one real Next.js router because Next.js only discovers routes under the root \`src/app/\`. MainApp resolves the first URL segment, then the selected mini-app resolves its own routes and renders its own page modules. The nested tree follows the same shape as a standalone Next.js app, but it is loaded by the mini-app route resolver rather than discovered by Next.js itself.
 
-E-Commerce is the working example for new mini-apps:
+E-Commerce currently follows this structure:
 
-- `src/mini-apps/ecommerce/app.tsx` — owns the E-Commerce route map.
-- `src/mini-apps/ecommerce/app/EcommerceClient.tsx` — coordinates screen state and feature UI.
-- `src/mini-apps/ecommerce/data/queries.ts` — reads through `@/MainApp`.
-- `src/mini-apps/ecommerce/data/actions.ts` — writes through `@/MainApp`.
-- `src/mini-apps/ecommerce/data/types.ts` — defines E-Commerce records.
-- `src/mini-apps/ecommerce/components/` — reusable E-Commerce UI, grouped by feature.
-- `src/mini-apps/ecommerce/account_cleanup.ts` — registers E-Commerce-owned data cleanup.
-- Shared account screens and actions live under `src/AUTH`.
+\`\`\`text
+src/mini-apps/ecommerce/
+├── app.tsx                         # E-Commerce route resolver
+├── account_cleanup.ts              # Deletes E-Commerce-owned user data
+├── components/                     # E-Commerce-only UI pieces
+│   ├── catalog/
+│   └── orders/
+├── data/                           # Reads, writes, types, and seed records
+│   ├── actions.ts
+│   ├── queries.ts
+│   ├── seed.ts
+│   └── types.ts
+├── lib/                            # App-specific helper functions
+│   └── formatters.ts
+└── src/
+    ├── app/                        # App Router-style route tree
+    │   ├── (public)/
+    │   │   ├── layout.tsx
+    │   │   ├── page.tsx
+    │   │   ├── cart/page.tsx
+    │   │   ├── checkout/page.tsx
+    │   │   ├── product/[id]/page.tsx
+    │   │   └── thank-you/page.tsx
+    │   ├── (user)/
+    │   │   ├── layout.tsx
+    │   │   ├── dashboard/page.tsx
+    │   │   └── orders/page.tsx
+    │   ├── (admin)/
+    │   │   ├── layout.tsx
+    │   │   └── admin/page.tsx
+    │   ├── layout.tsx
+    │   ├── page-types.ts
+    │   └── route-map.tsx
+    └── controllers/
+        └── EcommerceController.tsx
+\`\`\`
+
+The page modules and layouts now have their own files. The controller still coordinates much of the existing screen state and JSX so the working store behavior stays intact during this route migration. The next refactor can move each screen's UI and actions into focused public, customer, and admin components without changing the route structure.
+
+**Important Next.js boundary:** a nested \`src/mini-apps/ecommerce/src/app/\` folder is not a second Next.js App Router. Its \`page.tsx\` and \`layout.tsx\` files are loaded through \`route-map.tsx\`. Keep real Next.js middleware/proxy, root HTML/body layout, API route handlers, and server boundaries in MainApp's root \`src/app/\` or root middleware/proxy. A mini-app should expose its own access-policy helpers for MainApp to call; it cannot install a second Next.js middleware pipeline.
+
+When adding a page:
+
+1. Create its page module under the right route group in the mini-app's \`src/app/\`.
+2. Register the page in \`src/app/route-map.tsx\`.
+3. Add its URL matcher in the mini-app's \`app.tsx\`.
+4. Put shared mini-app UI in \`components/\`, data access in \`data/\`, and app helpers in \`lib/\`.
+5. Import shared capabilities from \`@/MainApp\` only.
+
+Shared account screens and actions live under \`src/AUTH\` and are exported through \`@/MainApp\`.
 
 Copy the folder shape and shared-capability boundary, not the business rules. A booking app should create booking records; it should not copy E-Commerce product or order logic.
 
