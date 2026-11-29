@@ -12,7 +12,7 @@ export const DATABASE_PROVIDERS: ProviderDefinition[] = [
   { id: 'localstorage', name: 'LocalStorage', detail: 'Legacy browser-based storage adapter', readiness: 'ready', active: false, statusLabel: 'Browser storage adapter' },
   { id: 'supabase', name: 'Supabase', detail: 'PostgreSQL cloud database', readiness: 'available', active: false, statusLabel: 'Adapter boilerplate available · credentials required' },
   { id: 'firebase', name: 'Firebase', detail: 'Cloud Firestore', readiness: 'available', active: false, statusLabel: 'Adapter available · credentials required' },
-  { id: 'mongodb', name: 'MongoDB', detail: 'MongoDB database', readiness: 'available', active: false, statusLabel: 'Adapter available · credentials required' },
+  { id: 'mongodb', name: 'MongoDB', detail: 'MongoDB database', readiness: 'available', active: MAINAPP_PROVIDERS.database === 'mongodb', statusLabel: 'MongoDB Atlas · MONGODB_URI + MONGODB_DB_NAME' },
   { id: 'appwrite', name: 'Appwrite', detail: 'Appwrite database', readiness: 'available', active: MAINAPP_PROVIDERS.database === 'appwrite', statusLabel: 'Appwrite TablesDB' },
 ];
 
