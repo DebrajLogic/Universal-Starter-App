@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { getCartLines } from "@/mini-apps/ecommerce/migration/features/cart/cart.queries";
-import { getActiveProducts } from "@/mini-apps/ecommerce/migration/features/products/products.queries";
-import type { Product } from "@/mini-apps/ecommerce/migration/shared/types";
-import { EcommerceStateProvider } from "@/mini-apps/ecommerce/migration/shared/components/EcommerceStateProvider";
+import { getCartLines } from "@/mini-apps/ecommerce/features/cart/cart.queries";
+import { getActiveProducts } from "@/mini-apps/ecommerce/features/products/products.queries";
+import type { Product } from "@/mini-apps/ecommerce/shared/types";
+import { EcommerceStateProvider } from "@/mini-apps/ecommerce/shared/components/EcommerceStateProvider";
 
 export default async function MiniAppLayout({
   children,
