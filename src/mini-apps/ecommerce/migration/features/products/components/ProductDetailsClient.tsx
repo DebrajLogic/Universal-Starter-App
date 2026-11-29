@@ -5,10 +5,10 @@ import { notify } from "@/MainApp";
 import { createReview, updateReview } from "../../reviews/reviews.actions";
 import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 import { ProductArt } from "../../catalog/components/ProductArt";
-import type { Product, Review } from "../../../shared/types";
+import type { Review } from "../../../shared/types";
 import { discountPercent, formatReviewDate, money } from "../../../shared/lib/formatters";
 
-type Props = { product: Product | null; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
+type Props = { productId: string; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
 
 export function ProductDetailsClient({ product, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName }: Props) {
   const { cart, setQuantity } = useEcommerceCart();
