@@ -7,6 +7,7 @@ import {
   Check, ChevronDown, CircleHelp, Command, FileText, LayoutDashboard,
   Plus, Search, Settings2, Users,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import {
   DashboardLabShell,
   type DashboardLabFeatures,
@@ -57,7 +58,7 @@ function MetricCard({ label, value, change, icon: Icon }: {
   label: string;
   value: string;
   change: string;
-  icon: typeof Users;
+  icon: LucideIcon;
 }) {
   return (
     <article className="rounded-2xl border border-color_3 bg-color_2 p-5">
