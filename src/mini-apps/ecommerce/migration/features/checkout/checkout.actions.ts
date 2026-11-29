@@ -23,8 +23,10 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cart
   // come from the fresh server-side product rows below.
   const quantities = new Map<string, number>();
   for (const line of Array.isArray(cartLines) ? cartLines : []) {
-    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 999) continue;
-    quantities.set(line.product_id, (quantities.get(line.product_id) ?? 0) + line.quantity);
+    if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 99999) continue;
+    const nextQuantity = (quantities.get(line.product_id) ?? 0) + line.quantity;
+    if (nextQuantity > 99999) throw new Error("The quantity for an item is too high.");
+    quantities.set(line.product_id, nextQuantity);
   }
   if (!quantities.size) throw new Error("Your bag is empty.");
 
