@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import type { OrderRecord, OrderStatus } from "./orders.types";
+import { OrderSchema, OrderStatusSchema, type OrderRecord } from "./orders.types";
 
 async function requireAdmin() {
   const user = await auth.getCurrentUser();
@@ -9,13 +9,14 @@ async function requireAdmin() {
   return user;
 }
 
-export async function updateOrderStatus(id: string, status: OrderStatus) {
+export async function updateOrderStatus(id: string, status: unknown) {
   await requireAdmin();
-  const allowed: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
-  if (!id || !allowed.includes(status)) throw new Error("Choose a valid order status.");
-  const existing = await db.getById<OrderRecord>("ecom_orders", id);
-  if (!existing) throw new Error("This order no longer exists.");
-  const updated = await db.update("ecom_orders", id, { status });
+  const parsedStatus = OrderStatusSchema.safeParse(status);
+  if (!id || !parsedStatus.success) throw new Error("Choose a valid order status.");
+  const existingRow = await db.getById<unknown>("ecom_orders", id);
+  const existing = OrderSchema.safeParse(existingRow);
+  if (!existing.success) throw new Error("This order no longer exists or contains invalid data.");
+  const updated = await db.update("ecom_orders", id, { status: parsedStatus.data });
   revalidatePath("/ecommerce/admin");
   revalidatePath("/ecommerce/orders");
   return updated;
