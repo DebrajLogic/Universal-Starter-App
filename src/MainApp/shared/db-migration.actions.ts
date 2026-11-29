@@ -1,6 +1,4 @@
 "use server";
-
-import "server-only";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
