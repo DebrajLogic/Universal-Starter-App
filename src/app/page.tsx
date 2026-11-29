@@ -1,15 +1,16 @@
 import Link from 'next/link';
-import { WEB_APP_SWITCHES } from '@/web_apps/web_app_switches';
+import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { DB_SWITCHES } from '@/DB/config/db_switches';
 import { AUTH_SWITCHES } from '@/AUTH/config/auth_switches';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
-// =============================================================================
-// LAUNCHPAD HOME PAGE (Displays active web_apps & switches using color_1..8)
-// =============================================================================
+// ============================================================================
+// MAINAPP LAUNCHPAD
+// Lists enabled mini-apps and shows the active infrastructure providers.
+// ============================================================================
 export default function HomePage() {
-  const activeApps = Object.entries(WEB_APP_SWITCHES).filter(([, cfg]) => cfg.enabled);
+  const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([, cfg]) => cfg.enabled);
   const activeDb = Object.entries(DB_SWITCHES).find(([, isOn]) => isOn)?.at(0) || 'none';
   const activeAuth = Object.entries(AUTH_SWITCHES).find(([, isOn]) => isOn)?.at(0) || 'none';
 
@@ -27,7 +28,7 @@ export default function HomePage() {
           </span>
         </div>
 
-        <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Web Apps</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
         <p className="mt-2 text-color_5">
           Select any enabled mini-app below to launch its isolated routes and custom UI.
         </p>
