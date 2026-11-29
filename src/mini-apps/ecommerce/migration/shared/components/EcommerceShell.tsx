@@ -4,7 +4,9 @@ import { auth } from "@/MainApp/server";
 import { getCartLines } from "../../features/cart/cart.queries";
 import { EcommerceHeader } from "./EcommerceHeader";
 
-export async function EcommerceShell({ children }: { children: ReactNode }) {
+export type EcommerceCrumb = { label: string; href?: string };
+
+export async function EcommerceShell({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: EcommerceCrumb[] }) {
   const user = await auth.getCurrentUser();
   const cartLines = await getCartLines();
   const cartCount = cartLines.reduce((total, line) => total + line.quantity, 0);
@@ -18,7 +20,7 @@ export async function EcommerceShell({ children }: { children: ReactNode }) {
         </nav>
       </div>
     </header>
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{breadcrumbs.length > 0 && <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">{breadcrumbs.map((crumb, index) => <span key={crumb.label + index} className="inline-flex items-center gap-2">{index > 0 && <span aria-hidden="true">›</span>}{crumb.href ? <Link href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</Link> : <span aria-current="page" className="font-semibold text-color_4">{crumb.label}</span>}</span>)}</nav>}{children}</main>
     <footer className="mt-12 border-t border-color_3">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-color_5 sm:px-6 lg:px-8">
         <span>ShopCraft · Everyday objects, chosen well.</span>
