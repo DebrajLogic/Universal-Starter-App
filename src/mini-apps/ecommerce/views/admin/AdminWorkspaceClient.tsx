@@ -142,6 +142,7 @@ export function AdminWorkspaceClient({
           <span>Changes save through the store tools</span>
         </div>
       }
+      heightMode="parent"
       features={{ breadcrumbs: false, rightDrawer: false, banner: false }}
     >
       <div className="min-w-0">
