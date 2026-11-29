@@ -46,6 +46,11 @@ const testCases: { key: keyof DashboardLabFeatures; label: string }[] = [
   { key: "footer", label: "Footer" },
   { key: "mobileDrawer", label: "Mobile drawer" },
   { key: "collapsibleSidebar", label: "Collapsible sidebar" },
+  { key: "search", label: "Search slot" },
+  { key: "headerActions", label: "Header actions" },
+  { key: "sidebarTop", label: "Sidebar top slot" },
+  { key: "sidebarFooter", label: "Sidebar footer slot" },
+  { key: "banner", label: "Banner slot" },
 ];
 
 function MetricCard({ label, value, change, icon: Icon }: {
@@ -78,6 +83,11 @@ export function DashboardLabPlayground() {
     footer: true,
     mobileDrawer: true,
     collapsibleSidebar: false,
+    search: true,
+    headerActions: true,
+    sidebarTop: true,
+    sidebarFooter: true,
+    banner: true,
   });
   const [accent, setAccent] = useState("var(--color-color_6)");
   const [showBanner, setShowBanner] = useState(true);
