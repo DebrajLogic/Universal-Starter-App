@@ -8,7 +8,7 @@ Clone this repository to build and deploy ANY application—E-Commerce, SaaS, Bl
 
 ## 1. Core Architectural Rules (Read First)
 
-1. **Zero Cross-App Imports:** Mini-apps inside `src/mini-apps/` are completely independent. Deleting any folder inside `src/mini-apps/` (and turning it `false` in `mini_app_switches.ts`) must never break the rest of the build.
+1. **Independent Mini-Apps:** Each folder inside `src/mini-apps/` owns its routes, components, data, and styles. Mini-apps never import from one another. To remove one safely, unregister its route, switch, cleanup, and Control Center entry before deleting its folder.
 
 2. **One-Way Dependency Flow:**
    - `src/mini-apps/*` can import from `src/MainApp/` and approved shared UI/services.
