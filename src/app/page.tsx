@@ -1,13 +1,17 @@
 import Link from 'next/link';
 import { ArrowUpRight, Database } from 'lucide-react';
+import { MainAppDashboard } from './MainAppDashboard';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { providerSettings } from '@/MainApp/data/provider-settings';
 import { localJsonAuth } from '@/MainApp/data/local-auth';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
   const [activeProviders, currentUser] = await Promise.all([providerSettings.get(), localJsonAuth.getCurrentUser()]);
+  const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
   const isSuperAdmin = currentUser?.role === 'super_admin';
   const defaults = Object.fromEntries(Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [id, {
     enabled: app.enabled, database: activeProviders.database, auth: "local_session" as const,
@@ -29,18 +33,19 @@ export default async function HomePage() {
             <Link href="/control-center/database-migration" className="inline-flex items-center gap-2 rounded-xl bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">Open Migration Studio <ArrowUpRight size={16}/></Link>
           </div>
         </section>}
-        <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
-        <p className="mt-2 text-color_5">Select any enabled mini-app below to launch its isolated routes and custom UI.</p>
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {activeApps.map(([key, app]) => (
-            <Link key={key} href={key === "content_library" ? "/content_library" : `/${key}`} className="group rounded-2xl border border-color_3 bg-color_2 p-6 transition hover:border-color_6 hover:shadow-lg">
-              <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold text-color_4">{app.name}</h2><span className="rounded-full border border-emerald-500/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-600">Enabled</span></div>
-              <p className="mt-2 text-sm leading-6 text-color_5">{app.description}</p>
-              <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-color_5"><span className="rounded-full border border-color_3 px-2.5 py-1">DB · {miniApps[key].database}</span><span className="rounded-full border border-color_3 px-2.5 py-1">Auth · {miniApps[key].auth}</span></div>
-              <span className="mt-5 inline-block text-xs font-semibold text-color_6 group-hover:underline">Launch mini-app →</span>
-            </Link>
-          ))}
-        </div>
+        {isAdmin ? <MainAppDashboard initialSettings={miniApps} /> : <>
+          <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
+          <p className="mt-2 text-color_5">Select an enabled mini-app to open it.</p>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {activeApps.map(([key, app]) => (
+              <Link key={key} href={key === "content_library" ? "/content_library" : `/${key}`} className="group rounded-2xl border border-color_3 bg-color_2 p-6 transition hover:border-color_6 hover:shadow-lg">
+                <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold text-color_4">{app.name}</h2><span className="rounded-full border border-emerald-500/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-600">Enabled</span></div>
+                <p className="mt-2 text-sm leading-6 text-color_5">{app.description}</p>
+                <span className="mt-5 inline-block text-xs font-semibold text-color_6 group-hover:underline">Launch mini-app →</span>
+              </Link>
+            ))}
+          </div>
+        </>}
       </main>
       <Footer />
     </div>
