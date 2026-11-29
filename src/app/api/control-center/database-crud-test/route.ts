@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db_appwrite } from '@/DB/db/db_services/db_appwrite';
+import type { BaseRecord } from '@/DB/db/db_contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,11 @@ function getErrorDetails(error: unknown) {
     type: typeof value?.type === 'string' ? value.type : null,
     message,
   };
+}
+
+interface CrudTestRow extends BaseRecord {
+  probe: string;
+  phase: string;
 }
 
 function failedStep(step: string, error: unknown) {
@@ -140,10 +146,10 @@ export async function POST(request: NextRequest) {
   // ========================================================================
 
   if (tableCreated) {
-    let createdRow: Awaited<ReturnType<typeof db_appwrite.insert>> | null = null;
+    let createdRow: CrudTestRow | null = null;
 
     try {
-      createdRow = await db_appwrite.insert(tableId, {
+      createdRow = await db_appwrite.insert<CrudTestRow>(tableId, {
         probe: 'universal-starter-app-crud-test',
         phase: 'created',
       });
@@ -155,7 +161,7 @@ export async function POST(request: NextRequest) {
 
     if (!failedAt && createdRow) {
       try {
-        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        const row = await db_appwrite.getById<CrudTestRow>(tableId, createdRow.id);
         if (!row || row.probe !== 'universal-starter-app-crud-test' || row.phase !== 'created') {
           throw new Error('The adapter did not return the row with the saved values.');
         }
