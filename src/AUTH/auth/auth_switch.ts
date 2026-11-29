@@ -23,7 +23,11 @@ export const auth: AuthContract = {
   signOut: () => provider.signOut(),
   async deleteAccount() {
     const user: AuthUser | null = await provider.getCurrentUser();
-    if (user) await runAccountCleanups(user);
+    if (user) {
+      // Load every registered mini-app cleanup before running the shared lifecycle.
+      await import('../account_cleanup_bootstrap');
+      await runAccountCleanups(user);
+    }
     await provider.deleteAccount();
   },
 };
