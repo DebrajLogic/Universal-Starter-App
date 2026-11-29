@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { notify } from "@/MainApp";
 import { saveCart } from "../../features/cart/cart.actions";
 import type { CartDetail } from "../../features/cart/cart.types";
@@ -114,7 +114,7 @@ export function EcommerceStateProvider({ initialCart, children }: { initialCart:
     setQuantity,
     flushCart,
     clearAfterCheckout,
-  }), [cart, addToCart, setQuantity, flushCart, clearAfterCheckout]);
+  }), [cart, products, addToCart, setQuantity, flushCart, clearAfterCheckout]);
 
   return <EcommerceCartContext.Provider value={value}>{children}</EcommerceCartContext.Provider>;
 }
