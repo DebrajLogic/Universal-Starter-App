@@ -4,52 +4,37 @@ import { providerSettings } from '@/MainApp/data/provider-settings';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
-// ============================================================================
-// MAINAPP LAUNCHPAD
-// Lists enabled mini-apps and shows the active infrastructure providers.
-// ============================================================================
 export default async function HomePage() {
-  const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([, cfg]) => cfg.enabled);
-  const activeProviders = await providerSettings.get();
-  const activeDb = activeProviders.database;
-  const activeAuth = activeProviders.auth;
+  const defaults = Object.fromEntries(Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [id, {
+    enabled: app.enabled, database: "local-json" as const, auth: "local_session" as const,
+  }]));
+  const [activeProviders, miniApps] = await Promise.all([
+    providerSettings.get(),
+    providerSettings.getMiniApps(defaults),
+  ]);
+  const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([id]) => miniApps[id]?.enabled);
 
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
       <Header brandName="Universal Starter App" />
-
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12">
         <div className="mb-8 flex flex-wrap items-center gap-3 text-xs font-medium">
-          <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1 text-color_7">
-            Active DB: {activeDb}
-          </span>
-          <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1 text-color_6">
-            Active Auth: {activeAuth}
-          </span>
+          <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1 text-color_7">Active DB: {activeProviders.database}</span>
+          <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1 text-color_6">Active Auth: {activeProviders.auth}</span>
         </div>
-
         <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
-        <p className="mt-2 text-color_5">
-          Select any enabled mini-app below to launch its isolated routes and custom UI.
-        </p>
-
-        <div className="mt-8 grid gap-6 sm:grid-cols-3">
+        <p className="mt-2 text-color_5">Select any enabled mini-app below to launch its isolated routes and custom UI.</p>
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {activeApps.map(([key, app]) => (
-            <Link
-              key={key}
-              href={`/${key}`}
-              className="group rounded-xl border border-color_3 bg-color_2 p-6 transition hover:border-color_6"
-            >
-              <h2 className="text-lg font-bold text-color_4">{app.name}</h2>
-              <p className="mt-2 text-sm text-color_5">{app.description}</p>
-              <span className="mt-4 inline-block text-xs font-semibold text-color_6 group-hover:underline">
-                Launch /{key} &rarr;
-              </span>
+            <Link key={key} href={key === "content_library" ? "/content_library" : `/${key}`} className="group rounded-2xl border border-color_3 bg-color_2 p-6 transition hover:border-color_6 hover:shadow-lg">
+              <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold text-color_4">{app.name}</h2><span className="rounded-full border border-emerald-500/30 px-2.5 py-1 text-[10px] font-semibold text-emerald-600">Enabled</span></div>
+              <p className="mt-2 text-sm leading-6 text-color_5">{app.description}</p>
+              <div className="mt-5 flex flex-wrap gap-2 text-[10px] text-color_5"><span className="rounded-full border border-color_3 px-2.5 py-1">DB · {miniApps[key].database}</span><span className="rounded-full border border-color_3 px-2.5 py-1">Auth · {miniApps[key].auth}</span></div>
+              <span className="mt-5 inline-block text-xs font-semibold text-color_6 group-hover:underline">Launch mini-app →</span>
             </Link>
           ))}
         </div>
       </main>
-
       <Footer />
     </div>
   );
