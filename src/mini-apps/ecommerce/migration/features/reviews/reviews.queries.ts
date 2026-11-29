@@ -14,6 +14,15 @@ export async function getProductReviewContext(productId: string): Promise<{ revi
   return { reviews, eligibleOrderId: eligibleOrder?.id ?? null, ownReview };
 }
 
+export async function getCustomerReviews(): Promise<Review[]> {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "user")) return [];
+  const rows = await db.getAll<Review>("ecom_reviews");
+  return rows
+    .filter(review => review && review.user_id === user.id && typeof review.id === "string")
+    .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+}
+
 export async function getAdminReviews(): Promise<{ reviews: Review[]; products: Product[] }> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can view customer reviews.");
