@@ -164,4 +164,38 @@ export const localJsonDb = new Proxy({} as LocalDatabase, {
   }
 });
 
+
+/**
+ * Imports records without changing their IDs. Used only by trusted server-side
+ * migrations when moving browser database collections into Local JSON.
+ * Existing non-empty collections are never overwritten.
+ */
+export async function importRecordsIfCollectionEmpty(
+  collection: string,
+  records: Array<Record<string, unknown>>
+): Promise<{ imported: number; skipped: boolean }> {
+  const key = collectionName(collection);
+  return withLock(async () => {
+    const data = await readDatabase();
+    const existing = data[key] ?? [];
+    if (existing.length > 0) return { imported: 0, skipped: true };
+    if (!Array.isArray(records)) throw new Error("Import records must be an array.");
+
+    const seen = new Set<string>();
+    const normalized: LocalRecord[] = records.map((record) => {
+      if (!record || typeof record !== "object" || Array.isArray(record) ||
+          typeof record.id !== "string" || !record.id.trim()) {
+        throw new Error(`A record in "${key}" is missing a valid ID.`);
+      }
+      if (seen.has(record.id)) throw new Error(`Duplicate record ID found in "${key}".`);
+      seen.add(record.id);
+      return structuredClone(record) as LocalRecord;
+    });
+
+    data[key] = normalized;
+    await writeDatabase(data);
+    return { imported: normalized.length, skipped: false };
+  });
+}
+
 export default localJsonDb;
