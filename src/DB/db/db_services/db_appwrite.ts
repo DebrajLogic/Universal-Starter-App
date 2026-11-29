@@ -121,7 +121,6 @@ function wait(ms: number): Promise<void> {
 // ============================================================================
 
 async function createPayloadColumn(
-  client: Client,
   databaseId: string,
   tableId: string
 ): Promise<void> {
@@ -156,7 +155,7 @@ async function createPayloadColumn(
 }
 
 async function ensureTable(databaseId: string, tableId: string): Promise<void> {
-  const { tablesDB, client } = getConnection();
+  const { tablesDB } = getConnection();
 
   let tableExists = false;
   try {
@@ -175,8 +174,18 @@ async function ensureTable(databaseId: string, tableId: string): Promise<void> {
     }
   }
 
-  // Existing tables are upgraded too. A 409 means the column already exists.
-  await createPayloadColumn(client, databaseId, tableId);
+  // Existing tables are upgraded too. Avoid sending a create request when the
+  // payload column is already present.
+  let payloadColumnExists = false;
+  try {
+    await tablesDB.getColumn({ databaseId, tableId, key: "payload" });
+    payloadColumnExists = true;
+  } catch (error) {
+    if (!isNotFound(error)) throw error;
+  }
+  if (!payloadColumnExists) {
+    await createPayloadColumn(databaseId, tableId);
+  }
 
   // Appwrite creates columns asynchronously. Wait until it can be used.
   const maxAttempts = 20;
