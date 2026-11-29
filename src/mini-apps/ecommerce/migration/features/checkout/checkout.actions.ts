@@ -7,7 +7,7 @@ import type { OrderItem, OrderRecord } from "../orders/orders.types";
 import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
 import { getCartIdentity } from "../cart/cart-owner";
 
-export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cartLines: Array<CartLine & { expectedPrice: number }>): Promise<{ id: string }> {
+export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cartLines: Array<CartLine & { expectedPrice: number }>): Promise<{ id: string } | { unavailableItems: Array<{ productId: string; reason: string; availableStock: number | null }> }> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in before placing an order.");
   const name = details.name.trim(), phone = details.phone.trim(), street = details.address.trim(), city = details.city.trim(), postal = details.postal.trim();
@@ -32,15 +32,26 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails, cart
 
   const orderItems: OrderItem[] = [];
   const stockUpdates: Array<{ product: Product; nextStock: number }> = [];
+  const unavailableItems: Array<{ productId: string; reason: string; availableStock: number | null }> = [];
   for (const [productId, quantity] of quantities) {
     const product = products.find(item => item.id === productId && item.active);
-    if (!product) throw new Error("A product in your bag is no longer available.");
-    if (!Number.isInteger(product.stock) || product.stock < quantity) throw new Error(product.name + " does not have enough stock.");
+    if (!product) {
+      unavailableItems.push({ productId, reason: "This product is no longer available.", availableStock: null });
+      continue;
+    }
+    if (!Number.isInteger(product.stock) || product.stock < quantity) {
+      unavailableItems.push({ productId, reason: product.stock > 0 ? `Only ${product.stock} left. Remove this item or update your bag.` : "This product is out of stock.", availableStock: Number.isInteger(product.stock) ? product.stock : 0 });
+      continue;
+    }
     const price = Number(product.price);
-    if (!Number.isFinite(price) || price <= 0) throw new Error(product.name + " has an invalid price.");
+    if (!Number.isFinite(price) || price <= 0) {
+      unavailableItems.push({ productId, reason: "This product has an invalid price and cannot be ordered.", availableStock: product.stock });
+      continue;
+    }
     orderItems.push({ product_id: product.id, name: product.name, price, quantity, image: product.images?.[0] || product.image, category: product.category });
     stockUpdates.push({ product, nextStock: product.stock - quantity });
   }
+  if (unavailableItems.length) return { unavailableItems };
   const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
   const orderData: Omit<Partial<OrderRecord>, "id"> = {
