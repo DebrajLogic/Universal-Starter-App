@@ -212,7 +212,7 @@ export const db_appwrite: DbContract = {
   },
 
   // INSERT — Appwrite creates the row ID and system timestamps.
-  async insert<T extends Partial<BaseRecord>>(
+  async insert<T extends object>(
     collection: string,
     data: T
   ): Promise<T & BaseRecord> {
