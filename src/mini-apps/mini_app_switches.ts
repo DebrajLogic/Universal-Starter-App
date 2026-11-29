@@ -8,6 +8,7 @@ export interface MiniAppConfig {
   name: string;
   description: string;
   tablePrefix: string;
+  collections?: string[];
 }
 
 export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
@@ -34,5 +35,6 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
     name: 'Content Library',
     description: 'A simple place to collect, organize, and share useful resources.',
     tablePrefix: 'library_',
+    collections: ['content', 'bookmarks', 'reviews'],
   },
 };
