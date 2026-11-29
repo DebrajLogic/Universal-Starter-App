@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import './globals.css';
 import { ToastProvider } from '@/shared/plugins/toast/ToastPlugin';
 import { ThemeProvider } from '@/shared/themes/ThemeProvider';
@@ -44,7 +45,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <ToastProvider />
           {children}
-          <ControlCenter />
+          <Suspense fallback={null}>
+            <ControlCenter />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>
