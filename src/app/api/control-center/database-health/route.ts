@@ -46,7 +46,10 @@ export async function GET(request: NextRequest) {
   const provider = request.nextUrl.searchParams.get('provider');
 
   try {
-    if (provider === 'mongodb') {
+    if (provider === 'local-json') {
+      const { db } = await import('@/MainApp/server');
+      await db.getAll('diagnostics');
+    } else if (provider === 'mongodb') {
       const { db_mongodb } = await import('@/DB/db/db_services/db_mongodb');
       await db_mongodb.getAll('usa_health_check');
     } else if (provider === 'firebase') {
