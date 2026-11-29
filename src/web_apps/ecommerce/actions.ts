@@ -1,5 +1,5 @@
 // Mini-app writes. Swap the active DB adapter centrally; callers stay unchanged.
-import { db } from '@/DB/db/db_switch';
+import { db } from '@/DB';
 import type { Product, Order, CartLine, CartRecord } from './types';
 
 export async function createProduct(data: Partial<Product>) {
