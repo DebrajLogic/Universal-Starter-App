@@ -8,7 +8,7 @@ import {
   CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, ArrowUpRight,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
-import { auth } from '@/AUTH/auth/auth_switch';
+import { auth } from '@/AUTH';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
