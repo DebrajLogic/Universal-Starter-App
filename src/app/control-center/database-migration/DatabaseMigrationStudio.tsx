@@ -57,12 +57,14 @@ export default function DatabaseMigrationStudio() {
   function chooseSource(key: DatabaseKey) {
     setSource(key);
     setTargets((current) => current.filter((item) => item !== key));
+    setSwitchActive(false);
     setResult(null);
   }
 
   function chooseTarget(key: DatabaseKey) {
     if (key === source) return;
     setTargets((current) => current.includes(key) ? current : [...current, key]);
+    if (targets.length >= 1 && !targets.includes(key)) setSwitchActive(false);
     setResult(null);
   }
 
@@ -170,7 +172,7 @@ export default function DatabaseMigrationStudio() {
           <div>
             <div className="mb-2"><h2 className="text-sm font-semibold">Target tray</h2><p className="mt-1 text-xs text-color_5">Add one or more destination databases.</p></div>
             <DropZone zone="target">
-              {targets.length ? <div className="space-y-2">{targets.map((key) => <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-color_3 p-3"><span className="flex items-center gap-2 text-sm font-semibold"><Database size={16} className="text-color_6"/>{LABELS[key]}</span><button type="button" onClick={() => {setTargets((current) => current.filter((item) => item !== key));setResult(null);}} className="text-xs text-color_5 hover:text-color_4">Remove</button></div>)}<p className="pt-2 text-xs text-color_5">Drop another connected database to create a second copy.</p></div> : <div className="flex min-h-40 flex-col items-center justify-center text-center"><ArrowDownToLine size={26} className="text-color_5"/><p className="mt-3 text-sm font-semibold">Drop target databases here</p><p className="mt-1 text-xs text-color_5">You can send the same source to multiple targets.</p></div>}
+              {targets.length ? <div className="space-y-2">{targets.map((key) => <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-color_3 p-3"><span className="flex items-center gap-2 text-sm font-semibold"><Database size={16} className="text-color_6"/>{LABELS[key]}</span><button type="button" onClick={() => {setTargets((current) => current.filter((item) => item !== key));setSwitchActive(false);setResult(null);}} className="text-xs text-color_5 hover:text-color_4">Remove</button></div>)}<p className="pt-2 text-xs text-color_5">Drop another connected database to create a second copy.</p></div> : <div className="flex min-h-40 flex-col items-center justify-center text-center"><ArrowDownToLine size={26} className="text-color_5"/><p className="mt-3 text-sm font-semibold">Drop target databases here</p><p className="mt-1 text-xs text-color_5">You can send the same source to multiple targets.</p></div>}
             </DropZone>
           </div>
         </section>
