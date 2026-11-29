@@ -65,6 +65,8 @@ export type DashboardLabShellProps = {
   rightDrawerSlot?: ReactNode;
   footerSlot?: ReactNode;
   features?: DashboardLabFeatures;
+  /** Fill a height-constrained parent when the host app provides its own header and footer. */
+  heightMode?: "viewport" | "parent";
 };
 
 const DEFAULT_FEATURES: Required<DashboardLabFeatures> = {
@@ -105,6 +107,7 @@ export function DashboardLabShell({
   rightDrawerSlot,
   footerSlot,
   features,
+  heightMode = "viewport",
 }: DashboardLabShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -122,7 +125,7 @@ export function DashboardLabShell({
   const sidebarWidth = collapsed && enabled.collapsibleSidebar ? "lg:w-[76px]" : "lg:w-[256px]";
 
   return (
-    <div className="h-dvh w-full overflow-hidden bg-color_1 text-color_4" style={shellStyle}>
+    <div className={(heightMode === "parent" ? "h-full min-h-0" : "h-dvh") + " w-full overflow-hidden bg-color_1 text-color_4"} style={shellStyle}>
       {showSidebar && enabled.mobileDrawer && mobileOpen && (
         <button
           type="button"
