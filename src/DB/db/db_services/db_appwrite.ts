@@ -154,7 +154,7 @@ async function createPayloadColumn(
   }
 }
 
-async function ensureTable(databaseId: string, tableId: string): Promise<void> {
+async function ensureTableUncached(databaseId: string, tableId: string): Promise<void> {
   const { tablesDB } = getConnection();
 
   let tableExists = false;
@@ -235,6 +235,23 @@ async function ensureTable(databaseId: string, tableId: string): Promise<void> {
   );
 }
 
+// Table setup is a one-time task per warm server process. Cache the in-flight
+// promise too, so parallel page requests do not all run the same Appwrite checks.
+const tableSetupCache = new Map<string, Promise<void>>();
+
+async function ensureTable(databaseId: string, tableId: string): Promise<void> {
+  const key = databaseId + ":" + tableId;
+  const cached = tableSetupCache.get(key);
+  if (cached) return cached;
+
+  const setup = ensureTableUncached(databaseId, tableId).catch((error) => {
+    tableSetupCache.delete(key);
+    throw error;
+  });
+  tableSetupCache.set(key, setup);
+  return setup;
+}
+
 async function executeWithTable<T>(
   databaseId: string,
   tableId: string,
@@ -249,7 +266,8 @@ async function executeWithTable<T>(
   } catch (error) {
     if (!isMissingTable(error)) throw error;
 
-    // Repair a table removed between ensureTable() and the actual operation.
+    // A table may have been removed after its successful setup was cached.
+    tableSetupCache.delete(databaseId + ":" + tableId);
     await ensureTable(databaseId, tableId);
 
     try {
