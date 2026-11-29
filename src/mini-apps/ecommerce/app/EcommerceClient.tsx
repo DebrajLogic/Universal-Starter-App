@@ -17,47 +17,17 @@ import {
 import { getProducts, getOrders, getCart, getReviews } from '../data/queries';
 import { createProduct, updateProduct, deleteProduct as removeProduct, createOrder, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../data/actions';
 import type { Product, Order, OrderItem, CartLine, Review } from '../data/types';
+import { PRODUCTS } from '../data/seed';
+import { money, formatReviewDate, discountPercent, salePrice } from '../lib/formatters';
 import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../components/catalog/ProductArt';
 import { OrderProgress, StatusPill } from '../components/orders/OrderStatus';
 
-const PRODUCTS = [
-  { name: 'Everyday Runner', description: 'A light, cushioned shoe built for daily miles and long walks.', category: 'Footwear', price: 3499, compare_at_price: 4299, stock: 18, featured: true },
-  { name: 'Canvas Weekender', description: 'A roomy carry-all for quick trips, gym days, and busy weekends.', category: 'Bags', price: 2199, compare_at_price: 2799, stock: 12, featured: true },
-  { name: 'Studio Headphones', description: 'Clear sound, soft ear cups, and a battery that keeps up.', category: 'Tech', price: 4999, compare_at_price: 5999, stock: 9, featured: true },
-  { name: 'Field Watch', description: 'A clean everyday watch with a durable stainless-steel case.', category: 'Accessories', price: 2899, stock: 15 },
-  { name: 'Classic Hoodie', description: 'A soft cotton-blend layer for cool mornings and late nights.', category: 'Clothing', price: 1799, compare_at_price: 2199, stock: 24 },
-  { name: 'Minimal Desk Lamp', description: 'Warm, focused light for your desk, bedside, or reading corner.', category: 'Home', price: 1599, stock: 7 },
-];
-
-const money = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
-
-function formatReviewDate(value?: string) {
-  if (!value) return 'Date unavailable';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
-
-  const elapsed = Math.max(0, Date.now() - date.getTime());
-  const days = elapsed / 86_400_000;
-  const relative = new Intl.RelativeTimeFormat('en', { numeric: 'always' });
-
-  if (days < 1) {
-    const hours = Math.floor(elapsed / 3_600_000);
-    if (hours < 1) {
-      const minutes = Math.floor(elapsed / 60_000);
-      return minutes < 1 ? 'Just now' : relative.format(-minutes, 'minute');
-    }
-    return relative.format(-hours, 'hour');
-  }
-  if (days < 7) return relative.format(-Math.floor(days), 'day');
-  if (days < 30) return relative.format(-Math.floor(days / 7), 'week');
-  if (days < 365) return relative.format(-Math.max(1, Math.floor(days / 30.4375)), 'month');
-  if (days < 730) return relative.format(-Math.floor(days / 365.25), 'year');
-  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(date);
-}
-const discountPercent = (product: Product) => Number.isFinite(product.discount_percent) ? Math.min(95, Math.max(0, Number(product.discount_percent))) : product.compare_at_price && product.compare_at_price > product.price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
-const salePrice = (product: Product) => product.price;
-
+// ============================================================================
+// APP STATE
+// One controller owns shared state. Route-specific UI is rendered below.
+// Keep data reads/writes in ../data and reusable UI in ../components.
+// ============================================================================
 function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -116,6 +86,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const [adminBreadcrumbSource, setAdminBreadcrumbSource] = useState('');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
+  // ============================================================================
+  // DERIVED APP DATA
+  // Values below are calculated from state; they are not separate DB records.
+  // ============================================================================
   const allProductCategories = [...new Set(['Footwear', 'Bags', 'Tech', 'Accessories', 'Clothing', 'Home', ...customCategories, ...products.map(product => product.category)])].filter(Boolean);
 
   const aiProductPrompt = promptDraft.trim() + '\n\n### LOCKED PRODUCT CATEGORIES — DO NOT EDIT\n\nGenerate exactly ' + allProductCategories.length + ' products, with exactly ONE product from each category below. Do not add, rename, merge, or remove categories.\n\n' + allProductCategories.map(category => '- ' + category).join('\n') + '\n\nEvery product category value in the JSON must exactly match one category above.';
@@ -131,6 +105,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     else setBreadcrumbProductId(null);
   }, [page, productSlug]);
 
+  // ============================================================================
+  // STARTUP AND DATA LIFECYCLE
+  // Load the current account, app data, categories, prompts, and notifications.
+  // ============================================================================
   useEffect(() => {
     let mounted = true;
     db.getAll<{ id: string; name: string; body: string; created_at?: string }>('ecom_ai_prompts').then(rows => { if (mounted) setSavedPrompts(rows.filter(row => typeof row.name === 'string' && typeof row.body === 'string').sort((a,b) => (b.created_at || '').localeCompare(a.created_at || ''))); }).catch(() => undefined);
@@ -287,6 +265,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const purchasedProductIds = new Set(orders.filter(order => order.status !== 'cancelled' && order.user_id === user?.id).flatMap(order => order.items.map(item => item.product_id)));
   const newArrivals = products.filter(product => product.active && product.created_at && Date.now() - new Date(product.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 10);
 
+  // ============================================================================
+  // CUSTOMER ACTIONS
+  // Cart, checkout, and review actions used by the storefront screens.
+  // ============================================================================
   function addToCart(product: Product) {
     if (product.stock < 1) return notify.error('This item is out of stock.');
     setCart(current => {
@@ -339,6 +321,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     } finally { setBusy(false); }
   }
 
+  // ============================================================================
+  // ADMIN ACTIONS
+  // Product, category, order, review, and stock changes live in this section.
+  // ============================================================================
   async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -665,6 +651,10 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     <div className="min-h-screen bg-color_1 px-6 py-24 text-center"><ShieldCheck className="mx-auto mb-4" size={36}/><h1 className="text-2xl font-semibold">Admin access required</h1><p className="mt-2 text-color_5">This local account is not on the admin allowlist.</p><Link className="mt-6 inline-flex rounded-full bg-color_6 px-5 py-3 text-sm text-white" href="/ecommerce">Back to store</Link></div>
   );
 
+  // ============================================================================
+  // ROUTE VIEW
+  // The route map chooses the screen key; this section renders its UI.
+  // ============================================================================
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
       <Header brandName="SHOPCRAFT" brandHref="/ecommerce" navItems={[{ label: 'Shop', href: '/ecommerce' }]} beforeNotifications={cartAction} rightSlot={accountAction} showThemeToggle />
