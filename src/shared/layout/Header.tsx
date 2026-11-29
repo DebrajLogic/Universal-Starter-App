@@ -6,12 +6,7 @@ import { Bell, Check, Trash2, Package, Sun, Moon } from 'lucide-react';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { cn } from '@/shared/utils/helpers';
 import { auth } from '@/AUTH';
-import {
-  deleteNotification,
-  getNotifications,
-  markNotificationRead,
-  type AppNotification,
-} from '@/shared/notifications';
+import { notifications, type AppNotification } from '@/shared/notifications';
 
 export interface NavItem {
   label: string;
@@ -57,7 +52,7 @@ export function Header({
   }, [notificationsOpen]);
 
   const refreshNotifications = useCallback(async (id: string) => {
-    try { setNotifications(await getNotifications(id)); }
+    try { setNotifications(await notifications.getForUser(id)); }
     catch { setNotifications([]); }
   }, []);
 
@@ -83,12 +78,12 @@ export function Header({
 
   async function markRead(item: AppNotification) {
     if (item.read_at) return;
-    await markNotificationRead(item.id);
+    await notifications.markRead(item.id);
     if (userId) await refreshNotifications(userId);
   }
 
   async function remove(item: AppNotification) {
-    await deleteNotification(item.id);
+    await notifications.remove(item.id);
     if (userId) await refreshNotifications(userId);
   }
 
