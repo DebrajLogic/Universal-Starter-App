@@ -12,4 +12,6 @@ export interface DbContract {
   insert<T extends object>(collection: string, data: T): Promise<T & BaseRecord>;
   update<T extends object>(collection: string, id: string, data: T): Promise<T & BaseRecord>;
   remove(collection: string, id: string): Promise<void>;
+  /** Optional ID-preserving write used by trusted database migration tools. */
+  upsert?<T extends BaseRecord>(collection: string, record: T): Promise<T>;
 }
