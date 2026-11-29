@@ -1,4 +1,5 @@
 "use server";
+import { revalidatePath } from "next/cache";
 import { localJsonAuth } from "./local-auth";
 import { providerSettings, type ActiveProviderSettings } from "./provider-settings";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
@@ -72,6 +73,10 @@ export async function updateMiniAppRuntimeSettings(
     const settings = await providerSettings.setMiniApp(appId, patch, {
       enabled: app.enabled, database: global.database, auth: "local_session",
     });
+    // Revalidate the shared mini-app route so a paused app can launch again
+    // immediately after it is enabled.
+    revalidatePath("/[mini_app]/[[...slug]]", "page");
+    revalidatePath("/");
     return { ok: true as const, settings };
   } catch (error) { return toActionError(error, "Could not update mini-app settings."); }
 }
