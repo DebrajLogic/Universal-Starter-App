@@ -3,6 +3,7 @@ import { providerSettings } from "./data/provider-settings";
 import { localJsonDb } from "./data/local-db";
 import { localJsonAuth } from "./data/local-auth";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
+import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
@@ -23,8 +24,10 @@ async function withReadFallback<T>(operation: string, collection: string, fallba
   catch (error) { logReadFailure(operation, collection, error); return fallback; }
 }
 
-async function getActiveDatabase(provider: "local-json" | "appwrite"): Promise<DbContract> {
-  return provider === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
+async function getActiveDatabase(provider: "local-json" | "appwrite" | "mongodb"): Promise<DbContract> {
+  if (provider === "appwrite") return db_appwrite;
+  if (provider === "mongodb") return db_mongodb;
+  return localJsonDb as unknown as DbContract;
 }
 
 function providerCollectionId(collection: string): string { return collection; }
@@ -96,12 +99,12 @@ export const auth = {
   logout: () => localJsonAuth.logout(),
   changePassword: (currentPassword: string, newPassword: string) => localJsonAuth.changePassword(currentPassword, newPassword),
   deleteAccount: () => localJsonAuth.deleteAccount(),
-  hasAccess: (userRole: "public" | "user" | "admin" | null | undefined, requiredRole: "public" | "user" | "admin") => localJsonAuth.hasAccess(userRole, requiredRole),
+  hasAccess: (userRole: "public" | "user" | "admin" | "super_admin" | null | undefined, requiredRole: "public" | "user" | "admin" | "super_admin") => localJsonAuth.hasAccess(userRole, requiredRole),
   signIn: (email: string, password: string) => localJsonAuth.login(email, password),
   signUp: (name: string, email: string, password: string) => localJsonAuth.register(name, email, password),
   signOut: () => localJsonAuth.logout(),
 };
 
-export const services = { access: { hasAccess: (userRole: "public" | "user" | "admin" | null | undefined, requiredRole: "public" | "user" | "admin") => localJsonAuth.hasAccess(userRole, requiredRole) } };
+export const services = { access: { hasAccess: (userRole: "public" | "user" | "admin" | "super_admin" | null | undefined, requiredRole: "public" | "user" | "admin" | "super_admin") => localJsonAuth.hasAccess(userRole, requiredRole) } };
 export type AuthUser = NonNullable<Awaited<ReturnType<typeof auth.getCurrentUser>>>;
 export type { BaseRecord, DbContract };
