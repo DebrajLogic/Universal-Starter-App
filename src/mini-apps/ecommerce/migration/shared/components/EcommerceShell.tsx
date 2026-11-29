@@ -16,7 +16,7 @@ export async function EcommerceShell({ children, breadcrumbs = [] }: { children:
         <Link href="/ecommerce" className="font-serif text-2xl font-semibold tracking-tight">ShopCraft<span className="text-color_6">.</span></Link>
         <nav aria-label="Store navigation" className="flex flex-wrap items-center gap-4 text-sm">
           <Link href="/ecommerce" className="text-color_5 hover:text-color_4">Shop</Link>
-          <EcommerceHeader user={user ? { name: user.name, email: user.email, role: user.role } : null} initialCartCount={cartCount}/>
+          <EcommerceHeader user={user ? { name: user.name, email: user.email, role: user.role } : null} />
         </nav>
       </div>
     </header>
