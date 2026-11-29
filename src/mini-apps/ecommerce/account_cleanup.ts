@@ -1,3 +1,8 @@
+// ============================================================================
+// E-COMMERCE ACCOUNT CLEANUP
+// Deletes only E-Commerce records owned by the account being removed.
+// MainApp loads this module through the shared account-cleanup bootstrap.
+// ============================================================================
 import { db, registerAccountCleanup } from '@/MainApp';
 import type { CartRecord, Order, Review } from './data/types';
 
