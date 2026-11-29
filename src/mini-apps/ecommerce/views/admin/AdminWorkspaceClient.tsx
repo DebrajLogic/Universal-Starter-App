@@ -13,8 +13,7 @@ import { CategoryRevenueList } from "../../features/analytics/components/Categor
 import { BestSellerList } from "../../features/analytics/components/BestSellerList";
 import { OrderStatusBreakdown } from "../../features/analytics/components/OrderStatusBreakdown";
 import { money } from "../../shared/lib/formatters";
-import { DashboardShell } from "@/MainApp/shared/components/DashboardShell";
-import { DashboardStatCard } from "@/MainApp/shared/components/DashboardStatCard";
+import { DashboardShell, DashboardStatCard } from "@/MainApp/ui";
 
 type WorkspaceTab = "products" | "orders" | "reviews" | "analytics";
 
