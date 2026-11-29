@@ -33,19 +33,19 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   const user: AuthUser | null = await auth.getCurrentUser();
   if (!auth.hasAccess(user?.role, requiredRole)) notFound();
 
-  if (route === "public") return <StorefrontView />;
-  if (routeKey === "product") return <ProductDetailsView productId={slug[1]} />;
-  if (route === "cart") return <CartView />;
-  if (route === "checkout") return <CheckoutView />;
-  if (routeKey === "thank-you") return <ThankYouView orderId={slug[1]} />;
-  if (route === "dashboard") return <CustomerDashboardView />;
-  if (route === "dashboard/notifications") return <CustomerDashboardView tab="notifications" />;
-  if (route === "dashboard/settings") return <CustomerDashboardView tab="settings" />;
-  if (route === "orders") return <CustomerOrdersView />;
-  if (route === "admin") return <AdminDashboardView />;
-  if (route === "admin/orders") return <AdminOrdersView />;
-  if (route === "admin/products") return <AdminProductsView />;
-  if (route === "admin/reviews") return <AdminReviewsView />;
-  if (route === "admin/analytics") return <AdminAnalyticsView />;
+  if (route === "public") return <StorefrontView slug={slug} />;
+  if (routeKey === "product") return <ProductDetailsView productId={slug[1]} slug={slug} />;
+  if (route === "cart") return <CartView slug={slug} />;
+  if (route === "checkout") return <CheckoutView slug={slug} />;
+  if (routeKey === "thank-you") return <ThankYouView orderId={slug[1]} slug={slug} />;
+  if (route === "dashboard") return <CustomerDashboardView slug={slug} />;
+  if (route === "dashboard/notifications") return <CustomerDashboardView tab="notifications" slug={slug} />;
+  if (route === "dashboard/settings") return <CustomerDashboardView tab="settings" slug={slug} />;
+  if (route === "orders") return <CustomerOrdersView slug={slug} />;
+  if (route === "admin") return <AdminDashboardView slug={slug} />;
+  if (route === "admin/orders") return <AdminOrdersView slug={slug} />;
+  if (route === "admin/products") return <AdminProductsView slug={slug} />;
+  if (route === "admin/reviews") return <AdminReviewsView slug={slug} />;
+  if (route === "admin/analytics") return <AdminAnalyticsView slug={slug} />;
   notFound();
 }
