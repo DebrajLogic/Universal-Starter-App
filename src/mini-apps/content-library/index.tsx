@@ -30,8 +30,14 @@ export default async function ContentLibraryApp({ slug = [] }: { slug?: string[]
   }
 
   if (route === "my-library") {
+    // Keep My Library available even when the optional bookmarks collection
+    // is not configured in the active provider. The database test below uses
+    // the existing content collection and must not depend on bookmarks.
     const [bookmarks, resources] = user
-      ? await Promise.all([getUserBookmarks(user.id), getAllLibraryContent()])
+      ? await Promise.all([
+          getUserBookmarks(user.id).catch(() => []),
+          getAllLibraryContent(),
+        ])
       : [[], []];
     return (
       <LibraryShell user={user}>
