@@ -30,6 +30,9 @@ function normalizeProductRow(value: unknown): unknown {
     ...(row.discount_percent === undefined && row.discount !== undefined
       ? { discount_percent: row.discount }
       : {}),
+    description: row.description ?? "",
+    category: row.category ?? "General",
+    image: row.image ?? undefined,
     images: normalizeImages(row.images),
     active: normalizeBoolean(row.active, true),
     featured: normalizeBoolean(row.featured, false),
@@ -41,7 +44,13 @@ function normalizeProductInput(value: unknown): unknown {
   const row = value as Record<string, unknown>;
   return {
     ...row,
-    discount_percent: row.discount_percent ?? row.discount ?? 0,
+    ...(row.discount_percent === undefined && row.discount !== undefined
+      ? { discount_percent: row.discount }
+      : {}),
+    ...(row.images !== undefined ? { images: normalizeImages(row.images) } : {}),
+    ...(row.description === null ? { description: "" } : {}),
+    ...(row.category === null ? { category: "General" } : {}),
+    ...(row.image === null ? { image: undefined } : {}),
   };
 }
 
