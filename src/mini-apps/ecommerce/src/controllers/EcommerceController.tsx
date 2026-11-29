@@ -126,7 +126,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const aiProductPrompt = promptDraft.trim() + '\n\n### LOCKED PRODUCT CATEGORIES — DO NOT EDIT\n\nGenerate exactly ' + allProductCategories.length + ' products, with exactly ONE product from each category below. Do not add, rename, merge, or remove categories.\n\n' + allProductCategories.map(category => '- ' + category).join('\n') + '\n\nEvery product category value in the JSON must exactly match one category above.';
   const page = routeKey || slug[0] || 'home';
   const productSlug = slug[1] || '';
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
   const isProtectedPage = ['checkout', 'dashboard', 'orders', 'thank-you', 'admin'].includes(page);
   const { mode, toggleMode } = useThemeMode();
   useEffect(() => {
@@ -520,7 +520,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   // ============================================================================
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
-      <Header brandName="SHOPCRAFT" brandHref="/ecommerce" navItems={[{ label: 'Shop', href: '/ecommerce' }]} beforeNotifications={cartAction} rightSlot={accountAction} showThemeToggle />
+      <Header brandName="SHOPCRAFT" brandHref="/ecommerce" navItems={[{ label: 'Shop', href: '/ecommerce' }]} beforeNotifications={cartAction} rightSlot={accountAction} showThemeToggle showMainAppDashboard={isAdmin} />
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 lg:px-10">
         {isProtectedPage && !authChecked && page !== 'admin' ? (
           <section aria-busy="true" aria-label="Checking account" className="py-8">
