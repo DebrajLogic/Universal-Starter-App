@@ -10,5 +10,5 @@ export async function CheckoutView() {
   if (!user) return <EcommerceShell><EmptyState title="Sign in to checkout" description="Your bag is ready. Sign in to place your order." action={<Link href="/login?next=%2Fecommerce%2Fcheckout" className="inline-flex rounded-full bg-color_6 px-5 py-3 text-sm font-semibold text-white">Sign in</Link>} /></EcommerceShell>;
   const cartDetails = await getCartDetails();
   if (!cartDetails.length) return <EcommerceShell><EmptyState title="Your bag is empty" description="Add a few products before you check out." action={<Link href="/ecommerce" className="underline">Continue shopping</Link>} /></EcommerceShell>;
-  return <EcommerceShell><CheckoutClient cartDetails={cartDetails} /></EcommerceShell>;
+  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "Shopping bag", href: "/ecommerce/cart" }, { label: "Checkout" }]}><CheckoutClient cartDetails={cartDetails} /></EcommerceShell>;
 }
