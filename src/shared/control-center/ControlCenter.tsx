@@ -160,8 +160,7 @@ export function ControlCenter() {
       } catch (error) {
         const detail = error instanceof Error ? error.message : "Database connection check failed.";
         setStatuses(previous => ({ ...previous, [key]: { state: "error", detail } }));
-        setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
-      setProviderErrors(previous => ({ ...previous, [key]: detail }));
+        setProviderErrors(previous => ({ ...previous, [key]: detail }));
       }
     }
     try {
@@ -276,6 +275,7 @@ export function ControlCenter() {
       router.refresh();
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'Provider could not be selected.';
+      setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
       setProviderErrors(previous => ({ ...previous, [key]: detail }));
     }
   }
