@@ -45,6 +45,7 @@ export default function DataManagerClient() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [snapshotOpen, setSnapshotOpen] = useState(false);
 
   const refreshSnapshot = useCallback(() => {
     try {
@@ -121,6 +122,7 @@ export default function DataManagerClient() {
   ] : [], [snapshot]);
 
   const selectedEntryCount = selectedAppGroups.reduce((total, group) => total + group.entries.length, 0);
+  const snapshotSize = formatBytes(allEntries.map((entry) => ({ key: entry.key, data: entry.data })));
   const destinationStatus = statuses.find((item) => item.id === destination);
   const canTransfer = destinationStatus?.state === "connected";
 
@@ -251,7 +253,7 @@ export default function DataManagerClient() {
       {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
       {message && <div role="status" className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{message}</div>}
 
-      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-5">
+      <section className="relative mb-8 rounded-2xl border border-color_3 bg-color_1 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-color_2 p-3"><HardDrive size={21}/></div>
@@ -260,13 +262,80 @@ export default function DataManagerClient() {
               <p className="text-sm text-color_5">LocalStorage on this device and browser</p>
             </div>
           </div>
-          <p className="rounded-full bg-color_2 px-3 py-1.5 text-sm font-semibold">{snapshot?.totalKeys ?? 0} items found</p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={snapshotOpen}
+              aria-label="Hold to inspect the LocalStorage snapshot"
+              title="Press and hold to inspect LocalStorage"
+              onPointerDown={(event) => {
+                event.currentTarget.setPointerCapture(event.pointerId);
+                refreshSnapshot();
+                setSnapshotOpen(true);
+              }}
+              onPointerUp={(event) => {
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                setSnapshotOpen(false);
+              }}
+              onPointerCancel={() => setSnapshotOpen(false)}
+              onLostPointerCapture={() => setSnapshotOpen(false)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  refreshSnapshot();
+                  setSnapshotOpen(true);
+                }
+              }}
+              onKeyUp={(event) => {
+                if (event.key === "Enter" || event.key === " ") setSnapshotOpen(false);
+              }}
+              onBlur={() => setSnapshotOpen(false)}
+              className="rounded-lg border border-color_3 px-3 py-1.5 text-xs font-semibold hover:border-color_6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              Hold to inspect
+            </button>
+            <p className="rounded-full bg-color_2 px-3 py-1.5 text-sm font-semibold">{snapshot?.totalKeys ?? 0} items found</p>
+          </div>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-3">
           <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Mini-apps</p><p className="mt-1 text-xl font-bold">{snapshot ? Object.keys(snapshot.miniApps).length : "—"}</p></div>
           <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Shared</p><p className="mt-1 text-xl font-bold">{snapshot?.shared.length ?? "—"}</p></div>
           <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Unassigned</p><p className="mt-1 text-xl font-bold">{snapshot?.unassigned.length ?? "—"}</p></div>
         </div>
+        {snapshotOpen && (
+          <div role="dialog" aria-label="Current LocalStorage snapshot" className="absolute right-5 top-16 z-30 w-[min(24rem,calc(100%-2.5rem))] rounded-xl border border-color_3 bg-color_1 p-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold">Live LocalStorage snapshot</p>
+                <p className="mt-1 text-xs text-color_5">{snapshot?.totalKeys ?? 0} keys · {snapshotSize}</p>
+              </div>
+              <span className="rounded-full bg-color_2 px-2 py-1 text-[10px] font-semibold">LIVE</span>
+            </div>
+            <div className="mt-3 max-h-64 space-y-3 overflow-y-auto border-t border-color_3 pt-3">
+              {snapshot && Object.entries(snapshot.miniApps).map(([appId, group]) => (
+                <div key={appId}>
+                  <p className="text-xs font-semibold">{group.name} <span className="font-normal text-color_5">({group.entries.length})</span></p>
+                  <div className="mt-1 space-y-1">
+                    {group.entries.map((entry) => <p key={entry.key} className="break-all text-[11px] text-color_5">{entry.key}</p>)}
+                  </div>
+                </div>
+              ))}
+              {snapshot && snapshot.shared.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold">Shared ({snapshot.shared.length})</p>
+                  {snapshot.shared.map((entry) => <p key={entry.key} className="mt-1 break-all text-[11px] text-color_5">{entry.key}</p>)}
+                </div>
+              )}
+              {snapshot && snapshot.unassigned.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold">Unassigned ({snapshot.unassigned.length})</p>
+                  {snapshot.unassigned.map((entry) => <p key={entry.key} className="mt-1 break-all text-[11px] text-color_5">{entry.key}</p>)}
+                </div>
+              )}
+              {snapshot && snapshot.totalKeys === 0 && <p className="text-xs text-color_5">LocalStorage is empty.</p>}
+            </div>
+            <p className="mt-3 border-t border-color_3 pt-2 text-[10px] text-color_5">Release the button to close. Values are hidden to protect private data.</p>
+          </div>
+        )}
       </section>
 
       <section className="mb-8">
