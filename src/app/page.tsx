@@ -33,7 +33,7 @@ export default async function HomePage() {
             <Link href="/control-center/database-migration" className="inline-flex items-center gap-2 rounded-xl bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90">Open Migration Studio <ArrowUpRight size={16}/></Link>
           </div>
         </section>}
-        {isAdmin ? <MainAppDashboard initialSettings={miniApps} /> : <>
+        {isAdmin ? <MainAppDashboard initialSettings={miniApps} isSuperAdmin={isSuperAdmin} /> : <>
           <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
           <p className="mt-2 text-color_5">Select an enabled mini-app to open it.</p>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
