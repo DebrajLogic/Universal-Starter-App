@@ -4,9 +4,9 @@
 // ============================================================================
 import type { Product } from '../data/types';
 
-const money = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+export const money = (amount: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 
-function formatReviewDate(value?: string) {
+export function formatReviewDate(value?: string) {
   if (!value) return 'Date unavailable';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Date unavailable';
@@ -29,5 +29,5 @@ function formatReviewDate(value?: string) {
   if (days < 730) return relative.format(-Math.floor(days / 365.25), 'year');
   return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' }).format(date);
 }
-const discountPercent = (product: Product) => Number.isFinite(product.discount_percent) ? Math.min(95, Math.max(0, Number(product.discount_percent))) : product.compare_at_price && product.compare_at_price > product.price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
-const salePrice = (product: Product) => product.price;
+export const discountPercent = (product: Product) => Number.isFinite(product.discount_percent) ? Math.min(95, Math.max(0, Number(product.discount_percent))) : product.compare_at_price && product.compare_at_price > product.price ? Math.round((1 - product.price / product.compare_at_price) * 100) : 0;
+export const salePrice = (product: Product) => product.price;
