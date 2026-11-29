@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-export type DatabaseProvider = "local-json" | "appwrite";
+export type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
 export type MiniAppProviderSettings = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
 export type ActiveProviderSettings = {
   database: DatabaseProvider;
@@ -28,14 +28,14 @@ async function readSettings(): Promise<ActiveProviderSettings> {
   await mkdir(path.dirname(FILE_PATH), { recursive: true });
   try {
     const value = JSON.parse(await readFile(FILE_PATH, "utf8")) as Partial<ActiveProviderSettings>;
-    if (!["local-json", "appwrite"].includes(String(value.database)) || value.auth !== "local_session") {
+    if (!["local-json", "appwrite", "mongodb"].includes(String(value.database)) || value.auth !== "local_session") {
       throw new Error("Provider settings file contains an unsupported provider selection.");
     }
     const miniApps: Record<string, MiniAppProviderSettings> = {};
     if (value.miniApps && typeof value.miniApps === "object") {
       for (const [id, item] of Object.entries(value.miniApps)) {
         if (item && typeof item.enabled === "boolean" &&
-          (item.database === "local-json" || item.database === "appwrite") &&
+          (item.database === "local-json" || item.database === "appwrite" || item.database === "mongodb") &&
           item.auth === "local_session") {
           miniApps[id] = { enabled: item.enabled, database: item.database, auth: "local_session" };
         }
@@ -82,7 +82,7 @@ export const providerSettings = {
     const existing = current.miniApps[appId] ?? fallback;
     const nextValue: MiniAppProviderSettings = {
       enabled: typeof patch.enabled === "boolean" ? patch.enabled : existing.enabled,
-      database: patch.database === "local-json" || patch.database === "appwrite" ? patch.database : existing.database,
+      database: patch.database === "local-json" || patch.database === "appwrite" || patch.database === "mongodb" ? patch.database : existing.database,
       auth: "local_session",
     };
     const next = { ...current, miniApps: { ...current.miniApps, [appId]: nextValue } };
