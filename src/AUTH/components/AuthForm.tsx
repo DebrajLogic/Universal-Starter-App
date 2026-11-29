@@ -5,7 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, Copy, LoaderCircle } from 'lucide-react';
-import { auth } from '@/AUTH';
+import { auth } from '../auth/auth_switch';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
