@@ -534,13 +534,12 @@ export async function listAppwriteCollections(): Promise<string[]> {
 export async function countAppwriteRecords(collection: string): Promise<number> {
   const databaseId = getDatabaseId();
   const tableId = validateTableId(collection);
-  return executeWithTable(databaseId, tableId, async (tablesDB) => {
-    const response = await tablesDB.listRows({
-      databaseId,
-      tableId,
-      queries: [Query.limit(1)],
-      total: true,
-    });
-    return response.total;
-  }, 0);
+  const { tablesDB } = getConnection();
+  const response = await tablesDB.listRows({
+    databaseId,
+    tableId,
+    queries: [Query.limit(1)],
+    total: true,
+  });
+  return response.total;
 }
