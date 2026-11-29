@@ -6,9 +6,9 @@
 // State and data actions are supplied by the mini-app controller for now.
 // ============================================================================
 import Link from 'next/link';
-import { Search, Star } from 'lucide-react';
+import { ArrowRight, Plus, Search, Star } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
-import type { Product } from '../../../data/types';
+import type { Product, Review } from '../../../data/types';
 import { money, salePrice, discountPercent } from '../../../lib/formatters';
 import { ProductArt } from '../../catalog/ProductArt';
 
@@ -17,6 +17,7 @@ type BestSeller = { product: Product; units: number };
 type StorefrontProps = {
   newArrivals: Product[];
   bestSellers: BestSeller[];
+  reviews: Review[];
   query: string;
   setQuery: Dispatch<SetStateAction<string>>;
   sort: string;
@@ -30,11 +31,11 @@ type StorefrontProps = {
 };
 
 export default function Storefront({
-  newArrivals, bestSellers, query, setQuery, sort, setSort,
+  newArrivals, bestSellers, reviews, query, setQuery, sort, setSort,
   categories, category, setCategory, activeProducts, purchasedProductIds, addToCart,
 }: StorefrontProps) {
   return (
-
+    <>
           <section className="relative overflow-hidden rounded-[2rem] border border-color_3 bg-color_2 px-7 py-14 text-color_4 shadow-sm sm:px-14 sm:py-20">
             <div className="relative z-10 max-w-xl">
               <p className="text-xs font-bold uppercase tracking-[0.28em] text-color_5">The everyday edit / 2026</p>
@@ -66,6 +67,6 @@ export default function Storefront({
             </div>
             {activeProducts.length === 0 && <div className="py-20 text-center text-sm text-color_5">No products match that search. Try another term.</div>}
           </section>
-        
+        </>
   );
 }
