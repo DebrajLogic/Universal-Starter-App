@@ -80,7 +80,7 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
           disabled={status.state === "connecting" || provider.readiness === "setup"}
           className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold transition hover:border-color_6 hover:bg-color_2 disabled:opacity-50"
         >
-          {status.state === "connecting" ? "Connecting..." : "Test connection"}
+          {status.state === "connecting" ? <><LoaderCircle size={13} className="mr-1 inline animate-spin" aria-hidden="true" />Connecting...</> : "Test connection"}
         </button>
         {active
           ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
