@@ -12,15 +12,14 @@ import '@/mini-apps/ecommerce/account_cleanup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowRight, Search, ShoppingBag, UserRound, X,
-  Package, Plus, Minus, Trash2, Pencil, Check, Truck, ShieldCheck, LoaderCircle, ChevronRight, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
+  ShoppingBag, UserRound, Package, Check, ShieldCheck, LoaderCircle, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
 import { createProduct, updateProduct, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../../data/actions';
 import type { Product, Order, CartLine, Review } from '../../data/types';
 import { PRODUCTS } from '../../data/seed';
-import { money, formatReviewDate, discountPercent, salePrice } from '../../lib/formatters';
-import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
+import { money, discountPercent, salePrice } from '../../lib/formatters';
+import { AuthSignOutButton, Header, Footer, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../../components/catalog/ProductArt';
 import Storefront from '../../components/public/Storefront/Storefront';
 import CartScreen from '../../components/public/Cart/CartScreen';
@@ -30,7 +29,6 @@ import ProductDetailsScreen from '../../components/public/ProductDetails/Product
 import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
 import { useStoreAnalytics } from '../../features/analytics/useStoreAnalytics';
 import { useCheckout } from '../../features/checkout/useCheckout';
-import { OrderProgress, StatusPill } from '../../components/orders/OrderStatus';
 import AdminReviewsScreen from '../../components/admin/Reviews/AdminReviewsScreen';
 import AdminOrdersScreen from '../../components/admin/Orders/AdminOrdersScreen';
 import AdminAnalyticsScreen from '../../components/admin/Analytics/AdminAnalyticsScreen';
