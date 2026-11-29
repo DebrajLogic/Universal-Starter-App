@@ -32,7 +32,7 @@ export function CheckoutClient() {
       await flushCart();
       const order = await placeEcommerceOrder(
         details,
-        cart.map(line => ({ product_id: line.product.id, quantity: line.quantity })),
+        cart.map(line => ({ product_id: line.product.id, quantity: line.quantity, expectedPrice: line.product.price })),
       );
       clearAfterCheckout();
       router.push("/ecommerce/thank-you/" + order.id);
