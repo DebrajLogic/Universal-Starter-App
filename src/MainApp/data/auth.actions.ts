@@ -1,33 +1,32 @@
 "use server";
-
-// ============================================================================
-// MAINAPP AUTH SERVER ACTIONS
-// Location: src/MainApp/data/auth.actions.ts
-// Purpose: Client forms call these actions; passwords never enter browser storage.
-// ============================================================================
-
 import { auth } from "@/MainApp/server";
-
+type ActionError = { ok: false; error: string };
+function toActionError(error: unknown, fallback: string): ActionError {
+  const message = error instanceof Error ? error.message : fallback;
+  console.error("[MainApp] Auth action failed:", error);
+  return { ok: false, error: message || fallback };
+}
 export async function getCurrentMainAppUser() {
-  return auth.getCurrentUser();
+  try { return await auth.getCurrentUser(); }
+  catch (error) { return toActionError(error, "Could not load your account."); }
 }
-
 export async function registerMainAppUser(name: string, email: string, password: string) {
-  return auth.register(name, email, password);
+  try { return await auth.register(name, email, password); }
+  catch (error) { return toActionError(error, "Could not create your account."); }
 }
-
 export async function loginMainAppUser(email: string, password: string) {
-  return auth.login(email, password);
+  try { return await auth.login(email, password); }
+  catch (error) { return toActionError(error, "Could not sign you in."); }
 }
-
 export async function logoutMainAppUser() {
-  return auth.logout();
+  try { return await auth.logout(); }
+  catch (error) { return toActionError(error, "Could not sign you out."); }
 }
-
 export async function changeMainAppPassword(currentPassword: string, newPassword: string) {
-  return auth.changePassword(currentPassword, newPassword);
+  try { return await auth.changePassword(currentPassword, newPassword); }
+  catch (error) { return toActionError(error, "Could not change your password."); }
 }
-
 export async function deleteMainAppAccount() {
-  return auth.deleteAccount();
+  try { return await auth.deleteAccount(); }
+  catch (error) { return toActionError(error, "Could not delete your account."); }
 }
