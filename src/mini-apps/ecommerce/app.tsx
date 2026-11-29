@@ -22,7 +22,7 @@ const ROUTES: Record<string, RequiredRole> = {
   "thank-you": "user", dashboard: "user", "dashboard/notifications": "user",
   "dashboard/settings": "user", orders: "user", admin: "admin",
   "admin/orders": "admin", "admin/analytics": "admin",
-  "admin/products": "admin", "admin/reviews": "admin",
+  "admin/products": "admin", "admin/reviews": "admin", "admin/lab": "admin",
 };
 
 export default async function EcommerceMigrationApp({ slug = [] }: { slug?: string[] }) {
