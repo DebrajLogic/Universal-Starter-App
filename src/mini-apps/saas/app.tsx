@@ -4,9 +4,7 @@
 // SAAS MINI-APP ENTRY
 // This app owns its shell and route UI. Add SaaS routes here as the app grows.
 // ============================================================================
-import { Header } from '@/shared/layout/Header';
-import { Footer } from '@/shared/layout/Footer';
-import { notify } from '@/shared/plugins/toast/ToastPlugin';
+import { Header, Footer, notify } from '@/MainApp';
 
 export const SAAS_ROUTES = [
   { path: '/', label: 'Overview' },
