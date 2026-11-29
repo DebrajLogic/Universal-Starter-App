@@ -54,7 +54,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     ORDER_STATUSES.map((status) => [status, orders.filter((order) => order.status === status).length]),
   ) as Record<DashboardLabOrderStatus, number>;
 
-  const productTotals = new Map<string, { name: string; category: string; units: number; revenue: number }>();
+  const productTotals = new Map<string, { name: string; category: string; image: string; units: number; revenue: number }>();
   const categoryTotals = new Map<string, number>();
   for (const order of deliveredOrders) {
     for (const item of order.items) {
@@ -64,6 +64,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       const current = productTotals.get(item.product_id) || {
         name: item.name || product?.name || "Product",
         category,
+        image: product?.images?.[0] || product?.image || item.image || "",
         units: 0,
         revenue: 0,
       };
@@ -103,6 +104,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       price: product.price,
       stock: product.stock,
       active: product.active,
+      image: product.images?.[0] || product.image || "",
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -110,7 +112,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     .filter((product) => product.active && product.stock <= 5)
     .sort((a, b) => a.stock - b.stock)
     .slice(0, 8)
-    .map(({ id, name, stock, category }) => ({ id, name, stock, category }));
+    .map(({ id, name, stock, category, image }) => ({ id, name, stock, category, image }));
 
   return {
     generatedAt: now.toISOString(),
@@ -150,6 +152,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       id: review.id,
       customerName: review.customer_name,
       productName: productById.get(review.product_id)?.name || "Product",
+      productImage: productById.get(review.product_id)?.images?.[0] || productById.get(review.product_id)?.image || "",
       rating: review.rating,
       body: review.body,
       visible: review.visible,
