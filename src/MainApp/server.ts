@@ -66,23 +66,23 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
     };
     return {
       get: async <T extends BaseRecord>(): Promise<T[]> => {
-        const active = await getDatabaseForCollection(collection);
+        const active = await getDatabaseForCollection(property);
         return active.getAll<T>(providerCollectionId(property));
       },
       getById: async <T extends BaseRecord>(id: string): Promise<T | null> => {
-        const active = await getDatabaseForCollection(collection);
+        const active = await getDatabaseForCollection(property);
         return active.getById<T>(providerCollectionId(property), id);
       },
       create: async <T extends BaseRecord>(data: Partial<T>): Promise<T> => {
-        const active = await getDatabaseForCollection(collection);
+        const active = await getDatabaseForCollection(property);
         return active.insert<Partial<T>>(providerCollectionId(property), data) as Promise<T>;
       },
       update: async <T extends object>(id: string, data: T): Promise<T & BaseRecord> => {
-        const active = await getDatabaseForCollection(collection);
+        const active = await getDatabaseForCollection(property);
         return active.update<T>(providerCollectionId(property), id, data);
       },
       delete: async (id: string): Promise<void> => {
-        const active = await getDatabaseForCollection(collection);
+        const active = await getDatabaseForCollection(property);
         return active.remove(providerCollectionId(property), id);
       },
     };
