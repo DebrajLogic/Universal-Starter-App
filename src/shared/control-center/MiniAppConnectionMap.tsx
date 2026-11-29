@@ -13,11 +13,11 @@ const serviceIcons: Record<string, typeof Boxes> = {
 };
 
 const serviceColors: Record<string, string> = {
-  AUTH: 'border-color_3 bg-color_1 text-color_5',
-  DB: 'border-color_3 bg-color_1 text-color_5',
-  THEMES: 'border-color_3 bg-color_1 text-color_5',
-  LAYOUT: 'border-color_3 bg-color_1 text-color_5',
-  'SHARED SERVICE': 'border-color_3 bg-color_1 text-color_5',
+  AUTH: 'border-color_3 text-color_5',
+  DB: 'border-color_3 text-color_5',
+  THEMES: 'border-color_3 text-color_5',
+  LAYOUT: 'border-color_3 text-color_5',
+  'SHARED SERVICE': 'border-color_3 text-color_5',
 };
 
 export function MiniAppConnectionMap({ appName, dependencies }: { appName: string; dependencies: MiniAppDependency[] }) {
@@ -25,7 +25,7 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
   const selected = dependencies.find((item) => item.id === selectedId) ?? null;
 
   return (
-    <section className="mt-8 overflow-hidden rounded-3xl border border-color_3 bg-color_2">
+    <section className="mt-8 overflow-hidden rounded-3xl border border-color_3">
       <div className="border-b border-color_3 px-5 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -37,15 +37,15 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
       </div>
 
       <div className="p-4 sm:p-6">
-        <div className="rounded-2xl border-2 border-dashed border-color_3 bg-color_1 p-3 sm:p-5">
+        <div className="rounded-2xl border-2 border-dashed border-color_3 p-3 sm:p-5">
           <div className="mb-4 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-color_5"><Boxes size={14}/> Main App platform</div>
           <div className="grid gap-4 lg:grid-cols-[minmax(190px,0.8fr)_minmax(100px,0.45fr)_minmax(0,1.5fr)] lg:items-stretch">
-            <div className="flex flex-col justify-center rounded-2xl border-2 border-color_3 bg-color_1 p-5 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-color_3 bg-color_2 text-color_4"><Boxes size={23}/></div>
+            <div className="flex flex-col justify-center rounded-2xl border-2 border-color_3 p-5 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-color_3 text-color_4"><Boxes size={23}/></div>
               <h3 className="mt-3 text-base font-bold">{appName}</h3>
               <p className="mt-1 text-xs leading-5 text-color_5">Mini-app</p>
-              <div className="mt-4 rounded-xl bg-color_2/80 px-3 py-2 text-[11px] leading-5 text-color_5">Uses shared services through stable contracts — not provider-specific code.</div>
-              <div className="mt-3 flex flex-wrap justify-center gap-1">{dependencies.map((dep) => <span key={dep.id} className="rounded-full border border-color_3 bg-color_2 px-2 py-1 text-[9px] text-color_5">{dep.name}</span>)}</div>
+              <div className="mt-4 rounded-xl px-3 py-2 text-[11px] leading-5 text-color_5">Uses shared services through stable contracts — not provider-specific code.</div>
+              <div className="mt-3 flex flex-wrap justify-center gap-1">{dependencies.map((dep) => <span key={dep.id} className="rounded-full border border-color_3 px-2 py-1 text-[9px] text-color_5">{dep.name}</span>)}</div>
             </div>
 
             <div className="hidden flex-col justify-around py-3 lg:flex">
@@ -64,8 +64,8 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
                 const Icon = serviceIcons[dep.area] || Layers3;
                 const active = selectedId === dep.id;
                 return (
-                  <button key={dep.id} type="button" onClick={() => setSelectedId(active ? null : dep.id)} aria-expanded={active} className={'group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-3 text-left transition ' + (active ? 'border-color_5 bg-color_1' : 'border-color_3 bg-color_2 hover:border-color_5/50')}>
-                    <span className={'flex h-10 w-10 items-center justify-center rounded-xl border ' + (serviceColors[dep.area] || 'border-color_3 bg-color_1 text-color_5')}><Icon size={18}/></span>
+                  <button key={dep.id} type="button" onClick={() => setSelectedId(active ? null : dep.id)} aria-expanded={active} className={'group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border p-3 text-left transition ' + (active ? 'border-color_5' : 'border-color_3 hover:border-color_5/50')}>
+                    <span className={'flex h-10 w-10 items-center justify-center rounded-xl border ' + (serviceColors[dep.area] || 'border-color_3 text-color_5')}><Icon size={18}/></span>
                     <span className="min-w-0">
                       <span className="block text-[9px] font-bold uppercase tracking-widest text-color_5">{dep.area}</span>
                       <span className="mt-0.5 block truncate text-sm font-semibold text-color_4">{dep.name}</span>
@@ -78,25 +78,25 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-color_3 bg-color_2 px-3 py-2 text-[10px] text-color_5 lg:hidden"><ArrowUpDownIcon/> Requests go to shared systems; results return to the mini-app.</div>
+          <div className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-color_3 px-3 py-2 text-[10px] text-color_5 lg:hidden"><ArrowUpDownIcon/> Requests go to shared systems; results return to the mini-app.</div>
         </div>
 
         {selected ? (
-          <div className="mt-4 overflow-hidden rounded-2xl border border-color_3 bg-color_1">
+          <div className="mt-4 overflow-hidden rounded-2xl border border-color_3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-color_3 px-4 py-3">
               <div><p className="text-[10px] font-bold uppercase tracking-wider text-color_5">Selected connection</p><h3 className="mt-0.5 text-sm font-semibold">{selected.name}</h3></div>
               <button type="button" onClick={() => setSelectedId(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-color_5 hover:bg-color_3">Close details</button>
             </div>
             <div className="grid gap-3 p-4 md:grid-cols-2">
-              <div className="rounded-xl border border-color_3 bg-color_2 p-3">
+              <div className="rounded-xl border border-color_3 p-3">
                 <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-color_5"><ArrowRight size={13}/> Mini-app sends to Main App</p>
-                <ul className="mt-2 space-y-2">{selected.miniAppSends.map((item) => <li key={item} className="break-words rounded-lg bg-color_2 px-3 py-2 font-mono text-[11px] leading-5 text-color_4">{item}</li>)}</ul>
+                <ul className="mt-2 space-y-2">{selected.miniAppSends.map((item) => <li key={item} className="break-words rounded-lg px-3 py-2 font-mono text-[11px] leading-5 text-color_4">{item}</li>)}</ul>
               </div>
-              <div className="rounded-xl border border-color_3 bg-color_2 p-3">
+              <div className="rounded-xl border border-color_3 p-3">
                 <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-color_5"><ArrowLeft size={13}/> Main App sends back</p>
-                <ul className="mt-2 space-y-2">{selected.mainAppReturns.map((item) => <li key={item} className="rounded-lg bg-color_2 px-3 py-2 text-[11px] leading-5 text-color_4">{item}</li>)}</ul>
+                <ul className="mt-2 space-y-2">{selected.mainAppReturns.map((item) => <li key={item} className="rounded-lg px-3 py-2 text-[11px] leading-5 text-color_4">{item}</li>)}</ul>
               </div>
-              <div className="rounded-xl border border-color_3 bg-color_2 p-3 md:col-span-2">
+              <div className="rounded-xl border border-color_3 p-3 md:col-span-2">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-color_5">If this shared system changes</p>
                 <p className="mt-1 text-xs leading-5 text-color_5">{selected.changeImpact}</p>
               </div>
