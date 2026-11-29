@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { LogOut, LoaderCircle } from 'lucide-react';
-import { auth } from '../auth/auth_switch';
+import { logoutMainAppUser } from '@/MainApp/data/auth.actions';
 
 interface AuthSignOutButtonProps {
   redirectTo?: string;
@@ -26,7 +26,7 @@ export function AuthSignOutButton({
     onStart?.();
     setBusy(true);
     try {
-      await auth.signOut();
+      await logoutMainAppUser();
       window.dispatchEvent(new Event('usa-auth-change'));
       window.location.assign(redirectTo);
     } catch (error) {
