@@ -170,7 +170,7 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
             </div>
           </article>
           <div className="space-y-3">
-            <div><p className="mb-1 font-mono text-[10px] text-color_5">MetricCard · src/mini-apps/ecommerce/migration/shared/components/MetricCard.tsx</p><MetricCard label="Delivered revenue" value="₹48,920" icon={<Truck size={19}/>}/>
+            <div><p className="mb-1 font-mono text-[10px] text-color_5">MetricCard · src/mini-apps/ecommerce/migration/shared/components/MetricCard.tsx</p><MetricCard label="Delivered revenue" value="₹48,920" icon={<Truck size={19}/>}/></div>
             <div className="rounded-2xl border border-color_3 bg-color_1 p-4">
               <h3 className="text-sm font-semibold">StatusPill (OrderStatus)</h3><p className="mt-1 font-mono text-[10px] text-color_5">src/mini-apps/ecommerce/migration/features/orders/components/OrderStatus.tsx</p>
               <div className="mt-3 flex flex-wrap gap-2">
