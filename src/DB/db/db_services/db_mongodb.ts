@@ -197,6 +197,10 @@ function sanitizePayload<T extends Record<string, unknown>>(
 // --------------------------------------------------
 
 export const db_mongodb: DbContract = {
+  async upsert<T extends BaseRecord>(collection: string, record: T): Promise<T> {
+    await upsertMongoRecord(collection, record);
+    return record;
+  },
   // ----------------------------------------------
   // Get All Records
   // ----------------------------------------------
