@@ -1,7 +1,7 @@
 "use server";
 import { db } from "@/MainApp/server";
 import type { CartLine, CartRecord } from "../../shared/types";
-import { CartLineSchema, CartRecordSchema } from "./cart.types";
+import { CartLinesSchema, CartRecordSchema } from "./cart.types";
 import { getCartIdentity } from "./cart-owner";
 
 export async function saveCart(items: CartLine[]): Promise<void> {
@@ -9,10 +9,11 @@ export async function saveCart(items: CartLine[]): Promise<void> {
   const ownerId = identity.ownerId;
   if (!ownerId) throw new Error("Your cart session could not be started. Refresh the page and try again.");
 
-  const cleanItems = (Array.isArray(items) ? items : []).flatMap(item => {
-    const parsed = CartLineSchema.safeParse(item);
-    return parsed.success ? [parsed.data] : [];
-  });
+  const parsedItems = CartLinesSchema.safeParse(items);
+  if (!parsedItems.success) {
+    throw new Error(parsedItems.error.issues[0]?.message || "Your cart contains an invalid item.");
+  }
+  const cleanItems = parsedItems.data;
   const rawCarts = await db.getAll<unknown>("ecom_carts");
   const carts: CartRecord[] = rawCarts.flatMap(row => {
     const parsed = CartRecordSchema.safeParse(row);
