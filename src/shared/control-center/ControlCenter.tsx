@@ -128,6 +128,7 @@ export function ControlCenter() {
     let selectedDatabase = activeDatabase;
     try {
       const selected = await getActiveProviderSettings();
+      if ('ok' in selected && selected.ok === false) throw new Error(selected.error);
       selectedDatabase = selected.database;
       setActiveDatabase(selected.database);
       setActiveAuth(selected.auth);
@@ -258,9 +259,11 @@ export function ControlCenter() {
     try {
       if (kind === 'db') {
         const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite');
+        if ('ok' in result && result.ok === false) throw new Error(result.error);
         setActiveDatabase(result.database);
       } else {
         const result = await selectMainAppAuth(provider.id as 'local_session');
+        if ('ok' in result && result.ok === false) throw new Error(result.error);
         setActiveAuth(result.auth);
       }
       const success = provider.name + ' is now active for everyone.';
