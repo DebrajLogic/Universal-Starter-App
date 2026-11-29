@@ -5,7 +5,7 @@
 // capabilities behind @/MainApp.
 // ============================================================================
 import { notFound } from 'next/navigation';
-import EcommerceClient from './components/EcommerceClient';
+import EcommerceClient from './app/EcommerceClient';
 
 type EcommerceRouteKey = 'home' | 'product' | 'cart' | 'checkout' | 'thank-you' | 'orders' | 'dashboard' | 'admin';
 type EcommerceRoute = { key: EcommerceRouteKey; matches: (slug: string[]) => boolean };
