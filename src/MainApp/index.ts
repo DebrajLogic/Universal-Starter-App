@@ -1,28 +1,52 @@
 // ============================================================================
-// MAINAPP PUBLIC API
-// One front door for mini-app services and reusable MainApp UI components.
-// Keep provider and implementation paths behind this file.
+// MAINAPP PUBLIC API — CLIENT-SAFE
+// Location: src/MainApp/index.ts
+// Purpose: Shared client-safe auth actions, DB compatibility facade and UI.
+// Server Components, queries and Server Actions use @/MainApp/server instead.
 // ============================================================================
-import { auth } from '@/AUTH';
-import { db } from '@/DB';
-import { notifications } from '@/shared/notifications';
 
-export { auth, db, notifications };
-export { registerAccountCleanup } from '@/AUTH/account_cleanup';
-export type { AuthUser } from '@/AUTH';
-export type { BaseRecord, DbContract } from '@/DB';
-export type { AppNotification } from '@/shared/notifications';
+import { db } from "@/DB";
+import { notifications } from "@/shared/notifications";
+import {
+  changeMainAppPassword,
+  deleteMainAppAccount,
+  getCurrentMainAppUser,
+  loginMainAppUser,
+  logoutMainAppUser,
+  registerMainAppUser,
+} from "./data/auth.actions";
 
-const MainApp = { auth, db, notifications };
+const roleRank = { public: 0, user: 1, admin: 2 } as const;
+
+export const auth = {
+  getCurrentUser: getCurrentMainAppUser,
+  signUp: registerMainAppUser,
+  signIn: loginMainAppUser,
+  signOut: logoutMainAppUser,
+  changePassword: changeMainAppPassword,
+  deleteAccount: deleteMainAppAccount,
+  hasAccess(userRole: keyof typeof roleRank | null | undefined, requiredRole: keyof typeof roleRank) {
+    return Boolean(userRole && roleRank[userRole] >= roleRank[requiredRole]);
+  },
+};
+
+export { db, notifications };
+export const services = { notifications };
+export { registerAccountCleanup } from "@/AUTH/account_cleanup";
+export type { AuthUser } from "@/MainApp/server";
+export type { BaseRecord, DbContract } from "@/DB";
+export type { AppNotification } from "@/shared/notifications";
+
+const MainApp = { auth, db, notifications, services };
 export default MainApp;
 
 // ============================================================================
 // REUSABLE MAINAPP COMPONENTS
-// Mini-apps can import shared account, layout, theme, and feedback UI here.
 // ============================================================================
-export { AccountSecurity, AuthSignOutButton, AuthForm, AuthGate } from '@/AUTH/components';
-export { Header } from '@/shared/layout/Header';
-export { Footer } from '@/shared/layout/Footer';
-export { ThemeStudio } from '@/shared/themes/ThemeStudio';
-export { useThemeMode } from '@/shared/themes/ThemeProvider';
-export { notify } from '@/shared/plugins/toast/ToastPlugin';
+
+export { AccountSecurity, AuthSignOutButton, AuthForm, AuthGate } from "@/AUTH/components";
+export { Header } from "@/shared/layout/Header";
+export { Footer } from "@/shared/layout/Footer";
+export { ThemeStudio } from "@/shared/themes/ThemeStudio";
+export { useThemeMode } from "@/shared/themes/ThemeProvider";
+export { notify } from "@/shared/plugins/toast/ToastPlugin";
