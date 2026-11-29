@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight, Search, ShoppingBag, UserRound, X,
-  Package, Plus, Minus, Trash2, Pencil, Check, Truck, ShieldCheck, LoaderCircle, ChevronDown, ChevronRight, Star, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
+  Package, Plus, Minus, Trash2, Pencil, Check, Truck, ShieldCheck, LoaderCircle, ChevronRight, Eye, EyeOff, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
 import { createProduct, updateProduct, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../../data/actions';
