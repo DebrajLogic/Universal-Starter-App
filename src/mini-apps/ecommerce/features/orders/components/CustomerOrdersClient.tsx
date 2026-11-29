@@ -1,10 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import type { OrderRecord } from "../orders.types";
+import type { OrderRecord, OrderStatus } from "../orders.types";
 import type { Review } from "../../../shared/types";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { CustomerOrderCard } from "./CustomerOrderCard";
+import { DashboardCategoryTabs } from "@/MainApp/shared/components/DashboardCategoryTabs";
+
+type OrderFilter = "all" | OrderStatus;
+
+const ORDER_CATEGORIES: Array<{ id: OrderFilter; label: string }> = [
+  { id: "all", label: "All orders" },
+  { id: "placed", label: "Placed" },
+  { id: "processing", label: "Processing" },
+  { id: "shipped", label: "Shipped" },
+  { id: "delivered", label: "Delivered" },
+  { id: "cancelled", label: "Cancelled" },
+];
 
 export function CustomerOrdersClient({
   orders,
@@ -19,30 +31,49 @@ export function CustomerOrdersClient({
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [reviews, setReviews] = useState(initialReviews);
+  const [filter, setFilter] = useState<OrderFilter>("all");
+
+  const categories = ORDER_CATEGORIES.map((category) => ({
+    ...category,
+    count: category.id === "all" ? orders.length : orders.filter((order) => order.status === category.id).length,
+  }));
+  const visibleOrders = orders.filter((order) => filter === "all" || order.status === filter);
 
   if (!orders.length) {
     return <EmptyState title="No orders yet" description="Your next favourite is waiting." />;
   }
 
   return (
-    <div className="space-y-3 rounded-2xl bg-color_2 p-4 sm:p-6">
-      {orders.map(order => (
-        <CustomerOrderCard
-          key={order.id}
-          order={order}
-          reviews={reviews}
-          userId={userId}
-          customerName={customerName}
-          expanded={expandedId === order.id}
-          onToggle={() => setExpandedId(current => current === order.id ? null : order.id)}
-          onReviewSaved={review => setReviews(current => {
-            const exists = current.some(item => item.id === review.id);
-            return exists
-              ? current.map(item => item.id === review.id ? review : item)
-              : [review, ...current];
-          })}
-        />
-      ))}
+    <div className="space-y-4">
+      <DashboardCategoryTabs
+        items={categories}
+        value={filter}
+        onChange={(value) => setFilter(value as OrderFilter)}
+        ariaLabel="Filter your orders by status"
+      />
+      {visibleOrders.length ? (
+        <div className="space-y-3">
+          {visibleOrders.map(order => (
+            <CustomerOrderCard
+              key={order.id}
+              order={order}
+              reviews={reviews}
+              userId={userId}
+              customerName={customerName}
+              expanded={expandedId === order.id}
+              onToggle={() => setExpandedId(current => current === order.id ? null : order.id)}
+              onReviewSaved={review => setReviews(current => {
+                const exists = current.some(item => item.id === review.id);
+                return exists
+                  ? current.map(item => item.id === review.id ? review : item)
+                  : [review, ...current];
+              })}
+            />
+          ))}
+        </div>
+      ) : (
+        <EmptyState title="No orders in this category" description="Choose another status to see more orders." />
+      )}
     </div>
   );
 }
