@@ -4,7 +4,6 @@ import path from "node:path";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 export async function GET() {
   const user = await localJsonAuth.getCurrentUser();
