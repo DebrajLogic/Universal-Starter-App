@@ -6,7 +6,9 @@ The goal is simple: build a new product without rebuilding authentication, data 
 
 ## See the UI before you build
 
-Open **Control Center → choose a mini-app → UI & Component Preview**.
+Open **Control Center → choose Ecommerce → Overview → UI & Component Preview**.
+
+Inside the preview, switch between **Component previews** and **Full page previews · 12 views**. The full-page tab shows each view composition, its real page name, and the direct components it imports with source paths.
 
 The live showcase renders real components with mock data:
 - MainApp: `ActionButton`, `Skeleton`, `Breadcrumbs`, and live theme-token swatches.
