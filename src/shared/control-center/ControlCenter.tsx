@@ -238,7 +238,7 @@ export function ControlCenter() {
     }
   }
 
-  async function updateMiniAppSetting(appId: string, patch: { enabled?: boolean; database?: 'local-json' | 'appwrite' | 'mongodb'; auth?: 'local_session' }) {
+  async function updateMiniAppSetting(appId: string, patch: { enabled?: boolean; database?: 'local-json' | 'appwrite' | 'mongodb' | 'mongodb'; auth?: 'local_session' }) {
     setMiniAppBusy(previous => ({ ...previous, [appId]: true }));
     setMessage('');
     try {
