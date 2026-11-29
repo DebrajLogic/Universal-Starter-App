@@ -108,6 +108,53 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     ],
     notes: ['No blog database collections, content queries, post editor, subscription API, or authentication flow are wired into this mini-app yet.']
   },
+  content_library: {
+    tagline: 'Save, organize, and share useful resources',
+    summary: 'Content Library is a working mini-app. Visitors browse published resources, signed-in users save bookmarks, and admins manage the library. All database reads and writes go through the MainApp runtime provider.',
+    features: [
+      'Public resource library with article, link, video, note, and file types',
+      'Personal library with saved bookmarks',
+      'Admin dashboard for creating, editing, publishing, and deleting resources',
+      'Server-side authentication and access checks',
+      'Database test area in My Library to verify Local JSON and Appwrite switching'
+    ],
+    routes: ['/content_library — public resource library','/content_library/my-library — personal bookmarks and database test area','/content_library/admin — library administration'],
+    inputs: [
+      {group:'Visitor input',items:['Open the public library route','Search and browse published resources','Open resource links']},
+      {group:'Signed-in user input',items:['Sign in to save or remove bookmarks','Open My Library','Enter and save a database test message','Reload or delete personal database test records']},
+      {group:'Admin input',items:['Create and edit resource title, description, type, URL, and tags','Publish or hide resources','Delete library resources']}
+    ],
+    outputs: [
+      {group:'Reader-facing output',items:['Published resource cards and resource details','Personal bookmark list']},
+      {group:'Admin-facing output',items:['Resource management dashboard','Publish state and saved resource records']},
+      {group:'Persisted writes',items:['Content and bookmark records through MainApp DbContract','Private database test records in the active provider']}
+    ],
+    stores: [
+      {name:'content',operations:['Read','Create','Update','Delete'],purpose:'Library resources and private database test messages. Test messages are filtered out of normal library views.'},
+      {name:'bookmarks',operations:['Read','Create','Delete'],purpose:'Links a signed-in user to saved content records.'}
+    ],
+    services: [
+      {name:'AuthContract',role:'Checks the current user and protects bookmark, admin, and database-test actions.',direction:'Mini-app ⇄ MainApp auth',receives:'Current-session lookup and role checks.',returns:'Current AuthUser or null and access decisions.'},
+      {name:'DbContract',role:'Reads and writes content and bookmark records through the active runtime-selected provider.',direction:'Mini-app ⇄ MainApp database',receives:'Collection name, record ID, and typed create/update payloads.',returns:'Records, one record or null, and write/delete results.'},
+      {name:'Provider settings',role:'Selects Local JSON or Appwrite for every MainApp database operation.',direction:'Mini-app → MainApp runtime settings',receives:'Current server-side database selection.',returns:'The selected provider used by the next database operation.'}
+    ],
+    dependencies: [
+      {id:'auth',name:'Authentication system',area:'AUTH',role:'Provides signed-in identity and role checks.',miniAppSends:['auth.getCurrentUser()','auth.hasAccess(user.role, requiredRole)'],mainAppReturns:['AuthUser or null','Role access result'],changeImpact:'Changes to session handling or role rules can affect bookmarks, admin access, and private database tests.'},
+      {id:'database',name:'Database system',area:'DB',role:'Routes stable collection operations to the active Local JSON or Appwrite adapter.',miniAppSends:['db.content.get() / create() / update() / delete()','db.bookmarks.get() / create() / delete()'],mainAppReturns:['Content and bookmark rows','Created, updated, or deleted records'],changeImpact:'Changes to DbContract or provider routing can affect resource management, bookmarks, and database-switch verification.'}
+    ],
+    flow: [
+      {title:'Reader or admin',detail:'Opens a library route and submits actions',kind:'input',items:['Browse and save resources','Manage resources as an admin','Save a database test message']},
+      {title:'Content Library',detail:'Validates requests and loads library data',kind:'app',items:['Public resource queries','Personal bookmark queries','Protected server actions']},
+      {title:'MainApp contracts',detail:'Keeps provider details out of the mini-app',kind:'service',items:['AuthContract for identity and roles','DbContract for collection CRUD','Provider settings for active database']},
+      {title:'Active database',detail:'MainApp selects one provider at runtime',kind:'storage',items:['Local JSON file database','Appwrite TablesDB']},
+      {title:'Screen and stored records',detail:'Data returns to the correct library view',kind:'output',items:['Published resources and bookmarks','Admin resource dashboard','Saved test message and record ID']}
+    ],
+    notes: [
+      'The database test messages are private to the signed-in user and are hidden from normal library resource lists.',
+      'A test message is saved only in the provider that is active at the time of the write. Switch providers and reload to verify that each provider has separate records.',
+      'Appwrite needs its existing content table configured with the Content Library columns used by the app.'
+    ]
+  },
   saas: {
     tagline: 'SaaS workspace starter',
     summary: 'The SaaS mini-app is currently a UI shell. It renders a dashboard placeholder, navigation, route slug, and a sync confirmation toast. It does not yet connect to workspace data or billing.',
@@ -140,7 +187,7 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
     id,
     name: config.name,
     route: '/' + id,
-    maturity: id === 'ecommerce' ? 'Working mini-app' : 'Starter shell',
+    maturity: id === 'ecommerce' || id === 'content_library' ? 'Working mini-app' : 'Starter shell',
     ...details
   };
 }
