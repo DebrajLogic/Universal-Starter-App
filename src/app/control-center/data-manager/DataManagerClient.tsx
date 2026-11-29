@@ -17,6 +17,7 @@ type TransferResult = {
   appId: string;
   collection: string;
   count: number;
+  skipped: number;
 };
 
 function formatBytes(value: unknown): string {
@@ -142,7 +143,7 @@ export default function DataManagerClient() {
           : "";
         throw new Error((result.error || "Transfer failed.") + partial);
       }
-      const details = (result.transferred as TransferResult[]).map((item) => item.appId + ": " + item.count + " item(s) → " + item.collection).join("; ");
+      const details = (result.transferred as TransferResult[]).map((item) => item.appId + ": " + item.count + " copied, " + item.skipped + " already present → " + item.collection).join("; ");
       setMessage("Transfer complete. " + result.totalTransferred + " item(s) copied. " + details + " Original LocalStorage is unchanged.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Transfer failed.");
