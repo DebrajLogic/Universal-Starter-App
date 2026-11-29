@@ -1,8 +1,6 @@
 'use client';
 
-import { Header } from '@/shared/layout/Header';
-import { Footer } from '@/shared/layout/Footer';
-import { notify } from '@/shared/plugins/toast/ToastPlugin';
+import { Header, Footer, notify } from '@/MainApp';
 
 // ============================================================================
 // BLOG MINI-APP ENTRY
