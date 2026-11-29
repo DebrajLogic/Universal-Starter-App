@@ -8,9 +8,9 @@
 import Link from 'next/link';
 import { Search, Star } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
-import type { Product } from '../../../../data/types';
-import { money, salePrice, discountPercent } from '../../../../lib/formatters';
-import { ProductArt } from '../../../components/catalog/ProductArt';
+import type { Product } from '../../../data/types';
+import { money, salePrice, discountPercent } from '../../../lib/formatters';
+import { ProductArt } from '../../catalog/ProductArt';
 
 type BestSeller = { product: Product; units: number };
 
