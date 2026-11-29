@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { auth, db } from "@/MainApp/server";
+import { db } from "@/MainApp/server";
 import type { CartLine, CartRecord } from "../../shared/types";
 import { getCartIdentity } from "./cart-owner";
 
