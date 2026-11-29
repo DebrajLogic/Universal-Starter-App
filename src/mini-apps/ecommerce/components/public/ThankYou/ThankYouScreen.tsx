@@ -13,6 +13,7 @@ import { Package, ShoppingBag, Check } from 'lucide-react';
 
 type ThankYouScreenProps = {
   orders: Order[];
+  ordersLoading?: boolean;
   orderId: string;
   userId?: string;
   withBreadcrumbContext: (href: string) => string;
@@ -20,6 +21,7 @@ type ThankYouScreenProps = {
 
 export default function ThankYouScreen({
   orders,
+  ordersLoading = false,
   orderId,
   userId,
   withBreadcrumbContext,
@@ -33,7 +35,7 @@ export default function ThankYouScreen({
                   <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-color_5">Order received</p>
                   <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Thank you for your order.</h1>
                   <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-color_5">{confirmedOrder ? 'Your order is saved. You can check its status and details any time from your order history.' : 'Your order has been placed. You can view its details in your order history.'}</p>
-                  {confirmedOrder && <div className="mx-auto mt-7 max-w-md rounded-2xl border border-color_3 bg-color_1 p-5 text-left">
+                  {ordersLoading && <div aria-busy="true" className="mx-auto mt-7 max-w-md animate-pulse rounded-2xl border border-color_3 bg-color_1 p-5 text-left"><div className="h-4 w-1/3 rounded bg-color_2"/><div className="mt-4 h-3 w-2/3 rounded bg-color_2"/><div className="mt-4 h-8 w-full rounded bg-color_2"/></div>}{confirmedOrder && <div className="mx-auto mt-7 max-w-md rounded-2xl border border-color_3 bg-color_1 p-5 text-left">
                     <div className="flex items-center justify-between gap-3"><span className="text-xs text-color_5">Order number</span><b className="font-mono text-sm">#{confirmedOrder.id.slice(0,8)}</b></div>
                     <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Items</span><b className="text-sm">{confirmedOrder.items.reduce((sum,item) => sum + item.quantity,0)}</b></div>
                     <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Order total</span><b className="text-lg">{money(confirmedOrder.total)}</b></div>
