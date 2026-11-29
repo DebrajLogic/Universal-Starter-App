@@ -19,5 +19,4 @@ registerAccountCleanup('ecommerce', async user => {
   for (const cart of carts.filter(item => item.user_id === user.id)) {
     await db.remove('ecom_carts', cart.id);
   }
-
 });
