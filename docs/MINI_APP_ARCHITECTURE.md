@@ -89,13 +89,16 @@ Notifications use the shared database capability internally. Mini-apps do not ne
 
 E-Commerce is the working example for new mini-apps:
 
-- `src/web_apps/ecommerce/queries.ts` — reads through `@/MainApp`.
-- `src/web_apps/ecommerce/actions.ts` — writes through `@/MainApp`.
-- `src/web_apps/ecommerce/components/EcommerceClient.tsx` — uses public AUTH, DB, and notification entry points.
-- `src/web_apps/ecommerce/account_cleanup.ts` — registers E-Commerce-owned data cleanup.
+- `src/mini-apps/ecommerce/app.tsx` — owns the E-Commerce route map.
+- `src/mini-apps/ecommerce/app/EcommerceClient.tsx` — coordinates screen state and feature UI.
+- `src/mini-apps/ecommerce/data/queries.ts` — reads through `@/MainApp`.
+- `src/mini-apps/ecommerce/data/actions.ts` — writes through `@/MainApp`.
+- `src/mini-apps/ecommerce/data/types.ts` — defines E-Commerce records.
+- `src/mini-apps/ecommerce/components/` — reusable E-Commerce UI, grouped by feature.
+- `src/mini-apps/ecommerce/account_cleanup.ts` — registers E-Commerce-owned data cleanup.
 - Shared account screens and actions live under `src/AUTH`.
 
-Copy the boundary, not the business rules. A booking app should create booking records; it should not copy E-Commerce product or order logic.
+Copy the folder shape and shared-capability boundary, not the business rules. A booking app should create booking records; it should not copy E-Commerce product or order logic.
 
 ## Runtime limits
 
