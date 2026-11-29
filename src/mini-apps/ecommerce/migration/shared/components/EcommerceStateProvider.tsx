@@ -36,6 +36,13 @@ export function EcommerceStateProvider({
 
   useEffect(() => setProducts(initialProducts), [initialProducts]);
 
+  const persist = useCallback((snapshot: CartDetail[]) => {
+    const lines = snapshot.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
+    const nextSave = saveQueueRef.current.catch(() => undefined).then(() => saveCart(lines));
+    saveQueueRef.current = nextSave;
+    return nextSave;
+  }, []);
+
   useEffect(() => () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (dirtyRef.current) {
@@ -44,13 +51,6 @@ export function EcommerceStateProvider({
       });
     }
   }, [persist]);
-
-  const persist = useCallback((snapshot: CartDetail[]) => {
-    const lines = snapshot.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
-    const nextSave = saveQueueRef.current.catch(() => undefined).then(() => saveCart(lines));
-    saveQueueRef.current = nextSave;
-    return nextSave;
-  }, []);
 
   const scheduleSave = useCallback((snapshot: CartDetail[]) => {
     dirtyRef.current = true;
@@ -97,13 +97,14 @@ export function EcommerceStateProvider({
       notify.error("You have reached the available stock.");
       return;
     }
+    const alreadyInCart = current.some(line => line.product.id === product.id);
     const next = quantity <= 0
       ? current.filter(line => line.product.id !== product.id)
       : current.some(line => line.product.id === product.id)
         ? current.map(line => line.product.id === product.id ? { ...line, product, quantity } : line)
         : [...current, { product_id: product.id, quantity, product }];
     commit(next);
-    notify.success("Bag updated.");
+    if (!alreadyInCart && quantity > 0) notify.success("Added to your bag.");
   }, [commit]);
 
   const flushCart = useCallback(async () => {
