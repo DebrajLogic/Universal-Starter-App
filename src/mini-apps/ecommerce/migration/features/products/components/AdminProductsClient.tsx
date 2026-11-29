@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import type { Product, SavedProductPrompt } from "../../../shared/types";
+import { discountPercent } from "../../../shared/lib/formatters";
 import { createProduct, updateProduct, deleteProduct, createProductCategory, createEcommercePrompt, updateEcommercePrompt, deleteEcommercePrompt } from "../products.actions";
 import { ProductAdminRow } from "./ProductAdminRow";
 import { ProductEditorFields, type ProductEditorValue } from "./ProductEditorFields";
@@ -9,7 +10,6 @@ import { EmptyState } from "../../../shared/components/EmptyState";
 
 const EMPTY_FORM: ProductEditorValue = { name: "", description: "", category: "", price: "1999", discount: "0", stock: "10", image: "" };
 const DEFAULT_PROMPT = "Create one realistic product for each category in the list below. Use Indian rupee prices, clear product names, useful 60–100 word descriptions, stock values from 5 to 20, and 3–5 real image URLs per product. Return only valid JSON in this shape: { \"products\": [{ \"name\": \"\", \"description\": \"\", \"category\": \"\", \"price\": 1999, \"discount_percent\": 0, \"stock\": 10, \"images\": [], \"active\": true, \"featured\": false }] }.";
-
 type ImportProduct = { name: string; description: string; category: string; price: number; discount_percent?: number; stock: number; image?: string; images?: string[]; active?: boolean; featured?: boolean };
 
 export function AdminProductsClient({ initialProducts, initialCategories, initialPrompts = [] }: { initialProducts: Product[]; initialCategories: string[]; initialPrompts?: SavedProductPrompt[] }) {
@@ -31,52 +31,25 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
   const [promptBusy, setPromptBusy] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  function startCreate() {
-    setEditing(null);
-    setForm({ ...EMPTY_FORM, category: categories[0] || "Footwear" });
-    setError("");
-    setShowForm(true);
-  }
-
+  function startCreate() { setEditing(null); setForm({ ...EMPTY_FORM, category: categories[0] || "Footwear" }); setError(""); setShowForm(true); }
   function startEdit(product: Product) {
     setEditing(product);
-    setForm({
-      name: product.name, description: product.description, category: product.category,
-      price: String(product.compare_at_price ?? product.price),
-      discount: String(product.discount_percent ?? 0), stock: String(product.stock),
-      image: (product.images?.length ? product.images : product.image ? [product.image] : []).join("\n"),
-    });
-    setError("");
-    setShowForm(true);
+    setForm({ name: product.name, description: product.description, category: product.category, price: String(product.compare_at_price ?? product.price), discount: String(discountPercent(product)), stock: String(product.stock), image: (product.images?.length ? product.images : product.image ? [product.image] : []).join("\n") });
+    setError(""); setShowForm(true);
   }
-
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
+    event.preventDefault(); setBusy(true); setError("");
     const basePrice = Number(form.price), discount = Number(form.discount), stock = Number(form.stock);
     try {
       if (!form.name.trim() || !form.description.trim() || !form.category || !Number.isFinite(basePrice) || basePrice <= 0 || !Number.isInteger(discount) || discount < 0 || discount > 95 || !Number.isInteger(stock) || stock < 0) throw new Error("Enter valid product details. Discount must be a whole number from 0 to 95.");
       const images = form.image.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
-      const payload = {
-        name: form.name.trim(), description: form.description.trim(), category: form.category,
-        price: Math.round(basePrice * (1 - discount / 100)),
-        compare_at_price: discount > 0 ? basePrice : null, discount_percent: discount, stock,
-        image: images[0] || "", images,
-      };
-      if (editing) {
-        await updateProduct(editing.id, payload);
-        setProducts(current => current.map(item => item.id === editing.id ? { ...item, ...payload } : item));
-      } else {
-        const created = await createProduct({ ...payload, active: true });
-        setProducts(current => [{ ...payload, id: created.id, active: true }, ...current]);
-      }
+      const payload = { name: form.name.trim(), description: form.description.trim(), category: form.category, price: Math.round(basePrice * (1 - discount / 100)), compare_at_price: discount > 0 ? basePrice : null, discount_percent: discount, stock, image: images[0] || "", images };
+      if (editing) { await updateProduct(editing.id, payload); setProducts(current => current.map(item => item.id === editing.id ? { ...item, ...payload } : item)); }
+      else { const created = await createProduct({ ...payload, active: true }); setProducts(current => [{ ...payload, id: created.id, active: true }, ...current]); }
       setShowForm(false); setEditing(null); setForm(EMPTY_FORM);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save this product.");
-    } finally { setBusy(false); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this product."); }
+    finally { setBusy(false); }
   }
-
   async function importProducts() {
     setJsonError("");
     let parsed: unknown;
@@ -84,7 +57,6 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
     catch { setJsonError("That JSON is not valid. Check commas, quotes, and brackets."); return; }
     const entries = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && Array.isArray((parsed as { products?: unknown }).products) ? (parsed as { products: unknown[] }).products : null;
     if (!entries?.length) { setJsonError('Paste a JSON array or an object with a "products" array.'); return; }
-    const allowed = new Set(categories.map(value => value.toLowerCase()));
     const validated: ImportProduct[] = [];
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
@@ -93,66 +65,46 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
       const discount = row.discount_percent === undefined ? 0 : row.discount_percent;
       const images = row.images === undefined ? [] : row.images;
       if (typeof row.name !== "string" || !row.name.trim() || typeof row.description !== "string" || !row.description.trim()) { setJsonError("Product " + (i + 1) + " needs a name and description."); return; }
-      if (typeof row.category !== "string" || !allowed.has(row.category.trim().toLowerCase())) { setJsonError("Product " + (i + 1) + " has a category that is not in your store."); return; }
+      if (typeof row.category !== "string" || !categories.some(category => category.toLowerCase() === row.category?.toString().trim().toLowerCase())) { setJsonError("Product " + (i + 1) + " has a category that is not in your store."); return; }
       if (typeof row.price !== "number" || !Number.isFinite(row.price) || row.price <= 0) { setJsonError("Product " + (i + 1) + " needs a price greater than zero."); return; }
       if (typeof row.stock !== "number" || !Number.isInteger(row.stock) || row.stock < 0) { setJsonError("Product " + (i + 1) + " needs a whole-number stock value."); return; }
       if (typeof discount !== "number" || !Number.isInteger(discount) || discount < 0 || discount > 95) { setJsonError("Product " + (i + 1) + " has an invalid discount."); return; }
       if (!Array.isArray(images) || images.some(url => typeof url !== "string")) { setJsonError("Product " + (i + 1) + " has an invalid images list."); return; }
+      if (row.image !== undefined && typeof row.image !== "string") { setJsonError("Product " + (i + 1) + " has an invalid image URL."); return; }
       if (row.active !== undefined && typeof row.active !== "boolean") { setJsonError("Product " + (i + 1) + " has an invalid active value."); return; }
       if (row.featured !== undefined && typeof row.featured !== "boolean") { setJsonError("Product " + (i + 1) + " has an invalid featured value."); return; }
-      validated.push({
-        name: row.name.trim(), description: row.description.trim(), category: row.category.trim(),
-        price: row.price, discount_percent: discount, stock: row.stock,
-        images: images.map(url => (url as string).trim()).filter(Boolean),
-        image: typeof row.image === "string" ? row.image.trim() : (images[0] as string | undefined),
-        active: row.active !== false, featured: row.featured === true,
-      });
+      const category = categories.find(value => value.toLowerCase() === (row.category as string).trim().toLowerCase())!;
+      validated.push({ name: row.name.trim(), description: row.description.trim(), category, price: row.price, discount_percent: discount, stock: row.stock, images: images.map(url => (url as string).trim()).filter(Boolean), image: typeof row.image === "string" ? row.image.trim() : (images[0] as string | undefined), active: row.active !== false, featured: row.featured === true });
     }
     setBusy(true);
     try {
       const created: Product[] = [];
       for (const item of validated) {
-        const result = await createProduct({
-          ...item, price: Math.round(item.price * (1 - (item.discount_percent || 0) / 100)),
-          compare_at_price: (item.discount_percent || 0) > 0 ? item.price : null,
-        });
-        created.push({ ...item, id: result.id, price: Math.round(item.price * (1 - (item.discount_percent || 0) / 100)), active: item.active !== false });
+        const price = Math.round(item.price * (1 - (item.discount_percent || 0) / 100));
+        const result = await createProduct({ ...item, price, compare_at_price: (item.discount_percent || 0) > 0 ? item.price : null });
+        created.push({ ...item, id: result.id, price, active: item.active !== false });
       }
-      setProducts(current => [...created, ...current]);
-      setProductJson("");
-    } catch (cause) {
-      setJsonError(cause instanceof Error ? cause.message : "Import stopped. Some earlier products may already have been added.");
-    } finally { setBusy(false); }
+      setProducts(current => [...created, ...current]); setProductJson("");
+    } catch (cause) { setJsonError(cause instanceof Error ? cause.message : "Import stopped. Some earlier products may already have been added."); }
+    finally { setBusy(false); }
   }
-
   async function savePrompt() {
     setPromptBusy(true);
     try {
       if (!promptName.trim() || !promptBody.trim()) throw new Error("Enter a prompt name and instructions.");
-      if (selectedPromptId) {
-        await updateEcommercePrompt(selectedPromptId, { name: promptName.trim(), body: promptBody.trim() });
-        setPrompts(current => current.map(item => item.id === selectedPromptId ? { ...item, name: promptName.trim(), body: promptBody.trim() } : item));
-      } else {
-        const result = await createEcommercePrompt({ name: promptName.trim(), body: promptBody.trim() });
-        const saved = { id: result.id, name: promptName.trim(), body: promptBody.trim(), created_at: result.created_at };
-        setPrompts(current => [saved, ...current]); setSelectedPromptId(saved.id);
-      }
+      if (selectedPromptId) { await updateEcommercePrompt(selectedPromptId, { name: promptName.trim(), body: promptBody.trim() }); setPrompts(current => current.map(item => item.id === selectedPromptId ? { ...item, name: promptName.trim(), body: promptBody.trim() } : item)); }
+      else { const result = await createEcommercePrompt({ name: promptName.trim(), body: promptBody.trim() }); const saved = { id: result.id, name: promptName.trim(), body: promptBody.trim(), created_at: result.created_at }; setPrompts(current => [saved, ...current]); setSelectedPromptId(saved.id); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save prompt."); }
     finally { setPromptBusy(false); }
   }
-
   async function removePrompt(id: string) {
     const prompt = prompts.find(item => item.id === id);
     if (!prompt || !window.confirm('Delete "' + prompt.name + '"?')) return;
     setPromptBusy(true);
-    try {
-      await deleteEcommercePrompt(id);
-      setPrompts(current => current.filter(item => item.id !== id));
-      if (selectedPromptId === id) { setSelectedPromptId(null); setPromptName("My product prompt"); setPromptBody(DEFAULT_PROMPT); }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not delete prompt."); }
+    try { await deleteEcommercePrompt(id); setPrompts(current => current.filter(item => item.id !== id)); if (selectedPromptId === id) { setSelectedPromptId(null); setPromptName("My product prompt"); setPromptBody(DEFAULT_PROMPT); } }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Could not delete prompt."); }
     finally { setPromptBusy(false); }
   }
-
   async function changeStock(product: Product, stock: number) {
     setBusyProductId(product.id); setError("");
     try { await updateProduct(product.id, { stock }); setProducts(current => current.map(item => item.id === product.id ? { ...item, stock } : item)); }
@@ -178,8 +130,7 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
     setBusy(true); setError("");
     try {
       if (categories.some(item => item.toLowerCase() === clean.toLowerCase())) throw new Error("That category already exists.");
-      await createProductCategory(clean);
-      setCategories(current => [...current, clean]); setForm(current => ({ ...current, category: clean })); setNewCategory("");
+      await createProductCategory(clean); setCategories(current => [...current, clean]); setForm(current => ({ ...current, category: clean })); setNewCategory("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not add category."); }
     finally { setBusy(false); }
   }

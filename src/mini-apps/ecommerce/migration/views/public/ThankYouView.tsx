@@ -4,8 +4,8 @@ import { OrderProgress, StatusPill } from "../../features/orders/components/Orde
 import { money } from "../../shared/lib/formatters";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
-export async function ThankYouView({ orderId }: { orderId: string }) {
-  const order = await getCustomerOrderById(orderId);
+export async function ThankYouView({ orderId }: { orderId?: string }) {
+  const order = orderId ? await getCustomerOrderById(orderId) : null;
   return <EcommerceShell>
     <section className="mx-auto max-w-3xl py-12 sm:py-20">
       <div className="rounded-3xl border border-color_3 bg-color_2 px-6 py-10 text-center shadow-sm sm:px-12">
@@ -20,10 +20,7 @@ export async function ThankYouView({ orderId }: { orderId: string }) {
           <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Status</span><StatusPill status={order.status} /></div>
           {order.status !== "delivered" && order.status !== "cancelled" && <OrderProgress status={order.status} />}
         </div>}
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link href="/ecommerce" className="rounded-full bg-color_6 px-6 py-3.5 text-sm font-semibold text-white">Continue shopping</Link>
-          <Link href="/ecommerce/orders" className="rounded-full border border-color_3 px-6 py-3.5 text-sm font-semibold">View my orders</Link>
-        </div>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><Link href="/ecommerce" className="rounded-full bg-color_6 px-6 py-3.5 text-sm font-semibold text-white">Continue shopping</Link><Link href="/ecommerce/orders" className="rounded-full border border-color_3 px-6 py-3.5 text-sm font-semibold">View my orders</Link></div>
       </div>
     </section>
   </EcommerceShell>;

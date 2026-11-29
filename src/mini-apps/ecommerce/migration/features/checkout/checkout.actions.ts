@@ -60,7 +60,7 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Pro
 
   await notifications.create({
     user_id: user.id, title: "Order placed", product_name: orderItems[0]?.name,
-    product_image: orderItems[0]?.image, order_id: createdOrderId,
+    product_image: orderItems[0]?.image, order_id: createdOrderId!,
     message: orderItems.length > 1 ? orderItems[0].name + " and " + (orderItems.length - 1) + " more item(s) are in your order." : (orderItems[0]?.name || "Your item") + " is in your order.",
     href: "/ecommerce/orders",
   }).catch(() => undefined);

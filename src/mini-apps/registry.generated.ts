@@ -3,7 +3,7 @@
 import type { ComponentType } from 'react';
 import MiniApp_blog_0 from './blog/app';
 import MiniApp_content_library_1 from './content-library/index';
-import MiniApp_ecommerce_2 from './ecommerce/app';
+import MiniApp_ecommerce_2 from './ecommerce/index';
 import MiniApp_saas_3 from './saas/app';
 
 export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {
