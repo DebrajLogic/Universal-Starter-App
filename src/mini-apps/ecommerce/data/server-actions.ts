@@ -1,11 +1,10 @@
 "use server";
 
-import { db } from "@/MainApp/server";
-import { localJsonAuth } from "@/MainApp/data/local-auth";
+import { auth, db } from "@/MainApp/server";
 import type { Product, Order, CartRecord, CartLine, Review } from "./types";
 
 async function getUser() {
-  return localJsonAuth.getCurrentUser();
+  return auth.getCurrentUser();
 }
 
 async function requireAdmin() {
