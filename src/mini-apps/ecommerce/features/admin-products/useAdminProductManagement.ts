@@ -9,7 +9,7 @@ import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import type { Product } from '../../data/types';
 import { createProduct, updateProduct } from '../../data/actions';
 import { notify } from '@/MainApp';
-import { createProductCategory as createEcommerceCategory } from './products.actions';
+import { createProductCategory as createEcommerceCategory } from '../products/products.actions';
 
 type ProductForm = {
   name: string;
