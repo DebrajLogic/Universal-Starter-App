@@ -122,7 +122,7 @@ async function getCollection<T extends Record<string, unknown>>(
 // --------------------------------------------------
 
 function validateId(id: string): ObjectId | string {
-  if (typeof id !== "string" || !id.trim() || id.includes("\\0")) {
+  if (typeof id !== "string" || !id.trim() || id.includes(String.fromCharCode(0))) {
     throw new Error("Invalid MongoDB record ID.");
   }
   return ObjectId.isValid(id) ? new ObjectId(id) : id;
@@ -227,8 +227,6 @@ export const db_mongodb: DbContract = {
     collection: string,
     id: string
   ): Promise<T | null> {
-    const objectId = validateId(id);
-
     const col = await getCollection(collection);
 
     const document = await col.findOne(idFilter(id) as never);
