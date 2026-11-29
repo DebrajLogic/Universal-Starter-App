@@ -10,8 +10,8 @@ import { discountPercent, formatReviewDate, money } from "../../../shared/lib/fo
 
 type Props = { product: Product | null; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
 
-export function ProductDetailsClient({ product, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName, initialCart }: Props) {
-  const [cart, setCart] = useState(initialCart);
+export function ProductDetailsClient({ product, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName }: Props) {
+  const { cart, setQuantity } = useEcommerceCart();
   const [reviews, setReviews] = useState(initialReviews);
   const [ownReview, setOwnReview] = useState(initialOwnReview);
   const [imageIndex, setImageIndex] = useState(0);
@@ -24,7 +24,11 @@ export function ProductDetailsClient({ product, reviews: initialReviews, eligibl
   const average = productReviews.length ? productReviews.reduce((sum, review) => sum + review.rating, 0) / productReviews.length : 0;
   const line = cart.find(item => item.product.id === product.id);
 
-  function changeCart(quantity: number) {\n    setQuantity(product, quantity);\n  }\n  async function submitReview() {
+  function changeCart(quantity: number) {
+    setQuantity(product, quantity);
+  }
+
+  async function submitReview() {
     if (!userId || (!eligibleOrderId && !ownReview)) return;
     setBusy(true);
     try {
