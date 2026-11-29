@@ -10,15 +10,16 @@ import {
 import { getProducts, getOrders, getCart, getReviews } from '../queries';
 import { createProduct, updateProduct, deleteProduct as removeProduct, createOrder, updateOrder as persistOrderUpdate, deleteOrder as removeOrder, saveCart, createReview, updateReview } from '../actions';
 import type { Product, Order, OrderItem, CartLine, Review } from '../types';
-import { auth } from '@/AUTH/auth/auth_switch';
-import type { AuthUser } from '@/AUTH/auth/auth_contract';
+import { auth } from '@/AUTH';
+import type { AuthUser } from '@/AUTH';
 import { Header } from '@/shared/layout/Header';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { ThemeStudio } from '@/shared/themes/ThemeStudio';
 import { Footer } from '@/shared/layout/Footer';
 import { notify } from '@/shared/plugins/toast/ToastPlugin';
-import { createNotification, deleteUserNotifications, getNotifications, type AppNotification } from '@/shared/notifications/notifications';
-import { db } from '@/DB/db/db_switch';
+import { notifications, type AppNotification } from '@/shared/notifications';
+import { db } from '@/DB';
+import './account_cleanup';
 
 const PRODUCTS = [
   { name: 'Everyday Runner', description: 'A light, cushioned shoe built for daily miles and long walks.', category: 'Footwear', price: 3499, compare_at_price: 4299, stock: 18, featured: true },
@@ -257,7 +258,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
 
   useEffect(() => {
     if (!user) return;
-    const refresh = () => { void getNotifications(user.id).then(setAccountNotifications).catch(() => undefined); };
+    const refresh = () => { void notifications.getForUser(user.id).then(setAccountNotifications).catch(() => undefined); };
     refresh();
     window.addEventListener('usa-notifications-change', refresh);
     return () => window.removeEventListener('usa-notifications-change', refresh);
@@ -383,7 +384,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
         status: 'placed', address: [checkoutAddress, checkoutCity, checkoutPostal].join(', '),
       });
       setCart([]);
-      await createNotification({ user_id: user!.id, title: 'Order placed', product_name: orderItems[0]?.name, product_image: orderItems[0]?.image, order_id: order.id, message: orderItems.length > 1 ? `${orderItems[0].name} and ${orderItems.length - 1} more item(s) are in your order.` : `${orderItems[0]?.name || 'Your item'} is in your order.`, href: '/ecommerce/orders' }).catch(() => undefined);
+      await notifications.create({ user_id: user!.id, title: 'Order placed', product_name: orderItems[0]?.name, product_image: orderItems[0]?.image, order_id: order.id, message: orderItems.length > 1 ? `${orderItems[0].name} and ${orderItems.length - 1} more item(s) are in your order.` : `${orderItems[0]?.name || 'Your item'} is in your order.`, href: '/ecommerce/orders' }).catch(() => undefined);
       await loadData();
       window.location.href = '/ecommerce/thank-you/' + order.id;
     } catch (error) {
@@ -588,7 +589,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   async function changeOrderStatus(order: Order, status: Order['status']) {
     try {
       await persistOrderUpdate(order.id, { status });
-      if (status !== order.status) await createNotification({ user_id: order.user_id, title: status === 'cancelled' ? 'Order cancelled' : status === 'delivered' ? 'Order delivered' : status === 'shipped' ? 'Order shipped' : status === 'processing' ? 'Order processing' : 'Order placed', product_name: order.items[0]?.name, product_image: order.items[0]?.image, order_id: order.id, message: order.items.length > 1 ? `${order.items[0]?.name || 'Your item'} and ${order.items.length - 1} more item(s) — ${status}.` : `${order.items[0]?.name || 'Your item'} — ${status}.`, href: '/ecommerce/orders' }).catch(() => undefined);
+      if (status !== order.status) await notifications.create({ user_id: order.user_id, title: status === 'cancelled' ? 'Order cancelled' : status === 'delivered' ? 'Order delivered' : status === 'shipped' ? 'Order shipped' : status === 'processing' ? 'Order processing' : 'Order placed', product_name: order.items[0]?.name, product_image: order.items[0]?.image, order_id: order.id, message: order.items.length > 1 ? `${order.items[0]?.name || 'Your item'} and ${order.items.length - 1} more item(s) — ${status}.` : `${order.items[0]?.name || 'Your item'} — ${status}.`, href: '/ecommerce/orders' }).catch(() => undefined);
       setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
       notify.success('Order status updated.');
     } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update order.'); }
@@ -629,15 +630,8 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
     if (confirmation !== 'DELETE') return;
     setDeleteAccountBusy(true);
     try {
-      const [ordersToDelete, reviewsToDelete, cartsToDelete] = await Promise.all([
-        db.getAll<Order>('ecom_orders'),
-        db.getAll<Review>('ecom_reviews'),
-        db.getAll<{ id: string; user_id: string }>('ecom_carts'),
-      ]);
-      for (const row of ordersToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_orders', row.id);
-      for (const row of reviewsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_reviews', row.id);
-      for (const row of cartsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_carts', row.id);
-      await deleteUserNotifications(user!.id);
+      // AUTH runs this mini-app's registered cleanup before deleting the account.
+      
       await auth.deleteAccount();
       window.dispatchEvent(new Event('usa-auth-change'));
       window.location.replace('/');
