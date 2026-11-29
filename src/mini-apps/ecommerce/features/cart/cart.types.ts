@@ -23,6 +23,8 @@ export const CartLineSchema = z.object({
   quantity: z.coerce.number().int().min(1, "Quantity must be at least 1.").max(99999, "Quantity is too high."),
 });
 
+export const CartLinesSchema = z.array(CartLineSchema);
+
 export const CartRecordSchema = z.preprocess(
   normalizeCartRecord,
   z.object({
