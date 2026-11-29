@@ -13,6 +13,7 @@ export interface DatabaseTestRecord {
   url: string;
   isPublished: boolean;
   createdBy: string;
+  tags?: string[];
   created_at?: string;
 }
 
