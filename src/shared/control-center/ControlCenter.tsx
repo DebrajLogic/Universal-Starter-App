@@ -16,28 +16,27 @@ import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
 
-function StatusBadge({ state: status, detail }: StatusEntry) {
-  const styles: Record<Status, string> = {
+function StatusBadge({ state: status }: StatusEntry) {
+  const visualState = status === 'connected' ? 'connected' : status === 'available' || status === 'connecting' ? 'available' : 'offline';
+  const styles = {
     connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
-    connecting: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-300',
-    available: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
+    available: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300',
     offline: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
-    error: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
   };
   return (
-    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[status]}>
-      {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : status === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
-      {status === 'connecting' ? 'Checking…' : status === 'connected' ? 'Online' : 'Offline'}
-      <span className="opacity-80">· {detail}</span>
+    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[visualState]}>
+      {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : visualState === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
+      {visualState === 'connected' ? 'Online' : visualState === 'available' ? 'Available' : 'Offline'}
     </span>
   );
 }
 
-function ProviderRow({ provider, status, active, error, onToggle }: {
+function ProviderRow({ provider, status, active, error, success, onToggle }: {
   provider: ProviderDefinition;
   status: StatusEntry;
   active: boolean;
   error?: string;
+  success?: string;
   onToggle: () => void;
 }) {
   return (
@@ -49,11 +48,13 @@ function ProviderRow({ provider, status, active, error, onToggle }: {
           <StatusBadge {...status} />
         </div>
         <div className="flex shrink-0 items-center">
-          {active ? <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]" />Active</span> :
-            <button type="button" onClick={onToggle} disabled={status.state === 'connecting'}
+          <div className="flex flex-col items-end gap-2">
+            {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.15)]" />Active</span>}
+            <button type="button" onClick={onToggle} disabled={status.state === 'connecting' || provider.readiness === 'setup'}
               className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50">
               {status.state === 'connecting' ? 'Checking…' : 'Test connection'}
-            </button>}
+            </button>
+          </div>
         </div>
       </div>
       {error && <div role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
