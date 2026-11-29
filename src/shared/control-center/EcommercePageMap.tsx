@@ -28,11 +28,11 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "EcommerceHeader", path: "migration/shared/components/EcommerceHeader.tsx" },
-          { name: "EcommerceBreadcrumbs", path: "migration/shared/components/EcommerceBreadcrumbs.tsx" },
+          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
+          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
           {
             name: "StorefrontClient",
-            path: "migration/features/storefront/components/StorefrontClient.tsx",
+            path: "src/mini-apps/ecommerce/migration/features/storefront/components/StorefrontClient.tsx",
           },
         ],
       },
@@ -47,15 +47,15 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "EcommerceHeader + breadcrumbs", path: "migration/shared/components/EcommerceHeader.tsx · EcommerceBreadcrumbs.tsx" },
+          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
+          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
           {
             name: "ProductDetailsClient",
-            path: "migration/features/products/components/ProductDetailsClient.tsx",
+            path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx",
             children: [
-              { name: "ProductArt", path: "migration/features/catalog/components/ProductArt.tsx" },
-              { name: "ProductPrice", path: "migration/features/catalog/components/ProductPrice.tsx" },
-              { name: "ProductStockBadge", path: "migration/features/products/components/ProductStockBadge.tsx" },
-              { name: "ReviewCard / review composer", path: "migration/features/reviews/components/" },
+              { name: "ProductArt", path: "src/mini-apps/ecommerce/migration/features/catalog/components/ProductArt.tsx" },
+              { name: "Product summary, price, quantity and add-to-bag controls", path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx" },
+              { name: "Review list and review form (inline)", path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx" },
             ],
           },
         ],
@@ -71,8 +71,9 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "EcommerceHeader + breadcrumbs", path: "migration/shared/components/" },
-          { name: "CartClient", path: "migration/features/cart/components/CartClient.tsx" },
+          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
+          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
+          { name: "CartClient", path: "src/mini-apps/ecommerce/migration/features/cart/components/CartClient.tsx" },
         ],
       },
     ],
@@ -86,8 +87,8 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "CheckoutClient", path: "migration/features/checkout/components/CheckoutClient.tsx" },
-          { name: "EmptyState (signed-out view)", path: "migration/shared/components/EmptyState.tsx" },
+          { name: "CheckoutClient", path: "src/mini-apps/ecommerce/migration/features/checkout/components/CheckoutClient.tsx" },
+          { name: "EmptyState (signed-out view)", path: "src/mini-apps/ecommerce/migration/shared/components/EmptyState.tsx" },
         ],
       },
     ],
@@ -101,8 +102,8 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "OrderProgress + StatusPill", path: "migration/features/orders/components/OrderStatus.tsx" },
-          { name: "Order summary and next-step links", path: "ThankYouView.tsx" },
+          { name: "OrderProgress + StatusPill", path: "src/mini-apps/ecommerce/migration/features/orders/components/OrderStatus.tsx" },
+          { name: "Order summary and next-step links", path: "src/mini-apps/ecommerce/migration/views/public/ThankYouView.tsx" },
         ],
       },
     ],
@@ -117,8 +118,8 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "CustomerAccountClient", path: "migration/features/customer/components/CustomerAccountClient.tsx" },
-          { name: "EmptyState (signed-out view)", path: "migration/shared/components/EmptyState.tsx" },
+          { name: "CustomerAccountClient", path: "src/mini-apps/ecommerce/migration/features/customer/components/CustomerAccountClient.tsx" },
+          { name: "EmptyState (signed-out view)", path: "src/mini-apps/ecommerce/migration/shared/components/EmptyState.tsx" },
         ],
       },
     ],
@@ -134,9 +135,9 @@ const pages: PageData[] = [
         children: [
           {
             name: "CustomerOrdersClient",
-            path: "migration/features/orders/components/CustomerOrdersClient.tsx",
+            path: "src/mini-apps/ecommerce/migration/features/orders/components/CustomerOrdersClient.tsx",
             children: [
-              { name: "CustomerOrderCard", path: "migration/features/orders/components/CustomerOrderCard.tsx" },
+              { name: "CustomerOrderCard", path: "src/mini-apps/ecommerce/migration/features/orders/components/CustomerOrderCard.tsx" },
             ],
           },
         ],
@@ -151,7 +152,7 @@ const pages: PageData[] = [
     tree: [
       {
         name: "EcommerceBreadcrumbs",
-        path: "migration/shared/components/EcommerceBreadcrumbs.tsx",
+        path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx",
       },
       {
         name: "EcommerceController",
@@ -171,7 +172,7 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "AdminProductsClient", path: "migration/features/products/components/AdminProductsClient.tsx" },
+          { name: "AdminProductsClient", path: "src/mini-apps/ecommerce/migration/features/products/components/AdminProductsClient.tsx" },
         ],
       },
     ],
@@ -185,7 +186,7 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "AdminOrdersClient", path: "migration/features/orders/components/AdminOrdersClient.tsx" },
+          { name: "AdminOrdersClient", path: "src/mini-apps/ecommerce/migration/features/orders/components/AdminOrdersClient.tsx" },
         ],
       },
     ],
@@ -199,8 +200,7 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "AdminReviewsClient", path: "migration/features/reviews/components/AdminReviewsClient.tsx" },
-          { name: "ReviewCard", path: "migration/features/reviews/components/ReviewCard.tsx" },
+          { name: "AdminReviewsClient", path: "src/mini-apps/ecommerce/migration/features/reviews/components/AdminReviewsClient.tsx" },
         ],
       },
     ],
@@ -214,10 +214,10 @@ const pages: PageData[] = [
         name: "EcommerceShell",
         path: shellPath,
         children: [
-          { name: "AnalyticsMetricGrid", path: "migration/features/analytics/components/AnalyticsMetricGrid.tsx" },
-          { name: "BestSellerList", path: "migration/features/analytics/components/BestSellerList.tsx" },
-          { name: "CategoryRevenueList", path: "migration/features/analytics/components/CategoryRevenueList.tsx" },
-          { name: "OrderStatusBreakdown", path: "migration/features/analytics/components/OrderStatusBreakdown.tsx" },
+          { name: "AnalyticsMetricGrid", path: "src/mini-apps/ecommerce/migration/features/analytics/components/AnalyticsMetricGrid.tsx" },
+          { name: "BestSellerList", path: "src/mini-apps/ecommerce/migration/features/analytics/components/BestSellerList.tsx" },
+          { name: "CategoryRevenueList", path: "src/mini-apps/ecommerce/migration/features/analytics/components/CategoryRevenueList.tsx" },
+          { name: "OrderStatusBreakdown", path: "src/mini-apps/ecommerce/migration/features/analytics/components/OrderStatusBreakdown.tsx" },
         ],
       },
     ],
