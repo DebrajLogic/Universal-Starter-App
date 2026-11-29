@@ -386,7 +386,11 @@ export function canStoreMongoRecordId(id: string): boolean {
 export async function upsertMongoRecord(collection: string, record: BaseRecord): Promise<void> {
   if (!canStoreMongoRecordId(record.id)) throw new Error("MongoDB cannot store this record ID.");
   const col = await getCollection(collection);
-  const nativeId = /^[a-fA-F0-9]{24}$/.test(record.id) ? new ObjectId(record.id) : record.id;
+  const objectIdLike = /^[a-f0-9]{24}$/.test(record.id);
+  const candidates = objectIdLike ? [new ObjectId(record.id), record.id] : [record.id];
+  const matches = await col.find({ _id: { $in: candidates } } as never).limit(2).toArray();
+  if (matches.length > 1) throw new Error("MongoDB has duplicate native IDs for record " + record.id + ". Resolve the duplicate before migration.");
+  const nativeId = matches[0]?._id ?? (objectIdLike ? new ObjectId(record.id) : record.id);
   const sanitized = sanitizePayload(record as unknown as Record<string, unknown>, false);
   await col.replaceOne(
     { _id: nativeId } as never,
