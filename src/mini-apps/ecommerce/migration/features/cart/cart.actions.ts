@@ -2,12 +2,14 @@
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
 import type { CartLine, CartRecord } from "../../shared/types";
+import { getCartIdentity } from "./cart-owner";
 
 export async function saveCart(items: CartLine[]): Promise<void> {
   // Resolve the owner on the server. Never trust a client-supplied user ID:
   // a page opened as a guest can stay mounted after the user signs in.
-  const user = await auth.getCurrentUser();
-  const ownerId = user?.id ?? "guest";
+  const identity = await getCartIdentity(true);
+  const ownerId = identity.ownerId;
+  if (!ownerId) throw new Error("Your cart session could not be started. Refresh the page and try again.");
   const cleanItems = items.filter(item => typeof item.product_id === "string" && Number.isInteger(item.quantity) && item.quantity > 0);
   const products = await db.getAll<{ id: string; stock: number; active: boolean }>("ecom_products");
   for (const item of cleanItems) {
@@ -21,7 +23,7 @@ export async function saveCart(items: CartLine[]): Promise<void> {
   }
   const carts = await db.getAll<CartRecord>("ecom_carts");
   // When a guest signs in, fold the guest cart into the signed-in cart.
-  const matching = carts.filter(cart => cart.user_id === ownerId || (user && cart.user_id === "guest"));
+  const matching = carts.filter(cart => cart.user_id === ownerId || (identity.userId && identity.guestOwnerId && cart.user_id === identity.guestOwnerId));
   const primary = matching.find(cart => cart.user_id === ownerId) ?? matching[0];
   const duplicates = matching.filter(cart => cart.id !== primary?.id);
   if (primary) await db.update("ecom_carts", primary.id, { user_id: ownerId, items: cleanItems });
