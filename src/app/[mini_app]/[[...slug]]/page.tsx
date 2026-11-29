@@ -1,13 +1,8 @@
-// ============================================================================
-// MAINAPP MINI-APP ROUTE RESOLVER
-// This is the only host route for installed mini-apps.
-// MainApp looks up the requested app without importing its folder directly.
-// ============================================================================
-
 import type { ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { getMiniApp } from '@/mini-apps/registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
+import { providerSettings } from '@/MainApp/data/provider-settings';
 
 type MiniAppComponent = ComponentType<{ slug?: string[] }>;
 
@@ -19,10 +14,10 @@ export default async function MiniAppCatchAllPage({
   const { mini_app, slug = [] } = await params;
   const config = MINI_APP_SWITCHES[mini_app];
   const AppComponent = getMiniApp(mini_app) as MiniAppComponent | null;
-
-  if (!AppComponent || config?.enabled === false) {
-    notFound();
-  }
-
+  if (!config || !AppComponent) notFound();
+  const settings = await providerSettings.getMiniApp(mini_app, {
+    enabled: config.enabled, database: "local-json", auth: "local_session",
+  });
+  if (!settings.enabled) notFound();
   return <AppComponent slug={slug} />;
 }
