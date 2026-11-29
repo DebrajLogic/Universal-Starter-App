@@ -9,7 +9,7 @@ export async function saveCart(items: CartLine[]): Promise<void> {
   const identity = await getCartIdentity(true);
   const ownerId = identity.ownerId;
   if (!ownerId) throw new Error("Your cart session could not be started. Refresh the page and try again.");
-  const cleanItems = (Array.isArray(items) ? items : []).filter(item => item && typeof item.product_id === "string" && item.product_id.length > 0 && item.product_id.length <= 36 && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 999);
+  const cleanItems = (Array.isArray(items) ? items : []).filter(item => item && typeof item.product_id === "string" && item.product_id.length > 0 && item.product_id.length <= 36 && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 99999);
   // Cart edits are local-first. Do not read product rows or validate stock here;
   // checkout is the single authoritative stock and price check.
   const carts = await db.getAll<CartRecord>("ecom_carts");
