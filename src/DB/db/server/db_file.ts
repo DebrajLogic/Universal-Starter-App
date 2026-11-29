@@ -194,7 +194,7 @@ export const db_file: DbContract = {
     return records.find((record) => record.id === validId) ?? null;
   },
 
-  async insert<T extends Partial<BaseRecord>>(
+  async insert<T extends object>(
     collection: string,
     data: T
   ): Promise<T & BaseRecord> {
