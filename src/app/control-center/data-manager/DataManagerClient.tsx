@@ -97,7 +97,7 @@ export default function DataManagerClient() {
     if (!snapshot) return [];
     return selectedApps.map((appId) => ({
       appId,
-      entries: snapshot.miniApps[appId]?.entries ?? [],
+      entries: appId === "mainapp" ? [...snapshot.shared, ...snapshot.unassigned] : snapshot.miniApps[appId]?.entries ?? [],
     })).filter((group) => group.entries.length > 0);
   }, [snapshot, selectedApps]);
 
@@ -112,10 +112,10 @@ export default function DataManagerClient() {
   function handleDrop(event: React.DragEvent<HTMLDivElement>, target: "local-json" | "appwrite") {
     event.preventDefault();
     const appId = event.dataTransfer.getData("text/mini-app-id");
-    if (!appId || !snapshot?.miniApps[appId]) return;
+    if (!appId || (appId !== "mainapp" && !snapshot?.miniApps[appId]) || (appId === "mainapp" && !snapshot)) return;
     setDestination(target);
     setSelectedApps((current) => current.includes(appId) ? current : [...current, appId]);
-    setMessage(snapshot.miniApps[appId].name + " is ready to transfer to " + (target === "appwrite" ? "Appwrite" : "Local JSON") + ".");
+    setMessage((appId === "mainapp" ? "Shared and unassigned data" : snapshot.miniApps[appId].name) + " is ready to transfer to " + (target === "appwrite" ? "Appwrite" : "Local JSON") + ".");
   }
 
   async function transferSelected() {
@@ -234,7 +234,10 @@ export default function DataManagerClient() {
               </div>
             </div>
           ))}
-          {snapshot && Object.keys(snapshot.miniApps).length === 0 && <p className="rounded-xl bg-color_2 p-4 text-sm text-color_5">No mini-app data keys were found.</p>}
+          {snapshot && (snapshot.shared.length + snapshot.unassigned.length > 0) && <div draggable onDragStart={(event) => event.dataTransfer.setData("text/mini-app-id", "mainapp")} className="rounded-xl border border-amber-500/40 bg-color_2 p-3">
+            <div className="flex items-start gap-3"><GripVertical size={18} className="mt-1 shrink-0 cursor-grab text-color_5"/><input type="checkbox" checked={selectedApps.includes("mainapp")} onChange={() => toggleApp("mainapp")} aria-label="Select shared and unassigned data" className="mt-1 h-4 w-4 accent-current"/><div className="min-w-0 flex-1"><h3 className="font-semibold">Shared &amp; unassigned data</h3><p className="mt-1 text-xs text-color_5">{snapshot.shared.length + snapshot.unassigned.length} item(s) · {formatBytes([...snapshot.shared, ...snapshot.unassigned])}</p><p className="mt-1 text-[11px] text-color_5">Target collection: mainapp_legacy_storage</p></div></div>
+          </div>}
+          {snapshot && Object.keys(snapshot.miniApps).length === 0 && snapshot.shared.length + snapshot.unassigned.length === 0 && <p className="rounded-xl bg-color_2 p-4 text-sm text-color_5">No LocalStorage data keys were found.</p>}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <label className="text-sm font-medium" htmlFor="data-target">Destination</label>
