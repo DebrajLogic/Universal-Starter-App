@@ -116,7 +116,7 @@ export function DashboardShell({
       {showMobileDrawer && mobileNavOpen && (
         <button type="button" aria-label="Close dashboard navigation" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
       )}
-      <div className={"grid h-full min-h-0 " + (showSidebar ? "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]" : "grid-rows-1 grid-cols-1")}>
+      <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]") : "grid-rows-1 grid-cols-1")}>
         {showSidebar && (
           <aside className={sidebarClass}>
             <div className="flex items-center justify-between gap-2 px-2 py-3">
