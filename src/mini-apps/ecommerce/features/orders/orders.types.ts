@@ -6,6 +6,7 @@ function normalizeOrderRow(value: unknown): unknown {
   const rawId = row.id ?? row.$id ?? row._id;
   const rawCreatedAt = row.created_at ?? row.$createdAt ?? row.createdAt;
   let items = row.items;
+  if (items === undefined || items === null) items = [];
   if (typeof items === "string") {
     try { items = JSON.parse(items) as unknown; } catch { items = []; }
   }
