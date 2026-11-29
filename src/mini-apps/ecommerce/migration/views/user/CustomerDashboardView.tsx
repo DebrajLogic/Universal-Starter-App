@@ -12,5 +12,5 @@ export async function CustomerDashboardView({ tab = "overview" }: { tab?: "overv
   const [orders, accountNotifications] = await Promise.all([
     getCustomerOrders(), notifications.getForUser(user.id),
   ]);
-  return <EcommerceShell><CustomerAccountClient user={user} orders={orders} initialNotifications={accountNotifications} tab={tab} /></EcommerceShell>;
+  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "My account" }, ...(tab !== "overview" ? [{ label: tab === "settings" ? "Settings" : "Notifications" }] : [])]}><CustomerAccountClient user={user} orders={orders} initialNotifications={accountNotifications} tab={tab} /></EcommerceShell>;
 }
