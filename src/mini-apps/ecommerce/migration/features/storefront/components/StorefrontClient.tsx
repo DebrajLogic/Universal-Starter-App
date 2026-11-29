@@ -1,8 +1,7 @@
 'use client';
 
 import { useMemo, useState } from "react";
-import { notify } from "@/MainApp";
-import { saveCart } from "../../cart/cart.actions";
+import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 import type { CartLine, Product, Review } from "../../../shared/types";
 import { StorefrontPresentation } from "./StorefrontPresentation";
 
@@ -12,7 +11,6 @@ type Props = {
   bestSellerUnits: Record<string, number>;
   purchasedProductIds: string[];
   userId: string | null;
-  initialCart: CartLine[];
 };
 
 export function StorefrontClient({
@@ -21,12 +19,11 @@ export function StorefrontClient({
   bestSellerUnits,
   purchasedProductIds,
   userId,
-  initialCart,
 }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const [cart, setCart] = useState<CartLine[]>(initialCart);
+  const { addToCart } = useEcommerceCart();
 
   const categories = useMemo(() => [
     "All",
@@ -59,33 +56,6 @@ export function StorefrontClient({
     .map((product) => ({ product, units: bestSellerUnits[product.id] }))
     .sort((a, b) => b.units - a.units)
     .slice(0, 5), [products, bestSellerUnits]);
-
-  async function addToCart(product: Product) {
-    if (product.stock < 1) {
-      notify.error("This item is out of stock.");
-      return;
-    }
-
-    const current = cart.find((line) => line.product_id === product.id);
-    const next = current
-      ? cart.map((line) => line.product_id === product.id
-          ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) }
-          : line)
-      : [...cart, { product_id: product.id, quantity: 1 }];
-
-    const previous = cart;
-    setCart(next);
-    try {
-      await saveCart(next);
-      window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
-        detail: { count: next.reduce((total, line) => total + line.quantity, 0) },
-      }));
-      notify.success("Added to your bag.");
-    } catch (error) {
-      setCart(previous);
-      notify.error(error instanceof Error ? error.message : "Could not update your bag.");
-    }
-  }
 
   return (
     <StorefrontPresentation
