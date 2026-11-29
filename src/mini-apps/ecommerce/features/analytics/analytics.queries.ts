@@ -1,6 +1,7 @@
 import "server-only";
 import { auth, db } from "@/MainApp/server";
-import type { Product } from "../../shared/types";
+import { ProductSchema, type Product } from "../products/products.types";
+import { OrderSchema } from "../orders/orders.types";
 import type { OrderRecord, OrderStatus } from "../orders/orders.types";
 import type { AnalyticsSummary } from "./analytics.types";
 
@@ -10,12 +11,18 @@ export async function getStoreAnalytics(): Promise<AnalyticsSummary> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can view analytics.");
 
-  const [orders, products] = await Promise.all([
-    db.getAll<OrderRecord>("ecom_orders"),
-    db.getAll<Product>("ecom_products"),
+  const [rawOrders, rawProducts] = await Promise.all([
+    db.getAll<unknown>("ecom_orders"),
+    db.getAll<unknown>("ecom_products"),
   ]);
-
-  const validOrders = orders.filter(order => order && typeof order.id === "string");
+  const validOrders: OrderRecord[] = rawOrders.flatMap(row => {
+    const parsed = OrderSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+  const products: Product[] = rawProducts.flatMap(row => {
+    const parsed = ProductSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
   const deliveredOrders = validOrders.filter(order => order.status === "delivered");
   const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
   const deliveredUnits = deliveredOrders.reduce((sum, order) => sum + (order.items ?? []).reduce((total, item) => total + (Number(item.quantity) || 0), 0), 0);
