@@ -64,8 +64,11 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
       const row = item as Record<string, unknown>;
       const discount = row.discount_percent === undefined ? 0 : row.discount_percent;
       const images = row.images === undefined ? [] : row.images;
-      if (typeof row.name !== "string" || !row.name.trim() || typeof row.description !== "string" || !row.description.trim()) { setJsonError("Product " + (i + 1) + " needs a name and description."); return; }
-      if (typeof row.category !== "string" || !categories.some(category => category.toLowerCase() === row.category?.toString().trim().toLowerCase())) { setJsonError("Product " + (i + 1) + " has a category that is not in your store."); return; }
+      const name = typeof row.name === "string" ? row.name.trim() : "";
+      const description = typeof row.description === "string" ? row.description.trim() : "";
+      const categoryValue = typeof row.category === "string" ? row.category.trim() : "";
+      if (!name || !description) { setJsonError("Product " + (i + 1) + " needs a name and description."); return; }
+      if (!categoryValue || !categories.some(category => category.toLowerCase() === categoryValue.toLowerCase())) { setJsonError("Product " + (i + 1) + " has a category that is not in your store."); return; }
       if (typeof row.price !== "number" || !Number.isFinite(row.price) || row.price <= 0) { setJsonError("Product " + (i + 1) + " needs a price greater than zero."); return; }
       if (typeof row.stock !== "number" || !Number.isInteger(row.stock) || row.stock < 0) { setJsonError("Product " + (i + 1) + " needs a whole-number stock value."); return; }
       if (typeof discount !== "number" || !Number.isInteger(discount) || discount < 0 || discount > 95) { setJsonError("Product " + (i + 1) + " has an invalid discount."); return; }
@@ -73,8 +76,8 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
       if (row.image !== undefined && typeof row.image !== "string") { setJsonError("Product " + (i + 1) + " has an invalid image URL."); return; }
       if (row.active !== undefined && typeof row.active !== "boolean") { setJsonError("Product " + (i + 1) + " has an invalid active value."); return; }
       if (row.featured !== undefined && typeof row.featured !== "boolean") { setJsonError("Product " + (i + 1) + " has an invalid featured value."); return; }
-      const category = categories.find(value => value.toLowerCase() === (row.category as string).trim().toLowerCase())!;
-      validated.push({ name: row.name.trim(), description: row.description.trim(), category, price: row.price, discount_percent: discount, stock: row.stock, images: images.map(url => (url as string).trim()).filter(Boolean), image: typeof row.image === "string" ? row.image.trim() : (images[0] as string | undefined), active: row.active !== false, featured: row.featured === true });
+      const category = categories.find(value => value.toLowerCase() === categoryValue.toLowerCase())!;
+      validated.push({ name, description, category, price: row.price, discount_percent: discount, stock: row.stock, images: images.map(url => (url as string).trim()).filter(Boolean), image: typeof row.image === "string" ? row.image.trim() : (images[0] as string | undefined), active: row.active !== false, featured: row.featured === true });
     }
     setBusy(true);
     try {
