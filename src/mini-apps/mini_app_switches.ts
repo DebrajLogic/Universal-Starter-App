@@ -1,0 +1,32 @@
+// ============================================================================
+// MINI-APP REGISTRY
+// Controls which mini-apps MainApp can load. Add new apps here first.
+// The URL resolver and Control Center both read this registry.
+// ============================================================================
+export interface MiniAppConfig {
+  enabled: boolean;
+  name: string;
+  description: string;
+  tablePrefix: string;
+}
+
+export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
+  ecommerce: {
+    enabled: true,
+    name: 'E-Commerce Store',
+    description: 'Modular storefront with prefixed ecom_* collections.',
+    tablePrefix: 'ecom_',
+  },
+  blog: {
+    enabled: true,
+    name: 'Editorial Blog',
+    description: 'Clean publishing engine with prefixed blog_* collections.',
+    tablePrefix: 'blog_',
+  },
+  saas: {
+    enabled: true,
+    name: 'SaaS Workspace',
+    description: 'Dashboard starter with prefixed saas_* collections.',
+    tablePrefix: 'saas_',
+  },
+};
