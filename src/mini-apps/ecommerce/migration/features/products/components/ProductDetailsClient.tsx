@@ -28,9 +28,18 @@ export function ProductDetailsClient({ product, reviews: initialReviews, eligibl
     const next = quantity < 1 ? cart.filter(item => item.product_id !== product.id) : line
       ? cart.map(item => item.product_id === product.id ? { ...item, quantity: Math.min(quantity, product.stock) } : item)
       : [...cart, { product_id: product.id, quantity: Math.min(quantity, product.stock) }];
+    const previous = cart;
     setCart(next);
-    try { await saveCart(userId ?? "guest", next); notify.success("Bag updated."); }
-    catch (error) { setCart(cart); notify.error(error instanceof Error ? error.message : "Could not update your bag."); }
+    try {
+      await saveCart(userId ?? "guest", next);
+      window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
+        detail: { count: next.reduce((total, item) => total + item.quantity, 0) },
+      }));
+      notify.success("Bag updated.");
+    } catch (error) {
+      setCart(previous);
+      notify.error(error instanceof Error ? error.message : "Could not update your bag.");
+    }
   }
   async function submitReview() {
     if (!userId || (!eligibleOrderId && !ownReview)) return;
