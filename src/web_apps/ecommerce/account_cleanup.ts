@@ -1,5 +1,4 @@
 import { db } from '@/DB';
-import { notifications } from '@/shared/notifications';
 import { registerAccountCleanup } from '@/AUTH';
 import type { CartRecord, Order, Review } from './types';
 
@@ -21,5 +20,4 @@ registerAccountCleanup('ecommerce', async user => {
     await db.remove('ecom_carts', cart.id);
   }
 
-  await notifications.deleteForUser(user.id);
 });
