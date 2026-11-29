@@ -5,6 +5,7 @@ import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { localJsonDb, importRecordsIfCollectionEmpty } from "@/MainApp/data/local-db";
 import type { Product, Order, CartRecord, CartLine, Review } from "./types";
+import { PRODUCTS } from "./seed";
 
 const COLLECTIONS = [
   "ecom_products",
@@ -71,6 +72,15 @@ async function ready() {
 export async function readEcommerceCollection(collection: EcommerceCollection) {
   await ready();
   const user = await getUser();
+
+  if (collection === "ecom_products") {
+    let products = await db.getAll<Product>("ecom_products");
+    if (products.length === 0) {
+      for (const product of PRODUCTS) await db.insert("ecom_products", { ...product, active: true });
+      products = await db.getAll<Product>("ecom_products");
+    }
+    return products;
+  }
 
   if (collection === "ecom_orders") {
     if (!user) return [];
