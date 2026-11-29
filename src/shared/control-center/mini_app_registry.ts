@@ -1,0 +1,123 @@
+import { WEB_APP_SWITCHES } from '@/web_apps/web_app_switches';
+
+export type AppDataStore = { name: string; operations: string[]; purpose: string; };
+export type AppFlowStage = { title: string; detail: string; kind: 'input'|'app'|'service'|'storage'|'output'; items: string[]; };
+export type MiniAppOverview = {
+  id: string;
+  name: string;
+  tagline: string;
+  route: string;
+  maturity: 'Working mini-app'|'Starter shell';
+  summary: string;
+  features: string[];
+  routes: string[];
+  inputs: { group: string; items: string[] }[];
+  outputs: { group: string; items: string[] }[];
+  stores: AppDataStore[];
+  services: { name: string; role: string; direction: string }[];
+  flow: AppFlowStage[];
+  notes: string[];
+};
+
+const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturity'>> = {
+  ecommerce: {
+    tagline: 'Storefront, customer accounts, orders, and store operations',
+    summary: 'A working local commerce prototype. Shoppers browse products, manage a cart, and place demo orders. Admins manage the catalog, stock, reviews, and order status. Data access goes through the shared DB contract.',
+    features: [
+      'Public storefront with search, category filters, sorting, product pages, and multi-image galleries',
+      'Cart, checkout, order placement, stock updates, and order history',
+      'Customer dashboard, password change, account deletion, and sign-out through the auth facade',
+      'Product create, edit, publish/hide, delete, stock controls, and bulk JSON import',
+      'Custom categories and saved AI product prompts',
+      'Verified-purchase reviews, moderation, notifications, and delivered-order analytics'
+    ],
+    routes: ['/ecommerce — storefront','/ecommerce/product/:slug — product details','/ecommerce/cart — cart','/ecommerce/checkout — demo checkout','/ecommerce/orders — customer order history','/ecommerce/dashboard — customer account','/ecommerce/dashboard/settings — account and theme settings','/ecommerce/dashboard/notifications — notifications','/ecommerce/admin — store administration'],
+    inputs: [
+      {group:'Visitor and shopper input',items:['URL route and product slug','Search text, category filter, and sort choice','Product selection and cart quantity changes','Customer details and delivery address at checkout','Review rating and review text for a delivered purchase']},
+      {group:'Signed-in account input',items:['Current user from the shared AuthContract','Current password and new password for password changes','Explicit sign-out and account deletion requests']},
+      {group:'Admin input',items:['Product name, description, category, price, discount, stock, and image URLs','Publish/hide and stock changes','Bulk product JSON','New category names and saved prompt name/body','Order status changes and review visibility changes']}
+    ],
+    outputs: [
+      {group:'Shopper-facing output',items:['Filtered product cards and product detail views','Cart totals and checkout summary','Created order and updated inventory count','Order history and order progress','Review cards and verified-purchase status','Account notifications']},
+      {group:'Admin-facing output',items:['Product catalog and stock state','Order and review management views','Delivered revenue, order count, units sold, average order value, best sellers, and category sales']},
+      {group:'Persisted writes',items:['Product, cart, order, review, category, and AI prompt records','Order and account notifications through the shared notification service']}
+    ],
+    stores: [
+      {name:'ecom_products',operations:['Read','Create','Update','Delete'],purpose:'Product details, images, prices, discounts, stock, and publish state.'},
+      {name:'ecom_orders',operations:['Read','Create','Update','Delete'],purpose:'Customer orders, line items, delivery address, totals, and order status.'},
+      {name:'ecom_carts',operations:['Read','Create','Update','Delete'],purpose:'Cart lines grouped by user ID.'},
+      {name:'ecom_reviews',operations:['Read','Create','Update','Delete'],purpose:'Product ratings, review text, visibility, and purchase verification.'},
+      {name:'ecom_categories',operations:['Read','Create'],purpose:'Custom product category names.'},
+      {name:'ecom_ai_prompts',operations:['Read','Create','Update','Delete'],purpose:'Saved bulk-product prompt templates.'},
+      {name:'usa_notifications',operations:['Read','Create','Update','Delete'],purpose:'Shared user notifications, read state, and order links.'}
+    ],
+    services: [
+      {name:'AuthContract',role:'Reads the current user and performs sign-in state, password change, sign-out, and account deletion.',direction:'App ⇄ shared auth adapter'},
+      {name:'DbContract',role:'Stable CRUD interface used by app queries and actions.',direction:'App ⇄ active DB adapter'},
+      {name:'Notification service',role:'Creates, reads, marks, and removes user notifications.',direction:'App ⇄ shared notification store'}
+    ],
+    flow: [
+      {title:'People and screens',detail:'Shopper, signed-in customer, or store admin',kind:'input',items:['Route and page state','Search, filters, forms, clicks','Product, cart, order, review, and admin actions']},
+      {title:'E-Commerce mini-app',detail:'EcommerceClient and its route-aware UI',kind:'app',items:['Validates form and page state','Applies shop and order rules','Calls app queries and actions']},
+      {title:'Shared service contracts',detail:'Stable interfaces hide provider details',kind:'service',items:['DbContract for records','AuthContract for account actions','Notification service for user updates']},
+      {title:'Active local adapters',detail:'Current configured providers in this branch',kind:'storage',items:['LocalStorage DB adapter','Local auth adapter','Browser-local notification records']},
+      {title:'Results and records',detail:'Data returns to the app and the screen',kind:'output',items:['Products, carts, orders, reviews, and categories','Admin analytics and customer order views','Notifications and updated account state']}
+    ],
+    notes: [
+      'The current database provider is browser LocalStorage. Records stay in this browser and are not shared between users or devices.',
+      'Checkout is a demo flow. It does not charge cards, create shipments, or provide production-grade multi-user inventory control.',
+      'The diagram lists the app’s current wired inputs, outputs, collections, and shared services. It does not claim that planned providers are active.'
+    ]
+  },
+  blog: {
+    tagline: 'Editorial publishing starter',
+    summary: 'The Blog mini-app is currently a UI shell. It renders its header, navigation, route slug, and subscribe feedback. It does not yet read or write blog content.',
+    features: ['Editorial header and navigation','Articles and Drafts route links','Subscribe button with an on-screen info message','Shared theme tokens and footer'],
+    routes: ['/blog — blog shell','/blog/drafts — route placeholder','/blog/:slug — route placeholder'],
+    inputs: [{group:'Current inputs',items:['URL path and optional route slug','Click on All Apps, Articles, or Drafts','Click on Subscribe']}],
+    outputs: [{group:'Current outputs',items:['Blog shell and active route slug','Info toast after Subscribe is clicked']}],
+    stores: [],
+    services: [{name:'Toast service',role:'Shows the subscribe feedback message.',direction:'Blog UI → toast service'}],
+    flow: [
+      {title:'Visitor',detail:'Opens a blog route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Subscribe click']},
+      {title:'Blog mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Subscribe click handler']},
+      {title:'Toast service',detail:'Shows the subscribe feedback',kind:'service',items:['Info message only','No subscription request is sent']},
+      {title:'Screen output',detail:'Visible page and feedback',kind:'output',items:['Editorial Blog Mini-App screen','Active sub-route label','Subscribe info toast']}
+    ],
+    notes: ['No blog database collections, content queries, post editor, subscription API, or authentication flow are wired into this mini-app yet.']
+  },
+  saas: {
+    tagline: 'SaaS workspace starter',
+    summary: 'The SaaS mini-app is currently a UI shell. It renders a dashboard placeholder, navigation, route slug, and a sync confirmation toast. It does not yet connect to workspace data or billing.',
+    features: ['SaaS header and navigation','Overview and Billing route links','Sync Data button with success feedback','Shared theme tokens and footer'],
+    routes: ['/saas — dashboard shell','/saas/billing — route placeholder','/saas/:slug — route placeholder'],
+    inputs: [{group:'Current inputs',items:['URL path and optional route slug','Click on All Apps, Overview, or Billing','Click on Sync Data']}],
+    outputs: [{group:'Current outputs',items:['SaaS dashboard shell and active route slug','Success toast after Sync Data is clicked']}],
+    stores: [],
+    services: [{name:'Toast service',role:'Shows the sync confirmation message.',direction:'SaaS UI → toast service'}],
+    flow: [
+      {title:'Visitor',detail:'Opens a workspace route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Sync Data click']},
+      {title:'SaaS mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Sync click handler']},
+      {title:'Toast service',detail:'Shows a confirmation message',kind:'service',items:['Success toast only','No workspace sync request is sent']},
+      {title:'Screen output',detail:'Visible page and feedback',kind:'output',items:['SaaS Dashboard Mini-App screen','Active sub-route label','Sync confirmation toast']}
+    ],
+    notes: ['No SaaS database collections, workspace queries, billing provider, subscription management, or sync API are wired into this mini-app yet.']
+  }
+};
+
+export function getMiniAppOverview(id: string): MiniAppOverview | null {
+  const config = WEB_APP_SWITCHES[id];
+  const details = OVERVIEWS[id];
+  if (!config || !details) return null;
+  return {
+    id,
+    name: config.name,
+    route: '/' + id,
+    maturity: id === 'ecommerce' ? 'Working mini-app' : 'Starter shell',
+    ...details
+  };
+}
+
+export function listMiniAppOverviews(): MiniAppOverview[] {
+  return Object.keys(WEB_APP_SWITCHES).map(getMiniAppOverview).filter((item): item is MiniAppOverview => Boolean(item));
+}
