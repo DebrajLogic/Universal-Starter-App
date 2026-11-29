@@ -12,6 +12,7 @@ import { auth } from '@/AUTH';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
+import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
@@ -74,14 +75,16 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
       </span>
       <span className="ml-auto flex shrink-0 flex-col items-end gap-2">
         {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500" />Active</span>}
-        <button
+        <ActionButton
           type="button"
           onClick={(event) => { event.stopPropagation(); onToggle(); }}
-          disabled={status.state === "connecting" || provider.readiness === "setup"}
-          className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold transition hover:border-color_6 hover:bg-color_2 disabled:opacity-50"
+          isLoading={status.state === "connecting"}
+          loadingText="Connecting..."
+          disabled={provider.readiness === "setup"}
+          className="inline-flex items-center gap-1 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold transition hover:border-color_6 hover:bg-color_2 disabled:opacity-50"
         >
-          {status.state === "connecting" ? <><LoaderCircle size={13} className="mr-1 inline animate-spin" aria-hidden="true" />Connecting...</> : "Test connection"}
-        </button>
+          Test connection
+        </ActionButton>
         {active
           ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
           : selectable
@@ -352,7 +355,7 @@ export function ControlCenter() {
                 <div className="border-t border-color_3">{renderProviders('auth', AUTH_PROVIDERS)}</div>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
                   <div className="min-w-0"><p className="text-sm font-medium">{user ? user.name : 'No account signed in'}</p><p className="text-xs text-color_5">{user ? user.email : 'Create an account or sign in'}</p></div>
-                  {user ? <button type="button" disabled={busy} onClick={() => void handleSignOut()} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-sm font-medium hover:bg-color_1 disabled:opacity-50">{busy ? <LoaderCircle size={15} className="animate-spin" /> : <LogOut size={15} />}{busy ? 'Signing out…' : 'Sign out'}</button> :
+                  {user ? <ActionButton type="button" isLoading={busy} loadingText="Signing out…" onClick={handleSignOut} icon={<LogOut size={15} />} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-sm font-medium hover:bg-color_1 disabled:opacity-50">Sign out</ActionButton> :
                     <Link href="/login" onClick={() => setIsOpen(false)} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-sm font-semibold text-white hover:opacity-90"><LogIn size={15} /> Sign in</Link>}
                 </div>
               </div>
