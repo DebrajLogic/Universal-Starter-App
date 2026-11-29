@@ -70,7 +70,7 @@ export default function AdminProductsScreen(props: Props) {
   } = props;
 
   return (
-
+    <div className="mt-6 space-y-6">
           <div className="mb-2"><p className="text-xs font-bold uppercase tracking-[0.22em] text-color_5">Product workspace</p><h2 className="mt-1 font-serif text-3xl">{productView === 'listed' ? 'Listed products' : productView === 'bulk' ? 'Bulk add products' : editing ? 'Edit product' : 'Add a product'}</h2><p className="mt-1 text-sm text-color_5">{productView === 'listed' ? 'Preview your catalog and make quick changes.' : productView === 'bulk' ? 'Add many products in one go.' : 'Add the details, set your price, and show customers what you sell.'}</p></div>
           {productView === 'bulk' && <div className="rounded-2xl border border-color_3 bg-color_2 p-5 shadow-sm">
             <div className="rounded-2xl border border-color_3 bg-color_1 p-4">
