@@ -172,7 +172,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const page = slug[0] || 'home';
   const productSlug = slug[1] || '';
   const isAdmin = user?.role === 'admin';
-  const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
+  const { mode, toggleMode } = useThemeMode();
   useEffect(() => {
     if (page === 'cart' || page === 'checkout') {
       const fromProduct = new URLSearchParams(window.location.search).get('fromProduct');
