@@ -1,21 +1,31 @@
-import { DB_SWITCHES } from '@/DB/config/db_switches';
-import type { DbContract } from './db_contract';
-import { db_localstorage } from './db_services/db_localstorage';
+// ============================================================================
+// CLIENT DATABASE SWITCH
+// Location: src/DB/db/db_switch.ts
+// Purpose: Selects the browser-safe database provider.
+// Appwrite is intentionally not imported here because its Node SDK is
+// server-only. Server queries/actions use @/DB/server instead.
+// ============================================================================
 
-// Uncomment ONLY the server adapter you enable in src/DB/config/db_switches.ts:
-// import { db_mongodb } from './db_services/db_mongodb';
-// import { db_firebase } from './db_services/db_firebase';
-// import { db_supabase } from './db_services/db_supabase';
-// import { db_appwrite } from './db_services/db_appwrite';
+import { DB_SWITCHES } from "@/DB/config/db_switches";
+import type { DbContract } from "./db_contract";
+import { db_localstorage } from "./db_services/db_localstorage";
 
-function getActiveDb(): DbContract {
-  if (DB_SWITCHES.localstorage) return db_localstorage;
-  // if (DB_SWITCHES.mongodb) return db_mongodb;
-  // if (DB_SWITCHES.firebase) return db_firebase;
-  // if (DB_SWITCHES.supabase) return db_supabase;
-  // if (DB_SWITCHES.appwrite) return db_appwrite;
+// ============================================================================
+// ACTIVE CLIENT DATABASE
+// ============================================================================
 
-  throw new Error('No database is turned ON in src/DB/config/db_switches.ts');
+function getActiveClientDb(): DbContract {
+  if (DB_SWITCHES.client.localstorage) {
+    return db_localstorage;
+  }
+
+  throw new Error(
+    "No client database is enabled in src/DB/config/db_switches.ts."
+  );
 }
 
-export const db = getActiveDb();
+// ============================================================================
+// PUBLIC CLIENT DATABASE INSTANCE
+// ============================================================================
+
+export const db = getActiveClientDb();
