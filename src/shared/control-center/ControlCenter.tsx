@@ -346,6 +346,7 @@ export function ControlCenter() {
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Click an Online database card to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
+                {isAdmin && <button type="button" onClick={() => { setIsOpen(false); router.push('/control-center/data-manager'); }} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"><Database size={16} /> Manage data</button>}
 
               </div>
 
