@@ -199,7 +199,7 @@ export const localJsonAuth = {
   },
 
   hasAccess(userRole: UserRole | null | undefined, requiredRole: UserRole): boolean {
-    if (!userRole) return false;
+    if (!userRole) return requiredRole === "public";
     return roleRank(userRole) >= roleRank(requiredRole);
   }
 };
