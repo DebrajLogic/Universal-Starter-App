@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, ArrowLeft, Database, HardDrive, RefreshCw, Trash2, Upload, GripVertical } from "lucide-react";
+import { ArrowLeft, Database, HardDrive, RefreshCw, Trash2, Upload, GripVertical } from "lucide-react";
 import { exportLocalStorageToJson, type LocalStorageJsonExport } from "@/MainApp/utils/local-storage-export";
 import { DATABASE_PROVIDERS } from "@/shared/control-center/provider_registry";
 
@@ -56,12 +56,12 @@ export default function DataManagerClient() {
   }, []);
 
   const refreshDatabases = useCallback(async () => {
-    const supported = ["local-json", "appwrite"];
+    const supported = ["local-json", "appwrite", "mongodb", "firebase", "supabase"];
     const next: DatabaseStatus[] = DATABASE_PROVIDERS.map((provider) => ({
       id: provider.id,
       name: provider.name,
       state: supported.includes(provider.id) ? "checking" : "unsupported",
-      detail: supported.includes(provider.id) ? "Checking server connection…" : "Adapter listed, but not enabled for MainApp data transfers.",
+      detail: supported.includes(provider.id) ? "Checking server connection…" : provider.id === "localstorage" ? "Browser storage source" : "Not available for server-side checks.",
     }));
     setStatuses(next);
 
@@ -212,7 +212,7 @@ export default function DataManagerClient() {
               className={"rounded-xl border p-4 " + (destination === database.id ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3 bg-color_1") + (canReceive ? " cursor-pointer" : "")}>
               <div className="flex items-center gap-2"><Database size={18}/><h3 className="font-semibold">{database.name}</h3><span className={"ml-auto h-2.5 w-2.5 rounded-full " + statusColor(database.state)} /></div>
               <p className="mt-2 text-xs text-color_5">{database.detail}</p>
-              <p className="mt-3 text-xs font-semibold">{database.state === "connected" ? "Online" : database.state === "checking" ? "Checking…" : database.state === "unsupported" ? "Not available for transfer" : "Offline"}</p>
+              <p className="mt-3 text-xs font-semibold">{database.state === "connected" ? (canReceive ? "Online · can receive data" : "Online · transfer adapter not enabled") : database.state === "checking" ? "Checking…" : database.state === "unsupported" ? "Source only / not a server database" : "Offline"}</p>
               {canReceive && <p className="mt-2 text-xs text-color_6">{destination === database.id ? "Selected destination" : "Drop mini-app data here"}</p>}
             </div>;
           })}
