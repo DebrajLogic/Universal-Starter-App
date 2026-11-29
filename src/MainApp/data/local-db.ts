@@ -143,7 +143,6 @@ function makeCollection<T extends LocalRecord>(name: string): CollectionApi<T> {
 }
 
 export type LocalDatabase = {
-  [collection: string]: CollectionApi;
   getAll<T extends LocalRecord>(collection: string): Promise<T[]>;
   getById<T extends LocalRecord>(collection: string, id: string): Promise<T | null>;
   insert<T extends Partial<LocalRecord>>(collection: string, data: T): Promise<T & LocalRecord>;
