@@ -13,7 +13,7 @@ import '@/mini-apps/ecommerce/account_cleanup';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  ShoppingBag, UserRound, Package, Check, ShieldCheck, LoaderCircle, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
+  ShoppingBag, UserRound, Package, Check, ShieldCheck, ChevronRight, LayoutDashboard, List, FilePlus2, UploadCloud, BarChart3, MessageSquare,
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
 import { saveCart } from '../../data/actions';
@@ -482,6 +482,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         {page === 'checkout' && (
           <CheckoutScreen
             cartDetails={cartDetails}
+            isLoading={!cartLoaded || !productsLoaded}
             subtotal={subtotal}
             shipping={shipping}
             busy={busy}
@@ -503,6 +504,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         {page === 'thank-you' && (
           <ThankYouScreen
             orders={orders}
+            ordersLoading={!ordersLoaded}
             orderId={productSlug}
             userId={user?.id}
             withBreadcrumbContext={withBreadcrumbContext}
