@@ -31,18 +31,16 @@ function providerCollectionId(collection: string): string { return collection; }
 export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>, {
   get(_target, property: string | symbol) {
     if (typeof property !== "string") return undefined;
-    if (property === "getAll") return async <T extends BaseRecord>(collection: string): Promise<T[]> =>
-      withReadFallback("getAll", collection, [], async () => {
-        const settings = await providerSettings.get();
-        const active = await getActiveDatabase(settings.database);
-        return active.getAll<T>(providerCollectionId(collection));
-      });
-    if (property === "getById") return async <T extends BaseRecord>(collection: string, id: string): Promise<T | null> =>
-      withReadFallback("getById", collection, null, async () => {
-        const settings = await providerSettings.get();
-        const active = await getActiveDatabase(settings.database);
-        return active.getById<T>(providerCollectionId(collection), id);
-      });
+    if (property === "getAll") return async <T extends BaseRecord>(collection: string): Promise<T[]> => {
+      const settings = await providerSettings.get();
+      const active = await getActiveDatabase(settings.database);
+      return active.getAll<T>(providerCollectionId(collection));
+    };
+    if (property === "getById") return async <T extends BaseRecord>(collection: string, id: string): Promise<T | null> => {
+      const settings = await providerSettings.get();
+      const active = await getActiveDatabase(settings.database);
+      return active.getById<T>(providerCollectionId(collection), id);
+    };
     if (property === "insert") return async <T extends object>(collection: string, data: T) => {
       const settings = await providerSettings.get();
       const active = await getActiveDatabase(settings.database);
@@ -59,16 +57,16 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
       return active.remove(providerCollectionId(collection), id);
     };
     return {
-      get: async <T extends BaseRecord>(): Promise<T[]> => withReadFallback("get", property, [], async () => {
+      get: async <T extends BaseRecord>(): Promise<T[]> => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
         return active.getAll<T>(providerCollectionId(property));
-      }),
-      getById: async <T extends BaseRecord>(id: string): Promise<T | null> => withReadFallback("getById", property, null, async () => {
+      },
+      getById: async <T extends BaseRecord>(id: string): Promise<T | null> => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
         return active.getById<T>(providerCollectionId(property), id);
-      }),
+      },
       create: async <T extends BaseRecord>(data: Partial<T>): Promise<T> => {
         const settings = await providerSettings.get();
         const active = await getActiveDatabase(settings.database);
