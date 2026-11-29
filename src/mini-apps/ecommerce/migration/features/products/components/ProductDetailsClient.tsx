@@ -10,8 +10,9 @@ import { discountPercent, formatReviewDate, money } from "../../../shared/lib/fo
 
 type Props = { productId: string; reviews: Review[]; eligibleOrderId: string | null; ownReview: Review | null; userId: string | null; customerName: string };
 
-export function ProductDetailsClient({ product, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName }: Props) {
-  const { cart, setQuantity } = useEcommerceCart();
+export function ProductDetailsClient({ productId, reviews: initialReviews, eligibleOrderId, ownReview: initialOwnReview, userId, customerName }: Props) {
+  const { cart, products, setQuantity } = useEcommerceCart();
+  const product = products.find(item => item.id === productId) ?? null;
   const [reviews, setReviews] = useState(initialReviews);
   const [ownReview, setOwnReview] = useState(initialOwnReview);
   const [imageIndex, setImageIndex] = useState(0);
