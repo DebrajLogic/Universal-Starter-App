@@ -9,7 +9,7 @@
 import { useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { getProducts } from '../../data/queries';
 import { createOrder } from '../../data/actions';
-import { updateProduct } from '../../data/actions';
+import { reduceEcommerceProductStock } from '../../data/server-actions';
 import type { CartLine, OrderItem, Product } from '../../data/types';
 import { salePrice } from '../../lib/formatters';
 import { notifications, notify, type AuthUser } from '@/MainApp';
@@ -60,7 +60,7 @@ export function useCheckout({
       }
       for (const item of orderItems) {
         const latest = freshProducts.find(p => p.id === item.product_id)!;
-        await updateProduct(latest.id, { stock: latest.stock - item.quantity });
+        await reduceEcommerceProductStock(latest.id, item.quantity);
       }
       const order = await createOrder({
         user_id: user!.id, customer_name: checkoutName.trim(), customer_email: user!.email,
