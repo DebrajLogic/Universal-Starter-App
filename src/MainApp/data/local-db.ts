@@ -223,3 +223,13 @@ export async function listLocalJsonCollections(): Promise<string[]> {
     return Object.entries(data).filter(([, rows]) => Array.isArray(rows)).map(([name]) => name).sort();
   });
 }
+
+export async function getLocalJsonCollectionStats(): Promise<Array<{ name: string; count: number }>> {
+  return withLock(async () => {
+    const data = await readDatabase();
+    return Object.entries(data)
+      .filter((entry): entry is [string, LocalRecord[]] => Array.isArray(entry[1]))
+      .map(([name, rows]) => ({ name, count: rows.length }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+}
