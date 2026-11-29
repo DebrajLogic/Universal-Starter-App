@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
 
     if (!failedAt && createdRow) {
       try {
-        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        const row = await db_appwrite.getById<CrudTestRow>(tableId, createdRow.id);
         if (!row || row.phase !== 'updated') {
           throw new Error('The adapter did not save the updated value.');
         }
@@ -207,7 +207,7 @@ export async function POST(request: NextRequest) {
 
     if (!failedAt && createdRow) {
       try {
-        const row = await db_appwrite.getById<typeof createdRow>(tableId, createdRow.id);
+        const row = await db_appwrite.getById<CrudTestRow>(tableId, createdRow.id);
         if (row !== null) {
           throw new Error('The adapter still returns the row after deletion.');
         }
