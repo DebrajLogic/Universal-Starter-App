@@ -43,6 +43,22 @@ import { useAdminOrderActions } from '../../features/admin-orders/useAdminOrderA
 import { useProductReviews } from '../../features/reviews/useProductReviews';
 import { useAdminProductManagement } from '../../features/admin-products/useAdminProductManagement';
 
+// Keep resolved data in memory while Next.js changes the catch-all page URL.
+// This prevents route changes from restarting loaders for data already fetched.
+const ecommerceSessionCache = {
+  user: undefined as AuthUser | null | undefined,
+  authLoaded: false,
+  products: [] as Product[],
+  productsLoaded: false,
+  orders: [] as Order[],
+  ordersLoaded: false,
+  reviews: [] as Review[],
+  reviewsLoaded: false,
+  cart: [] as CartLine[],
+  cartOwnerId: null as string | null,
+  cartLoaded: false,
+};
+
 // ============================================================================
 // APP STATE
 // One controller owns shared state. Route-specific UI is rendered below.
@@ -51,19 +67,19 @@ import { useAdminProductManagement } from '../../features/admin-products/useAdmi
 
 function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?: string }) {
   const router = useRouter();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [user, setUser] = useState<AuthUser | null>(() => ecommerceSessionCache.user ?? null);
+  const [products, setProducts] = useState<Product[]>(() => ecommerceSessionCache.products);
+  const [orders, setOrders] = useState<Order[]>(() => ecommerceSessionCache.orders);
+  const [reviews, setReviews] = useState<Review[]>(() => ecommerceSessionCache.reviews);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewBody, setReviewBody] = useState('');
   const [orderReviewProductId, setOrderReviewProductId] = useState<string | null>(null);
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [productsLoaded, setProductsLoaded] = useState(false);
-  const [ordersLoaded, setOrdersLoaded] = useState(false);
-  const [reviewsLoaded, setReviewsLoaded] = useState(false);
-  const [authChecked, setAuthChecked] = useState(false);
-  const [cartLoaded, setCartLoaded] = useState(false);
+  const [cart, setCart] = useState<CartLine[]>(() => ecommerceSessionCache.cart);
+  const [productsLoaded, setProductsLoaded] = useState(() => ecommerceSessionCache.productsLoaded);
+  const [ordersLoaded, setOrdersLoaded] = useState(() => ecommerceSessionCache.ordersLoaded);
+  const [reviewsLoaded, setReviewsLoaded] = useState(() => ecommerceSessionCache.reviewsLoaded);
+  const [authChecked, setAuthChecked] = useState(() => ecommerceSessionCache.authLoaded);
+  const [cartLoaded, setCartLoaded] = useState(() => ecommerceSessionCache.cartLoaded);
   const cartSaveQueue = useMemo(() => ({ current: Promise.resolve() as Promise<void> }), []);
   const [busy, setBusy] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -150,39 +166,60 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
 
   const loadData = useCallback(async () => {
     const productRequest = getProducts()
-      .then(foundProducts => setProducts(foundProducts.filter((product): product is Product =>
+      .then(foundProducts => {
+        const validProducts = foundProducts.filter((product): product is Product =>
         Boolean(product && typeof product === 'object' && typeof product.id === 'string' &&
           typeof product.name === 'string' && typeof product.description === 'string' &&
           typeof product.category === 'string' && typeof product.price === 'number' &&
-          typeof product.stock === 'number')
-      )))
+.          typeof product.stock === 'number')
+        );
+        ecommerceSessionCache.products = validProducts;
+        ecommerceSessionCache.productsLoaded = true;
+        setProducts(validProducts);
+      })
       .catch(error => {
+        ecommerceSessionCache.products = [];
+        ecommerceSessionCache.productsLoaded = true;
         setProducts([]);
         notify.error(error instanceof Error ? error.message : 'Could not load products.');
       })
-      .finally(() => setProductsLoaded(true));
+      .finally(() => { ecommerceSessionCache.productsLoaded = true; setProductsLoaded(true); });
 
     const orderRequest = getOrders()
-      .then(foundOrders => setOrders(foundOrders.filter((order): order is Order =>
+      .then(foundOrders => {
+        const validOrders = foundOrders.filter((order): order is Order =>
         Boolean(order && typeof order === 'object' && typeof order.id === 'string')
-      )))
+        );
+        ecommerceSessionCache.orders = validOrders;
+        ecommerceSessionCache.ordersLoaded = true;
+        setOrders(validOrders);
+      })
       .catch(error => {
+        ecommerceSessionCache.orders = [];
+        ecommerceSessionCache.ordersLoaded = true;
         setOrders([]);
         notify.error(error instanceof Error ? error.message : 'Could not load orders.');
       })
-      .finally(() => setOrdersLoaded(true));
+      .finally(() => { ecommerceSessionCache.ordersLoaded = true; setOrdersLoaded(true); });
 
     const reviewRequest = getReviews()
-      .then(foundReviews => setReviews(foundReviews.filter((review): review is Review =>
+      .then(foundReviews => {
+        const validReviews = foundReviews.filter((review): review is Review =>
         Boolean(review && typeof review === 'object' && typeof review.id === 'string' &&
           typeof review.product_id === 'string' && Number.isInteger(review.rating) &&
           review.rating >= 1 && review.rating <= 5)
-      )))
+        );
+        ecommerceSessionCache.reviews = validReviews;
+        ecommerceSessionCache.reviewsLoaded = true;
+        setReviews(validReviews);
+      })
       .catch(error => {
+        ecommerceSessionCache.reviews = [];
+        ecommerceSessionCache.reviewsLoaded = true;
         setReviews([]);
         notify.error(error instanceof Error ? error.message : 'Could not load reviews.');
       })
-      .finally(() => setReviewsLoaded(true));
+      .finally(() => { ecommerceSessionCache.reviewsLoaded = true; setReviewsLoaded(true); });
 
     await Promise.all([productRequest, orderRequest, reviewRequest]);
   }, []);
@@ -191,21 +228,52 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     let mounted = true;
     auth.getCurrentUser().then(current => {
       if (!mounted) return;
+      const ownerId = current?.id ?? 'guest';
+      ecommerceSessionCache.user = current;
+      ecommerceSessionCache.authLoaded = true;
       setUser(current);
       setAuthChecked(true);
-      void getCart(current?.id ?? 'guest')
-        .then(foundCart => { if (mounted) setCart(foundCart); })
-        .catch(() => { if (mounted) setCart([]); })
-        .finally(() => { if (mounted) setCartLoaded(true); });
+
+      if (ecommerceSessionCache.cartLoaded && ecommerceSessionCache.cartOwnerId === ownerId) {
+        setCart(ecommerceSessionCache.cart);
+        setCartLoaded(true);
+      } else {
+        setCartLoaded(false);
+        void getCart(ownerId)
+          .then(foundCart => {
+            if (!mounted) return;
+            ecommerceSessionCache.cart = foundCart;
+            ecommerceSessionCache.cartOwnerId = ownerId;
+            ecommerceSessionCache.cartLoaded = true;
+            setCart(foundCart);
+          })
+          .catch(() => {
+            if (!mounted) return;
+            ecommerceSessionCache.cart = [];
+            ecommerceSessionCache.cartOwnerId = ownerId;
+            ecommerceSessionCache.cartLoaded = true;
+            setCart([]);
+          })
+          .finally(() => {
+            if (mounted) setCartLoaded(true);
+          });
+      }
     }).catch(() => {
       if (mounted) {
+        ecommerceSessionCache.user = null;
+        ecommerceSessionCache.authLoaded = true;
+        ecommerceSessionCache.cart = [];
+        ecommerceSessionCache.cartOwnerId = 'guest';
+        ecommerceSessionCache.cartLoaded = true;
         setUser(null);
         setCart([]);
         setCartLoaded(true);
         setAuthChecked(true);
       }
     });
-    void loadData();
+    if (!ecommerceSessionCache.productsLoaded || !ecommerceSessionCache.ordersLoaded || !ecommerceSessionCache.reviewsLoaded) {
+      void loadData();
+    }
     return () => { mounted = false; };
   }, [loadData]);
 
@@ -424,7 +492,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
       <Header brandName="SHOPCRAFT" brandHref="/ecommerce" navItems={[{ label: 'Shop', href: '/ecommerce' }]} beforeNotifications={cartAction} rightSlot={accountAction} showThemeToggle />
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 lg:px-10">
-        {isProtectedPage && !authChecked ? (
+        {isProtectedPage && !authChecked && page !== 'admin' ? (
           <section aria-busy="true" aria-label="Checking account" className="py-8">
             <div className="h-3 w-24 animate-pulse rounded bg-color_2" />
             <div className="mt-4 h-10 w-64 max-w-full animate-pulse rounded-lg bg-color_2" />
@@ -476,7 +544,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         )}
 
         {page === 'cart' && (
-          <CartScreen cartDetails={cartDetails} subtotal={subtotal} shipping={shipping} breadcrumbProductId={breadcrumbProductId} updateQuantity={updateQuantity} isLoading={!cartLoaded || !productsLoaded} />
+          <CartScreen cartDetails={cartDetails} subtotal={subtotal} shipping={shipping} breadcrumbProductId={breadcrumbProductId} updateQuantity={updateQuantity} isLoading={!cartLoaded} />
         )}
 
         {page === 'checkout' && (
