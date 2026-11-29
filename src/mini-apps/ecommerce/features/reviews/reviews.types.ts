@@ -42,10 +42,10 @@ export const ReviewInputSchema = z.preprocess(normalizeReviewRow, z.object({
   rating: ratingSchema,
   body: bodySchema,
 }));
-export const ReviewUpdateSchema = z.preprocess(normalizeReviewRow, z.object({
+export const ReviewUpdateSchema = z.object({
   rating: ratingSchema.optional(),
   body: bodySchema.optional(),
-}));
+});
 
 export type Review = z.infer<typeof ReviewSchema>;
 export type ReviewInput = z.infer<typeof ReviewInputSchema>;
