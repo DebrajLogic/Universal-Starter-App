@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
+import { MAINAPP_PROVIDERS } from '@/MainApp/config/providers';
 
 // ============================================================================
 // 1. ERROR DETAILS
@@ -47,6 +48,9 @@ export async function GET(request: NextRequest) {
 
   try {
     if (provider === 'local-json') {
+      if (MAINAPP_PROVIDERS.database !== 'local-json') {
+        return NextResponse.json({ ok: false, provider, error: 'Local JSON is not the active MainApp database provider.' }, { status: 409 });
+      }
       const { db } = await import('@/MainApp/server');
       await db.getAll('diagnostics');
     } else if (provider === 'mongodb') {
