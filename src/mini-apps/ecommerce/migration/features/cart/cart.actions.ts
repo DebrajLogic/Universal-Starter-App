@@ -11,9 +11,10 @@ export async function saveCart(items: CartLine[]): Promise<void> {
   const ownerId = identity.ownerId;
   if (!ownerId) throw new Error("Your cart session could not be started. Refresh the page and try again.");
   const cleanItems = items.filter(item => typeof item.product_id === "string" && Number.isInteger(item.quantity) && item.quantity > 0);
-  const products = await db.getAll<{ id: string; stock: number; active: boolean }>("ecom_products");
   for (const item of cleanItems) {
-    const product = products.find(candidate => candidate.id === item.product_id);
+    // Read the exact Appwrite row instead of scanning the full product table.
+    // The database adapter maps Appwrite's row ID to the shared record "id".
+    const product = await db.getById<{ id: string; stock: number; active: boolean }>("ecom_products", item.product_id);
     if (!product || product.active !== true) {
       throw new Error("A product in your bag is no longer available. Remove it and add it again.");
     }
