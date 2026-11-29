@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { Header } from "@/shared/layout/Header";
 import { Footer } from "@/shared/layout/Footer";
-import { signOutLibraryUser } from "../../features/content/auth.actions";
+import { signOutLibraryUser } from "../auth.actions";
 import type { AuthUser } from "@/MainApp/server";
 
 interface LibraryShellProps {
