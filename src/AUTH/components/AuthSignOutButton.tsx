@@ -1,0 +1,41 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import { LogOut, LoaderCircle } from 'lucide-react';
+import { auth } from '@/AUTH';
+
+interface AuthSignOutButtonProps {
+  redirectTo?: string;
+  className?: string;
+  children?: ReactNode;
+  onError?: (message: string) => void;
+}
+
+export function AuthSignOutButton({
+  redirectTo = '/login',
+  className = '',
+  children = 'Sign out',
+  onError,
+}: AuthSignOutButtonProps) {
+  const [busy, setBusy] = useState(false);
+
+  async function handleSignOut() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await auth.signOut();
+      window.dispatchEvent(new Event('usa-auth-change'));
+      window.location.assign(redirectTo);
+    } catch (error) {
+      onError?.(error instanceof Error ? error.message : 'Sign out failed.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" onClick={() => void handleSignOut()} disabled={busy} className={className}>
+      {busy ? <LoaderCircle size={15} className="animate-spin"/> : <LogOut size={15}/>}
+      {busy ? 'Signing out…' : children}
+    </button>
+  );
+}
