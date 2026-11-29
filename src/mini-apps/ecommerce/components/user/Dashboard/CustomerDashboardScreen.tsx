@@ -26,6 +26,7 @@ export default function CustomerDashboardScreen(props: Props) {
     mode,
     orderReviewProductId,
     orders: rawOrders,
+    ordersLoading = false,
     page,
     products: rawProducts,
     reviewBody,
@@ -57,6 +58,7 @@ export default function CustomerDashboardScreen(props: Props) {
   <div className="mt-6"><ThemeStudio /></div>
 </section> : accountTab === 'overview' ? <><div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id).length}</p><p className="text-xs text-color_5">Total orders</p></div><div className="rounded-2xl bg-color_2 p-5"><Truck className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id && ['placed','processing','shipped'].includes(o.status)).length}</p><p className="text-xs text-color_5">On the way</p></div><div className="rounded-2xl bg-color_2 p-5"><Check className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id && o.status === 'delivered').length}</p><p className="text-xs text-color_5">Delivered</p></div></div><AccountSecurity redirectTo="/ecommerce" onNotice={(type, message) => type === 'success' ? notify.success(message) : notify.error(message)} /><div className="mt-8 rounded-2xl bg-color_2 p-6"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Recent orders</h2><button type="button" onClick={() => { setAccountTab('orders'); if (page !== 'orders') router.push('/ecommerce/orders'); }} className="text-sm underline">View all</button></div>{orders.filter(o => o.user_id === user?.id).length === 0 ? <p className="py-12 text-center text-sm text-color_5">Your first order will show up here.</p> : orders.filter(o => o.user_id === user?.id).slice().sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5).map(order => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 py-4 text-sm"><div><p className="font-medium">{order.items[0]?.name || 'Order'}{order.items.length > 1 ? ` + ${order.items.length - 1} more` : ''}</p><p className="mt-1 text-xs text-color_5">{new Date(order.created_at || Date.now()).toLocaleDateString()} · {order.items.length} items</p>{!['delivered', 'cancelled'].includes(order.status) && <OrderProgress status={order.status}/>}</div><div className="flex items-center gap-4"><StatusPill status={order.status}/><b>{money(order.total)}</b></div></div>)}</div></> : <CustomerOrdersScreen
           orders={orders}
+          loading={ordersLoading}
           userId={user?.id || ''}
           products={products}
           reviews={reviews}
