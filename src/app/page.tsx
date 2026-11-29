@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { ArrowUpRight, Database } from 'lucide-react';
 import { MainAppDashboard } from './MainAppDashboard';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
@@ -7,9 +8,8 @@ import { localJsonAuth } from '@/MainApp/data/local-auth';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
-export const dynamic = 'force-dynamic';
-
 export default async function HomePage() {
+  await connection();
   const [activeProviders, currentUser] = await Promise.all([providerSettings.get(), localJsonAuth.getCurrentUser()]);
   const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
   const isSuperAdmin = currentUser?.role === 'super_admin';
