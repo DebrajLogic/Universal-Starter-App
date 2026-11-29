@@ -10,8 +10,8 @@ function normalizeReviewRow(value: unknown): unknown {
     id: rawId === undefined || rawId === null ? undefined : String(rawId),
     created_at: rawCreatedAt instanceof Date ? rawCreatedAt.toISOString() : rawCreatedAt,
     body: row.body ?? row.comment ?? "",
-    visible: row.visible === "false" ? false : row.visible === "true" ? true : row.visible,
-    verified_purchase: row.verified_purchase === "false" ? false : row.verified_purchase === "true" ? true : row.verified_purchase,
+    visible: row.visible == null ? true : row.visible === "false" ? false : row.visible === "true" ? true : row.visible,
+    verified_purchase: row.verified_purchase == null ? false : row.verified_purchase === "false" ? false : row.verified_purchase === "true" ? true : row.verified_purchase,
   };
 }
 
