@@ -1,9 +1,5 @@
 // ============================================================================
-// ADMIN OVERVIEW PAGE
-// Route: /ecommerce/admin
+// ADMIN OVERVIEW PAGE — /ecommerce/admin
 // ============================================================================
 import EcommerceClient from '../../../../app/EcommerceClient';
-
-export default function AdminOverviewPage() {
-  return <EcommerceClient routeKey="admin" />;
-}
+export default function AdminOverviewPage() { return <EcommerceClient routeKey="admin" />; }
