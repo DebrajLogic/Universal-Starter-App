@@ -3,15 +3,19 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { BaseRecord, DbContract } from '../db/db_contract';
+import type { BaseRecord, DbContract } from '../db_contract';
 
 type StoredRecord = BaseRecord & Record<string, unknown>;
 
 const COLLECTION_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 const ID_PATTERN = /^[^\u0000-\u001F\u007F]{1,200}$/;
 
-// Local file storage is for local development and single-server deployments.
-// Use a database provider for serverless or multi-instance production hosting.
+// ============================================================================
+// LOCAL FILE DATABASE
+// This provider is for local development and single-server deployments.
+// Use a managed database for serverless or multi-instance production hosting.
+// ============================================================================
+
 const DATA_DIRECTORY = path.resolve(
   process.cwd(),
   process.env.LOCAL_DB_DIRECTORY || '.local-data/database'
@@ -23,6 +27,10 @@ const globalForFileDb = globalThis as typeof globalThis & {
 
 const queues = globalForFileDb.__fileDbQueues ?? new Map<string, Promise<void>>();
 globalForFileDb.__fileDbQueues = queues;
+
+// ============================================================================
+// VALIDATION AND FILE HELPERS
+// ============================================================================
 
 function validateCollection(collection: string): string {
   if (typeof collection !== 'string' || !COLLECTION_PATTERN.test(collection)) {
@@ -43,6 +51,11 @@ function validateId(id: string): string {
 function getCollectionPath(collection: string): string {
   return path.join(DATA_DIRECTORY, `${validateCollection(collection)}.json`);
 }
+
+// ============================================================================
+// PAYLOAD SANITIZATION
+// Keeps provider-managed fields under the adapter's control.
+// ============================================================================
 
 function sanitizePayload(data: Record<string, unknown>): Record<string, unknown> {
   const result: Record<string, unknown> = {};
@@ -66,6 +79,10 @@ function sanitizePayload(data: Record<string, unknown>): Record<string, unknown>
   return result;
 }
 
+// ============================================================================
+// RECORD NORMALIZATION
+// ============================================================================
+
 function normalizeRecord<T extends BaseRecord>(value: unknown): T {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('The database file contains an invalid record.');
@@ -81,6 +98,11 @@ function normalizeRecord<T extends BaseRecord>(value: unknown): T {
   const { _id: _nativeId, $id: _providerId, ...rest } = record;
   return { ...rest, id } as T;
 }
+
+// ============================================================================
+// READ AND WRITE COLLECTION FILES
+// Writes use a temporary file and rename to reduce partial-write risk.
+// ============================================================================
 
 async function readRecords<T extends BaseRecord>(collection: string): Promise<T[]> {
   const filePath = getCollectionPath(collection);
@@ -126,6 +148,11 @@ async function writeRecords(collection: string, records: BaseRecord[]): Promise<
   }
 }
 
+// ============================================================================
+// COLLECTION LOCK
+// Prevents overlapping writes to the same collection in this server process.
+// ============================================================================
+
 async function withCollectionLock<T>(
   collection: string,
   operation: () => Promise<T>
@@ -150,6 +177,11 @@ async function withCollectionLock<T>(
     }
   }
 }
+
+// ============================================================================
+// FILE DATABASE ADAPTER
+// Implements the same DbContract as Appwrite.
+// ============================================================================
 
 export const db_file: DbContract = {
   async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
