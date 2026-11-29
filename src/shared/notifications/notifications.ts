@@ -1,5 +1,6 @@
 import { db } from '@/DB';
 import type { BaseRecord } from '@/DB';
+import { registerAccountCleanup } from '@/AUTH';
 
 export type AppNotification = BaseRecord & {
   user_id: string;
@@ -48,3 +49,8 @@ export async function deleteUserNotifications(userId: string): Promise<void> {
   for (const row of rows.filter(item => item.user_id === userId)) await db.remove(COLLECTION, row.id);
   notifyChanged();
 }
+
+// Notifications own their records, so they clean up as part of shared account deletion.
+registerAccountCleanup('shared-notifications', async user => {
+  await deleteUserNotifications(user.id);
+});
