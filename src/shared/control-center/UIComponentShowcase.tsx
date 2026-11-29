@@ -81,11 +81,11 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-color_3 p-2">
         <button type="button" onClick={() => setPreviewTab("components")} aria-pressed={previewTab === "components"}
           className={"rounded-lg px-4 py-2 text-xs font-semibold transition " + (previewTab === "components" ? "border border-color_5 text-color_4" : "text-color_5 ")}>
-          Component previews
+          Component blueprints
         </button>
         {appId === "ecommerce" && <button type="button" onClick={() => setPreviewTab("pages")} aria-pressed={previewTab === "pages"}
           className={"rounded-lg px-4 py-2 text-xs font-semibold transition " + (previewTab === "pages" ? "border border-color_5 text-color_4" : "text-color_5 ")}>
-          Page maps · 12 views
+          Page blueprints · 12 views
         </button>}
       </div>
       {previewTab === "pages" && appId === "ecommerce" ? (
