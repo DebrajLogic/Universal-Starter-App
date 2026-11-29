@@ -58,6 +58,7 @@ function ProviderRow({ provider, status, active, error, success, onToggle }: {
         </div>
       </div>
       {error && <div role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
+      {success && <div role="status" className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-5 text-emerald-700 dark:text-emerald-300"><b className="mr-1">Success:</b>{success}</div>}
     </div>
   );
 }
@@ -71,6 +72,7 @@ export function ControlCenter() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [providerErrors, setProviderErrors] = useState<Record<string, string>>({});
+  const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
@@ -95,11 +97,22 @@ export function ControlCenter() {
       const storage = window.localStorage;
       storage.setItem('__usa_storage_check__', 'ok');
       storage.removeItem('__usa_storage_check__');
-      setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'connected', detail: 'Read/write check passed' } }));
+      setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'connected', detail: 'Browser storage responded' } }));
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'Storage access failed';
       setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'error', detail } }));
       // Provider errors are shown beside the matching provider row.
+    }
+    try {
+      const response = await fetch('/api/control-center/database-health?provider=local-json', { cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Local JSON database check failed.');
+      setStatuses(previous => ({ ...previous, 'db:local-json': { state: 'connected', detail: 'Server database responded' } }));
+      setProviderErrors(previous => ({ ...previous, 'db:local-json': '' }));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Local JSON database check failed.';
+      setStatuses(previous => ({ ...previous, 'db:local-json': { state: 'error', detail } }));
+      setProviderErrors(previous => ({ ...previous, 'db:local-json': detail }));
     }
     try {
       await auth.getCurrentUser();
@@ -122,29 +135,48 @@ export function ControlCenter() {
   async function checkProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
     const key = kind + ':' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
+    setProviderSuccesses(previous => ({ ...previous, [key]: '' }));
     setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Running adapter check' } }));
     if (provider.readiness === 'setup') {
       setStatuses(previous => ({ ...previous, [key]: { state: 'offline', detail: 'Adapter is not configured' } }));
       return;
     }
     try {
+      if (kind === 'db' && provider.id === 'local-json') {
+        const response = await fetch('/api/control-center/database-crud-test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ probe: 'Control Center test ' + Date.now() }),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+          const failedStep = Array.isArray(result.steps) ? result.steps.find((step: { status?: string }) => step.status === 'failed') : null;
+          throw new Error(failedStep?.error?.message || result.error || result.failedAt || 'Local JSON CRUD test failed.');
+        }
+        setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'CRUD test passed' } }));
+        const success = 'Database create, read, update, and delete checks passed.';
+        setProviderSuccesses(previous => ({ ...previous, [key]: success }));
+        window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
+        return;
+      }
       if (kind === 'db' && provider.id !== 'localstorage') {
         const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(provider.id), { cache: 'no-store' });
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error || 'Connection check failed.');
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server connection check passed' } }));
+        const success = 'Database connection check passed.';
+        setProviderSuccesses(previous => ({ ...previous, [key]: success }));
+        window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
         return;
       }
       await refreshStatus();
-      // The active browser adapter status is refreshed above.
+      const success = 'Connection check passed.';
+      setProviderSuccesses(previous => ({ ...previous, [key]: success }));
+      window.setTimeout(() => setProviderSuccesses(previous => previous[key] === success ? { ...previous, [key]: '' } : previous), 4000);
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'Unknown provider error';
       setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
       setProviderErrors(previous => ({ ...previous, [key]: detail }));
-      const visibleFor = Math.min(2400, Math.max(1200, 850 + detail.length * 14));
-      window.setTimeout(() => {
-        setProviderErrors(previous => previous[key] === detail ? { ...previous, [key]: '' } : previous);
-      }, visibleFor);
     }
   }
 
@@ -176,6 +208,7 @@ export function ControlCenter() {
       status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
       active={provider.active}
       error={providerErrors[kind + ':' + provider.id]}
+      success={providerSuccesses[kind + ':' + provider.id]}
       onToggle={() => void checkProvider(kind, provider)} />
   ));
 
