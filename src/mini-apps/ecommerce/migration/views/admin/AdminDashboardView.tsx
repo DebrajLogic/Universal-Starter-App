@@ -3,6 +3,6 @@
 // Analytics tabs and their matching controls. Reuse it instead of redesigning it.
 import EcommerceController from "../../../src/controllers/EcommerceController";
 
-export function AdminDashboardView() {
+export function AdminDashboardView(_props: { slug?: string[] }) {
   return <EcommerceController routeKey="admin" />;
 }
