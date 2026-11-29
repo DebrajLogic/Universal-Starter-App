@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CartLineSchema } from "../cart/cart.types";
 
-const phonePattern = /^\\+?[0-9\\s()-]{7,20}$/;
+const phonePattern = /^\+?[0-9\s()-]{7,20}$/;
 const pinPattern = /^[0-9A-Za-z -]{4,12}$/;
 
 export const CheckoutInputSchema = z.object({
