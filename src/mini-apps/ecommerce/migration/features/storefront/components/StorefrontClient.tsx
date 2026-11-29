@@ -76,7 +76,7 @@ export function StorefrontClient({
     const previous = cart;
     setCart(next);
     try {
-      await saveCart(userId ?? "guest", next);
+      await saveCart(next);
       window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
         detail: { count: next.reduce((total, line) => total + line.quantity, 0) },
       }));
