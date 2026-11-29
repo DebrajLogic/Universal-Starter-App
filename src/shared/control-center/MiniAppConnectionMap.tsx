@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, Boxes, Check, ChevronDown, ChevronUp, Database, Layers3, LockKeyhole, Palette, PanelTop, Bell } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, Boxes, ChevronDown, ChevronUp, Database, Layers3, LockKeyhole, Palette, PanelTop, Bell } from 'lucide-react';
 import type { MiniAppDependency } from './mini_app_registry';
 
 const serviceIcons: Record<string, typeof Boxes> = {
