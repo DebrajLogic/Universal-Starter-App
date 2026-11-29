@@ -73,12 +73,16 @@ export function StorefrontClient({
           : line)
       : [...cart, { product_id: product.id, quantity: 1 }];
 
+    const previous = cart;
     setCart(next);
     try {
       await saveCart(userId ?? "guest", next);
+      window.dispatchEvent(new CustomEvent("ecommerce-cart-change", {
+        detail: { count: next.reduce((total, line) => total + line.quantity, 0) },
+      }));
       notify.success("Added to your bag.");
     } catch (error) {
-      setCart(cart);
+      setCart(previous);
       notify.error(error instanceof Error ? error.message : "Could not update your bag.");
     }
   }
