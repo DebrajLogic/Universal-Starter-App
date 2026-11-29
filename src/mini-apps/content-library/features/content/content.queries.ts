@@ -10,11 +10,11 @@ import type { LibraryResource } from "./content.types";
 
 export async function getLibraryContent(): Promise<LibraryResource[]> {
   const rows = await db.content.get<LibraryResource>();
-  return rows.filter((item) => item.isPublished);
+  return rows.filter((item) => item.isPublished && !item.title.startsWith("__MAINAPP_DB_TEST__"));
 }
 
 export async function getAllLibraryContent(): Promise<LibraryResource[]> {
-  return db.content.get<LibraryResource>();
+  return (await db.content.get<LibraryResource>()).filter((item) => !item.title.startsWith("__MAINAPP_DB_TEST__"));
 }
 
 export async function getLibraryResource(id: string): Promise<LibraryResource | null> {
