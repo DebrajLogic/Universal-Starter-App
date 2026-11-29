@@ -2,7 +2,7 @@ import { getStorefrontSignals } from "../../features/storefront/storefront.queri
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 import { StorefrontClient } from "../../features/storefront/components/StorefrontClient";
 
-export async function StorefrontView() {
+export async function StorefrontView({ slug = [] }: { slug?: string[] }) {
   const signals = await getStorefrontSignals();
-  return <EcommerceShell><StorefrontClient reviews={signals.reviews} bestSellerUnits={signals.bestSellerUnits} purchasedProductIds={signals.purchasedProductIds} /></EcommerceShell>;
+  return <EcommerceShell slug={slug}><StorefrontClient reviews={signals.reviews} bestSellerUnits={signals.bestSellerUnits} purchasedProductIds={signals.purchasedProductIds} /></EcommerceShell>;
 }
