@@ -1,4 +1,8 @@
-// TODO: Copy and adapt the existing Admin Orders screen here.
-export function AdminOrdersView() {
-  return <section aria-label="Admin orders view" />;
+import { getAdminOrders } from "../../features/orders/orders.queries";
+import { AdminOrdersClient } from "../../features/orders/components/AdminOrdersClient";
+import { EcommerceShell } from "../../shared/components/EcommerceShell";
+
+export async function AdminOrdersView() {
+  const orders = await getAdminOrders();
+  return <EcommerceShell><div className="py-8"><AdminOrdersClient initialOrders={orders} /></div></EcommerceShell>;
 }

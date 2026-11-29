@@ -1,4 +1,14 @@
-// TODO: Copy and adapt the existing Customer Orders screen here.
-export function CustomerOrdersView() {
-  return <section aria-label="Customer orders view" />;
+import { getCustomerOrders } from "../../features/orders/orders.queries";
+import { CustomerOrdersClient } from "../../features/orders/components/CustomerOrdersClient";
+import { EcommerceShell } from "../../shared/components/EcommerceShell";
+
+export async function CustomerOrdersView() {
+  const orders = await getCustomerOrders();
+  return <EcommerceShell>
+    <section className="py-8">
+      <p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Order history</p>
+      <h1 className="mt-2 font-serif text-4xl">Your orders</h1>
+      <div className="mt-6"><CustomerOrdersClient orders={orders} /></div>
+    </section>
+  </EcommerceShell>;
 }
