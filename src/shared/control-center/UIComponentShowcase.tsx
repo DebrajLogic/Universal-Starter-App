@@ -78,7 +78,7 @@ export function UIComponentShowcase({ appId }: { appId: string }) {
 
   return (
     <div className="mt-8 space-y-8">
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-color_3 bg-color_2 p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-color_3 p-2">
         <button type="button" onClick={() => setPreviewTab("components")} aria-pressed={previewTab === "components"}
           className={"rounded-lg px-4 py-2 text-xs font-semibold transition " + (previewTab === "components" ? "border border-color_5 bg-color_1 text-color_4" : "text-color_5 hover:bg-color_3")}>
           Component previews
