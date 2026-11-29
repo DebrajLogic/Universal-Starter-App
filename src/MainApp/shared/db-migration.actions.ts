@@ -145,7 +145,7 @@ export async function runDatabaseMigration(input: {
     // Copy to every target first. A failure leaves every source record untouched.
     for (const { collection, records } of snapshots) {
       const summary: MigrationCollectionResult = {
-        collection, transferredCount: records.length, status: "copied", targetCounts: {},
+        collection, transferredCount: records.length, status: "failed", targetCounts: {},
       };
       results.push(summary);
       for (const target of targets) {
