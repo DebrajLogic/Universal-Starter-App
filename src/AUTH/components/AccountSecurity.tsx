@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, LoaderCircle } from 'lucide-react';
 import { changeMainAppPassword, deleteMainAppAccount } from '@/MainApp/data/auth.actions';
 
 type NoticeType = 'success' | 'error';
@@ -98,7 +98,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
           {passwordError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 sm:col-span-2">{passwordError}</p>}
           <div className="flex items-center justify-between gap-3 sm:col-span-2">
             <p className="text-[11px] text-color_5">Passwords stay hidden unless you choose to reveal them.</p>
-            <button type="submit" disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{passwordBusy ? 'Updating…' : 'Update password'}</button>
+            <button type="submit" disabled={passwordBusy || !currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{passwordBusy && <LoaderCircle size={15} className="mr-2 inline animate-spin" aria-hidden="true" />}{passwordBusy ? 'Updating…' : 'Update password'}</button>
           </div>
         </form>
       </section>
@@ -117,7 +117,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
             </label>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteConfirmOpen(false)} disabled={deleteBusy} className="rounded-full border border-color_3 px-4 py-2.5 text-sm">Cancel</button>
-              <button type="button" onClick={() => void deleteAccount()} disabled={deleteBusy || deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{deleteBusy ? 'Deleting…' : 'Delete account'}</button>
+              <button type="button" onClick={() => void deleteAccount()} disabled={deleteBusy || deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{deleteBusy && <LoaderCircle size={15} className="mr-2 inline animate-spin" aria-hidden="true" />}{deleteBusy ? 'Deleting…' : 'Delete account'}</button>
             </div>
           </section>
         </div>
