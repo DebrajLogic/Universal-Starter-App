@@ -1,7 +1,7 @@
 'use client';
 
 import Link from "next/link";
-import type { AuthUser } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp";
 import type { LibraryResource } from "../../features/content/content.types";
 import type { LibraryBookmark } from "../../features/bookmarks/bookmark.types";
 import { BookmarkedContentCard } from "../../features/bookmarks/components/BookmarkedContentCard";
