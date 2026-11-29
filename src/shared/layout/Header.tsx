@@ -62,10 +62,10 @@ export function Header({
     auth.getCurrentUser().then(user => {
       if (!active) return;
       setUserId(user?.id ?? null);
-      setIsAdmin(user?.role === 'admin');
+      setIsAdmin((user?.role === 'admin' || user?.role === 'super_admin'));
       if (user) void refreshNotifications(user.id);
     }).catch(() => { if (active) { setUserId(null); setIsAdmin(false); } });
-    const refresh = () => { void auth.getCurrentUser().then(current => { setUserId(current?.id ?? null); setIsAdmin(current?.role === 'admin'); if (current) void refreshNotifications(current.id); }).catch(() => { setUserId(null); setIsAdmin(false); }); };
+    const refresh = () => { void auth.getCurrentUser().then(current => { setUserId(current?.id ?? null); setIsAdmin((current?.role === 'admin' || current?.role === 'super_admin')); if (current) void refreshNotifications(current.id); }).catch(() => { setUserId(null); setIsAdmin(false); }); };
     window.addEventListener('usa-notifications-change', refresh);
     window.addEventListener('usa-auth-change', refresh);
     const onStorage = () => { if (userId) void refreshNotifications(userId); };
