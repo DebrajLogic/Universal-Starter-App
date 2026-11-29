@@ -125,8 +125,11 @@ export function DashboardLabShell({
       <div className="flex h-full min-h-0 w-full">
         {showSidebar && (
           <aside className={[
-            "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(84vw,18rem)] flex-col border-r border-color_3 bg-color_2 transition-transform duration-200",
-            enabled.mobileDrawer ? (mobileOpen ? "translate-x-0" : "-translate-x-full") : "translate-x-0",
+            enabled.mobileDrawer
+              ? "fixed inset-y-0 left-0 z-50 h-dvh w-[min(84vw,18rem)]"
+              : "relative h-full w-[256px] shrink-0 max-lg:hidden",
+            "flex flex-col border-r border-color_3 bg-color_2 transition-transform duration-200",
+            enabled.mobileDrawer ? (mobileOpen ? "translate-x-0" : "-translate-x-full") : "",
             "lg:relative lg:z-auto lg:h-full lg:w-[256px] lg:translate-x-0",
             sidebarWidth,
           ].join(" ")}>
