@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     let createdRow: CrudTestRow | null = null;
 
     try {
-      createdRow = await db.insert<CrudTestRow>(collection, { probe, phase: "created" });
+      createdRow = await db.insert<Omit<CrudTestRow, "id">>(collection, { probe, phase: "created" });
       steps.push({ step: "create_row_through_mainapp", status: "passed" });
     } catch (error) {
       failedAt = "create_row_through_mainapp";
@@ -234,7 +234,7 @@ export async function POST(request: NextRequest) {
     let createdRow: CrudTestRow | null = null;
 
     try {
-      createdRow = await db.insert<CrudTestRow>(tableId, {
+      createdRow = await db.insert<Omit<CrudTestRow, "id">>(tableId, {
         probe,
         phase: 'created',
       });
