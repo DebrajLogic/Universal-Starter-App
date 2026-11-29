@@ -22,3 +22,4 @@ export {
   type DashboardLabNavGroup,
   type DashboardLabSubTab,
 } from "./shared/components/dashboard-lab/DashboardLabShell";
+export type { DashboardLabData, DashboardLabOrderStatus } from "./shared/components/dashboard-lab/DashboardLabTypes";
