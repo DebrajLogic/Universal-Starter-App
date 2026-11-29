@@ -16,10 +16,11 @@ import {
 } from 'lucide-react';
 import { getProducts, getOrders, getCart, getReviews } from '../../data/queries';
 import { createProduct, saveCart } from '../../data/actions';
+import { readEcommerceCollection, readEcommercePrompts } from '../../data/server-actions';
 import type { Product, Order, CartLine, Review } from '../../data/types';
 import { PRODUCTS } from '../../data/seed';
 import { money, discountPercent, salePrice } from '../../lib/formatters';
-import { AuthSignOutButton, Header, Footer, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
+import { AuthSignOutButton, Header, Footer, useThemeMode, auth, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../../components/catalog/ProductArt';
 import Storefront from '../../components/public/Storefront/Storefront';
 import CartScreen from '../../components/public/Cart/CartScreen';
@@ -120,13 +121,13 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   // ============================================================================
   useEffect(() => {
     let mounted = true;
-    db.getAll<{ id: string; name: string; body: string; created_at?: string }>('ecom_ai_prompts').then(rows => { if (mounted) setSavedPrompts(rows.filter(row => typeof row.name === 'string' && typeof row.body === 'string').sort((a,b) => (b.created_at || '').localeCompare(a.created_at || ''))); }).catch(() => undefined);
+    readEcommercePrompts().then(rows => { if (mounted) setSavedPrompts(rows.filter(row => typeof row.name === 'string' && typeof row.body === 'string').sort((a,b) => (b.created_at || '').localeCompare(a.created_at || ''))); }).catch(() => undefined);
     return () => { mounted = false; };
   }, []);
 
   useEffect(() => {
     let mounted = true;
-    db.getAll<{ id: string; name: string }>('ecom_categories').then(rows => { if (mounted) setCustomCategories(rows.map(row => row.name).filter(Boolean)); }).catch(() => undefined);
+    readEcommerceCollection('ecom_categories').then(rows => { if (mounted) setCustomCategories((rows as Array<{ id: string; name: string }>).map(row => row.name).filter(Boolean)); }).catch(() => undefined);
     return () => { mounted = false; };
   }, []);
 
