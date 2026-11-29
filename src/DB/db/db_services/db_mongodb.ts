@@ -380,7 +380,7 @@ export const db_mongodb: DbContract = {
 export default db_mongodb;
 
 export function canStoreMongoRecordId(id: string): boolean {
-  return typeof id === "string" && id.length > 0 && id.length <= 512 && !id.includes(String.fromCharCode(0));
+  return typeof id === "string" && id.trim().length > 0 && id.length <= 512 && !id.includes(String.fromCharCode(0));
 }
 
 export async function upsertMongoRecord(collection: string, record: BaseRecord): Promise<void> {
