@@ -53,17 +53,31 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
   async function importProducts() {
     setJsonError("");
     let parsed: unknown;
-    try { parsed = JSON.parse(productJson.trim().replace(/^\\x60\\x60\\x60(?:json)?\\s*/i, "").replace(/\\s*\\x60\\x60\\x60$/, "")); }
-    catch { setJsonError("That JSON is not valid. Check commas, quotes, and brackets."); return; }
-    const entries = Array.isArray(parsed) ? parsed : parsed && typeof parsed === "object" && Array.isArray((parsed as { products?: unknown }).products) ? (parsed as { products: unknown[] }).products : null;
-    if (!entries?.length) { setJsonError('Paste a JSON array or an object with a "products" array.'); return; }
+    try {
+      const cleanJson = productJson.trim()
+        .replace(/^\u0060\u0060\u0060(?:json)?\s*/i, "")
+        .replace(/\s*\u0060\u0060\u0060$/, "");
+      parsed = JSON.parse(cleanJson);
+    } catch {
+      setJsonError("That JSON is not valid. Check commas, quotes, and brackets.");
+      return;
+    }
+    const entries = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === "object" && Array.isArray((parsed as { products?: unknown }).products)
+        ? (parsed as { products: unknown[] }).products
+        : null;
+    if (!entries?.length) {
+      setJsonError('Paste a JSON array or an object with a "products" array.');
+      return;
+    }
 
     setBusy(true);
     try {
       const result = await importProductsAction(entries);
       if (result.created.length) setProducts(current => [...result.created, ...current]);
       if (result.errors.length) {
-        setJsonError(result.errors.map(item => "Product " + (item.index + 1) + ": " + item.message).join("\\n"));
+        setJsonError(result.errors.map(item => "Product " + (item.index + 1) + ": " + item.message).join(String.fromCharCode(10)));
       } else {
         setProductJson("");
       }
