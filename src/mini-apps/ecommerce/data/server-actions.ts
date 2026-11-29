@@ -137,6 +137,16 @@ export async function updateEcommerceProduct(id: string, data: Partial<Product>)
   return db.update("ecom_products", id, data);
 }
 
+export async function reduceEcommerceProductStock(id: string, quantity: number) {
+  await requireUser();
+  await ready();
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error("Invalid product quantity.");
+  const product = await db.getById<Product>("ecom_products", id);
+  if (!product || !product.active) throw new Error("This product is no longer available.");
+  if (product.stock < quantity) throw new Error(product.name + " does not have enough stock.");
+  return db.update("ecom_products", id, { stock: product.stock - quantity });
+}
+
 export async function deleteEcommerceProduct(id: string) {
   await requireAdmin();
   await ready();
