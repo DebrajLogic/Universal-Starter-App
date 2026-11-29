@@ -4,7 +4,8 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Check, Copy, LoaderCircle } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
+import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { loginMainAppUser, registerMainAppUser } from '@/MainApp/data/auth.actions';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
@@ -111,13 +112,14 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
               </p>
             )}
 
-            <button
-              type="submit" disabled={busy}
+            <ActionButton
+              type="submit"
+              isLoading={busy}
+              loadingText={isRegister ? 'Creating account...' : 'Signing in...'}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-color_6 px-4 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {busy && <LoaderCircle size={17} className="animate-spin" aria-hidden="true" />}
-              <span>{busy ? (isRegister ? 'Creating account...' : 'Signing in...') : isRegister ? 'Create account' : 'Sign in'}</span>
-            </button>
+              {isRegister ? 'Create account' : 'Sign in'}
+            </ActionButton>
           </form>
 
           {!isRegister && (
