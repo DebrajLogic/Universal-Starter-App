@@ -1,5 +1,4 @@
 import { auth } from "@/MainApp/server";
-import { getActiveProducts } from "../../features/products/products.queries";
 import { getStorefrontSignals } from "../../features/storefront/storefront.queries";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 import { StorefrontClient } from "../../features/storefront/components/StorefrontClient";
