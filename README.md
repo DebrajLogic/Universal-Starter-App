@@ -19,6 +19,13 @@ The showcase is read-only. Its sample data lives in component memory. It does no
 
 ## Visual previews
 
+## Real component and page previews
+
+The [Ecommerce UI gallery](./docs/previews/ui-pages.html) shows the real component names with their source paths, plus full mock layouts for every public, customer, and admin page. Its Markdown source includes the CSS style block and HTML markup: [ui-pages.md](./docs/previews/ui-pages.md).
+
+These are visual references based on the current Tailwind classes and Atelier theme tokens. They use mock data only. GitHub strips CSS style blocks from Markdown rendering, so open the standalone HTML file to see the fully styled gallery.
+
+
 These SVGs are design references built from the real component classes and the active **Atelier** theme palette. The live showcase uses CSS theme variables and updates when the app theme changes.
 
 ### Ecommerce product card
