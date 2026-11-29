@@ -31,7 +31,7 @@ function StatusBadge({ state: status }: StatusEntry) {
   );
 }
 
-function ProviderRow({ provider, status, active, error, success, onToggle }: {
+function ProviderRow({ provider, status, active, error, success, onToggle, onSelect, canSelect }: {
   provider: ProviderDefinition;
   status: StatusEntry;
   active: boolean;
@@ -100,8 +100,10 @@ export function ControlCenter() {
   function togglePinnedTheme(name: string) { setPinnedThemes(current => { const next = current.includes(name) ? current.filter(item => item !== name) : current.length < 3 ? [...current, name] : current; window.localStorage.setItem('usa_pinned_themes', JSON.stringify(next)); return next; }); }
 
   async function refreshStatus() {
+    let selectedDatabase = activeDatabase;
     try {
       const selected = await getActiveProviderSettings();
+      selectedDatabase = selected.database;
       setActiveDatabase(selected.database);
       setActiveAuth(selected.auth);
     } catch (error) {
@@ -117,7 +119,7 @@ export function ControlCenter() {
       setStatuses(previous => ({ ...previous, 'db:localstorage': { state: 'error', detail } }));
       // Provider errors are shown beside the matching provider row.
     }
-    const activeDatabaseProvider = DATABASE_PROVIDERS.find(provider => provider.id === activeDatabase && provider.id !== 'localstorage');
+    const activeDatabaseProvider = DATABASE_PROVIDERS.find(provider => provider.id === selectedDatabase && provider.id !== 'localstorage');
     if (activeDatabaseProvider) {
       const key = 'db:' + activeDatabaseProvider.id;
       try {
