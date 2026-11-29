@@ -62,14 +62,15 @@ export async function POST(request: NextRequest) {
 
   try {
     for (const group of groups) {
-      if (!group || typeof group.appId !== "string" || !MINI_APP_SWITCHES[group.appId]) {
+      if (!group || typeof group.appId !== "string" || (group.appId !== "mainapp" && !MINI_APP_SWITCHES[group.appId])) {
         return jsonError("The transfer contains an unknown mini-app.", 400);
       }
       if (!Array.isArray(group.entries) || group.entries.length === 0) continue;
 
-      const config = MINI_APP_SWITCHES[group.appId];
-      const collection = config.tablePrefix + "legacy_storage";
-      let count = 0;
+      const config = group.appId === "mainapp" ? null : MINI_APP_SWITCHES[group.appId];
+      const collection = config ? config.tablePrefix + "legacy_storage" : "mainapp_legacy_storage";
+      const transferRecord = { appId: group.appId, collection, count: 0 };
+      transferred.push(transferRecord);
       const existingRows = await adapter.getAll<{ id: string; storageKey?: string; importedFrom?: string }>(collection);
       const existingKeys = new Set(
         existingRows
@@ -97,10 +98,10 @@ export async function POST(request: NextRequest) {
           importedFrom: "browser-localStorage",
           importedAt: new Date().toISOString(),
         });
-        count += 1;
+        transferRecord.count += 1;
       }
 
-      transferred.push({ appId: group.appId, collection, count });
+
     }
   } catch (error) {
     console.error("[MainApp] Data transfer failed:", error);
