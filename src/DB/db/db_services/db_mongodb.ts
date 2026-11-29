@@ -404,3 +404,8 @@ export async function listMongoCollections(): Promise<string[]> {
   const items = await database.listCollections({}, { nameOnly: true }).toArray();
   return items.map((item) => item.name).sort();
 }
+
+export async function countMongoRecords(collection: string): Promise<number> {
+  const col = await getCollection(collection);
+  return col.countDocuments({});
+}
