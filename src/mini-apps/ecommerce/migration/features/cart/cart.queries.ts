@@ -3,15 +3,12 @@ import { auth, db } from "@/MainApp/server";
 import type { CartLine, CartRecord, Product } from "../../shared/types";
 import type { CartDetail } from "./cart.types";
 
-export async function getCartLines(userId: string): Promise<CartLine[]> {
+export async function getCartLines(): Promise<CartLine[]> {
   const user = await auth.getCurrentUser();
-  if (userId !== "guest" && (!user || user.id !== userId)) {
-    throw new Error("You can only access your own cart.");
-  }
-
+  const ownerId = user?.id ?? "guest";
   const rows = await db.getAll<CartRecord>("ecom_carts");
   const quantities = new Map<string, number>();
-  for (const cart of rows.filter(row => row.user_id === userId)) {
+  for (const cart of rows.filter(row => row.user_id === ownerId)) {
     for (const item of cart.items ?? []) {
       if (!item || typeof item.product_id !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1) continue;
       quantities.set(item.product_id, Math.max(quantities.get(item.product_id) ?? 0, item.quantity));
@@ -20,9 +17,9 @@ export async function getCartLines(userId: string): Promise<CartLine[]> {
   return Array.from(quantities, ([product_id, quantity]) => ({ product_id, quantity }));
 }
 
-export async function getCartDetails(userId: string): Promise<CartDetail[]> {
+export async function getCartDetails(): Promise<CartDetail[]> {
   const [lines, products] = await Promise.all([
-    getCartLines(userId),
+    getCartLines(),
     db.getAll<Product>("ecom_products"),
   ]);
   return lines.flatMap(line => {
