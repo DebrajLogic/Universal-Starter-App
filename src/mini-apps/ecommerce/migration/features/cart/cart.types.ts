@@ -1,2 +1,2 @@
-// TODO: Move cart and cart-item types here.
-export type CartFeatureTypes = never;
+import type { CartLine, Product } from "../../shared/types";
+export type CartDetail = CartLine & { product: Product };

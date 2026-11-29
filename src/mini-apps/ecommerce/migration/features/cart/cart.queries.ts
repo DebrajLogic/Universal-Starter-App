@@ -1,7 +1,8 @@
 import "server-only";
-
 import { auth, db } from "@/MainApp/server";
-import type { CartLine, CartRecord } from "../../shared/types";
+import type { CartLine, CartRecord, Product } from "../../shared/types";
+
+export type CartDetail = CartLine & { product: Product };
 
 export async function getCartLines(userId: string): Promise<CartLine[]> {
   const user = await auth.getCurrentUser();
@@ -18,4 +19,15 @@ export async function getCartLines(userId: string): Promise<CartLine[]> {
     }
   }
   return Array.from(quantities, ([product_id, quantity]) => ({ product_id, quantity }));
+}
+
+export async function getCartDetails(userId: string): Promise<CartDetail[]> {
+  const [lines, products] = await Promise.all([
+    getCartLines(userId),
+    db.getAll<Product>("ecom_products"),
+  ]);
+  return lines.flatMap((line) => {
+    const product = products.find((item) => item.id === line.product_id && item.active);
+    return product ? [{ ...line, product }] : [];
+  });
 }

@@ -9,6 +9,7 @@ import { auth } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
 import { StorefrontView } from "./views/public/StorefrontView";
 import { ProductDetailsView } from "./views/public/ProductDetailsView";
+import { CartView } from "./views/public/CartView";
 
 type RequiredRole = "public" | "user" | "admin";
 type ViewName = "public" | "user" | "admin";
@@ -40,6 +41,7 @@ export default async function EcommerceMigrationApp({
 
   if (routeConfig.view === "public" && route === "public") return <StorefrontView />;
   if (routeConfig.view === "public" && routeKey === "product") return <ProductDetailsView productId={slug[1]} />;
+  if (routeConfig.view === "public" && route === "cart") return <CartView />;
 
   return (
     <main className="mx-auto w-full max-w-7xl p-6">
