@@ -11,9 +11,10 @@ interface MyBookmarksViewProps {
   checkingUser: boolean;
   bookmarks: LibraryBookmark[];
   resources: LibraryResource[];
+  hasAccess: boolean;
 }
 
-export function MyBookmarksView({ user, checkingUser, bookmarks, resources }: MyBookmarksViewProps) {
+export function MyBookmarksView({ user, checkingUser, bookmarks, resources, hasAccess }: MyBookmarksViewProps) {
   if (checkingUser) return <p className="text-sm text-color_5">Checking your account...</p>;
   if (!user) {
     return (
@@ -21,6 +22,17 @@ export function MyBookmarksView({ user, checkingUser, bookmarks, resources }: My
         <h1 className="text-2xl font-bold">Sign in to open your library</h1>
         <p className="mt-2 text-sm text-color_5">Your saved resources will live here.</p>
         <Link href="/login?next=%2Fcontent_library%2Fmy-library" className="mt-5 inline-flex rounded-lg bg-color_6 px-4 py-3 text-sm font-semibold text-white">Sign in</Link>
+      </section>
+    );
+  }
+
+  if (!hasAccess) {
+    return (
+      <section className="max-w-xl rounded-2xl border border-color_3 bg-color_2 p-7">
+        <p className="text-xs font-semibold uppercase tracking-widest text-red-500">Access denied</p>
+        <h1 className="mt-2 text-2xl font-bold">This area is for signed-in users.</h1>
+        <p className="mt-2 text-sm leading-6 text-color_5">Your current account role is "{user.role}".</p>
+        <Link href="/content_library" className="mt-5 inline-flex rounded-lg border border-color_3 px-4 py-3 text-sm font-semibold hover:bg-color_3">Back to the library</Link>
       </section>
     );
   }
