@@ -53,3 +53,6 @@ export { Footer } from "@/shared/layout/Footer";
 export { ThemeStudio } from "@/shared/themes/ThemeStudio";
 export { useThemeMode } from "@/shared/themes/ThemeProvider";
 export { notify } from "@/shared/plugins/toast/ToastPlugin";
+
+export { ActionButton } from "./ui/ActionButton";
+export type { ActionButtonProps } from "./ui/ActionButton";
