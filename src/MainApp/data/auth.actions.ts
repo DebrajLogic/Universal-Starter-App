@@ -8,6 +8,10 @@
 
 import { auth } from "@/MainApp/server";
 
+export async function getCurrentMainAppUser() {
+  return auth.getCurrentUser();
+}
+
 export async function registerMainAppUser(name: string, email: string, password: string) {
   return auth.register(name, email, password);
 }
