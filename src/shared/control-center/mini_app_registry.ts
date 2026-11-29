@@ -1,4 +1,4 @@
-import { WEB_APP_SWITCHES } from '@/web_apps/web_app_switches';
+import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 
 export type AppDataStore = { name: string; operations: string[]; purpose: string; };
 export type AppFlowStage = { title: string; detail: string; kind: 'input'|'app'|'service'|'storage'|'output'; items: string[]; };
@@ -133,7 +133,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
 };
 
 export function getMiniAppOverview(id: string): MiniAppOverview | null {
-  const config = WEB_APP_SWITCHES[id];
+  const config = MINI_APP_SWITCHES[id];
   const details = OVERVIEWS[id];
   if (!config || !details) return null;
   return {
@@ -146,5 +146,5 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
 }
 
 export function listMiniAppOverviews(): MiniAppOverview[] {
-  return Object.keys(WEB_APP_SWITCHES).map(getMiniAppOverview).filter((item): item is MiniAppOverview => Boolean(item));
+  return Object.keys(MINI_APP_SWITCHES).map(getMiniAppOverview).filter((item): item is MiniAppOverview => Boolean(item));
 }
