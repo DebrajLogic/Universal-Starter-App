@@ -6,6 +6,6 @@ import { StorefrontClient } from "../../features/storefront/components/Storefron
 
 export async function StorefrontView() {
   const user = await auth.getCurrentUser();
-  const [products, signals] = await Promise.all([getActiveProducts(), getStorefrontSignals()]);
-  return <EcommerceShell><StorefrontClient products={products} reviews={signals.reviews} bestSellerUnits={signals.bestSellerUnits} purchasedProductIds={signals.purchasedProductIds} userId={user?.id ?? null} /></EcommerceShell>;
+  const signals = await getStorefrontSignals();
+  return <EcommerceShell><StorefrontClient reviews={signals.reviews} bestSellerUnits={signals.bestSellerUnits} purchasedProductIds={signals.purchasedProductIds} userId={user?.id ?? null} /></EcommerceShell>;
 }
