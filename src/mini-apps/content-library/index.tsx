@@ -1,55 +1,64 @@
 // ============================================================================
 // CONTENT LIBRARY — SERVER ENTRY
-// Location: src/mini-apps/content-library/index.tsx
-// Purpose: Resolve the view, read the session and load first-page data on server.
-// Client components receive only safe user and resource props.
+// Resolves routes and role access before loading each full-screen view.
 // ============================================================================
 
 import { notFound } from "next/navigation";
 import { auth } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp/server";
 import { getLibraryContent, getAllLibraryContent } from "./features/content/content.queries";
 import { getUserBookmarks } from "./features/bookmarks/bookmark.queries";
-import { AdminDashboard } from "./features/content/components/admin/AdminDashboard";
-import { LibraryHome } from "./features/content/components/public/LibraryHome";
-import { MyLibraryPage } from "./features/bookmarks/components/MyLibraryPage";
+import { PublicHomeView } from "./views/public/PublicHomeView";
+import { MyBookmarksView } from "./views/user/MyBookmarksView";
+import { AdminDashboardView } from "./views/admin/AdminDashboardView";
 import { LibraryShell } from "./shared/components/LibraryShell";
+
+type RequiredRole = "public" | "user" | "admin";
+type ViewName = "public" | "user" | "admin";
+
+const ROUTES: Record<string, { requiredRole: RequiredRole; view: ViewName }> = {
+  public: { requiredRole: "public", view: "public" },
+  "my-library": { requiredRole: "user", view: "user" },
+  admin: { requiredRole: "admin", view: "admin" },
+};
 
 export default async function ContentLibraryApp({ slug = [] }: { slug?: string[] }) {
   const route = slug.join("/") || "public";
-  if (!["public", "my-library", "admin"].includes(route)) notFound();
+  const routeConfig = ROUTES[route];
+  if (!routeConfig) notFound();
 
-  const user = await auth.getCurrentUser();
+  const user: AuthUser | null = await auth.getCurrentUser();
+  // MainApp's role hierarchy lets admins inherit every user-level route.
+  const hasAccess = auth.hasAccess(user?.role, routeConfig.requiredRole);
 
-  if (route === "admin") {
-    const resources = user && auth.hasAccess(user.role, "admin") ? await getAllLibraryContent() : [];
+  if (routeConfig.view === "public") {
+    const resources = await getLibraryContent();
     return (
       <LibraryShell user={user}>
-        <AdminDashboard user={user} checkingUser={false} resources={resources} />
+        <PublicHomeView user={user} resources={resources} />
       </LibraryShell>
     );
   }
 
-  if (route === "my-library") {
-    // Keep My Library available even when the optional bookmarks collection
-    // is not configured in the active provider. The database test below uses
-    // the existing content collection and must not depend on bookmarks.
-    const [bookmarks, resources] = user
+  if (routeConfig.view === "user") {
+    const [bookmarks, resources] = hasAccess && user
       ? await Promise.all([
           getUserBookmarks(user.id).catch(() => []),
           getAllLibraryContent(),
         ])
       : [[], []];
+
     return (
       <LibraryShell user={user}>
-        <MyLibraryPage user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} />
+        <MyBookmarksView user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} />
       </LibraryShell>
     );
   }
 
-  const resources = await getLibraryContent();
+  const resources = hasAccess ? await getAllLibraryContent() : [];
   return (
     <LibraryShell user={user}>
-      <LibraryHome user={user} resources={resources} />
+      <AdminDashboardView user={user} checkingUser={false} resources={resources} />
     </LibraryShell>
   );
 }
