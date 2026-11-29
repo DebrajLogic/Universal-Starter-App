@@ -23,6 +23,7 @@ import { money, formatReviewDate, discountPercent, salePrice } from '../../lib/f
 import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThemeMode, auth, db, notifications, notify, type AuthUser, type AppNotification } from '@/MainApp';
 import { ProductArt } from '../../components/catalog/ProductArt';
 import Storefront from '../../components/public/Storefront/Storefront';
+import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
 import { OrderProgress, StatusPill } from '../../components/orders/OrderStatus';
 
 // ============================================================================
@@ -45,9 +46,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const [cartLoaded, setCartLoaded] = useState(false);
   const cartSaveQueue = useMemo(() => ({ current: Promise.resolve() as Promise<void> }), []);
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('All');
-  const [sort, setSort] = useState('featured');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [checkoutAddress, setCheckoutAddress] = useState('');
   const [checkoutName, setCheckoutName] = useState('');
@@ -215,19 +213,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     if (protectedPage && !user) window.location.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
   }, [authChecked, page, user]);
 
-  const activeProducts = useMemo(() => {
-    let result = products.filter(p => p.active);
-    if (category !== 'All') result = result.filter(p => p.category === category);
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      result = result.filter(p => (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q));
-    }
-    if (sort === 'price-low') result.sort((a, b) => a.price - b.price);
-    if (sort === 'price-high') result.sort((a, b) => b.price - a.price);
-    if (sort === 'newest') result.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
-    if (sort === 'featured') result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-    return result;
-  }, [products, category, query, sort]);
+  const { query, setQuery, category, setCategory, sort, setSort, activeProducts, bestSellers, purchasedProductIds, newArrivals, categories } = useStorefrontCatalog(products, orders, user?.id);
 
   const cartDetails = useMemo(() => cart.map(line => {
     const product = products.find(p => p.id === line.product_id);
@@ -240,32 +226,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   const deliveredOrders = orders.filter(order => order.status === 'delivered');
   const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.total, 0);
   const deliveredUnits = deliveredOrders.reduce((sum, order) => sum + order.items.reduce((total, item) => total + item.quantity, 0), 0);
-  const bestSellers = useMemo(() => {
-    const sold = new Map<string, number>();
-    for (const order of orders) {
-      if (order.status !== 'delivered') continue;
-      for (const item of order.items) sold.set(item.product_id, (sold.get(item.product_id) || 0) + item.quantity);
-    }
-    return products.filter(product => product.active)
-      .map(product => ({ product, units: sold.get(product.id) || 0 }))
-      .filter(entry => entry.units > 0)
-      .sort((a, b) => b.units - a.units)
-      .slice(0, 5);
-  }, [orders, products]);
-  const categorySales = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const order of orders) {
-      if (order.status !== 'delivered') continue;
-      for (const item of order.items) {
-        const category = item.category || products.find(product => product.id === item.product_id)?.category || 'Other';
-        totals.set(category, (totals.get(category) || 0) + item.price * item.quantity);
-      }
-    }
-    return [...totals.entries()].map(([name, revenue]) => ({ name, revenue })).sort((a, b) => b.revenue - a.revenue);
-  }, [orders, products]);
-  const averageOrderValue = deliveredOrders.length ? deliveredRevenue / deliveredOrders.length : 0;
-  const purchasedProductIds = new Set(orders.filter(order => order.status !== 'cancelled' && order.user_id === user?.id).flatMap(order => order.items.map(item => item.product_id)));
-  const newArrivals = products.filter(product => product.active && product.created_at && Date.now() - new Date(product.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 10);
+
 
   // ============================================================================
   // CUSTOMER ACTIONS
@@ -565,7 +526,6 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const categories = ['All', ...Array.from(new Set(products.filter(p => p.active).map(p => p.category)))];
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
   const currentRoutePath = page === 'product' ? '/ecommerce/product/' + productSlug
     : page === 'dashboard' ? '/ecommerce/dashboard' + (slug[1] ? '/' + slug[1] : '')
