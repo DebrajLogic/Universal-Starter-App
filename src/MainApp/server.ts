@@ -23,17 +23,25 @@ type CollectionFacade = {
 
 const legacyDb: DbContract = MAINAPP_PROVIDERS.database === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
 
+function providerCollectionId(collection: string): string {
+  if (MAINAPP_PROVIDERS.database !== "appwrite") return collection;
+  const envName = `APPWRITE_${collection.replace(/[^a-zA-Z0-9]/g, "_").toUpperCase()}_TABLE_ID`;
+  const configured = process.env[envName] ?? (collection === "content" ? process.env.APPWRITE_TABLE_ID : undefined);
+  if (!configured) throw new Error(`Missing ${envName}${collection === "content" ? " (or APPWRITE_TABLE_ID)" : ""} for the Appwrite provider.`);
+  return configured;
+}
+
 // Proxy supports db.content.get() and the legacy DbContract methods.
 export const db = new Proxy(legacyDb as DbContract & Record<string, CollectionFacade>, {
   get(target, property: string | symbol) {
     if (typeof property !== "string") return Reflect.get(target, property);
     if (["getAll", "getById", "insert", "update", "remove"].includes(property)) return Reflect.get(target, property);
     return {
-      get: <T extends BaseRecord>() => legacyDb.getAll<T>(property),
-      getById: <T extends BaseRecord>(id: string) => legacyDb.getById<T>(property, id),
-      create: <T extends BaseRecord>(data: Partial<T>) => legacyDb.insert<Partial<T>>(property, data) as Promise<T>,
-      update: <T extends object>(id: string, data: T) => legacyDb.update<T>(property, id, data),
-      delete: (id: string) => legacyDb.remove(property, id),
+      get: <T extends BaseRecord>() => legacyDb.getAll<T>(providerCollectionId(property)),
+      getById: <T extends BaseRecord>(id: string) => legacyDb.getById<T>(providerCollectionId(property), id),
+      create: <T extends BaseRecord>(data: Partial<T>) => legacyDb.insert<Partial<T>>(providerCollectionId(property), data) as Promise<T>,
+      update: <T extends object>(id: string, data: T) => legacyDb.update<T>(providerCollectionId(property), id, data),
+      delete: (id: string) => legacyDb.remove(providerCollectionId(property), id),
     };
   },
 });
