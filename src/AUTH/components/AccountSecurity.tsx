@@ -33,7 +33,10 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
     }
     setPasswordBusy(true);
     try {
-      await changeMainAppPassword(currentPassword, newPassword);
+      const result = await changeMainAppPassword(currentPassword, newPassword);
+      if (result && typeof result === 'object' && 'ok' in result && result.ok === false) {
+        throw new Error(result.error);
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -49,7 +52,10 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
     if (deleteConfirmation !== 'DELETE') return;
     setDeleteBusy(true);
     try {
-      await deleteMainAppAccount();
+      const result = await deleteMainAppAccount();
+      if (result && typeof result === 'object' && 'ok' in result && result.ok === false) {
+        throw new Error(result.error);
+      }
       onNotice?.('success', 'Your account has been deleted.');
       window.location.replace(redirectTo);
     } catch (error) {
