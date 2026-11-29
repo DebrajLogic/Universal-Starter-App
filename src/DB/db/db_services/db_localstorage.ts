@@ -310,7 +310,7 @@ export const db_localstorage: DbContract = {
   // Retrieves the inserted record before returning.
   // ------------------------------------------------
 
-  async insert<T extends Partial<BaseRecord>>(
+  async insert<T extends object>(
     collection: string,
     data: T
   ): Promise<T & BaseRecord> {
