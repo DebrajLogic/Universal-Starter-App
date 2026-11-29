@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Database, HardDrive, RefreshCw, Trash2, Upload, GripVertical } from "lucide-react";
+import { ArrowLeft, Database, HardDrive, RefreshCw, Trash2, Upload, CheckCircle2, AlertCircle } from "lucide-react";
 import { exportLocalStorageToJson, type LocalStorageJsonExport } from "@/MainApp/utils/local-storage-export";
 import { DATABASE_PROVIDERS } from "@/shared/control-center/provider_registry";
 
@@ -20,6 +20,9 @@ type TransferResult = {
   skipped: number;
 };
 
+type Destination = "local-json" | "appwrite";
+type Operation = "copy" | "move";
+
 function formatBytes(value: unknown): string {
   try {
     const bytes = new TextEncoder().encode(JSON.stringify(value)).length;
@@ -35,9 +38,8 @@ export default function DataManagerClient() {
   const [snapshot, setSnapshot] = useState<LocalStorageJsonExport | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [selectedApps, setSelectedApps] = useState<string[]>([]);
-  const [destination, setDestination] = useState<"local-json" | "appwrite">("local-json");
-  const [workspaceSource, setWorkspaceSource] = useState<string>("");
-  const [operation, setOperation] = useState<"copy" | "move" | "delete">("copy");
+  const [destination, setDestination] = useState<Destination>("local-json");
+  const [operation, setOperation] = useState<Operation>("copy");
   const [statuses, setStatuses] = useState<DatabaseStatus[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -48,37 +50,49 @@ export default function DataManagerClient() {
     try {
       const next = exportLocalStorageToJson();
       setSnapshot(next);
-      setSelectedKeys((current) => current.filter((key) =>
-        [...Object.values(next.miniApps).flatMap((group) => group.entries), ...next.shared, ...next.unassigned]
-          .some((entry) => entry.key === key)
+      const keys = [
+        ...Object.values(next.miniApps).flatMap((group) => group.entries),
+        ...next.shared,
+        ...next.unassigned,
+      ].map((entry) => entry.key);
+      setSelectedKeys((current) => current.filter((key) => keys.includes(key)));
+      setSelectedApps((current) => current.filter((id) =>
+        id === "mainapp"
+          ? next.shared.length + next.unassigned.length > 0
+          : Boolean(next.miniApps[id]?.entries.length)
       ));
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not read browser LocalStorage.");
+      setError(cause instanceof Error ? cause.message : "Could not read browser storage.");
     }
   }, []);
 
   const refreshDatabases = useCallback(async () => {
     const supported = ["local-json", "appwrite", "mongodb", "firebase", "supabase"];
-    const next: DatabaseStatus[] = DATABASE_PROVIDERS.map((provider) => ({
+    setStatuses(DATABASE_PROVIDERS.map((provider) => ({
       id: provider.id,
       name: provider.name,
       state: supported.includes(provider.id) ? "checking" : "unsupported",
-      detail: supported.includes(provider.id) ? "Checking server connection…" : provider.id === "localstorage" ? "Browser storage source" : "Not available for server-side checks.",
-    }));
-    setStatuses(next);
+      detail: supported.includes(provider.id)
+        ? "Checking connection"
+        : provider.id === "localstorage" ? "This browser's storage" : "Connection check not available",
+    })));
 
     await Promise.all(supported.map(async (id) => {
       try {
         const response = await fetch("/api/control-center/database-health?provider=" + encodeURIComponent(id), { cache: "no-store" });
         const result = await response.json();
         setStatuses((current) => current.map((item) => item.id === id
-          ? { ...item, state: response.ok && result.ok ? "connected" : "offline", detail: response.ok && result.ok ? "Server database is reachable" : result.error || "Connection failed" }
+          ? {
+              ...item,
+              state: response.ok && result.ok ? "connected" : "offline",
+              detail: response.ok && result.ok ? "Connected" : result.error || "Connection failed",
+            }
           : item
         ));
       } catch {
         setStatuses((current) => current.map((item) => item.id === id
-          ? { ...item, state: "offline", detail: "Could not check this database" }
+          ? { ...item, state: "offline", detail: "Could not check connection" }
           : item
         ));
       }
@@ -90,80 +104,56 @@ export default function DataManagerClient() {
     void refreshDatabases();
   }, [refreshSnapshot, refreshDatabases]);
 
+  const selectedAppGroups = useMemo(() => {
+    if (!snapshot) return [];
+    return selectedApps.map((appId) => ({
+      appId,
+      entries: appId === "mainapp"
+        ? [...snapshot.shared, ...snapshot.unassigned]
+        : snapshot.miniApps[appId]?.entries ?? [],
+    })).filter((group) => group.entries.length > 0);
+  }, [snapshot, selectedApps]);
+
   const allEntries = useMemo(() => snapshot ? [
     ...Object.values(snapshot.miniApps).flatMap((group) => group.entries),
     ...snapshot.shared,
     ...snapshot.unassigned,
   ] : [], [snapshot]);
 
-  const selectedAppGroups = useMemo(() => {
-    if (!snapshot) return [];
-    return selectedApps.map((appId) => ({
-      appId,
-      entries: appId === "mainapp" ? [...snapshot.shared, ...snapshot.unassigned] : snapshot.miniApps[appId]?.entries ?? [],
-    })).filter((group) => group.entries.length > 0);
-  }, [snapshot, selectedApps]);
-
-  function toggleKey(key: string) {
-    setSelectedKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
-  }
+  const selectedEntryCount = selectedAppGroups.reduce((total, group) => total + group.entries.length, 0);
+  const destinationStatus = statuses.find((item) => item.id === destination);
+  const canTransfer = destinationStatus?.state === "connected";
 
   function toggleApp(appId: string) {
-    setSelectedApps((current) => current.includes(appId) ? current.filter((item) => item !== appId) : [...current, appId]);
+    setSelectedApps((current) => current.includes(appId)
+      ? current.filter((item) => item !== appId)
+      : [...current, appId]
+    );
   }
 
-  function handleDatabaseDragStart(event: DragEvent<HTMLDivElement>, databaseId: string) {
-    event.dataTransfer.setData("text/database-id", databaseId);
-    event.dataTransfer.effectAllowed = "copy";
-  }
-
-  function handleWorkspaceDrop(event: DragEvent<HTMLDivElement>, slot: "source" | "destination") {
-    event.preventDefault();
-    const databaseId = event.dataTransfer.getData("text/database-id");
-    if (!databaseId) return;
-
-    if (slot === "source") {
-      if (databaseId !== "localstorage") {
-        setError("Only browser LocalStorage is available as a migration source right now.");
-        return;
-      }
-      setWorkspaceSource(databaseId);
-      setError("");
-      return;
-    }
-
-    if (databaseId !== "local-json" && databaseId !== "appwrite") {
-      setError("This database does not have a transfer adapter yet. Choose Local JSON or Appwrite as the destination.");
-      return;
-    }
-    setDestination(databaseId);
-    setError("");
-  }
-
-  function handleDrop(event: DragEvent<HTMLDivElement>, target: "local-json" | "appwrite") {
-    event.preventDefault();
-    const appId = event.dataTransfer.getData("text/mini-app-id");
-    if (!appId || (appId !== "mainapp" && !snapshot?.miniApps[appId]) || (appId === "mainapp" && !snapshot)) return;
-    setDestination(target);
-    setSelectedApps((current) => current.includes(appId) ? current : [...current, appId]);
-    setMessage((appId === "mainapp" ? "Shared and unassigned data" : snapshot.miniApps[appId].name) + " is ready to transfer to " + (target === "appwrite" ? "Appwrite" : "Local JSON") + ".");
+  function toggleKey(key: string) {
+    setSelectedKeys((current) => current.includes(key)
+      ? current.filter((item) => item !== key)
+      : [...current, key]
+    );
   }
 
   async function transferSelected() {
-    if (operation === "delete") {
-      deleteSelected();
-      return;
-    }
-    if (workspaceSource !== "localstorage") {
-      setError("Drag Browser LocalStorage into the Source box before starting.");
-      return;
-    }
     if (selectedAppGroups.length === 0) {
-      setError("Select or drag at least one mini-app data group first.");
+      setError("Choose at least one data group first.");
       return;
     }
-    const count = selectedAppGroups.reduce((total, group) => total + group.entries.length, 0);
-    if (!window.confirm((operation === "move" ? "Move " : "Copy ") + count + " LocalStorage item(s) to " + (destination === "appwrite" ? "Appwrite" : "Local JSON") + (operation === "move" ? "? Source keys will be deleted from this browser only after the copy succeeds." : "? The original browser data will stay untouched."))) return;
+    if (!canTransfer) {
+      setError("The selected destination is not connected. Choose a connected database.");
+      return;
+    }
+
+    const destinationName = destination === "appwrite" ? "Appwrite" : "Local JSON";
+    const actionName = operation === "move" ? "Move" : "Copy";
+    const warning = operation === "move"
+      ? " The browser copy is deleted only after every selected item is copied without duplicates."
+      : " The browser copy will stay in place.";
+    if (!window.confirm(actionName + " " + selectedEntryCount + " item(s) to " + destinationName + "?" + warning)) return;
 
     setBusy(true);
     setError("");
@@ -176,26 +166,32 @@ export default function DataManagerClient() {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        const partial = Array.isArray(result.transferred) && result.transferred.length
-          ? " Some groups transferred before the error."
+        const partial = Array.isArray(result.transferred) && result.transferred.length > 0
+          ? " Some items may already have been copied. Your browser data was not deleted."
           : "";
-        throw new Error((result.error || "Transfer failed.") + partial);
+        throw new Error((result.error || "The copy failed.") + partial);
       }
-      const details = (result.transferred as TransferResult[]).map((item) => item.appId + ": " + item.count + " copied, " + item.skipped + " already present → " + item.collection).join("; ");
-      if (operation === "move" && (result.transferred as TransferResult[]).some((item) => item.skipped > 0)) {
-        setMessage("Data copied, but source keys were kept because some destination records already existed. Review the destination before deleting the originals. " + details);
+
+      const transferResults = result.transferred as TransferResult[];
+      const skipped = transferResults.reduce((total, item) => total + item.skipped, 0);
+      const details = transferResults.map((item) =>
+        item.count + " copied to " + item.collection + (item.skipped ? ", " + item.skipped + " already existed" : "")
+      ).join("; ");
+
+      if (operation === "move" && skipped > 0) {
+        setMessage("Data copied, but the original browser data was kept because some destination items already existed. Check the destination before deleting anything. " + details);
       } else if (operation === "move") {
         const movedKeys = selectedAppGroups.flatMap((group) => group.entries.map((entry) => entry.key));
         movedKeys.forEach((key) => window.localStorage.removeItem(key));
         setSelectedApps([]);
         setSelectedKeys([]);
         refreshSnapshot();
-        setMessage("Move complete. " + result.totalTransferred + " item(s) copied and " + movedKeys.length + " source key(s) deleted from this browser. " + details);
+        setMessage("Move complete. " + movedKeys.length + " browser item(s) copied and then removed. " + details);
       } else {
-        setMessage("Copy complete. " + result.totalTransferred + " item(s) copied. " + details + " Original LocalStorage is unchanged.");
+        setMessage("Copy complete. " + result.totalTransferred + " item(s) copied. The browser data is unchanged. " + details);
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Transfer failed.");
+      setError(cause instanceof Error ? cause.message : "The operation failed.");
     } finally {
       setBusy(false);
     }
@@ -203,151 +199,245 @@ export default function DataManagerClient() {
 
   function deleteSelected() {
     if (selectedKeys.length === 0) {
-      setError("Select the LocalStorage items you want to delete.");
+      setError("Choose the browser items you want to delete.");
       return;
     }
-    if (!window.confirm("Permanently delete " + selectedKeys.length + " selected LocalStorage item(s) from this browser? This does not delete server database records.")) return;
+    if (!window.confirm("Delete " + selectedKeys.length + " selected item(s) from this browser? This does not delete anything from a server database.")) return;
     try {
       selectedKeys.forEach((key) => window.localStorage.removeItem(key));
-      setMessage("Deleted " + selectedKeys.length + " selected LocalStorage item(s) from this browser.");
+      const count = selectedKeys.length;
       setSelectedKeys([]);
       refreshSnapshot();
+      setMessage(count + " item(s) deleted from this browser.");
+      setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete the selected items.");
     }
   }
 
   function toggleExpanded(id: string) {
-    setExpanded((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    setExpanded((current) => current.includes(id)
+      ? current.filter((item) => item !== id)
+      : [...current, id]
+    );
   }
 
-  const statusColor = (state: DatabaseStatus["state"]) =>
-    state === "connected" ? "bg-emerald-500" : state === "checking" ? "bg-amber-500" : "bg-zinc-400";
+  const statusLabel = (state: DatabaseStatus["state"]) => {
+    if (state === "connected") return "Connected";
+    if (state === "checking") return "Checking";
+    if (state === "offline") return "Offline";
+    return "Not checked";
+  };
 
   return (
-    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-8 text-color_4 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+    <main className="mx-auto min-h-screen w-full max-w-5xl px-4 py-8 text-color_4 sm:px-6">
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/" className="mb-3 inline-flex items-center gap-2 text-sm text-color_5 hover:text-color_4"><ArrowLeft size={16}/> Back to app</Link>
+          <Link href="/" className="mb-4 inline-flex items-center gap-2 text-sm text-color_5 hover:text-color_4">
+            <ArrowLeft size={16}/> Back to app
+          </Link>
           <p className="text-xs font-semibold uppercase tracking-widest text-color_6">MainApp Admin</p>
-          <h1 className="mt-1 text-3xl font-bold">Data Manager</h1>
-          <p className="mt-2 max-w-2xl text-sm text-color_5">Inspect browser storage, choose a database, and move mini-app data without losing the original copy.</p>
+          <h1 className="mt-1 text-3xl font-bold">Manage data</h1>
+          <p className="mt-2 max-w-2xl text-sm text-color_5">
+            Review data saved in this browser. Copy it to a server database, move it, or remove selected browser items.
+          </p>
         </div>
-        <button type="button" onClick={() => { refreshSnapshot(); void refreshDatabases(); }} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold hover:border-color_6"><RefreshCw size={15}/> Refresh</button>
-      </div>
+        <button type="button" onClick={() => { refreshSnapshot(); void refreshDatabases(); }}
+          className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-sm font-semibold hover:border-color_6">
+          <RefreshCw size={15}/> Refresh
+        </button>
+      </header>
 
-      {error && <p role="alert" className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-      {message && <p role="status" className="mb-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300">{message}</p>}
+      {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300"><AlertCircle size={17} className="mt-0.5 shrink-0"/>{error}</div>}
+      {message && <div role="status" className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 size={17} className="mt-0.5 shrink-0"/>{message}</div>}
 
-      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-5">
-        <div className="mb-4 flex items-center gap-3">
-          <HardDrive size={20}/>
-          <div className="min-w-0 flex-1"><h2 className="font-semibold">Browser LocalStorage</h2><p className="text-xs text-color_5">Data saved by this app in the current browser only</p></div>
-          <span className="rounded-full bg-color_2 px-3 py-1 text-xs font-semibold">{snapshot?.totalKeys ?? 0} keys</span>
+      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-color_2 p-3"><HardDrive size={21}/></div>
+            <div>
+              <h2 className="font-semibold">Browser storage</h2>
+              <p className="text-sm text-color_5">LocalStorage on this device and browser</p>
+            </div>
+          </div>
+          <p className="rounded-full bg-color_2 px-3 py-1.5 text-sm font-semibold">{snapshot?.totalKeys ?? 0} items found</p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
-          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Mini-app groups</p><p className="mt-1 text-xl font-bold">{snapshot ? Object.keys(snapshot.miniApps).length : "—"}</p></div>
-          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Shared items</p><p className="mt-1 text-xl font-bold">{snapshot?.shared.length ?? "—"}</p></div>
-          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Unassigned items</p><p className="mt-1 text-xl font-bold">{snapshot?.unassigned.length ?? "—"}</p></div>
+        <div className="mt-5 grid grid-cols-3 gap-3">
+          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Mini-apps</p><p className="mt-1 text-xl font-bold">{snapshot ? Object.keys(snapshot.miniApps).length : "—"}</p></div>
+          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Shared</p><p className="mt-1 text-xl font-bold">{snapshot?.shared.length ?? "—"}</p></div>
+          <div className="rounded-xl bg-color_2 p-3"><p className="text-xs text-color_5">Unassigned</p><p className="mt-1 text-xl font-bold">{snapshot?.unassigned.length ?? "—"}</p></div>
         </div>
       </section>
 
       <section className="mb-8">
-        <div className="mb-3"><h2 className="text-xl font-bold">Connected databases</h2><p className="mt-1 text-sm text-color_5">Drag a mini-app group onto a database card to choose its destination.</p></div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {statuses.map((database) => {
-            const canReceive = database.id === "local-json" || database.id === "appwrite";
-            return <div key={database.id} draggable onDragStart={(event) => handleDatabaseDragStart(event, database.id)} onDragOver={canReceive ? (event) => event.preventDefault() : undefined} onDrop={canReceive ? (event) => handleDrop(event, database.id as "local-json" | "appwrite") : undefined}
-              onClick={canReceive ? () => setDestination(database.id as "local-json" | "appwrite") : undefined}
-              className={"rounded-xl border p-4 " + (destination === database.id ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3 bg-color_1") + (canReceive ? " cursor-pointer" : "")}>
-              <div className="flex items-center gap-2"><Database size={18}/><h3 className="font-semibold">{database.name}</h3><span className={"ml-auto h-2.5 w-2.5 rounded-full " + statusColor(database.state)} /></div>
-              <p className="mt-2 text-xs text-color_5">{database.detail}</p>
-              <p className="mt-3 text-xs font-semibold">{database.state === "connected" ? (canReceive ? "Online · can receive data" : "Online · transfer adapter not enabled") : database.state === "checking" ? "Checking…" : database.state === "unsupported" ? "Source only / not a server database" : "Offline"}</p>
-              {canReceive && <p className="mt-2 text-xs text-color_6">{destination === database.id ? "Selected destination" : "Drop mini-app data here"}</p>}
-            </div>;
-          })}
+        <div className="mb-3">
+          <h2 className="text-lg font-bold">Database connections</h2>
+          <p className="mt-1 text-sm text-color_5">Only connected databases can receive copied data.</p>
         </div>
-      </section>
-
-      <section className="mb-8 rounded-2xl border-2 border-dashed border-color_3 bg-color_1 p-4 sm:p-5">
-        <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Workspace</p>
-          <h2 className="mt-1 text-xl font-bold">Build a database action</h2>
-          <p className="mt-1 text-sm text-color_5">Drag database cards from above into the empty slots. Then choose what to do with the selected data.</p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleWorkspaceDrop(event, "source")} className="min-h-28 rounded-xl border-2 border-dashed border-color_3 bg-color_2 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-color_5">Source database</p>
-            {workspaceSource === "localstorage" ? <div className="mt-3 flex items-center gap-2"><HardDrive size={18}/><span className="font-semibold">Browser LocalStorage</span><button type="button" onClick={() => setWorkspaceSource("")} className="ml-auto text-xs underline">Remove</button></div> : <p className="mt-3 text-sm text-color_5">Drop a source database here</p>}
-          </div>
-          <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleWorkspaceDrop(event, "destination")} className="min-h-28 rounded-xl border-2 border-dashed border-color_3 bg-color_2 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-color_5">Destination database</p>
-            <div className="mt-3 flex items-center gap-2"><Database size={18}/><span className="font-semibold">{destination === "appwrite" ? "Appwrite" : "Local JSON"}</span><span className="ml-auto text-xs text-color_5">Drop another database to change</span></div>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="min-w-48 flex-1 text-sm font-medium">Action
-            <select value={operation} onChange={(event) => setOperation(event.target.value as "copy" | "move" | "delete")} className="mt-1 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2">
-              <option value="copy">Copy data (keep source)</option>
-              <option value="move">Transfer data (copy, then delete source)</option>
-              <option value="delete">Delete selected LocalStorage keys</option>
-            </select>
-          </label>
-          <p className="max-w-xl text-xs text-color_5">{operation === "copy" ? "Copy keeps the original LocalStorage keys." : operation === "move" ? "Move copies to the destination first. It deletes source keys only after the copy succeeds." : "Delete removes only keys selected in the LocalStorage preview. It does not delete server database records."}</p>
-        </div>
-      </section>
-
-      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-xl font-bold">Move mini-app data</h2><p className="mt-1 text-sm text-color_5">Choose groups, or drag them onto a database above.</p></div>
-          <span className="text-xs text-color_5">{selectedApps.length} group(s) selected</span>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {snapshot && Object.entries(snapshot.miniApps).map(([appId, group]) => (
-            <div key={appId} draggable onDragStart={(event) => event.dataTransfer.setData("text/mini-app-id", appId)} className="rounded-xl border border-color_3 bg-color_2 p-3">
-              <div className="flex items-start gap-3">
-                <GripVertical size={18} className="mt-1 shrink-0 cursor-grab text-color_5"/>
-                <input type="checkbox" checked={selectedApps.includes(appId)} onChange={() => toggleApp(appId)} aria-label={"Select " + group.name} className="mt-1 h-4 w-4 accent-current"/>
-                <div className="min-w-0 flex-1"><h3 className="font-semibold">{group.name}</h3><p className="mt-1 text-xs text-color_5">{group.entries.length} item(s) · {formatBytes(group.entries)}</p><p className="mt-1 text-[11px] text-color_5">Target collection: {group.tablePrefix}legacy_storage</p></div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {statuses.map((database) => (
+            <div key={database.id} className="flex items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_1 px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Database size={16} className="shrink-0 text-color_5"/>
+                <span className="truncate text-sm font-medium">{database.name}</span>
               </div>
+              <span className={"shrink-0 text-xs font-medium " + (database.state === "connected" ? "text-emerald-600" : database.state === "offline" ? "text-red-500" : "text-color_5")}>
+                {statusLabel(database.state)}
+              </span>
             </div>
           ))}
-          {snapshot && (snapshot.shared.length + snapshot.unassigned.length > 0) && <div draggable onDragStart={(event) => event.dataTransfer.setData("text/mini-app-id", "mainapp")} className="rounded-xl border border-amber-500/40 bg-color_2 p-3">
-            <div className="flex items-start gap-3"><GripVertical size={18} className="mt-1 shrink-0 cursor-grab text-color_5"/><input type="checkbox" checked={selectedApps.includes("mainapp")} onChange={() => toggleApp("mainapp")} aria-label="Select shared and unassigned data" className="mt-1 h-4 w-4 accent-current"/><div className="min-w-0 flex-1"><h3 className="font-semibold">Shared &amp; unassigned data</h3><p className="mt-1 text-xs text-color_5">{snapshot.shared.length + snapshot.unassigned.length} item(s) · {formatBytes([...snapshot.shared, ...snapshot.unassigned])}</p><p className="mt-1 text-[11px] text-color_5">Target collection: mainapp_legacy_storage</p></div></div>
-          </div>}
-          {snapshot && Object.keys(snapshot.miniApps).length === 0 && snapshot.shared.length + snapshot.unassigned.length === 0 && <p className="rounded-xl bg-color_2 p-4 text-sm text-color_5">No LocalStorage data keys were found.</p>}
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="text-sm font-medium" htmlFor="data-target">Destination</label>
-          <select id="data-target" value={destination} onChange={(event) => setDestination(event.target.value as "local-json" | "appwrite")} className="rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm">
-            <option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option>
-          </select>
-          <button type="button" disabled={busy || (operation === "delete" ? selectedKeys.length === 0 : selectedApps.length === 0 || workspaceSource !== "localstorage")} onClick={() => void transferSelected()} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>{busy ? "Working…" : operation === "copy" ? "Copy selected data" : operation === "move" ? "Transfer selected data" : "Delete selected data"}</button>
-        </div>
-        <p className="mt-3 text-xs text-color_5">Transfers copy data into a mini-app-specific legacy collection. They do not overwrite existing app records or delete the source.</p>
       </section>
 
-      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div><h2 className="text-xl font-bold">LocalStorage data preview</h2><p className="mt-1 text-sm text-color_5">Inspect the actual keys and values found in this browser.</p></div>
-          <span className="text-xs text-color_5">{selectedKeys.length} selected for deletion</span>
+      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-5">
+        <div className="mb-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Step 1</p>
+          <h2 className="mt-1 text-xl font-bold">Choose what to move</h2>
+          <p className="mt-1 text-sm text-color_5">Select one or more groups. Each group contains data saved by a mini-app.</p>
         </div>
+
+        <div className="space-y-2">
+          {snapshot && Object.entries(snapshot.miniApps).map(([appId, group]) => (
+            <label key={appId} className="flex cursor-pointer items-center gap-3 rounded-xl border border-color_3 bg-color_2 p-3 hover:border-color_6">
+              <input type="checkbox" checked={selectedApps.includes(appId)} onChange={() => toggleApp(appId)} className="h-4 w-4 accent-current"/>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">{group.name}</span>
+                <span className="mt-0.5 block text-xs text-color_5">{group.entries.length} items · {formatBytes(group.entries)}</span>
+              </span>
+            </label>
+          ))}
+          {snapshot && snapshot.shared.length + snapshot.unassigned.length > 0 && (
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-color_3 bg-color_2 p-3 hover:border-color_6">
+              <input type="checkbox" checked={selectedApps.includes("mainapp")} onChange={() => toggleApp("mainapp")} className="h-4 w-4 accent-current"/>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Shared and unassigned data</span>
+                <span className="mt-0.5 block text-xs text-color_5">{snapshot.shared.length + snapshot.unassigned.length} items · {formatBytes([...snapshot.shared, ...snapshot.unassigned])}</span>
+              </span>
+            </label>
+          )}
+          {snapshot && allEntries.length === 0 && <p className="rounded-xl bg-color_2 p-4 text-sm text-color_5">No browser storage items were found.</p>}
+        </div>
+
+        <div className="mt-6 border-t border-color_3 pt-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Step 2</p>
+          <h2 className="mt-1 text-xl font-bold">Choose where it goes</h2>
+          <p className="mt-1 text-sm text-color_5">Select the server database that receives the data.</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {([
+              { id: "local-json", name: "Local JSON", description: "Save to the app's local server database" },
+              { id: "appwrite", name: "Appwrite", description: "Save to your Appwrite database" },
+            ] as const).map((item) => {
+              const status = statuses.find((entry) => entry.id === item.id);
+              const available = status?.state === "connected";
+              return (
+                <label key={item.id} className={"flex cursor-pointer items-start gap-3 rounded-xl border p-4 " + (destination === item.id ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3") + (!available ? " opacity-60" : "")}>
+                  <input type="radio" name="data-destination" value={item.id} checked={destination === item.id} onChange={() => setDestination(item.id)} disabled={!available} className="mt-1 h-4 w-4 accent-current"/>
+                  <span>
+                    <span className="block text-sm font-semibold">{item.name}</span>
+                    <span className="mt-1 block text-xs text-color_5">{available ? item.description : status?.state === "checking" ? "Checking connection…" : "Not connected"}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-6 border-t border-color_3 pt-5">
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Step 3</p>
+          <h2 className="mt-1 text-xl font-bold">Choose an action</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className={"cursor-pointer rounded-xl border p-4 " + (operation === "copy" ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3")}>
+              <span className="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="data-operation" checked={operation === "copy"} onChange={() => setOperation("copy")} className="h-4 w-4 accent-current"/> Copy data</span>
+              <span className="mt-2 block pl-6 text-xs text-color_5">Create a copy in the destination. Keep the browser data.</span>
+            </label>
+            <label className={"cursor-pointer rounded-xl border p-4 " + (operation === "move" ? "border-color_6 bg-color_6/5 ring-1 ring-color_6" : "border-color_3")}>
+              <span className="flex items-center gap-2 text-sm font-semibold"><input type="radio" name="data-operation" checked={operation === "move"} onChange={() => setOperation("move")} className="h-4 w-4 accent-current"/> Move data</span>
+              <span className="mt-2 block pl-6 text-xs text-color_5">Copy first. Then remove the browser data only if the copy succeeds with no duplicates.</span>
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-color_2 p-4">
+          <div>
+            <p className="text-sm font-semibold">{selectedEntryCount} item(s) selected</p>
+            <p className="mt-1 text-xs text-color_5">From Browser LocalStorage → {destination === "appwrite" ? "Appwrite" : "Local JSON"}</p>
+          </div>
+          <button type="button" disabled={busy || selectedEntryCount === 0 || !canTransfer} onClick={() => void transferSelected()}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40">
+            <Upload size={16}/>{busy ? "Working…" : operation === "copy" ? "Copy selected data" : "Move selected data"}
+          </button>
+        </div>
+        <p className="mt-3 text-xs text-color_5">Data is saved in a separate legacy collection for each mini-app. This does not merge it into the mini-app's live records.</p>
+      </section>
+
+      <section className="mb-8 rounded-2xl border border-color_3 bg-color_1 p-5">
+        <div className="mb-4">
+          <p className="text-xs font-semibold uppercase tracking-widest text-color_6">Review and delete</p>
+          <h2 className="mt-1 text-xl font-bold">Browser storage details</h2>
+          <p className="mt-1 text-sm text-color_5">Open a group to inspect its keys and values. Select only the items you want to remove from this browser.</p>
+        </div>
+
         {snapshot && Object.entries(snapshot.miniApps).map(([appId, group]) => (
           <div key={appId} className="mb-3 overflow-hidden rounded-xl border border-color_3">
-            <button type="button" onClick={() => toggleExpanded(appId)} className="flex w-full items-center justify-between gap-3 bg-color_2 p-3 text-left"><span className="font-semibold">{group.name} <span className="ml-1 text-xs font-normal text-color_5">({group.entries.length})</span></span><span className="text-xs text-color_5">{expanded.includes(appId) ? "Hide data" : "Show data"}</span></button>
-            {expanded.includes(appId) && <div className="divide-y divide-color_3">{group.entries.map((entry) => <div key={entry.key} className="p-3"><div className="flex items-start gap-2"><input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} aria-label={"Select " + entry.key} className="mt-1 h-4 w-4 accent-current"/><div className="min-w-0 flex-1"><p className="break-all text-xs font-semibold">{entry.key}</p><p className="mt-1 text-[11px] text-color_5">{entry.valueFormat} · {formatBytes(entry.data)}</p><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre></div></div></div>)}</div>}
+            <button type="button" onClick={() => toggleExpanded(appId)} className="flex w-full items-center justify-between gap-3 bg-color_2 p-3 text-left">
+              <span className="text-sm font-semibold">{group.name} <span className="ml-1 font-normal text-color_5">({group.entries.length})</span></span>
+              <span className="text-xs text-color_5">{expanded.includes(appId) ? "Hide" : "View items"}</span>
+            </button>
+            {expanded.includes(appId) && <div className="divide-y divide-color_3">
+              {group.entries.map((entry) => (
+                <label key={entry.key} className="flex items-start gap-3 p-3">
+                  <input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} className="mt-1 h-4 w-4 accent-current"/>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-all text-xs font-semibold">{entry.key}</span>
+                    <span className="mt-1 block text-[11px] text-color_5">{entry.valueFormat} · {formatBytes(entry.data)}</span>
+                    <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre>
+                  </span>
+                </label>
+              ))}
+            </div>}
           </div>
         ))}
-        {snapshot && snapshot.shared.length > 0 && <div className="mb-3 rounded-xl border border-color_3 p-3"><h3 className="font-semibold">Shared settings ({snapshot.shared.length})</h3>{snapshot.shared.map((entry) => <div key={entry.key} className="mt-2 flex items-start gap-2"><input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} aria-label={"Select " + entry.key}/><div className="min-w-0 flex-1"><p className="break-all text-xs font-semibold">{entry.key}</p><pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre></div></div>)}</div>}
-        {snapshot && snapshot.unassigned.length > 0 && <div className="mb-3 rounded-xl border border-amber-500/40 p-3"><h3 className="font-semibold">Unassigned data ({snapshot.unassigned.length})</h3><p className="mt-1 text-xs text-color_5">These keys do not clearly identify a mini-app. Review them before moving or deleting.</p>{snapshot.unassigned.map((entry) => <div key={entry.key} className="mt-2 flex items-start gap-2"><input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} aria-label={"Select " + entry.key}/><div className="min-w-0 flex-1"><p className="break-all text-xs font-semibold">{entry.key}</p><pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre></div></div>)}</div>}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-color_5">Select keys to remove them from this browser. Server database records are not affected.</p><button type="button" disabled={selectedKeys.length === 0} onClick={deleteSelected} className="inline-flex items-center gap-2 rounded-lg border border-red-500/50 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-40"><Trash2 size={15}/>Delete selected LocalStorage</button></div>
+
+        {snapshot && snapshot.shared.length > 0 && (
+          <div className="mb-3 rounded-xl border border-color_3 p-3">
+            <h3 className="text-sm font-semibold">Shared settings ({snapshot.shared.length})</h3>
+            {snapshot.shared.map((entry) => (
+              <label key={entry.key} className="mt-3 flex items-start gap-3">
+                <input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} className="mt-1 h-4 w-4 accent-current"/>
+                <span className="min-w-0 flex-1"><span className="block break-all text-xs font-semibold">{entry.key}</span><pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre></span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        {snapshot && snapshot.unassigned.length > 0 && (
+          <div className="mb-3 rounded-xl border border-amber-500/40 p-3">
+            <h3 className="text-sm font-semibold">Unassigned items ({snapshot.unassigned.length})</h3>
+            <p className="mt-1 text-xs text-color_5">These keys could not be linked to a mini-app.</p>
+            {snapshot.unassigned.map((entry) => (
+              <label key={entry.key} className="mt-3 flex items-start gap-3">
+                <input type="checkbox" checked={selectedKeys.includes(entry.key)} onChange={() => toggleKey(entry.key)} className="mt-1 h-4 w-4 accent-current"/>
+                <span className="min-w-0 flex-1"><span className="block break-all text-xs font-semibold">{entry.key}</span><pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words bg-color_2 p-2 text-[11px]">{JSON.stringify(entry.data, null, 2)}</pre></span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
+          <p className="text-sm text-color_5">{selectedKeys.length} browser item(s) selected for deletion</p>
+          <button type="button" disabled={selectedKeys.length === 0} onClick={deleteSelected}
+            className="inline-flex items-center gap-2 rounded-lg border border-red-500/50 px-3 py-2 text-sm font-semibold text-red-600 disabled:cursor-not-allowed disabled:opacity-40">
+            <Trash2 size={15}/> Delete selected browser items
+          </button>
+        </div>
+        <p className="mt-3 text-xs text-color_5">Delete only affects LocalStorage in this browser. It does not delete server database records.</p>
       </section>
 
-      <section className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
-        <h2 className="font-semibold">Before you delete anything</h2>
-        <p className="mt-1 text-sm text-color_5">Transfer first, then check the destination database. This page keeps the source data until you choose to delete selected browser keys. Login tokens and private settings may appear in the preview—do not transfer them unless you know they are safe to move.</p>
-      </section>
-      <div className="sr-only" aria-live="polite">{allEntries.length} storage entries loaded.</div>
+      <aside className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
+        <h2 className="text-sm font-semibold">Important</h2>
+        <p className="mt-1 text-sm text-color_5">Check the destination before deleting old data. Login tokens and private settings may appear here; avoid copying them unless you know they are safe to move.</p>
+      </aside>
+      <div className="sr-only" aria-live="polite">{allEntries.length} browser storage items loaded.</div>
     </main>
   );
 }
