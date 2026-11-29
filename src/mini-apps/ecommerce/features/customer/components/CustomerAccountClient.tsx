@@ -22,6 +22,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
   tab: Tab;
 }) {
   const [items, setItems] = useState(initialNotifications);
+  const [activeTab, setActiveTab] = useState<Tab>(tab);
   const unreadCount = items.filter(item => !item.read_at).length;
 
   async function markRead(id: string) {
@@ -47,7 +48,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
     overview: { title: `Hello, ${firstName}.`, description: "Your orders and account details, all in one place." },
     notifications: { title: "Notifications", description: "Order updates and account messages." },
     settings: { title: "Settings", description: "Manage account security and store appearance." },
-  }[tab];
+  }[activeTab];
 
   return (
     <DashboardShell
@@ -62,19 +63,19 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
       navGroups={[{
         label: "Account",
         items: [
-          { id: "overview", label: "Overview", icon: LayoutDashboard, href: "/ecommerce/dashboard" },
+          { id: "overview", label: "Overview", icon: LayoutDashboard },
           { id: "orders", label: "My orders", icon: ShoppingBag, href: "/ecommerce/orders" },
           {
             id: "notifications",
             label: "Notifications",
             icon: Bell,
-            href: "/ecommerce/dashboard/notifications",
             badge: unreadCount > 0 ? <span className="rounded-full bg-color_6 px-2 py-0.5 text-[10px] text-white">{unreadCount}</span> : undefined,
           },
-          { id: "settings", label: "Settings", icon: Settings, href: "/ecommerce/dashboard/settings" },
+          { id: "settings", label: "Settings", icon: Settings },
         ],
       }]}
-      activeItemId={tab}
+      activeItemId={activeTab}
+      onNavigate={(id) => setActiveTab(id as Tab)}
       sidebarTop={<CustomerAccountHeader name={user.name || "Customer"} email={user.email || ""} />}
       sidebarFooter={
         <AuthSignOutButton
@@ -85,7 +86,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
       }
     >
       <div className="rounded-2xl bg-color_2 p-5 sm:p-6">
-        {tab === "notifications" ? (
+        {activeTab === "notifications" ? (
           <>
             <h2 className="font-serif text-3xl">Notifications</h2>
             <p className="mt-2 text-sm text-color_5">Order updates and account messages.</p>
@@ -98,7 +99,7 @@ export function CustomerAccountClient({ user, orders, initialNotifications, tab 
               />
             </div>
           </>
-        ) : tab === "settings" ? (
+        ) : activeTab === "settings" ? (
           <>
             <h2 className="font-serif text-3xl">Settings</h2>
             <p className="mt-2 text-sm text-color_5">Manage account security and store appearance.</p>
