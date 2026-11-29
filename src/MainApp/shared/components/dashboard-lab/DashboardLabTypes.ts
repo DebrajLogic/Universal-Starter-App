@@ -1,0 +1,48 @@
+export type DashboardLabOrderStatus = "placed" | "processing" | "shipped" | "delivered" | "cancelled";
+
+export type DashboardLabData = {
+  generatedAt: string;
+  metrics: {
+    totalOrders: number;
+    deliveredOrders: number;
+    deliveredRevenue: number;
+    averageOrderValue: number;
+    totalProducts: number;
+    activeProducts: number;
+    lowStockProducts: number;
+    outOfStockProducts: number;
+    customersWithOrders: number;
+    visibleReviews: number;
+    averageRating: number;
+  };
+  orderStatusCounts: Record<DashboardLabOrderStatus, number>;
+  dailySales: Array<{ label: string; revenue: number; orders: number }>;
+  topProducts: Array<{ id: string; name: string; category: string; units: number; revenue: number }>;
+  categorySales: Array<{ name: string; revenue: number }>;
+  recentOrders: Array<{
+    id: string;
+    customerName: string;
+    status: DashboardLabOrderStatus;
+    total: number;
+    createdAt: string;
+    itemCount: number;
+  }>;
+  products: Array<{
+    id: string;
+    name: string;
+    category: string;
+    price: number;
+    stock: number;
+    active: boolean;
+  }>;
+  lowStockItems: Array<{ id: string; name: string; stock: number; category: string }>;
+  reviews: Array<{
+    id: string;
+    customerName: string;
+    productName: string;
+    rating: number;
+    body: string;
+    visible: boolean;
+    createdAt: string;
+  }>;
+};
