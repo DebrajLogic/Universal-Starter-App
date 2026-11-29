@@ -6,7 +6,7 @@ import { OrderStatusBreakdown } from "../../features/analytics/components/OrderS
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 import { money } from "../../shared/lib/formatters";
 
-export async function AdminAnalyticsView() {
+export async function AdminAnalyticsView({ slug = [] }: { slug?: string[] }) {
   const analytics = await getStoreAnalytics();
   const metrics = [
     { id: "revenue", label: "Delivered revenue", value: money(analytics.deliveredRevenue) },
@@ -14,7 +14,7 @@ export async function AdminAnalyticsView() {
     { id: "units", label: "Units sold", value: analytics.deliveredUnits },
     { id: "average", label: "Average order value", value: money(analytics.averageOrderValue) },
   ];
-  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "Admin dashboard", href: "/ecommerce/admin" }, { label: "Analytics" }]}>
+  return <EcommerceShell slug={slug}>
     <section className="space-y-6 py-8">
       <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store performance</p><h1 className="mt-2 font-serif text-4xl">Analytics</h1><p className="mt-2 text-sm text-color_5">Sales totals count delivered orders only.</p></div>
       <AnalyticsMetricGrid metrics={metrics} />
