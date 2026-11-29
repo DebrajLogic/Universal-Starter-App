@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
-import { MAINAPP_PROVIDERS } from '@/MainApp/config/providers';
-import { AUTH_SWITCHES } from '@/AUTH/config/auth_switches';
+import { providerSettings } from '@/MainApp/data/provider-settings';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 
@@ -9,10 +8,11 @@ import { Footer } from '@/shared/layout/Footer';
 // MAINAPP LAUNCHPAD
 // Lists enabled mini-apps and shows the active infrastructure providers.
 // ============================================================================
-export default function HomePage() {
+export default async function HomePage() {
   const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([, cfg]) => cfg.enabled);
-  const activeDb = MAINAPP_PROVIDERS.database;
-  const activeAuth = Object.entries(AUTH_SWITCHES).find(([, isOn]) => isOn)?.at(0) || 'none';
+  const activeProviders = await providerSettings.get();
+  const activeDb = activeProviders.database;
+  const activeAuth = activeProviders.auth;
 
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
