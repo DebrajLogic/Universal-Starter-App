@@ -21,11 +21,9 @@ export async function selectMainAppDatabase(database: ActiveProviderSettings["da
     const { localJsonDb } = await import("./local-db");
     await localJsonDb.getAll("diagnostics");
   } else {
-    // Keep the original Appwrite setup compatible. The provider connection
-    // is verified against the existing content table; optional feature tables
-    // must not block switching the whole database provider.
-    const contentTableId = process.env.APPWRITE_CONTENT_TABLE_ID ?? process.env.APPWRITE_TABLE_ID ?? "6b0bb6eb003c3b5bec92";
-    await db_appwrite.getAll(contentTableId);
+    // Verify the shared Appwrite connection using the standard content table.
+    // Table IDs come from MainApp collection names, not environment variables.
+    await db_appwrite.getAll("content");
   }
 
   return providerSettings.setDatabase(database);
