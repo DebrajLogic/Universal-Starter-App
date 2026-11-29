@@ -1,15 +1,16 @@
 import "server-only";
 
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
-import { db_appwrite, listAppwriteCollections, canStoreAppwriteRecordId } from "@/DB/db/db_services/db_appwrite";
-import { db_mongodb, listMongoCollections, canStoreMongoRecordId } from "@/DB/db/db_services/db_mongodb";
-import { localJsonDb, listLocalJsonCollections } from "@/MainApp/data/local-db";
+import { db_appwrite, listAppwriteCollections, countAppwriteRecords, canStoreAppwriteRecordId } from "@/DB/db/db_services/db_appwrite";
+import { db_mongodb, listMongoCollections, countMongoRecords, canStoreMongoRecordId } from "@/DB/db/db_services/db_mongodb";
+import { localJsonDb, listLocalJsonCollections, getLocalJsonCollectionStats } from "@/MainApp/data/local-db";
 
 export type DatabaseAdapterKey = "local-json" | "appwrite" | "mongodb";
 export type MainAppDatabaseAdapter = {
   key: DatabaseAdapterKey;
   db: DbContract;
   listCollections(): Promise<string[]>;
+  getCollectionStats(): Promise<Array<{ name: string; count: number }>>;
   canStoreId(id: string): boolean;
   canStoreCollection(collection: string): boolean;
   upsert<T extends BaseRecord>(collection: string, record: T): Promise<void>;
@@ -30,6 +31,7 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     key,
     db: localJsonDb as unknown as DbContract,
     listCollections: listLocalJsonCollections,
+    getCollectionStats: getLocalJsonCollectionStats,
     canStoreId: (id) => typeof id === "string" && id.length > 0,
     canStoreCollection: (collection) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(collection),
     upsert: async (collection, record) => {
@@ -42,6 +44,10 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     key,
     db: db_appwrite,
     listCollections: listAppwriteCollections,
+    getCollectionStats: async () => {
+      const names = await listAppwriteCollections();
+      return Promise.all(names.map(async (name) => ({ name, count: await countAppwriteRecords(name) })));
+    },
     canStoreId: canStoreAppwriteRecordId,
     canStoreCollection: (collection) => /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(collection),
     upsert: async (collection, record) => {
@@ -54,6 +60,10 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     key,
     db: db_mongodb,
     listCollections: listMongoCollections,
+    getCollectionStats: async () => {
+      const names = await listMongoCollections();
+      return Promise.all(names.filter((name) => !name.startsWith("system.")).map(async (name) => ({ name, count: await countMongoRecords(name) })));
+    },
     canStoreId: canStoreMongoRecordId,
     canStoreCollection: (collection) => /^[a-zA-Z0-9_-]+$/.test(collection),
     upsert: async (collection, record) => {
