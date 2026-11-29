@@ -14,7 +14,7 @@ import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './p
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { FeedbackMessage } from '@/shared/FeedbackMessage';
-import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth } from '@/MainApp/data/provider.actions';
+import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
@@ -112,6 +112,8 @@ export function ControlCenter() {
   const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
   const [activeDatabase, setActiveDatabase] = useState<string>('local-json');
   const [activeAuth, setActiveAuth] = useState<string>('local_session');
+  const [miniAppSettings, setMiniAppSettings] = useState<Record<string, { enabled: boolean; database: 'local-json' | 'appwrite'; auth: 'local_session' }>>({});
+  const [miniAppBusy, setMiniAppBusy] = useState<Record<string, boolean>>({});
   const isAdmin = (user as (AuthUser & { role?: string }) | null)?.role === 'admin';
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
@@ -133,6 +135,8 @@ export function ControlCenter() {
   function togglePinnedTheme(name: string) { setPinnedThemes(current => { const next = current.includes(name) ? current.filter(item => item !== name) : current.length < 3 ? [...current, name] : current; window.localStorage.setItem('usa_pinned_themes', JSON.stringify(next)); return next; }); }
 
   async function refreshStatus() {
+    const miniAppsResult = await getMiniAppRuntimeSettings();
+    if (miniAppsResult.ok) setMiniAppSettings(miniAppsResult.settings);
     let selectedDatabase = activeDatabase;
     try {
       const selected = await getActiveProviderSettings();
@@ -232,6 +236,22 @@ export function ControlCenter() {
     }
   }
 
+  async function updateMiniAppSetting(appId: string, patch: { enabled?: boolean; database?: 'local-json' | 'appwrite'; auth?: 'local_session' }) {
+    setMiniAppBusy(previous => ({ ...previous, [appId]: true }));
+    setMessage('');
+    try {
+      const result = await updateMiniAppRuntimeSettings(appId, patch);
+      if (!result.ok) throw new Error(result.error);
+      setMiniAppSettings(previous => ({ ...previous, [appId]: result.settings }));
+      setMessage('Mini-app settings saved.');
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not update mini-app settings.');
+    } finally {
+      setMiniAppBusy(previous => ({ ...previous, [appId]: false }));
+    }
+  }
+
   async function handleSignOut() {
     setBusy(true);
     setMessage('');
@@ -317,10 +337,27 @@ export function ControlCenter() {
             </div>
 
             <div className="mt-6 space-y-4">
-              <div className="rounded-xl border border-color_3 bg-color_2 p-4">
-                <div className="mb-3 flex items-center gap-2"><Boxes size={18}/><h3 className="font-semibold">Mini-apps</h3><span className="ml-auto text-xs text-color_5">{Object.values(MINI_APP_SWITCHES).filter(app=>app.enabled).length} enabled</span></div>
-                <p className="mb-3 text-xs text-color_5">Open an app overview to inspect its routes, features, inputs, outputs, data stores, and data flow.</p>
-                <div className="space-y-2">{Object.entries(MINI_APP_SWITCHES).map(([id,app])=><div key={id} className="flex flex-wrap items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_3 text-color_6"><Boxes size={18}/></span><span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{app.name}</span><span className="mt-0.5 block text-xs text-color_5">{app.description}</span></span><span className={'rounded-full px-2.5 py-1 text-[10px] font-semibold '+(app.enabled?'bg-emerald-500/10 text-emerald-600':'bg-color_3 text-color_5')}>{app.enabled?'Enabled':'Disabled'}</span><button type="button" disabled={!app.enabled} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6 disabled:opacity-40">Overview</button><Link href={'/'+id} onClick={()=>setIsOpen(false)} aria-disabled={!app.enabled} className={'rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white '+(!app.enabled?'pointer-events-none opacity-40':'')}>Open app</Link></div>)}</div>
+              <div className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
+                <div className="mb-1 flex items-center gap-2"><Boxes size={18}/><h3 className="font-semibold">Connected apps</h3><span className="ml-auto text-xs text-color_5">{Object.values(miniAppSettings).filter(app=>app.enabled).length} enabled</span></div>
+                <p className="mb-4 text-xs text-color_5">Control which mini-apps run and choose a database for each app.</p>
+                <div className="grid gap-3">
+                  {Object.entries(MINI_APP_SWITCHES).map(([id,app])=>{
+                    const setting=miniAppSettings[id] ?? {enabled:app.enabled,database:'local-json' as const,auth:'local_session' as const};
+                    const disabled=!!miniAppBusy[id] || !isAdmin;
+                    return <article key={id} className="rounded-xl border border-color_3 bg-color_1 p-4">
+                      <div className="flex flex-wrap items-start gap-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 text-color_6"><Boxes size={19}/></span>
+                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-semibold">{app.name}</h4><span className={'rounded-full border px-2.5 py-1 text-[10px] font-semibold '+(setting.enabled?'border-emerald-500/30 text-emerald-600':'border-color_3 text-color_5')}>{setting.enabled?'Running':'Paused'}</span></div><p className="mt-1 text-xs leading-5 text-color_5">{app.description}</p><p className="mt-1 font-mono text-[10px] text-color_5">/{id}</p></div>
+                        <button type="button" role="switch" aria-checked={setting.enabled} aria-label={'Turn '+app.name+(setting.enabled?' off':' on')} disabled={disabled} onClick={()=>void updateMiniAppSetting(id,{enabled:!setting.enabled})} className={'relative h-7 w-12 shrink-0 rounded-full border transition disabled:opacity-50 '+(setting.enabled?'border-emerald-600 bg-emerald-600':'border-color_3 bg-color_3')}><span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all '+(setting.enabled?'left-[25px]':'left-0.5')}/></button>
+                      </div>
+                      <div className="mt-4 grid gap-3 border-t border-color_3 pt-3 sm:grid-cols-2">
+                        <label className="block"><span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-color_5">Database</span><select value={setting.database} disabled={disabled} onChange={event=>void updateMiniAppSetting(id,{database:event.target.value as 'local-json'|'appwrite'})} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs text-color_4 disabled:opacity-50"><option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option></select></label>
+                        <label className="block"><span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wide text-color_5">Authentication</span><select value={setting.auth} disabled className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs text-color_4 opacity-70"><option value="local_session">Local Session (only configured)</option></select></label>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={!setting.enabled} onClick={()=>{setIsOpen(false);router.push('/control-center/apps/'+id);}} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6 disabled:opacity-40">Manage app</button><Link href={id==='content_library'?'/content_library':'/'+id} onClick={()=>setIsOpen(false)} aria-disabled={!setting.enabled} className={'rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white '+(!setting.enabled?'pointer-events-none opacity-40':'')}>Open app</Link></div>
+                    </article>;
+                  })}
+                </div>
               </div>
 
               <div className="rounded-xl border border-color_3 bg-color_2 p-4">
