@@ -1,6 +1,5 @@
 import { CheckoutTextField } from "./CheckoutTextField";
-
-export type CheckoutDeliveryDetails = { name: string; phone: string; address: string; city: string; postal: string };
+import type { CheckoutDeliveryDetails } from "../checkout.types";
 
 export function CheckoutDeliveryFields({
   value,
