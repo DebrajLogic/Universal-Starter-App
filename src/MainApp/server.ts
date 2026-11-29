@@ -30,7 +30,7 @@ async function getActiveDatabase(provider: "local-json" | "appwrite"): Promise<D
 function providerCollectionId(collection: string): string { return collection; }
 
 async function getDatabaseForCollection(collection: string): Promise<DbContract> {
-  const entry = Object.entries(MINI_APP_SWITCHES).find(([, app]) => app.tablePrefix && collection.startsWith(app.tablePrefix));
+  const entry = Object.entries(MINI_APP_SWITCHES).find(([, app]) => (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection));
   if (entry) {
     const [appId, app] = entry;
     const global = await providerSettings.get();
