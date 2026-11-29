@@ -27,7 +27,9 @@ function normalizeProductRow(value: unknown): unknown {
     ...row,
     id: rawId === undefined || rawId === null ? undefined : String(rawId),
     created_at: rawCreatedAt instanceof Date ? rawCreatedAt.toISOString() : rawCreatedAt,
-    discount_percent: row.discount_percent ?? row.discount ?? 0,
+    ...(row.discount_percent === undefined && row.discount !== undefined
+      ? { discount_percent: row.discount }
+      : {}),
     images: normalizeImages(row.images),
     active: normalizeBoolean(row.active, true),
     featured: normalizeBoolean(row.featured, false),
