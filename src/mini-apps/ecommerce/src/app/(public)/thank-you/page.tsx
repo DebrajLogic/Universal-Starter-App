@@ -1,5 +1,5 @@
 // ============================================================================
 // ORDER CONFIRMATION PAGE — /ecommerce/thank-you
 // ============================================================================
-import EcommerceClient from '../../../../app/EcommerceClient';
+import EcommerceClient from '../../controllers/EcommerceController';
 export default function ThankYouPage() { return <EcommerceClient routeKey="thank-you" />; }
