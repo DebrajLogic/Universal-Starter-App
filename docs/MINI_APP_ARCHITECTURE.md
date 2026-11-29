@@ -7,9 +7,8 @@ Every mini-app uses shared capabilities. A mini-app must not import a database a
 Use these entry points:
 
 ```ts
-import { db } from '@/DB';
-import { auth, registerAccountCleanup } from '@/AUTH';
-import { notifications } from '@/shared/notifications';
+import { auth, db, notifications } from '@/MainApp';
+import { registerAccountCleanup } from '@/AUTH/account_cleanup';
 ```
 
 Do not import from provider or implementation paths such as:
@@ -20,7 +19,7 @@ Do not import from provider or implementation paths such as:
 - `@/AUTH/auth/auth_switch`
 - `@/shared/notifications/notifications`
 
-The public entry points are the stable contract. The Control Center can change the provider behind them without changing mini-app code.
+`@/MainApp` is the single front door for mini-app capabilities. The Control Center can change the provider behind it without changing mini-app code.
 
 ## Database
 
