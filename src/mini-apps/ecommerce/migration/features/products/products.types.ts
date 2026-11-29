@@ -1,24 +1,60 @@
 import { z } from "zod";
 
+function normalizeImages(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function normalizeBoolean(value: unknown, fallback: boolean): unknown {
+  if (value === undefined || value === null) return fallback;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  return value;
+}
+
+function normalizeProductRow(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const row = value as Record<string, unknown>;
+  const rawId = row.id ?? row.$id ?? row._id;
+  const rawCreatedAt = row.created_at ?? row.$createdAt ?? row.createdAt;
+  return {
+    ...row,
+    id: rawId === undefined || rawId === null ? undefined : String(rawId),
+    created_at: rawCreatedAt instanceof Date ? rawCreatedAt.toISOString() : rawCreatedAt,
+    discount_percent: row.discount_percent ?? row.discount ?? 0,
+    images: normalizeImages(row.images),
+    active: normalizeBoolean(row.active, true),
+    featured: normalizeBoolean(row.featured, false),
+  };
+}
+
 const productFields = {
   name: z.string().trim().min(2, "Product name must have at least 2 characters."),
   description: z.string().trim().default(""),
-  category: z.string().trim().min(1, "Choose a product category."),
+  category: z.string().trim().min(1).default("General"),
   price: z.coerce.number().finite("Enter a valid product price.").nonnegative("Price cannot be negative."),
   compare_at_price: z.coerce.number().finite().nonnegative().nullable().optional(),
   discount_percent: z.coerce.number().int().min(0, "Discount cannot be negative.").max(90, "Discount cannot be above 90%.").default(0),
   image: z.string().trim().optional(),
-  images: z.array(z.string().trim()).default([]),
+  images: z.preprocess(normalizeImages, z.array(z.string().trim()).default([])),
   stock: z.coerce.number().int().nonnegative("Stock must be a whole number of zero or more.").default(0),
-  active: z.boolean().default(true),
-  featured: z.boolean().default(false),
+  active: z.preprocess(value => normalizeBoolean(value, true), z.boolean().default(true)),
+  featured: z.preprocess(value => normalizeBoolean(value, false), z.boolean().default(false)),
 };
 
-export const ProductSchema = z.object({
-  id: z.string().trim().min(1, "Product ID is required."),
-  ...productFields,
-  created_at: z.string().optional(),
-});
+export const ProductSchema = z.preprocess(
+  normalizeProductRow,
+  z.object({
+    id: z.string().trim().min(1, "Product ID is required."),
+    ...productFields,
+    created_at: z.string().optional(),
+  }),
+);
 
 export const ProductInputSchema = z.object(productFields);
 export const ProductUpdateSchema = ProductInputSchema.partial();
