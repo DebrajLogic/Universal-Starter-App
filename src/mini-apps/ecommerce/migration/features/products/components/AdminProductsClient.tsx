@@ -53,17 +53,17 @@ export function AdminProductsClient({ initialProducts, initialCategories }: { in
       if (!form.name.trim() || !form.description.trim() || !form.category || !Number.isFinite(basePrice) || basePrice <= 0 || !Number.isInteger(discount) || discount < 0 || discount > 95 || !Number.isInteger(stock) || stock < 0) {
         throw new Error("Enter valid product details. Discount must be a whole number from 0 to 95.");
       }
-      const images = form.image.trim() ? [form.image.trim()] : [];
+      const image = form.image.trim();
       const payload = {
         name: form.name.trim(),
         description: form.description.trim(),
         category: form.category,
         price: Math.round(basePrice * (1 - discount / 100)),
-        compare_at_price: discount > 0 ? basePrice : undefined,
+        compare_at_price: discount > 0 ? basePrice : null,
         discount_percent: discount,
         stock,
-        ...(images[0] ? { image: images[0] } : {}),
-        images,
+        image,
+        images: image ? [image] : [],
       };
       if (editing) {
         await updateProduct(editing.id, payload);

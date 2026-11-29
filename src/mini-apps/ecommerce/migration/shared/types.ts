@@ -7,7 +7,7 @@ export type Product = {
   description: string;
   category: string;
   price: number;
-  compare_at_price?: number;
+  compare_at_price?: number | null;
   discount_percent?: number;
   image?: string;
   images?: string[];
