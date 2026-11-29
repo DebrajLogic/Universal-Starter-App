@@ -478,3 +478,44 @@ export const db_appwrite: DbContract = {
 };
 
 export default db_appwrite;
+
+export function canStoreAppwriteRecordId(id: string): boolean {
+  return /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(id);
+}
+
+export async function upsertAppwriteRecord(collection: string, record: BaseRecord): Promise<void> {
+  if (!canStoreAppwriteRecordId(record.id)) {
+    throw new Error(`Record ID "${record.id}" is not valid for Appwrite (1–36 letters, numbers, dots, hyphens or underscores).`);
+  }
+  const databaseId = getDatabaseId();
+  const tableId = validateTableId(collection);
+  const rowId = validateRowId(record.id);
+  const data = toStoredPayload(record as unknown as Record<string, unknown>);
+  await executeWithTable(databaseId, tableId, async (tablesDB) => {
+    try {
+      await tablesDB.createRow({ databaseId, tableId, rowId, data });
+    } catch (error) {
+      if (!isConflict(error)) throw error;
+      await tablesDB.updateRow({ databaseId, tableId, rowId, data });
+    }
+  });
+}
+
+export async function listAppwriteCollections(): Promise<string[]> {
+  const databaseId = getDatabaseId();
+  const { tablesDB } = getConnection();
+  const names: string[] = [];
+  let offset = 0;
+  const pageSize = 100;
+  while (true) {
+    const result = await tablesDB.listTables({
+      databaseId,
+      queries: [Query.limit(pageSize), Query.offset(offset)],
+      total: false,
+    });
+    names.push(...result.tables.map((table) => table.$id));
+    if (result.tables.length < pageSize) break;
+    offset += pageSize;
+  }
+  return names.sort();
+}
