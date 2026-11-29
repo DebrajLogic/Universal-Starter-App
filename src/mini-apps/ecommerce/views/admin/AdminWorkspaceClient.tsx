@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, LayoutDashboard, MessageSquare, Package, ShoppingBag, Store } from "lucide-react";
+import { BarChart3, FlaskConical, LayoutDashboard, MessageSquare, Package, ShoppingBag, Store } from "lucide-react";
 import type { Product, Review, SavedProductPrompt } from "../../shared/types";
 import type { OrderRecord } from "../../features/orders/orders.types";
 import type { AnalyticsSummary } from "../../features/analytics/analytics.types";
@@ -33,6 +33,7 @@ export function AdminWorkspaceClient({
   reviews,
   reviewProducts,
   analytics,
+  isSuperAdmin = false,
 }: {
   products: Product[];
   categories: string[];
@@ -41,6 +42,7 @@ export function AdminWorkspaceClient({
   reviews: Review[];
   reviewProducts: Product[];
   analytics: AnalyticsSummary;
+  isSuperAdmin?: boolean;
 }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("products");
 
@@ -61,7 +63,7 @@ export function AdminWorkspaceClient({
       description="Manage your catalog, orders, customer feedback, and store performance."
       roleLabel="Store administrator"
       wrapperClassName="mt-4"
-      navGroups={[{ label: "Workspace", items: NAV_ITEMS }]}
+      navGroups={[{ label: "Workspace", items: isSuperAdmin ? [...NAV_ITEMS, { id: "dashboard-lab", label: "Dashboard Lab", icon: FlaskConical, href: "/dashboard-lab" }] : NAV_ITEMS }]}
       activeItemId={activeTab}
       onNavigate={(id) => setActiveTab(id as WorkspaceTab)}
     >
