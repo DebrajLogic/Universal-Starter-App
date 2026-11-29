@@ -7,12 +7,12 @@
 // ============================================================================
 
 import { revalidatePath } from "next/cache";
-import { auth, db } from "@/MainApp/server";
+import { auth, db, services } from "@/MainApp/server";
 import type { LibraryBookmark } from "./bookmark.types";
 
 async function requireUser() {
   const user = await auth.getCurrentUser();
-  if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in to save bookmarks.");
+  if (!user || !services.access.hasAccess(user.role, "user")) throw new Error("Sign in to save bookmarks.");
   return user;
 }
 
