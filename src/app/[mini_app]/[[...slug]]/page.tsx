@@ -9,6 +9,7 @@ import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import EcommerceApp from '@/mini-apps/ecommerce/app';
 import BlogApp from '@/mini-apps/blog/app';
 import SaasApp from '@/mini-apps/saas/app';
+import ContentLibraryApp from '@/mini-apps/content-library/app';
 
 type MiniAppComponent = React.ComponentType<{ slug?: string[] }>;
 
@@ -20,6 +21,7 @@ const MINI_APP_COMPONENTS: Record<string, MiniAppComponent> = {
   ecommerce: EcommerceApp,
   blog: BlogApp,
   saas: SaasApp,
+  content_library: ContentLibraryApp,
 };
 
 async function MiniAppResolver({ params }: { params: Promise<{ mini_app: string; slug?: string[] }> }) {
