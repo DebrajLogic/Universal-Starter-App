@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
       const projectId = process.env.APPWRITE_PROJECT_ID;
       const apiKey = process.env.APPWRITE_API_KEY;
       const databaseId = process.env.APPWRITE_DATABASE_ID;
-      const tableId = '6b0bb6b4000c4b52e947';
+      const tableId = '6b0bb6eb003c3b5bec92';
 
       const missing = [
         !endpoint ? 'APPWRITE_ENDPOINT' : null,
