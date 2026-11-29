@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/MainApp/server';
 import type { BaseRecord } from '@/DB/db/db_contract';
-import { MAINAPP_PROVIDERS } from '@/MainApp/config/providers';
+import { providerSettings } from '@/MainApp/data/provider-settings';
 
 // ============================================================================
 // 1. ERROR DETAILS
@@ -93,7 +93,8 @@ export async function POST(request: NextRequest) {
   // Does not need Appwrite credentials or temporary remote tables.
   // ========================================================================
 
-  if (MAINAPP_PROVIDERS.database === "local-json") {
+  const activeProvider = await providerSettings.get();
+  if (activeProvider.database === "local-json") {
     const collection = "diagnostics";
     const steps: Array<Record<string, unknown>> = [];
     let failedAt: string | null = null;
