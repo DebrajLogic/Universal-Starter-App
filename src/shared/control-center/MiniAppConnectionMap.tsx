@@ -85,7 +85,7 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
           <div className="mt-4 overflow-hidden rounded-2xl border border-color_3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-color_3 px-4 py-3">
               <div><p className="text-[10px] font-bold uppercase tracking-wider text-color_5">Selected connection</p><h3 className="mt-0.5 text-sm font-semibold">{selected.name}</h3></div>
-              <button type="button" onClick={() => setSelectedId(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-color_5 hover:bg-color_3">Close details</button>
+              <button type="button" onClick={() => setSelectedId(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-color_5 ">Close details</button>
             </div>
             <div className="grid gap-3 p-4 md:grid-cols-2">
               <div className="rounded-xl border border-color_3 p-3">
@@ -103,7 +103,7 @@ export function MiniAppConnectionMap({ appName, dependencies }: { appName: strin
             </div>
           </div>
         ) : (
-          <button type="button" onClick={() => setSelectedId(dependencies[0]?.id ?? null)} className="mt-4 w-full rounded-xl border border-dashed border-color_3 px-4 py-3 text-xs font-semibold text-color_5 hover:bg-color_1">Choose a shared system to inspect its requests and responses</button>
+          <button type="button" onClick={() => setSelectedId(dependencies[0]?.id ?? null)} className="mt-4 w-full rounded-xl border border-dashed border-color_3 px-4 py-3 text-xs font-semibold text-color_5 ">Choose a shared system to inspect its requests and responses</button>
         )}
 
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[10px] text-color_5">
