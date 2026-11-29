@@ -136,7 +136,7 @@ export function ReviewSection({ user, reviews }: { user: AuthUser | null; review
               <label className="block text-xs font-semibold">Your review
                 <textarea value={comment} onChange={(event) => setComment(event.target.value)} required minLength={3} maxLength={1000} rows={5} placeholder="What do you think of the library?" className="mt-1.5 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4 outline-none focus:border-color_6" />
               </label>
-              <ActionButton type="submit" isLoading={pending && pendingAction === "create"} disabled={comment.trim().length < 3 || pending} loadingText="Saving..." disabled={comment.trim().length < 3} className="w-full rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">Post review</ActionButton>
+              <ActionButton type="submit" isLoading={pending && pendingAction === "create"} disabled={comment.trim().length < 3 || pending} loadingText="Saving..." className="w-full rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">Post review</ActionButton>
             </form>
           ) : (
             <div className="mt-3">
