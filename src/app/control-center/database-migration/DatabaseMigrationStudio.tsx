@@ -81,7 +81,7 @@ export default function DatabaseMigrationStudio() {
 
   async function activateTransfer() {
     if (!source || targets.length === 0) return;
-    if (mode === "move" && !window.confirm("Move these records? The source is cleared only after every target passes verification. Continue?")) return;
+    if (mode === "move" && !window.confirm("Move these records? Pause writes to the source first. The source is cleared only after every target passes verification and the source records still match. Continue?")) return;
     setError("");
     setResult(null);
     setBusy(true);
