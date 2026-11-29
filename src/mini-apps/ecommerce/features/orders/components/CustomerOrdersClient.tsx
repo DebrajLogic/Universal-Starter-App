@@ -25,7 +25,7 @@ export function CustomerOrdersClient({
   }
 
   return (
-    <div className="max-h-[min(72vh,760px)] space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-color_2 p-4 sm:p-6">
+    <div className="space-y-3 rounded-2xl bg-color_2 p-4 sm:p-6">
       {orders.map(order => (
         <CustomerOrderCard
           key={order.id}
