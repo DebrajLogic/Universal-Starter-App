@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 
 export type FeedbackMessageType = 'success' | 'error' | 'warning' | 'info';
@@ -41,7 +41,7 @@ const feedbackStyles = {
 };
 
 function getVisibleDuration(message: string): number {
-  const words = message.trim().split(/\\s+/).filter(Boolean).length;
+  const words = message.trim().split(/\s+/).filter(Boolean).length;
   const readingTime = words * 300 + message.length * 14;
   return Math.min(9000, Math.max(2400, 1400 + readingTime));
 }
@@ -54,8 +54,13 @@ export function FeedbackMessage({
   onDismiss,
 }: FeedbackMessageProps) {
   const [visible, setVisible] = useState(true);
+  const onDismissRef = useRef(onDismiss);
   const style = feedbackStyles[type];
   const Icon = style.icon;
+
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
 
   useEffect(() => {
     if (!message) {
@@ -66,11 +71,11 @@ export function FeedbackMessage({
     setVisible(true);
     const timeout = window.setTimeout(() => {
       setVisible(false);
-      onDismiss?.();
+      onDismissRef.current?.();
     }, getVisibleDuration(message));
 
     return () => window.clearTimeout(timeout);
-  }, [message, type, onDismiss]);
+  }, [message, type]);
 
   if (!message || !visible) return null;
 
