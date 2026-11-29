@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from "react";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { AuthUser } from "@/MainApp/server";
 import type { LibraryReview } from "../review.types";
@@ -88,7 +89,7 @@ export function ReviewSection({ user, reviews }: { user: AuthUser | null; review
                     </label>
                     <textarea value={editingComment} onChange={(event) => setEditingComment(event.target.value)} rows={4} maxLength={1000} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm" />
                     <div className="flex gap-2">
-                      <button type="button" disabled={pending} onClick={() => saveEdit(review.id)} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">Save changes</button>
+                      <button type="button" disabled={pending} onClick={() => saveEdit(review.id)} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{pending && <LoaderCircle size={13} className="mr-1 inline animate-spin" aria-hidden="true" />}Save changes</button>
                       <button type="button" disabled={pending} onClick={() => setEditingId(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Cancel</button>
                     </div>
                   </div>
@@ -104,7 +105,7 @@ export function ReviewSection({ user, reviews }: { user: AuthUser | null; review
                     <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-color_4">{review.comment}</p>
                     {canManage && <div className="mt-4 flex gap-2 border-t border-color_3 pt-3">
                       <button type="button" disabled={pending} onClick={() => { setEditingId(review.id); setEditingRating(review.rating); setEditingComment(review.comment); }} className="text-xs font-semibold text-color_6 hover:underline">Edit</button>
-                      <button type="button" disabled={pending} onClick={() => removeReview(review.id)} className="text-xs font-semibold text-red-600 hover:underline">Delete</button>
+                      <button type="button" disabled={pending} onClick={() => removeReview(review.id)} className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:underline">{pending && <LoaderCircle size={12} className="animate-spin" aria-hidden="true" />}Delete</button>
                     </div>}
                   </>
                 )}
@@ -125,7 +126,7 @@ export function ReviewSection({ user, reviews }: { user: AuthUser | null; review
               <label className="block text-xs font-semibold">Your review
                 <textarea value={comment} onChange={(event) => setComment(event.target.value)} required minLength={3} maxLength={1000} rows={5} placeholder="What do you think of the library?" className="mt-1.5 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4 outline-none focus:border-color_6" />
               </label>
-              <button type="submit" disabled={pending || comment.trim().length < 3} className="w-full rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">{pending ? "Saving..." : "Post review"}</button>
+              <button type="submit" disabled={pending || comment.trim().length < 3} className="w-full rounded-lg bg-color_6 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50">{pending && <LoaderCircle size={15} className="mr-2 inline animate-spin" aria-hidden="true" />}{pending ? "Saving..." : "Post review"}</button>
             </form>
           ) : (
             <div className="mt-3">
