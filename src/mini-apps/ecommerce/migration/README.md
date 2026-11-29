@@ -1,31 +1,32 @@
 # Ecommerce migration
 
-The migration lives in this folder and remains isolated from the current working Ecommerce app.
+The new Ecommerce entry now lives at `src/mini-apps/ecommerce/index.tsx`. The registry generator selects this entry before the legacy `app.tsx` file. The old implementation remains in place as a rollback copy until the new version passes local testing.
 
-## Migration order
+## Migrated routes
 
-1. Rebuild reusable leaf components.
-2. Combine them into feature-level components.
-3. Move feature data reads and writes into server queries and actions.
-4. Migrate each page into a Server Component view, adding Client Components only for interaction.
-5. Wire routes after the matching views are ready.
-6. Test the full customer and admin flows.
-7. Only after all routes pass, connect this entry to the mini-app registry.
-8. Remove old Ecommerce code only after the new app is live and verified.
+- Public: storefront, product details, cart, checkout, thank-you.
+- Customer: overview, order history, notifications, settings.
+- Admin: dashboard, products, orders, reviews, analytics.
 
-## Safety rules
+## Migrated features
 
-- Keep the current Ecommerce files unchanged during migration.
-- Do not import legacy screens into this folder as a shortcut.
-- Re-check permissions and data ownership inside every server action and query.
-- Load only the data each view needs.
-- Keep browser state and event handlers inside Client Components.
-- Do not remove old routes or controllers until the new version passes local testing.
+- Product catalog reads, product create/edit/delete, stock, visibility, categories, multiple image URLs, bulk JSON import, and saved AI prompts.
+- Cart reads and writes with owner checks, stock checks, and duplicate-cart cleanup.
+- Checkout with server-side price and stock checks, order creation, cart cleanup, stock rollback on failure, and order notification.
+- Customer order history, order status display, and links back to products for verified-purchase reviews.
+- Review create/edit and admin visibility moderation.
+- Admin order status changes and deletion.
+- Delivered-order revenue, units, category revenue, best sellers, and status counts.
+- Customer account overview, notifications, account security, and theme studio.
 
-## Progress
+## Architecture rules
 
-- Storefront, product details, and cart have isolated migration views.
-- Checkout, thank-you, customer orders, customer overview, admin dashboard, admin products, admin orders, admin reviews, and admin analytics now have migration views.
-- Product, cart, checkout, order, review, catalog, and analytics features have migration queries/actions or shared types.
-- The migration entry is still not registered in MainApp.
-- The legacy Ecommerce files remain untouched.
+- Views are Server Components. Browser state and event handlers live in Client Components.
+- Feature reads live in feature query files. Writes live in feature server actions.
+- Server actions re-check roles, ownership, stock, and input values.
+- The mini-app uses MainApp auth, database, notifications, and theme capabilities.
+- Legacy Ecommerce source files remain untouched for rollback.
+
+## Verification still required
+
+Run the project locally after pulling the branch. Check the public purchase flow, customer account routes, and each admin action with both a customer and an admin account. Do not delete the legacy files until those checks pass.
