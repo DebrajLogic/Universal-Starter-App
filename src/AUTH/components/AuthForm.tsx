@@ -37,8 +37,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true);
 
     try {
-      if (isRegister) await registerMainAppUser(name, email, password);
-      else await loginMainAppUser(email, password);
+      const result = isRegister
+        ? await registerMainAppUser(name, email, password)
+        : await loginMainAppUser(email, password);
+      if (result && typeof result === 'object' && 'ok' in result && result.ok === false) {
+        throw new Error(result.error);
+      }
 
       setName('');
       setEmail('');
