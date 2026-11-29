@@ -13,17 +13,19 @@ import { ProductArt } from '../../catalog/ProductArt';
 type AdminReviewsScreenProps = {
   products: Product[];
   reviews: Review[];
+  loading?: boolean;
   onToggleVisibility: (review: Review) => void | Promise<void>;
 };
 
 export default function AdminReviewsScreen({
   products,
   reviews,
+  loading = false,
   onToggleVisibility,
 }: AdminReviewsScreenProps) {
   return (
     <div className="mt-5 max-h-[min(68vh,760px)] overflow-y-auto overscroll-contain rounded-2xl bg-color_2">
-      {reviews.length === 0 ? (
+      {loading ? <div aria-busy="true" className="space-y-4 p-5">{[0,1,2].map(index => <div key={index} className="flex animate-pulse gap-4 border-b border-color_3 pb-4"><div className="h-16 w-16 rounded-xl bg-color_3"/><div className="flex-1 space-y-2"><div className="h-4 w-1/2 rounded bg-color_3"/><div className="h-3 w-3/4 rounded bg-color_3"/><div className="h-3 w-1/3 rounded bg-color_3"/></div></div>)}</div> : reviews.length === 0 ? (
         <p className="p-10 text-center text-sm text-color_5">Customer reviews will appear here.</p>
       ) : (
         reviews.slice().sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).map(review => (
