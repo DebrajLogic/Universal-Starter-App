@@ -21,6 +21,7 @@ type AdminAnalyticsScreenProps = {
   deliveredUnits: number;
   averageOrderValue: number;
   categorySales: CategorySale[];
+  loading?: boolean;
 };
 
 export default function AdminAnalyticsScreen({
@@ -31,7 +32,10 @@ export default function AdminAnalyticsScreen({
   deliveredUnits,
   averageOrderValue,
   categorySales,
+  loading = false,
 }: AdminAnalyticsScreenProps) {
+  if (loading) return <div aria-busy="true" className="mt-6 space-y-6"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[0,1,2,3].map(index => <div key={index} className="h-28 animate-pulse rounded-2xl bg-color_2"/>)}</div><div className="grid gap-5 lg:grid-cols-2"><div className="h-64 animate-pulse rounded-2xl bg-color_2"/><div className="h-64 animate-pulse rounded-2xl bg-color_2"/></div></div>;
+
   return (
     <div className="mt-6 space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
