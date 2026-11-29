@@ -15,7 +15,7 @@ Clone this repository to build and deploy ANY application—E-Commerce, SaaS, Bl
    - `src/mini-apps/*` can **NEVER** import from another `src/mini-apps/*` folder.
    - `src/shared/` can **NEVER** import from `src/mini-apps/`.
 
-3. **Shared Capability Entry:** Mini-apps never import provider adapters or internal switch files. Use `import { auth, db, notifications } from '@/MainApp'` for shared capabilities.
+3. **Shared Capability Entry:** Mini-apps never import provider adapters or internal switch files. Use `import { auth, db, notifications } from '@/MainApp'` for shared capabilities. Shared UI such as `Header`, `Footer`, `AccountSecurity`, `AuthSignOutButton`, and `ThemeStudio` is also exported from `@/MainApp`.
 
 4. **Shared Database Table Prefixing:** Multiple deployed apps can share a single database instance. Prefix all tables/collections with the mini-app's name (e.g., `ecom_products`, `blog_posts`, `saas_workspaces`). Only the `users` table is shared.
 
