@@ -7,8 +7,7 @@ import {
   Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw,
   ShieldCheck, SlidersHorizontal, HardDrive,
 } from "lucide-react";
-import { DashboardShell } from "@/MainApp/shared/components/DashboardShell";
-import { DashboardStatCard } from "@/MainApp/shared/components/DashboardStatCard";
+import { DashboardShell, DashboardStatCard } from "@/MainApp/ui";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
 import {
