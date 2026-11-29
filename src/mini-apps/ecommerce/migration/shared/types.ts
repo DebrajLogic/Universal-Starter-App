@@ -37,3 +37,5 @@ export type CartRecord = {
   user_id: string;
   items: CartLine[];
 };
+
+export type Order = { id: string; user_id: string; customer_name: string; status: "placed" | "processing" | "shipped" | "delivered" | "cancelled"; items: Array<{ product_id: string; quantity: number }> };

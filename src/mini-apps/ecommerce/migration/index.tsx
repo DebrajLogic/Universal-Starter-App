@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
 import { StorefrontView } from "./views/public/StorefrontView";
+import { ProductDetailsView } from "./views/public/ProductDetailsView";
 
 type RequiredRole = "public" | "user" | "admin";
 type ViewName = "public" | "user" | "admin";
@@ -30,15 +31,15 @@ export default async function EcommerceMigrationApp({
   slug?: string[];
 }) {
   const route = slug.join("/") || "public";
-  const routeConfig = ROUTES[route];
+  const routeKey = slug.length === 2 && slug[0] === "product" && slug[1] ? "product" : route;
+  const routeConfig = ROUTES[routeKey];
   if (!routeConfig) notFound();
 
   const user: AuthUser | null = await auth.getCurrentUser();
   const hasAccess = auth.hasAccess(user?.role, routeConfig.requiredRole);
 
-  if (routeConfig.view === "public" && route === "public") {
-    return <StorefrontView />;
-  }
+  if (routeConfig.view === "public" && route === "public") return <StorefrontView />;
+  if (routeConfig.view === "public" && routeKey === "product") return <ProductDetailsView productId={slug[1]} />;
 
   return (
     <main className="mx-auto w-full max-w-7xl p-6">
