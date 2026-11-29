@@ -58,3 +58,7 @@ export { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 export { ActionButton } from "./ui/ActionButton";
 export type { ActionButtonProps } from "./ui/ActionButton";
+
+export { Skeleton } from "./ui/Skeleton";
+export { Breadcrumbs } from "./ui/Breadcrumbs";
+export type { BreadcrumbItem } from "./ui/Breadcrumbs";
