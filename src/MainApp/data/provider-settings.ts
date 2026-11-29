@@ -3,9 +3,15 @@ import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-export type ActiveProviderSettings = { database: "local-json" | "appwrite"; auth: "local_session" };
+export type DatabaseProvider = "local-json" | "appwrite";
+export type MiniAppProviderSettings = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
+export type ActiveProviderSettings = {
+  database: DatabaseProvider;
+  auth: "local_session";
+  miniApps: Record<string, MiniAppProviderSettings>;
+};
 const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "provider-settings.json");
-const DEFAULTS: ActiveProviderSettings = { database: "local-json", auth: "local_session" };
+const DEFAULTS: ActiveProviderSettings = { database: "local-json", auth: "local_session", miniApps: {} };
 const globalSettings = globalThis as typeof globalThis & { __mainAppProviderSettingsQueue?: Promise<void> };
 let queue = globalSettings.__mainAppProviderSettingsQueue ?? Promise.resolve();
 
@@ -25,7 +31,17 @@ async function readSettings(): Promise<ActiveProviderSettings> {
     if (!["local-json", "appwrite"].includes(String(value.database)) || value.auth !== "local_session") {
       throw new Error("Provider settings file contains an unsupported provider selection.");
     }
-    return { database: value.database as ActiveProviderSettings["database"], auth: "local_session" };
+    const miniApps: Record<string, MiniAppProviderSettings> = {};
+    if (value.miniApps && typeof value.miniApps === "object") {
+      for (const [id, item] of Object.entries(value.miniApps)) {
+        if (item && typeof item.enabled === "boolean" &&
+          (item.database === "local-json" || item.database === "appwrite") &&
+          item.auth === "local_session") {
+          miniApps[id] = { enabled: item.enabled, database: item.database, auth: "local_session" };
+        }
+      }
+    }
+    return { database: value.database as DatabaseProvider, auth: "local_session", miniApps };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     await writeSettings(DEFAULTS);
@@ -47,10 +63,30 @@ async function writeSettings(value: ActiveProviderSettings): Promise<void> {
 
 export const providerSettings = {
   get: () => locked(readSettings),
-  setDatabase: (database: ActiveProviderSettings["database"]) => locked(async () => {
+  setDatabase: (database: DatabaseProvider) => locked(async () => {
     const current = await readSettings();
     const next = { ...current, database };
     await writeSettings(next);
     return next;
+  }),
+  getMiniApp: (appId: string, fallback: MiniAppProviderSettings) => locked(async () => {
+    const current = await readSettings();
+    return current.miniApps[appId] ?? fallback;
+  }),
+  getMiniApps: (fallbacks: Record<string, MiniAppProviderSettings>) => locked(async () => {
+    const current = await readSettings();
+    return Object.fromEntries(Object.entries(fallbacks).map(([id, fallback]) => [id, current.miniApps[id] ?? fallback]));
+  }),
+  setMiniApp: (appId: string, patch: Partial<MiniAppProviderSettings>, fallback: MiniAppProviderSettings) => locked(async () => {
+    const current = await readSettings();
+    const existing = current.miniApps[appId] ?? fallback;
+    const nextValue: MiniAppProviderSettings = {
+      enabled: typeof patch.enabled === "boolean" ? patch.enabled : existing.enabled,
+      database: patch.database === "local-json" || patch.database === "appwrite" ? patch.database : existing.database,
+      auth: "local_session",
+    };
+    const next = { ...current, miniApps: { ...current.miniApps, [appId]: nextValue } };
+    await writeSettings(next);
+    return nextValue;
   }),
 };
