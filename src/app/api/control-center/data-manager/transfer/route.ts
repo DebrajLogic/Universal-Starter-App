@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
 
       const config = group.appId === "mainapp" ? null : MINI_APP_SWITCHES[group.appId];
       const collection = config ? config.tablePrefix + "legacy_storage" : "mainapp_legacy_storage";
-      const transferRecord = { appId: group.appId, collection, count: 0 };
+      const transferRecord = { appId: group.appId, collection, count: 0, skipped: 0 };
       transferred.push(transferRecord);
       const existingRows = await adapter.getAll<{ id: string; storageKey?: string; importedFrom?: string }>(collection);
       const existingKeys = new Set(
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
           throw new Error("A storage item has an invalid key or value format.");
         }
 
-        if (existingKeys.has(entry.key)) continue;
+        if (existingKeys.has(entry.key)) { transferRecord.skipped += 1; continue; }
 
         await adapter.insert(collection, {
           storageKey: entry.key,
