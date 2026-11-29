@@ -24,6 +24,8 @@ import { AccountSecurity, AuthSignOutButton, Header, Footer, ThemeStudio, useThe
 import { ProductArt } from '../../components/catalog/ProductArt';
 import Storefront from '../../components/public/Storefront/Storefront';
 import CartScreen from '../../components/public/Cart/CartScreen';
+import CheckoutScreen from '../../components/public/Checkout/CheckoutScreen';
+import ThankYouScreen from '../../components/public/ThankYou/ThankYouScreen';
 import ProductDetailsScreen from '../../components/public/ProductDetails/ProductDetailsScreen';
 import { useStorefrontCatalog } from '../../features/storefront/useStorefrontCatalog';
 import { useStoreAnalytics } from '../../features/analytics/useStoreAnalytics';
@@ -662,29 +664,35 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           <CartScreen cartDetails={cartDetails} subtotal={subtotal} shipping={shipping} breadcrumbProductId={breadcrumbProductId} updateQuantity={updateQuantity} />
         )}
 
-        {page === 'checkout' && <section className="mx-auto max-w-5xl py-8"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Almost yours</p><h1 className="mt-2 font-serif text-5xl">Checkout</h1>{cartDetails.length === 0 ? <div className="py-16 text-center text-color_5">Your bag is empty. <Link className="underline" href="/ecommerce">Shop now</Link></div> : <div className="mt-10 grid gap-10 md:grid-cols-[1fr_340px]"><form onSubmit={placeOrder} className="space-y-5 rounded-2xl bg-color_2 p-6 sm:p-8"><h2 className="text-lg font-semibold">Delivery details</h2>{formError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{formError}</p>}<label className="block text-sm">Full name<input required value={checkoutName} onChange={e => setCheckoutName(e.target.value)} className="mt-2 w-full rounded-lg border border-color_3 px-3 py-3 outline-none focus:border-color_6"/></label><label className="block text-sm">Phone number<input required value={checkoutPhone} onChange={e => setCheckoutPhone(e.target.value)} className="mt-2 w-full rounded-lg border border-color_3 px-3 py-3 outline-none focus:border-color_6" placeholder="Your contact number"/></label><label className="block text-sm">Street address<textarea required value={checkoutAddress} onChange={e => setCheckoutAddress(e.target.value)} rows={3} className="mt-2 w-full rounded-lg border border-color_3 px-3 py-3 outline-none focus:border-color_6"/></label><div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm">City<input required value={checkoutCity} onChange={e => setCheckoutCity(e.target.value)} className="mt-2 w-full rounded-lg border border-color_3 px-3 py-3 outline-none"/></label><label className="block text-sm">PIN code<input required value={checkoutPostal} onChange={e => setCheckoutPostal(e.target.value)} className="mt-2 w-full rounded-lg border border-color_3 px-3 py-3 outline-none"/></label></div><div className="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-800">Demo checkout only. No payment is collected. Your order is saved to this browser.</div><button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-color_6 px-5 py-4 text-sm font-semibold text-white disabled:opacity-50">{busy && <LoaderCircle className="animate-spin" size={16}/>}Place demo order · {money(subtotal + shipping)}</button></form><aside className="h-fit rounded-2xl bg-color_2 p-6"><h2 className="font-semibold">Your order</h2>{cartDetails.map(line => <div key={line.product.id} className="flex justify-between gap-3 border-b border-color_3 py-4 text-sm"><span>{line.product.name} × {line.quantity}</span><b>{money(salePrice(line.product) * line.quantity)}</b></div>)}<div className="mt-4 flex justify-between text-sm"><span>Shipping</span><span>{shipping ? money(shipping) : 'Free'}</span></div><div className="mt-4 flex justify-between border-t border-color_3 pt-4 font-semibold"><span>Total</span><span>{money(subtotal + shipping)}</span></div></aside></div>}</section>}
+        {page === 'checkout' && (
+          <CheckoutScreen
+            cartDetails={cartDetails}
+            subtotal={subtotal}
+            shipping={shipping}
+            busy={busy}
+            formError={formError}
+            checkoutName={checkoutName}
+            setCheckoutName={setCheckoutName}
+            checkoutPhone={checkoutPhone}
+            setCheckoutPhone={setCheckoutPhone}
+            checkoutAddress={checkoutAddress}
+            setCheckoutAddress={setCheckoutAddress}
+            checkoutCity={checkoutCity}
+            setCheckoutCity={setCheckoutCity}
+            checkoutPostal={checkoutPostal}
+            setCheckoutPostal={setCheckoutPostal}
+            onPlaceOrder={placeOrder}
+          />
+        )}
 
-        {page === 'thank-you' && (() => {
-          const confirmedOrder = orders.find(order => order.id === productSlug && order.user_id === user?.id);
-          return <section className="mx-auto max-w-3xl py-12 sm:py-20">
-            <div className="rounded-3xl border border-color_3 bg-color_2 px-6 py-10 text-center shadow-sm sm:px-12">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"><Check size={30}/></div>
-              <p className="mt-6 text-xs font-bold uppercase tracking-[0.25em] text-color_5">Order received</p>
-              <h1 className="mt-3 font-serif text-4xl sm:text-5xl">Thank you for your order.</h1>
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-6 text-color_5">{confirmedOrder ? 'Your order is saved. You can check its status and details any time from your order history.' : 'Your order has been placed. You can view its details in your order history.'}</p>
-              {confirmedOrder && <div className="mx-auto mt-7 max-w-md rounded-2xl border border-color_3 bg-color_1 p-5 text-left">
-                <div className="flex items-center justify-between gap-3"><span className="text-xs text-color_5">Order number</span><b className="font-mono text-sm">#{confirmedOrder.id.slice(0,8)}</b></div>
-                <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Items</span><b className="text-sm">{confirmedOrder.items.reduce((sum,item) => sum + item.quantity,0)}</b></div>
-                <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Order total</span><b className="text-lg">{money(confirmedOrder.total)}</b></div>
-                <div className="mt-3 flex items-center justify-between gap-3"><span className="text-xs text-color_5">Status</span><StatusPill status={confirmedOrder.status}/></div>{!['delivered', 'cancelled'].includes(confirmedOrder.status) && <OrderProgress status={confirmedOrder.status}/>}
-              </div>}
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href="/ecommerce" className="inline-flex items-center justify-center gap-2 rounded-full bg-color_6 px-6 py-3.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90"><ShoppingBag size={16}/> Continue shopping</Link>
-                <Link href={withBreadcrumbContext('/ecommerce/orders')} className="inline-flex items-center justify-center gap-2 rounded-full border border-color_3 px-6 py-3.5 text-sm font-semibold transition hover:bg-color_3"><Package size={16}/> View my orders</Link>
-              </div>
-            </div>
-          </section>;
-        })()}
+        {page === 'thank-you' && (
+          <ThankYouScreen
+            orders={orders}
+            orderId={productSlug}
+            userId={user?.id}
+            withBreadcrumbContext={withBreadcrumbContext}
+          />
+        )}
         {(page === 'dashboard' || page === 'orders') && <section className="py-8"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your space</p><h1 className="mt-2 font-serif text-5xl">Hello, {user?.name.split(' ')[0]}.</h1><p className="mt-3 text-color_5">Your orders, your details, all in one place.</p><div className="mt-10 grid gap-6 lg:grid-cols-[260px_1fr]"><aside className="h-fit rounded-2xl bg-color_2 p-5"><div className="flex items-center gap-3 border-b border-color_3 pb-5"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-color_3"><UserRound/></div><div><p className="font-medium">{user?.name}</p><p className="text-xs text-color_5">{user?.email}</p></div></div><nav className="mt-4 space-y-1 text-sm"><button type="button" onClick={() => { setAccountTab('overview'); router.push(withBreadcrumbContext('/ecommerce/dashboard')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'overview' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Overview</button><button type="button" onClick={() => { setAccountTab('orders'); router.push(withBreadcrumbContext('/ecommerce/orders')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'orders' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>My orders</button><button type="button" onClick={() => { setAccountTab('notifications'); router.push(withBreadcrumbContext('/ecommerce/dashboard/notifications')); }} className={'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'notifications' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}><span>Notifications</span>{accountNotifications.filter(item => !item.read_at).length > 0 && <span className="rounded-full bg-color_6 px-2 py-0.5 text-[10px] font-bold text-white">{accountNotifications.filter(item => !item.read_at).length}</span>}</button><button type="button" onClick={() => { setAccountTab('settings'); router.push(withBreadcrumbContext('/ecommerce/dashboard/settings')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'settings' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Settings</button>{isAdmin && <Link href={adminHref} className="block rounded-lg px-3 py-2.5 hover:bg-color_3">Admin panel</Link>}<button onError={message => notify.error(message)} redirectTo="/login?next=%2Fecommerce" className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-red-600 hover:bg-red-50" /></nav></aside><div className="min-w-0">{accountTab === 'notifications' ? <section className="rounded-2xl bg-color_2 p-6"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your updates</p><h2 className="mt-2 font-serif text-3xl">Notifications</h2><p className="mt-2 text-sm text-color_5">Order updates and important account messages.</p></div>{accountNotifications.length === 0 ? <p className="py-12 text-center text-sm text-color_5">You’re all caught up. New updates will show up here.</p> : <div className="divide-y divide-color_3">{accountNotifications.map(item => <article key={item.id} className={'flex items-start gap-4 py-4 ' + (item.read_at ? 'opacity-[0.55]' : '')}><div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-color_3 bg-color_3">{item.product_image ? <img src={item.product_image} alt={item.product_name || 'Product'} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-color_5"><Package size={20}/></div>}</div><div className="min-w-0 flex-1"><p className="font-semibold">{item.title}</p><p className="mt-1 text-sm leading-6 text-color_5">{item.product_name ? item.product_name + ' · ' : ''}{item.message.replace(/order #[a-f0-9]{8}/i, 'order')}</p><p className="mt-1 text-xs text-color_5">{item.created_at ? new Date(item.created_at).toLocaleString() : 'Just now'}</p>{item.href && <Link href={item.href} className="mt-2 inline-block text-xs font-semibold text-color_6 hover:underline">Open</Link>}</div><div className="flex shrink-0 gap-1">{!item.read_at && <button type="button" onClick={async () => { await import('@/shared/notifications').then(({ notifications }) => notifications.markRead(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs hover:bg-color_3">Mark read</button>}<button type="button" onClick={async () => { await import('@/shared/notifications').then(({ notifications }) => notifications.remove(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10">Delete</button></div></article>)}</div>}</section>  : accountTab === 'settings' ? <section className="rounded-2xl bg-color_2 p-6">
   <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-color_5">Your preferences</p><h2 className="mt-2 font-serif text-3xl">Settings</h2><p className="mt-2 text-sm text-color_5">Set the look and feel of your store.</p></div>
   <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-color_3 pb-5">
