@@ -9,7 +9,7 @@
 import Link from 'next/link';
 import type { Dispatch, SetStateAction } from 'react';
 import { notify } from '@/MainApp';
-import { updateEcommerceProduct, deleteEcommerceProduct, createEcommercePrompt, updateEcommercePrompt, deleteEcommercePrompt } from '../../../data/server-actions';
+import { updateProduct as updateEcommerceProduct, deleteProduct as deleteEcommerceProduct, createEcommercePrompt, updateEcommercePrompt, deleteEcommercePrompt } from '../../../features/products/products.actions';
 import type { Product } from '../../../data/types';
 import {
   Package, Plus, Minus, Trash2, Pencil, Check, Eye, EyeOff,
