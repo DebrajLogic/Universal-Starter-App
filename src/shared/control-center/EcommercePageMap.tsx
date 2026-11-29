@@ -1,289 +1,137 @@
 'use client';
 
-import { ChevronRight, FileCode2, PanelsTopLeft } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
-type PageNodeData = {
-  name: string;
-  path: string;
-  children?: PageNodeData[];
-};
+type FrameProps = { name: string; file?: string; props?: string[]; state?: string[]; children?: ReactNode; className?: string };
+function Frame({ name, file, props = [], state = [], children, className = "" }: FrameProps) {
+  return <section className={"min-w-0 rounded-xl border border-color_3 p-3 sm:p-4 " + className}>
+    <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-color_3 pb-2"><div className="min-w-0"><p className="text-xs font-bold">{name}</p>{file && <p className="mt-1 break-all font-mono text-[9px] leading-4 text-color_5">{file}</p>}</div><span className="shrink-0 rounded border border-color_3 px-2 py-0.5 text-[9px] text-color_5">component</span></header>
+    {props.length > 0 && <div className="mb-2 flex flex-wrap gap-1">{props.map(item => <code key={item} className="rounded border border-color_3 px-1.5 py-1 text-[9px] leading-4">{item}</code>)}</div>}
+    {state.length > 0 && <div className="mb-3 flex flex-wrap gap-1">{state.map(item => <code key={item} className="rounded border border-dashed border-color_3 px-1.5 py-1 text-[9px] leading-4 text-color_5">{item}</code>)}</div>}
+    {children && <div className="min-w-0">{children}</div>}
+  </section>;
+}
+function Part({ name, children, className = "" }: { name: string; children?: ReactNode; className?: string }) {
+  return <div className={"min-w-0 rounded-lg border border-color_3 p-3 " + className}><p className="mb-2 text-[10px] font-semibold text-color_5">{name}</p>{children}</div>;
+}
+function TextLine({ children, className = "" }: { children: ReactNode; className?: string }) { return <p className={"text-xs leading-5 " + className}>{children}</p>; }
+function FakeInput({ label, value, multiline = false }: { label: string; value: string; multiline?: boolean }) {
+  return <div className="min-w-0"><p className="mb-1 text-[10px] text-color_5">{label}</p><div className={"rounded-lg border border-color_3 px-3 py-2 text-xs " + (multiline ? "min-h-16" : "")}>{value}</div></div>;
+}
+function FakeButton({ children }: { children: ReactNode }) { return <div className="inline-flex items-center justify-center rounded-full border border-color_3 px-3 py-2 text-[10px] font-semibold">{children}</div>; }
 
-type PageData = {
-  title: string;
-  route: string;
-  viewPath: string;
-  note?: string;
-  tree: PageNodeData[];
-};
-
-const shellPath = "src/mini-apps/ecommerce/migration/shared/components/EcommerceShell.tsx";
-
-const pages: PageData[] = [
-  {
-    title: "Storefront",
-    route: "/ecommerce",
-    viewPath: "src/mini-apps/ecommerce/migration/views/public/StorefrontView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
-          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
-          {
-            name: "StorefrontClient",
-            path: "src/mini-apps/ecommerce/migration/features/storefront/components/StorefrontClient.tsx",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Product details",
-    route: "/ecommerce/product/[id]",
-    viewPath: "src/mini-apps/ecommerce/migration/views/public/ProductDetailsView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
-          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
-          {
-            name: "ProductDetailsClient",
-            path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx",
-            children: [
-              { name: "ProductArt", path: "src/mini-apps/ecommerce/migration/features/catalog/components/ProductArt.tsx" },
-              { name: "Product summary, price, quantity and add-to-bag controls", path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx" },
-              { name: "Review list and review form (inline)", path: "src/mini-apps/ecommerce/migration/features/products/components/ProductDetailsClient.tsx" },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Shopping bag",
-    route: "/ecommerce/cart",
-    viewPath: "src/mini-apps/ecommerce/migration/views/public/CartView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "EcommerceHeader", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceHeader.tsx" },
-          { name: "EcommerceBreadcrumbs", path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx" },
-          { name: "CartClient", path: "src/mini-apps/ecommerce/migration/features/cart/components/CartClient.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Checkout",
-    route: "/ecommerce/checkout",
-    viewPath: "src/mini-apps/ecommerce/migration/views/public/CheckoutView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "CheckoutClient", path: "src/mini-apps/ecommerce/migration/features/checkout/components/CheckoutClient.tsx" },
-          { name: "EmptyState (signed-out view)", path: "src/mini-apps/ecommerce/migration/shared/components/EmptyState.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Order confirmation",
-    route: "/ecommerce/thank-you/[id]",
-    viewPath: "src/mini-apps/ecommerce/migration/views/public/ThankYouView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "OrderProgress + StatusPill", path: "src/mini-apps/ecommerce/migration/features/orders/components/OrderStatus.tsx" },
-          { name: "Order summary and next-step links", path: "src/mini-apps/ecommerce/migration/views/public/ThankYouView.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Customer account",
-    route: "/ecommerce/dashboard",
-    viewPath: "src/mini-apps/ecommerce/migration/views/user/CustomerDashboardView.tsx",
-    note: "The same view also handles the Notifications and Settings tabs.",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "CustomerAccountClient", path: "src/mini-apps/ecommerce/migration/features/customer/components/CustomerAccountClient.tsx" },
-          { name: "EmptyState (signed-out view)", path: "src/mini-apps/ecommerce/migration/shared/components/EmptyState.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Customer orders",
-    route: "/ecommerce/orders",
-    viewPath: "src/mini-apps/ecommerce/migration/views/user/CustomerOrdersView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          {
-            name: "CustomerOrdersClient",
-            path: "src/mini-apps/ecommerce/migration/features/orders/components/CustomerOrdersClient.tsx",
-            children: [
-              { name: "CustomerOrderCard", path: "src/mini-apps/ecommerce/migration/features/orders/components/CustomerOrderCard.tsx" },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Admin overview",
-    route: "/ecommerce/admin",
-    viewPath: "src/mini-apps/ecommerce/migration/views/admin/AdminDashboardView.tsx",
-    note: "This view keeps the original admin controller intact. It does not use EcommerceShell.",
-    tree: [
-      {
-        name: "EcommerceBreadcrumbs",
-        path: "src/mini-apps/ecommerce/migration/shared/components/EcommerceBreadcrumbs.tsx",
-      },
-      {
-        name: "EcommerceController",
-        path: "src/mini-apps/ecommerce/src/controllers/EcommerceController.tsx",
-        children: [
-          { name: "Original Products / Orders / Reviews / Analytics workspace", path: "Legacy controller tabs and controls" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Manage products",
-    route: "/ecommerce/admin/products",
-    viewPath: "src/mini-apps/ecommerce/migration/views/admin/AdminProductsView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "AdminProductsClient", path: "src/mini-apps/ecommerce/migration/features/products/components/AdminProductsClient.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Manage orders",
-    route: "/ecommerce/admin/orders",
-    viewPath: "src/mini-apps/ecommerce/migration/views/admin/AdminOrdersView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "AdminOrdersClient", path: "src/mini-apps/ecommerce/migration/features/orders/components/AdminOrdersClient.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Customer reviews",
-    route: "/ecommerce/admin/reviews",
-    viewPath: "src/mini-apps/ecommerce/migration/views/admin/AdminReviewsView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "AdminReviewsClient", path: "src/mini-apps/ecommerce/migration/features/reviews/components/AdminReviewsClient.tsx" },
-        ],
-      },
-    ],
-  },
-  {
-    title: "Store analytics",
-    route: "/ecommerce/admin/analytics",
-    viewPath: "src/mini-apps/ecommerce/migration/views/admin/AdminAnalyticsView.tsx",
-    tree: [
-      {
-        name: "EcommerceShell",
-        path: shellPath,
-        children: [
-          { name: "AnalyticsMetricGrid", path: "src/mini-apps/ecommerce/migration/features/analytics/components/AnalyticsMetricGrid.tsx" },
-          { name: "BestSellerList", path: "src/mini-apps/ecommerce/migration/features/analytics/components/BestSellerList.tsx" },
-          { name: "CategoryRevenueList", path: "src/mini-apps/ecommerce/migration/features/analytics/components/CategoryRevenueList.tsx" },
-          { name: "OrderStatusBreakdown", path: "src/mini-apps/ecommerce/migration/features/analytics/components/OrderStatusBreakdown.tsx" },
-        ],
-      },
-    ],
-  },
-];
-
-function TreeNode({ node, depth = 0 }: { node: PageNodeData; depth?: number }) {
-  return (
-    <div className={depth ? "ml-3 border-l border-color_3 pl-3" : ""}>
-      <div className="rounded-lg border border-color_3 bg-color_1 px-3 py-2">
-        <div className="flex items-start gap-2">
-          <FileCode2 size={13} className="mt-0.5 shrink-0 text-color_5" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold">{node.name}</p>
-            <p className="mt-1 break-all font-mono text-[10px] leading-4 text-color_5">{node.path}</p>
-          </div>
-        </div>
-      </div>
-      {node.children?.length ? (
-        <div className="mt-2 space-y-2">
-          {node.children.map((child) => <TreeNode key={child.name} node={child} depth={depth + 1} />)}
-        </div>
-      ) : null}
-    </div>
-  );
+const root = "src/mini-apps/ecommerce/migration/";
+function ShellHeader() {
+  return <Part name="EcommerceShell header → EcommerceHeader"><div className="flex flex-wrap items-center justify-between gap-3"><div className="font-serif text-xl font-semibold">ShopCraft<span>.</span></div><div className="flex items-center gap-3 text-xs"><span>Shop</span><span className="rounded-full border border-color_3 px-3 py-2">ShoppingBag · cartCount={2}</span><span className="rounded-full border border-color_3 px-3 py-2">Account · user?.name</span></div></div><p className="mt-2 border-t border-color_3 pt-2 text-[9px] text-color_5">EcommerceHeader user={user ? { name, email, role } : null} · useEcommerceCart().cartCount · menuOpen=false · signingOut=false</p></Part>;
+}
+function BreadcrumbPart({ label = "Shop › Air Zoom Pegasus" }: { label?: string }) {
+  return <Part name="EcommerceBreadcrumbs"><TextLine>{label}</TextLine><p className="mt-1 font-mono text-[9px] text-color_5">slug={slug} · activeTitle={product?.name}</p></Part>;
+}
+function StorefrontPage() {
+  return <Frame name="StorefrontView" file={root+"views/public/StorefrontView.tsx"} props={["slug={slug}"]}>
+    <Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"} props={["children={<StorefrontClient ... />}", "slug={slug}", "activeTitle={undefined}", "breadcrumbs={undefined}"]}>
+      <ShellHeader/>
+      <Frame name="StorefrontClient → StorefrontPresentation" file={root+"features/storefront/components/StorefrontClient.tsx → StorefrontPresentation.tsx"} props={["reviews={signals.reviews}", "bestSellerUnits={signals.bestSellerUnits}", "purchasedProductIds={signals.purchasedProductIds}", "query={query}", "sort={sort}", "category={category}", "activeProducts={activeProducts}", "newArrivals={newArrivals}", "bestSellers={bestSellers}", "productsLoading={!productsLoaded}", "ordersLoading={!ordersLoaded}"]} state={["query = ''", "category = 'All'", "sort = 'featured'", "categories = ['All', ...products.category]"]}>
+        <Part name="Hero · inline section in StorefrontPresentation"><div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]"><div><p className="text-[9px] font-bold uppercase tracking-widest text-color_5">The everyday edit / 2026</p><h1 className="mt-3 font-serif text-4xl leading-none sm:text-5xl">Good things.<br/><i>Made to last.</i></h1><TextLine className="mt-3 max-w-sm text-color_5">Thoughtful essentials for the way you live, work, and move.</TextLine><div className="mt-4"><FakeButton>Explore the collection →</FakeButton></div></div><div className="hidden min-h-40 items-center justify-center lg:flex"><div className="flex h-44 w-44 items-center justify-center rounded-full border border-color_3"><div className="h-32 w-32 rounded-full border border-color_3"/></div></div></div></Part>
+        <Part name="New arrivals · horizontal product rail"><p className="text-[9px] uppercase tracking-widest text-color_5">Just added</p><h2 className="mt-1 font-serif text-2xl">New arrivals</h2><div className="mt-3 grid grid-cols-3 gap-2">{["Everyday Runner","Canvas Weekender","Studio Bottle"].map(name=><div key={name}><div className="flex aspect-[4/3] items-center justify-center rounded-lg border border-color_3 text-[9px] text-color_5">ProductArt product={product}</div><p className="mt-2 truncate text-[10px] font-semibold">{name}</p><p className="text-[9px] text-color_5">₹3,499</p></div>)}</div></Part>
+        <Part name="Best sellers · 3-column product grid"><p className="text-[9px] uppercase tracking-widest text-color_5">Loved by customers</p><h2 className="mt-1 font-serif text-2xl">Best sellers</h2><div className="mt-3 grid grid-cols-3 gap-2">{["#1 bestseller","#2 bestseller","#3 bestseller"].map((label,i)=><div key={label}><div className="flex aspect-[4/5] items-center justify-center rounded-lg border border-color_3 text-[9px] text-color_5">ProductArt</div><p className="mt-2 text-[9px] text-color_5">{label}</p><p className="text-[10px] font-semibold">{["Air Zoom","Weekender","Studio Bottle"][i]}</p><p className="text-[9px] text-color_5">₹3,499</p></div>)}</div></Part>
+        <Part name="Collection · filters + product catalog"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-[9px] uppercase tracking-widest text-color_5">Curated for you</p><h2 className="font-serif text-2xl">The collection</h2></div><div className="flex flex-wrap gap-2"><FakeInput label="query" value="Search products..."/><FakeInput label="sort" value="Featured first"/></div></div><div className="mt-3 flex flex-wrap gap-1">{["All","Footwear","Bags","Tech","Accessories","Clothing"].map(item=><span key={item} className="rounded-full border border-color_3 px-2 py-1 text-[9px]">{item}</span>)}</div><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{["Air Zoom Pegasus","Canvas Weekender","Studio Headphones","Everyday Watch","Linen Shirt","Table Lamp"].map(item=><div key={item}><div className="flex aspect-[4/5] items-center justify-center rounded-lg border border-color_3 text-[9px] text-color_5">ProductArt product={product}</div><p className="mt-2 text-[9px] text-color_5">Footwear</p><p className="text-[10px] font-semibold">{item}</p><p className="text-[9px]">₹3,499</p><p className="text-[9px] text-color_5">In stock</p></div>)}</div></Part>
+      </Frame>
+    </Frame>
+  </Frame>;
+}
+function ProductPage() {
+  return <Frame name="ProductDetailsView" file={root+"views/public/ProductDetailsView.tsx"} props={["productId={productId}","slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"} props={["slug={slug}","activeTitle={product?.name}"]}><ShellHeader/><BreadcrumbPart/>
+    <Frame name="ProductDetailsClient" file={root+"features/products/components/ProductDetailsClient.tsx"} props={["productId={productId}","reviews={reviewContext.reviews}","eligibleOrderId={reviewContext.eligibleOrderId}","ownReview={reviewContext.ownReview}","userId={user?.id ?? null}","customerName={user?.name || user?.email || 'Customer'}"]} state={["reviews = initialReviews","ownReview = initialOwnReview","imageIndex = 0","rating = initialOwnReview?.rating ?? 5","body = initialOwnReview?.body ?? ''","busy = false","product = products.find(item => item.id === productId) ?? null"]}>
+      <div className="grid gap-4 md:grid-cols-2"><Part name="Left column · image gallery"><div className="flex aspect-[5/4] items-center justify-center rounded-lg border border-color_3"><div className="text-center"><p className="text-[9px] tracking-widest text-color_5">SNEAKERS</p><p className="mt-2 font-serif text-3xl italic">Air Zoom</p></div></div><div className="mt-2 grid grid-cols-4 gap-2">{[1,2,3,4].map(i=><div key={i} className="flex aspect-square items-center justify-center rounded border border-color_3 text-[9px]">image {i}</div>)}</div><p className="mt-2 font-mono text-[9px] text-color_5">ProductArt product={product} large imageOverride={images[imageIndex]}</p></Part>
+      <Part name="Right column · product information"><p className="text-[9px] uppercase tracking-widest text-color_5">Footwear</p><h1 className="mt-2 font-serif text-3xl">Air Zoom Pegasus</h1><p className="mt-2 text-xs">4.8 / 5 · 24 reviews</p><p className="mt-4 text-2xl">₹3,999 <span className="text-xs line-through text-color_5">₹4,999</span> <span className="text-[10px]">20% OFF</span></p><TextLine className="mt-3 text-color_5">A responsive daily trainer built for comfort and long runs.</TextLine><p className="mt-3 text-xs">Only 5 left</p><div className="mt-4 flex items-center justify-between rounded-full border border-color_3 p-2 text-xs"><span>−</span><span>line.quantity = 1 in bag</span><span>+</span></div><div className="mt-3"><FakeButton>Add to bag</FakeButton></div><div className="mt-4 grid grid-cols-2 gap-2 border-t border-color_3 pt-3 text-[9px]"><p>Free shipping<br/><b>Orders over ₹3,000</b></p><p>Easy support<br/><b>We're here to help</b></p></div></Part></div>
+      <Part name="Customer reviews · review list + composer"><h2 className="font-serif text-2xl">Customer reviews</h2><div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]"><div className="space-y-2">{["Aarav Mehta","Riya Sharma"].map(name=><div key={name} className="rounded-lg border border-color_3 p-3"><div className="flex justify-between text-xs"><b>{name}</b><span className="text-[9px] text-color_5">18 Nov 2026</span></div><p className="mt-1 text-[10px]">★★★★★</p><TextLine className="mt-1 text-color_5">Super comfortable for daily runs.</TextLine></div>)}</div><div className="rounded-lg border border-color_3 p-3"><h3 className="text-xs font-semibold">Write a review</h3><p className="mt-2 text-xs">rating = 5</p><FakeInput label="body" value="What did you think of this product?" multiline/><div className="mt-2"><FakeButton>Submit review</FakeButton></div><p className="mt-2 font-mono text-[9px] text-color_5">eligibleOrderId || ownReview</p></div></div></Part>
+    </Frame></Frame></Frame>;
+}
+function CartPage() {
+  return <Frame name="CartView" file={root+"views/public/CartView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"} props={["slug={slug}","children={<CartClient />}"]}><ShellHeader/><BreadcrumbPart label="Shop › Shopping Bag"/>
+    <Frame name="CartClient" file={root+"features/cart/components/CartClient.tsx"} state={["cart = [{ product, quantity: 1 }, ...]","subtotal = useMemo(() => cart.reduce(...), [cart])","shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99"]}><div className="mx-auto max-w-4xl"><p className="text-[9px] uppercase tracking-widest text-color_5">Your selection</p><h1 className="mt-1 font-serif text-4xl">Shopping bag</h1><div className="mt-5 grid gap-5 md:grid-cols-[1fr_300px]"><div className="space-y-3">{["Air Zoom Pegasus","Canvas Weekender"].map((name,i)=><div key={name} className="flex gap-3 border-b border-color_3 pb-3"><div className="flex h-20 w-20 shrink-0 items-center justify-center rounded border border-color_3 text-[9px]">ProductArt</div><div className="min-w-0 flex-1"><p className="text-xs font-semibold">{name}</p><p className="mt-1 text-[10px] text-color_5">{i?"₹2,499":"₹3,999"}</p><div className="mt-3 inline-flex gap-3 rounded-full border border-color_3 px-3 py-1 text-xs">− <span>1</span> +</div></div><div className="text-right text-xs">₹{i?"2,499":"3,999"}<p className="mt-2 text-[9px] text-color_5">Remove</p></div></div>)}</div><Part name="Order summary · aside"><h2 className="text-sm font-semibold">Order summary</h2><div className="mt-3 space-y-2 text-xs"><div className="flex justify-between"><span>Subtotal</span><b>₹6,498</b></div><div className="flex justify-between"><span>Shipping</span><b>Free</b></div><div className="flex justify-between border-t border-color_3 pt-3 text-sm"><b>Total</b><b>₹6,498</b></div></div><div className="mt-4"><FakeButton>Continue to checkout →</FakeButton></div><p className="mt-2 text-center text-[9px] text-color_5">Shipping is free on orders over ₹3,000.</p></Part></div></div></Frame>
+  </Frame></Frame>;
+}
+function CheckoutPage() {
+  return <Frame name="CheckoutView" file={root+"views/public/CheckoutView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"} props={["slug={slug}","user = await auth.getCurrentUser()","if (!user) → EmptyState"]}><ShellHeader/><BreadcrumbPart label="Shop › Shopping Bag › Checkout"/>
+    <Frame name="CheckoutClient" file={root+"features/checkout/components/CheckoutClient.tsx"} state={["details = EMPTY_DETAILS","error = ''","busy = false","subtotal = cart.reduce(...)","shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99"]}><p className="text-[9px] uppercase tracking-widest text-color_5">Almost yours</p><h1 className="mt-1 font-serif text-4xl">Checkout</h1><div className="mt-5 grid gap-4 md:grid-cols-[1fr_340px]"><Part name="CheckoutDeliveryFields"><p className="mb-3 font-mono text-[9px] text-color_5">value={details} · onChange={setDetails} · disabled={busy}</p><div className="space-y-2"><FakeInput label="Full name" value="Aarav Mehta"/><FakeInput label="Phone number" value="+91 98765 43210"/><FakeInput label="Street address" value="12 Park Street, Civil Lines" multiline/><div className="grid grid-cols-2 gap-2"><FakeInput label="City" value="Raebareli"/><FakeInput label="PIN code" value="229001"/></div></div><div className="mt-3"><Part name="DemoPaymentNotice"><TextLine>Demo checkout only. No payment is collected.</TextLine></Part></div><div className="mt-3"><FakeButton>Place demo order · ₹6,597</FakeButton></div></Part><Part name="CheckoutSummary · aside"><h2 className="text-sm font-semibold">Your order</h2>{["Air Zoom Pegasus × 1","Canvas Weekender × 1"].map(line=><div key={line} className="flex justify-between gap-2 border-b border-color_3 py-3 text-[10px]"><span>{line}</span><b>₹3,999</b></div>)}<div className="mt-3 flex justify-between text-xs"><span>Shipping</span><span>₹99</span></div><div className="mt-3 flex justify-between border-t border-color_3 pt-3 text-xs font-semibold"><span>Total</span><span>₹6,597</span></div><p className="mt-2 font-mono text-[9px] text-color_5">items={cart.map(...)} · subtotal={subtotal} · shipping={shipping}</p></Part></div></Frame>
+  </Frame></Frame>;
+}
+function ThankYouPage() {
+  return <Frame name="ThankYouView" file={root+"views/public/ThankYouView.tsx"} props={["orderId={orderId}","slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"} props={["activeTitle={order ? 'Order #' + order.id.slice(0, 8) : undefined}"]}><ShellHeader/><BreadcrumbPart label="Shop › Order #ORD-10428"/>
+    <Frame name="Thank-you panel · inline in ThankYouView" file={root+"views/public/ThankYouView.tsx"} state={["order = orderId ? await getCustomerOrderById(orderId) : null"]} className="mx-auto max-w-3xl text-center"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-color_3 text-2xl">✓</div><p className="mt-4 text-[9px] font-bold uppercase tracking-widest text-color_5">Order received</p><h1 className="mt-2 font-serif text-4xl">Thank you for your order.</h1><TextLine className="mx-auto mt-3 max-w-md text-color_5">Your order is saved. You can check its status and details any time from your order history.</TextLine><div className="mx-auto mt-5 max-w-md rounded-xl border border-color_3 p-4 text-left"><div className="flex justify-between text-xs"><span>Order number</span><b>#ORD-10428</b></div><div className="mt-2 flex justify-between text-xs"><span>Items</span><b>2</b></div><div className="mt-2 flex justify-between text-xs"><span>Order total</span><b>₹6,597</b></div><div className="mt-2 flex justify-between text-xs"><span>Status</span><b>Processing</b></div><div className="mt-3 grid grid-cols-4 gap-1 text-center text-[8px]"><span>● placed</span><span>● processing</span><span>○ shipped</span><span>○ delivered</span></div></div><div className="mt-5 flex flex-wrap justify-center gap-2"><FakeButton>Continue shopping</FakeButton><FakeButton>View my orders</FakeButton></div></Frame>
+  </Frame></Frame>;
+}
+function CustomerDashboardPage() {
+  return <Frame name="CustomerDashboardView" file={root+"views/user/CustomerDashboardView.tsx"} props={["tab={tab}","slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › My Account"/>
+    <Frame name="CustomerAccountClient" file={root+"features/customer/components/CustomerAccountClient.tsx"} props={["user={user}","orders={orders}","initialNotifications={accountNotifications}","tab={tab}"]} state={["items = useState(initialNotifications)","tab = 'overview' | 'notifications' | 'settings'"]}><p className="text-[9px] uppercase tracking-widest text-color_5">Your space</p><h1 className="mt-1 font-serif text-3xl">Hello, Aarav.</h1><TextLine className="mt-1 text-color_5">Your orders and account details, all in one place.</TextLine><div className="mt-4 grid gap-3 lg:grid-cols-[260px_1fr]"><Part name="Account sidebar"><div className="flex items-center gap-2 border-b border-color_3 pb-3"><div className="flex h-10 w-10 items-center justify-center rounded-full border border-color_3">A</div><div><p className="text-xs font-semibold">Aarav Mehta</p><p className="text-[9px] text-color_5">aarav@example.com</p></div></div><div className="mt-3 space-y-2 text-xs">{["Overview","My orders","Notifications · 2 unread","Settings","Sign out"].map(x=><p key={x} className="rounded border border-color_3 p-2">{x}</p>)}</div><p className="mt-2 font-mono text-[9px] text-color_5">CustomerAccountHeader name={user.name} email={user.email}</p></Part><Part name="Main content · tab === 'overview'"><div className="grid grid-cols-3 gap-2">{["Total orders|8","On the way|2","Delivered|6"].map(item=>{const [label,value]=item.split("|");return <div key={label} className="rounded-lg border border-color_3 p-2"><p className="text-lg font-semibold">{value}</p><p className="text-[9px] text-color_5">{label}</p></div>;})}</div><div className="mt-4"><h2 className="text-xs font-semibold">Recent orders</h2>{["#ORD-10428 · Processing","#ORD-10391 · Delivered"].map(x=><div key={x} className="mt-2 flex justify-between rounded border border-color_3 p-2 text-[10px]">{x}<span>View</span></div>)}</div><p className="mt-2 font-mono text-[9px] text-color_5">CustomerOrderMetrics orders={orders} · RecentOrderRow order={order}</p></Part></div></Frame>
+  </Frame></Frame>;
+}
+function CustomerOrdersPage() {
+  return <Frame name="CustomerOrdersView" file={root+"views/user/CustomerOrdersView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › My Orders"/><Part name="Page heading · inline in CustomerOrdersView"><p className="text-[9px] uppercase tracking-widest text-color_5">Order history</p><h1 className="mt-1 font-serif text-3xl">Your orders</h1></Part>
+    <Frame name="CustomerOrdersClient" file={root+"features/orders/components/CustomerOrdersClient.tsx"} props={["orders={orders}","initialReviews={reviews}","userId={user?.id || ''}","customerName={user?.name || user?.email || 'Customer'}"]} state={["expandedId = null","reviews = initialReviews"]}><div className="space-y-3">{["ORD-10428","ORD-10391"].map((id,i)=><Part key={id} name="CustomerOrderCard"><div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold">Order #{id}</p><p className="mt-1 text-[9px] text-color_5">Placed 18 Nov 2026 · 2 items</p></div><span className="rounded-full border border-color_3 px-2 py-1 text-[9px]">{i?"Delivered":"Processing"}</span></div><div className="mt-3 flex items-center gap-2"><div className="flex h-12 w-12 items-center justify-center rounded border border-color_3 text-[8px]">Art</div><div className="flex h-12 w-12 items-center justify-center rounded border border-color_3 text-[8px]">Art</div><div className="flex h-12 w-12 items-center justify-center rounded border border-color_3 text-[8px]">+2</div><div className="ml-auto text-right text-xs font-semibold">₹6,597</div></div><div className="mt-3 flex flex-wrap gap-2"><FakeButton>View details</FakeButton><FakeButton>Add a review</FakeButton></div><p className="mt-2 font-mono text-[8px] text-color_5">order={order} · reviews={reviews} · expanded={expandedId === order.id} · userId={userId} · customerName={customerName}</p></Part>)}</div></Frame>
+  </Frame></Frame>;
+}
+function AdminDashboardPage() {
+  return <Frame name="AdminDashboardView" file={root+"views/admin/AdminDashboardView.tsx"} props={["slug={slug}","EcommerceController routeKey='admin'"]}><Frame name="Legacy EcommerceController" file="src/mini-apps/ecommerce/src/controllers/EcommerceController.tsx" state={["page = 'admin'","authChecked","products","orders","adminTab = 'products'","productView = 'listed'","productsLoaded","ordersLoaded","reviewsLoaded"]}><Part name="MainApp Header"><div className="flex justify-between gap-2"><b className="font-serif">SHOPCRAFT</b><span className="text-[10px]">Shop · Bag · Account</span></div></Part><BreadcrumbPart label="Shop › Admin Studio"/><Part name="Admin heading"><p className="text-[9px] uppercase tracking-widest text-color_5">Store management</p><h1 className="mt-1 font-serif text-3xl">Admin dashboard</h1><TextLine className="mt-1 text-color_5">Manage your catalog and orders.</TextLine><div className="mt-3"><FakeButton>Store administrator</FakeButton></div></Part><div className="mt-3 grid grid-cols-3 gap-2">{["products.length|Products","orders.length|Orders","deliveredRevenue|Total sales · delivered"].map(item=>{const [value,label]=item.split("|");return <Part key={label}><p className="text-lg font-semibold">{value}</p><p className="text-[9px] text-color_5">{label}</p></Part>;})}</div><div className="mt-3 grid gap-3 lg:grid-cols-[220px_1fr]"><Part name="Workspace sidebar"><p className="text-[9px] font-bold uppercase tracking-widest text-color_5">Workspace</p>{["Products","Add product","Bulk add","Listed products","Orders","Reviews","Analytics","My account"].map(x=><p key={x} className="mt-2 rounded border border-color_3 p-2 text-[10px]">{x}</p>)}<p className="mt-2 font-mono text-[9px] text-color_5">adminTab · productView</p></Part><Part name="Active workspace panel · adminTab === 'products'"><div className="grid gap-2 md:grid-cols-2"><Part name="Bulk product import"><FakeInput label="productJson" value={'{ "products": [...] }'} multiline/><div className="mt-2"><FakeButton>Import products</FakeButton></div></Part><Part name="AI prompt library"><FakeInput label="promptName" value="My product prompt"/><FakeInput label="promptBody" value="Create one realistic product..." multiline/><div className="mt-2"><FakeButton>Save prompt</FakeButton></div></Part></div><Part name="Listed products"><p className="text-xs">Air Zoom Pegasus · ₹3,999 · stock 12</p><p className="mt-2 text-xs">Canvas Weekender · ₹2,499 · stock 8</p></Part></Part></div></Frame></Frame></Frame>;
+}
+function AdminProductsPage() {
+  return <Frame name="AdminProductsView" file={root+"views/admin/AdminProductsView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › Admin Studio › Manage Products"/><Frame name="AdminProductsClient" file={root+"features/products/components/AdminProductsClient.tsx"} props={["initialProducts={products}","initialCategories={categories}","initialPrompts={prompts}"]} state={["products = useState(initialProducts)","categories = useState(initialCategories)","form = EMPTY_FORM","editing = null","showForm = false","busy = false","busyProductId = null","productJson = ''","promptName = 'My product prompt'","promptBody = DEFAULT_PROMPT","selectedPromptId = null","promptBusy = false"]}><div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[9px] uppercase tracking-widest text-color_5">Product workspace</p><h1 className="font-serif text-3xl">Products</h1><TextLine className="text-color_5">Manage your catalog, stock, visibility, and imports.</TextLine></div><FakeButton>Add product</FakeButton></div><div className="mt-4 grid gap-3 lg:grid-cols-2"><Part name="Bulk product import"><FakeInput label="productJson" value={'{ "products": [{ "name": "...", "price": 1999 }] }'} multiline/><div className="mt-2"><FakeButton>Import products</FakeButton></div></Part><Part name="AI prompt library"><FakeInput label="promptName" value="My product prompt"/><FakeInput label="promptBody" value="Create one realistic product..." multiline/><div className="mt-2"><FakeButton>Save prompt</FakeButton> <FakeButton>Copy prompt</FakeButton></div><p className="mt-2 text-[9px]">saved prompts list</p></Part></div><Part name="Add category · inline row"><div className="flex gap-2"><div className="flex-1"><FakeInput label="newCategory" value="Footwear"/></div><FakeButton>Add</FakeButton></div></Part><Part name="ProductAdminRow list"><div className="space-y-2">{["Air Zoom Pegasus · ₹3,999 · stock 12","Canvas Weekender · ₹2,499 · stock 8"].map(x=><div key={x} className="flex flex-wrap justify-between gap-2 rounded border border-color_3 p-2 text-[10px]">{x}<span>Stock · Edit · Delete</span></div>)}</div><p className="mt-2 font-mono text-[9px] text-color_5">product={product} · busy={busyProductId === product.id} · onStockChange · onToggleVisibility · onEdit · onDelete</p></Part></Frame></Frame></Frame>;
+}
+function AdminOrdersPage() {
+  return <Frame name="AdminOrdersView" file={root+"views/admin/AdminOrdersView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › Admin Studio › Manage Orders"/><div className="py-4"><Frame name="AdminOrdersClient" file={root+"features/orders/components/AdminOrdersClient.tsx"} props={["initialOrders={orders}"]} state={["orders = useState(initialOrders)","filter = 'all'","expandedId = null","busyId = null","error = ''","visibleOrders = orders.filter(...)"]}><div className="flex flex-wrap items-center justify-between gap-2"><div><h1 className="font-serif text-2xl">Orders</h1><p className="text-[10px] text-color_5">{orders.length} total orders</p></div><FakeInput label="OrderStatusFilter value={filter}" value="All orders"/></div><div className="mt-3 space-y-2">{["ORD-10428 · Aarav Mehta · Processing · ₹6,597","ORD-10391 · Riya Sharma · Delivered · ₹3,999"].map(x=><Part key={x} name="OrderAdminCard"><div className="flex flex-wrap justify-between gap-2 text-[10px]"><b>{x}</b><span className="rounded-full border border-color_3 px-2 py-1">StatusPill status={order.status}</span></div><div className="mt-3 flex flex-wrap justify-between gap-2 text-[9px]"><span>Items · 2</span><span>Shipping · Free</span><span>OrderStatusSelect</span><span>Delete</span></div><p className="mt-2 font-mono text-[8px] text-color_5">order={order} · busy={busyId === order.id} · expanded={expandedId === order.id} · onStatusChange · onToggleExpanded · onDelete</p></Part>)}</div></Frame></div></Frame></Frame></Frame>;
+}
+function AdminReviewsPage() {
+  return <Frame name="AdminReviewsView" file={root+"views/admin/AdminReviewsView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › Admin Studio › Customer Reviews"/><Frame name="AdminReviewsClient" file={root+"features/reviews/components/AdminReviewsClient.tsx"} props={["initialReviews={reviews}","products={products}"]} state={["reviews = useState(initialReviews)","busyId = null","error = ''","productsById = Object.fromEntries(products.map(...))"]}><p className="text-[9px] uppercase tracking-widest text-color_5">Customer feedback</p><h1 className="mt-1 font-serif text-3xl">Reviews</h1><TextLine className="mt-1 text-color_5">Hide reviews that should not appear in the store.</TextLine><Frame name="ReviewListPanel" file={root+"features/reviews/components/ReviewListPanel.tsx"} props={["reviews={reviews}","productsById={productsById}","admin","busyReviewId={busyId}","onToggleVisibility={toggleVisibility}"]}>{["Aarav Mehta · Air Zoom Pegasus","Riya Sharma · Canvas Weekender"].map(x=><Part key={x} name="ReviewCard"><div className="flex gap-3"><div className="flex h-14 w-14 shrink-0 items-center justify-center rounded border border-color_3 text-[8px]">ProductArt</div><div className="min-w-0"><p className="text-xs font-semibold">{x}</p><p className="mt-1 text-[9px]">★★★★★ · Verified purchase</p><TextLine className="mt-1 text-color_5">Super comfortable for daily runs.</TextLine></div><div className="ml-auto text-[9px]">Hide</div></div><p className="mt-2 font-mono text-[8px] text-color_5">review={review} · product={productsById[review.product_id]} · footer={ReviewVisibilityButton}</p></Part>)}</Frame></Frame></Frame></Frame>;
+}
+function AnalyticsPage() {
+  return <Frame name="AdminAnalyticsView" file={root+"views/admin/AdminAnalyticsView.tsx"} props={["slug={slug}"]}><Frame name="EcommerceShell" file={root+"shared/components/EcommerceShell.tsx"}><ShellHeader/><BreadcrumbPart label="Shop › Admin Studio › Store Analytics"/><Frame name="Analytics page composition" file={root+"views/admin/AdminAnalyticsView.tsx"} state={["analytics = await getStoreAnalytics()","metrics = [{ id, label, value }, ...]"]}><p className="text-[9px] uppercase tracking-widest text-color_5">Store performance</p><h1 className="mt-1 font-serif text-3xl">Analytics</h1><TextLine className="mt-1 text-color_5">Sales totals count delivered orders only.</TextLine><Frame name="AnalyticsMetricGrid" file={root+"features/analytics/components/AnalyticsMetricGrid.tsx"} props={["metrics={metrics}"]}><div className="grid grid-cols-2 gap-2 lg:grid-cols-4">{["₹48,920|Delivered revenue","24|Delivered orders","58|Units sold","₹2,038|Average order value"].map(x=>{const [value,label]=x.split("|");return <Part key={label}><p className="text-lg font-semibold">{value}</p><p className="text-[9px] text-color_5">{label}</p></Part>;})}</div><p className="mt-2 font-mono text-[8px] text-color_5">metrics={metrics} · MetricCard label={metric.label} value={metric.value} icon={metric.icon}</p></Frame><div className="mt-3 grid gap-3 lg:grid-cols-2"><Frame name="BestSellerList" file={root+"features/analytics/components/BestSellerList.tsx"} props={["items={analytics.bestSellers.map(...)}"]}><h3 className="text-xs font-semibold">Best-selling products</h3><TextLine className="text-color_5">Ranked by units in delivered orders</TextLine>{["Air Zoom Pegasus|18","Canvas Weekender|12","Studio Bottle|8"].map(x=>{const [name,units]=x.split("|");return <div key={name} className="mt-3"><div className="flex justify-between text-[10px]"><span>{name}</span><b>{units}</b></div><div className="mt-1 h-2 rounded-full border border-color_3"/></div>;})}</Frame><Frame name="CategoryRevenueList" file={root+"features/analytics/components/CategoryRevenueList.tsx"} props={["categories={analytics.categorySales}"]}><h3 className="text-xs font-semibold">Top categories</h3><TextLine className="text-color_5">Based on delivered product revenue</TextLine>{["Footwear|₹28,000","Bags|₹12,000","Accessories|₹8,920"].map(x=>{const [name,value]=x.split("|");return <div key={name} className="mt-3"><div className="flex justify-between text-[10px]"><span>{name}</span><b>{value}</b></div><div className="mt-1 h-2 rounded-full border border-color_3"/></div>;})}</Frame></div><Frame name="OrderStatusBreakdown" file={root+"features/analytics/components/OrderStatusBreakdown.tsx"} props={["counts={analytics.statusCounts}"]}><h3 className="text-xs font-semibold">Order status</h3><div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">{["placed|3","processing|4","shipped|2","delivered|24","cancelled|1"].map(x=>{const [status,count]=x.split("|");return <Part key={status}><p className="text-[9px] capitalize text-color_5">{status}</p><p className="mt-1 text-lg font-semibold">{count}</p></Part>;})}</div></Frame></Frame></Frame></Frame>;
 }
 
-export function EcommercePageMap() {
-  return (
-    <section className="mt-8 space-y-5">
-      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
-        <div className="flex items-center gap-2">
-          <PanelsTopLeft size={18} />
-          <h2 className="text-lg font-semibold">Ecommerce pages, mapped to code</h2>
-        </div>
-        <p className="mt-1 text-xs leading-5 text-color_5">
-          These are React-rendered component maps. Each box names a real view or component and shows its source file.
-          They explain the page structure; they do not pretend to be live copies of the storefront.
-        </p>
-        <div className="mt-3 rounded-xl border border-color_3 bg-color_1 px-3 py-2 text-[11px] text-color_5">
-          Route entry: <span className="font-mono text-color_4">src/mini-apps/ecommerce/migration/index.tsx</span>
-          <span className="mx-2"><ChevronRight size={12} className="inline" /></span>
-          Role check + route match
-          <span className="mx-2"><ChevronRight size={12} className="inline" /></span>
-          Selected view below
-        </div>
-      </div>
+const pageItems = [
+  { id:"storefront", label:"Storefront", route:"/ecommerce" },
+  { id:"product", label:"Product details", route:"/ecommerce/product/[id]" },
+  { id:"cart", label:"Shopping bag", route:"/ecommerce/cart" },
+  { id:"checkout", label:"Checkout", route:"/ecommerce/checkout" },
+  { id:"thank-you", label:"Order confirmation", route:"/ecommerce/thank-you/[id]" },
+  { id:"account", label:"Customer account", route:"/ecommerce/dashboard" },
+  { id:"orders", label:"Customer orders", route:"/ecommerce/orders" },
+  { id:"admin", label:"Admin dashboard", route:"/ecommerce/admin" },
+  { id:"products", label:"Manage products", route:"/ecommerce/admin/products" },
+  { id:"admin-orders", label:"Manage orders", route:"/ecommerce/admin/orders" },
+  { id:"reviews", label:"Customer reviews", route:"/ecommerce/admin/reviews" },
+  { id:"analytics", label:"Store analytics", route:"/ecommerce/admin/analytics" },
+] as const;
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        {pages.map((page) => (
-          <article key={page.route} className="min-w-0 overflow-hidden rounded-2xl border border-color_3 bg-color_2">
-            <header className="border-b border-color_3 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold">{page.title}</h3>
-                <span className="rounded-md border border-color_3 px-2 py-1 font-mono text-[10px] text-color_5">{page.route}</span>
-              </div>
-              <p className="mt-2 break-all font-mono text-[10px] leading-4 text-color_5">{page.viewPath}</p>
-              {page.note ? <p className="mt-2 text-[11px] leading-5 text-color_5">{page.note}</p> : null}
-            </header>
-            <div className="space-y-2 p-4">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-color_5">Page component tree</p>
-              {page.tree.map((node) => <TreeNode key={node.name} node={node} />)}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
+export function EcommercePageMap() {
+  const [active,setActive] = useState<(typeof pageItems)[number]["id"]>("storefront");
+  const current = pageItems.find(page=>page.id===active)!;
+  const page = active==="storefront" ? <StorefrontPage/> : active==="product" ? <ProductPage/> : active==="cart" ? <CartPage/> : active==="checkout" ? <CheckoutPage/> : active==="thank-you" ? <ThankYouPage/> : active==="account" ? <CustomerDashboardPage/> : active==="orders" ? <CustomerOrdersPage/> : active==="admin" ? <AdminDashboardPage/> : active==="products" ? <AdminProductsPage/> : active==="admin-orders" ? <AdminOrdersPage/> : active==="reviews" ? <AdminReviewsPage/> : <AnalyticsPage/>;
+  return <section className="mt-6 space-y-4">
+    <div className="rounded-xl border border-color_3 p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-base font-semibold">Page blueprints</h2><p className="mt-1 text-xs text-color_5">A static view of the real page layout. Every outlined block names its component, source file, props, and state values.</p></div><span className="rounded border border-color_3 px-2 py-1 font-mono text-[10px]">{current.route}</span></div><div className="mt-3 flex flex-wrap gap-2">{pageItems.map(item=><button key={item.id} type="button" onClick={()=>setActive(item.id)} className={"rounded-lg border px-3 py-2 text-[10px] font-semibold "+(active===item.id?"border-color_5 text-color_4":"border-color_3 text-color_5")}>{item.label}</button>)}</div></div>
+    <div className="rounded-xl border border-color_3 p-3 sm:p-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-color_3 pb-3"><div><p className="text-[9px] font-bold uppercase tracking-widest text-color_5">Selected screen</p><h3 className="text-sm font-semibold">{current.label}</h3></div><code className="text-[9px] text-color_5">{current.route}</code></div>{page}</div>
+  </section>;
+}
+
+function ComponentSample({ name,file,props,state,children }: { name:string; file:string; props:string[]; state?:string[]; children:ReactNode }) {
+  return <Frame name={name} file={file} props={props} state={state}>{children}</Frame>;
+}
+export function EcommerceComponentBlueprints() {
+  return <section className="mt-6 space-y-4">
+    <div className="rounded-xl border border-color_3 p-4"><h2 className="text-base font-semibold">Component blueprints</h2><p className="mt-1 text-xs text-color_5">Static examples only. Sample values are hardcoded; prop and state names come from the source components. Nothing here reads data or runs an action.</p></div>
+    <div className="grid gap-4 xl:grid-cols-2">
+      <ComponentSample name="ProductArt" file={root+"features/catalog/components/ProductArt.tsx"} props={["product={product}","large={true}","square={false}","imageOverride={imageOverride}"]}><div className="flex aspect-[5/4] items-center justify-center rounded-lg border border-color_3"><div className="text-center"><p className="text-[9px] tracking-widest text-color_5">SNEAKERS</p><p className="mt-2 font-serif text-3xl italic">Air Zoom</p><p className="mt-2 text-[8px] text-color_5">SHOPCRAFT / OBJECTS FOR EVERY DAY</p></div></div></ComponentSample>
+      <ComponentSample name="ProductPrice" file={root+"features/catalog/components/ProductPrice.tsx"} props={["product={product}","className=''"]}><div className="flex items-baseline gap-3"><b className="text-xl">₹3,999</b><span className="text-xs line-through text-color_5">₹4,999</span></div><p className="mt-2 font-mono text-[9px] text-color_5">hasDiscount = product.compare_at_price > product.price</p></ComponentSample>
+      <ComponentSample name="ProductStockBadge" file={root+"features/products/components/ProductStockBadge.tsx"} props={["stock={product.stock}"]}><div className="flex flex-wrap gap-2">{["In stock","Low stock","Out of stock"].map(x=><span key={x} className="rounded-full border border-color_3 px-3 py-1 text-[10px]">{x}</span>)}</div><p className="mt-2 font-mono text-[9px] text-color_5">safeStock = Math.max(0, Number(stock) || 0) · state.label · state.style</p></ComponentSample>
+      <ComponentSample name="MetricCard" file={root+"shared/components/MetricCard.tsx"} props={["label='Delivered revenue'","value='₹48,920'","icon={icon}"]}><div className="max-w-xs rounded-xl border border-color_3 p-4"><p className="text-xl font-semibold">₹48,920</p><p className="text-[10px] text-color_5">Delivered revenue</p><p className="mt-3 text-[9px] text-color_5">icon is optional · value: ReactNode</p></div></ComponentSample>
+      <ComponentSample name="StatusPill" file={root+"features/orders/components/OrderStatus.tsx"} props={["status='processing'"]}><span className="inline-flex rounded-full border border-color_3 px-3 py-1 text-xs">processing</span></ComponentSample>
+      <ComponentSample name="OrderProgress" file={root+"features/orders/components/OrderStatus.tsx"} props={["status='processing'"]}><div className="grid grid-cols-4 gap-1 text-center text-[9px]">{["placed","processing","shipped","delivered"].map((x,i)=><div key={x}><div className={"mx-auto h-3 w-3 rounded-full border border-color_3 "+(i<2?"border-color_5":"")}/><p className="mt-2 capitalize">{x}</p></div>)}</div></ComponentSample>
+      <ComponentSample name="ReviewCard" file={root+"features/reviews/components/ReviewCard.tsx"} props={["review={review}","product={product}","footer={undefined}"]}><div className="flex gap-3"><div className="flex h-16 w-16 shrink-0 items-center justify-center rounded border border-color_3 text-[9px]">ProductArt</div><div><b className="text-xs">Air Zoom Pegasus</b><p className="mt-1 text-[9px] text-color_5">Aarav Mehta · 18 Nov 2026 · Verified purchase</p><p className="mt-2 text-xs">★★★★★</p><TextLine className="mt-1 text-color_5">Comfortable from the first walk.</TextLine></div></div></ComponentSample>
+      <ComponentSample name="CustomerAccountHeader" file={root+"features/customer/components/CustomerAccountHeader.tsx"} props={["name='Aarav Mehta'","email='aarav@example.com'","avatar={undefined}","children={undefined}"]}><div className="flex items-center gap-3 border-b border-color_3 pb-3"><div className="flex h-11 w-11 items-center justify-center rounded-full border border-color_3">A</div><div><b className="text-xs">Aarav Mehta</b><p className="text-[9px] text-color_5">aarav@example.com</p></div></div></ComponentSample>
+      <ComponentSample name="CheckoutDeliveryFields" file={root+"features/checkout/components/CheckoutDeliveryFields.tsx"} props={["value={details}","onChange={setDetails}","disabled={busy}"]}><div className="grid gap-2 sm:grid-cols-2"><FakeInput label="Full name · value.name" value="Aarav Mehta"/><FakeInput label="Phone · value.phone" value="+91 98765 43210"/><div className="sm:col-span-2"><FakeInput label="Street address · value.address" value="12 Park Street" multiline/></div><FakeInput label="City · value.city" value="Raebareli"/><FakeInput label="PIN code · value.postal" value="229001"/></div></ComponentSample>
+      <ComponentSample name="CheckoutSummary" file={root+"features/checkout/components/CheckoutSummary.tsx"} props={["items={items}","subtotal={subtotal}","shipping={shipping}"]}><div className="max-w-sm rounded-xl border border-color_3 p-3"><b className="text-xs">Your order</b><div className="mt-3 flex justify-between text-[10px]"><span>Air Zoom Pegasus × 1</span><b>₹3,999</b></div><div className="mt-2 flex justify-between text-[10px]"><span>Shipping</span><b>Free</b></div><div className="mt-2 flex justify-between border-t border-color_3 pt-2 text-xs"><b>Total</b><b>₹3,999</b></div></div></ComponentSample>
+      <ComponentSample name="OrderAdminCard" file={root+"features/orders/components/OrderAdminCard.tsx"} props={["order={order}","busy={false}","expanded={false}","onStatusChange={changeStatus}","onToggleExpanded={toggleExpanded}","onDelete={removeOrder}"]}><div className="rounded-lg border border-color_3 p-3"><div className="flex justify-between gap-2 text-xs"><b>Order #ORD-10428</b><b>₹6,597</b></div><p className="mt-1 text-[9px] text-color_5">Aarav Mehta · aarav@example.com</p><div className="mt-3 flex flex-wrap justify-between gap-2 text-[9px]"><span>Items · 2</span><span>Shipping · Free</span><span>processing</span><span>Delete</span></div></div></ComponentSample>
+    </div>
+  </section>;
 }
