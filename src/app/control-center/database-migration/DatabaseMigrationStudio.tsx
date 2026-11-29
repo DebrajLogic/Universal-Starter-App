@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, Database, HardDrive, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { ActionButton } from "@/MainApp/ui/ActionButton";
 import {
@@ -24,6 +25,7 @@ function formatCount(value: number) {
 }
 
 export default function DatabaseMigrationStudio() {
+  const router = useRouter();
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [source, setSource] = useState<DatabaseKey | null>(null);
   const [targets, setTargets] = useState<DatabaseKey[]>([]);
@@ -96,7 +98,7 @@ export default function DatabaseMigrationStudio() {
       });
       setResult(response);
       if (!response.ok) setError(response.error || "Migration failed. The source was kept intact unless the result says cleanup started.");
-      if (response.ok) await refresh();
+      if (response.ok) { await refresh(); router.refresh(); }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Migration failed.");
     } finally {
