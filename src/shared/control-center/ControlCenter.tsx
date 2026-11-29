@@ -367,7 +367,7 @@ export function ControlCenter() {
                 <div className="mb-3 flex items-center gap-2"><Database size={18} /><h3 className="font-semibold">Database</h3><span className="ml-auto text-xs text-color_5">Provider registry</span></div>
                 <p className="mb-3 text-xs text-color_5">Click an Online database card to switch MainApp for everyone. Only admins can change this setting.</p>
                 <div className="border-t border-color_3">{renderProviders('db', DATABASE_PROVIDERS)}</div>
-                {isAdmin && (
+                {isAdmin && process.env.NODE_ENV === 'development' && (
                   <div className="mt-4 border-t border-color_3 pt-4">
                     <h4 className="text-sm font-semibold">Run a database CRUD test</h4>
                     <p className="mt-1 text-xs leading-5 text-color_5">Choose either provider. This test creates, reads, updates, and deletes a temporary record without changing the active database setting.</p>
