@@ -20,10 +20,9 @@ export async function getCartLines(): Promise<CartLine[]> {
 }
 
 export async function getCartDetails(): Promise<CartDetail[]> {
-  const [lines, products] = await Promise.all([
-    getCartLines(),
-    db.getAll<Product>("ecom_products"),
-  ]);
+  const lines = await getCartLines();
+  if (!lines.length) return [];
+  const products = await db.getAll<Product>("ecom_products");
   return lines.flatMap(line => {
     const product = products.find(item => item.id === line.product_id && item.active);
     return product ? [{ ...line, product }] : [];
