@@ -18,6 +18,8 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -44,11 +46,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
   }
 
   async function deleteAccount() {
-    const confirmation = window.prompt(
-      'This permanently deletes your account and data from mini-apps that register account cleanup. Type DELETE to confirm.'
-    );
-    if (confirmation !== 'DELETE') return;
-
+    if (deleteConfirmation !== 'DELETE') return;
     setDeleteBusy(true);
     try {
       await auth.deleteAccount();
@@ -102,8 +100,23 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
       <section className="mt-6 rounded-2xl border border-red-500/30 bg-color_2 p-6">
         <h2 className="text-lg font-semibold text-red-600">Delete account</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">Permanently delete your account and the data that connected mini-apps register for cleanup. This cannot be undone.</p>
-        <button type="button" onClick={() => void deleteAccount()} disabled={deleteBusy} className="mt-4 rounded-full border border-red-500/40 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50">{deleteBusy ? 'Deleting account…' : 'Delete my account'}</button>
+        <button type="button" onClick={() => { setDeleteConfirmation(''); setDeleteConfirmOpen(true); }} disabled={deleteBusy} className="mt-4 rounded-full border border-red-500/40 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50">Delete my account</button>
       </section>
+      {deleteConfirmOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !deleteBusy) setDeleteConfirmOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-account-title" className="w-full max-w-md rounded-2xl border border-color_3 bg-color_1 p-6 shadow-2xl">
+            <h3 id="delete-account-title" className="text-lg font-semibold text-red-600">Are you sure?</h3>
+            <p className="mt-2 text-sm leading-6 text-color_5">This removes your account and the data registered by connected mini-apps. This action cannot be undone.</p>
+            <label className="mt-5 block text-sm font-medium">Type DELETE to confirm
+              <input autoFocus value={deleteConfirmation} onChange={event => setDeleteConfirmation(event.target.value)} disabled={deleteBusy} className="mt-2 w-full rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm outline-none focus:border-red-500" placeholder="DELETE" />
+            </label>
+            <div className="mt-6 flex justify-end gap-2">
+              <button type="button" onClick={() => setDeleteConfirmOpen(false)} disabled={deleteBusy} className="rounded-full border border-color_3 px-4 py-2.5 text-sm">Cancel</button>
+              <button type="button" onClick={() => void deleteAccount()} disabled={deleteBusy || deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{deleteBusy ? 'Deleting…' : 'Delete account'}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
