@@ -374,6 +374,10 @@ function toStoredPayload(data: Record<string, unknown>): { payload: string } {
 // ============================================================================
 
 export const db_appwrite: DbContract = {
+  async upsert<T extends BaseRecord>(collection: string, record: T): Promise<T> {
+    await upsertAppwriteRecord(collection, record);
+    return record;
+  },
   async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
