@@ -15,7 +15,9 @@ function validationMessage(error: { issues: Array<{ message: string }> }) {
 }
 
 function revalidateProductRoutes() {
-  revalidateProductRoutes();
+  revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/products");
 }
 
 export async function createProduct(data: unknown) {
