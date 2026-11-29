@@ -5,6 +5,7 @@ import { notifications } from "@/shared/notifications";
 import type { CartRecord, Product } from "../../shared/types";
 import type { OrderItem, OrderRecord } from "../orders/orders.types";
 import type { CheckoutDeliveryDetails } from "./components/CheckoutDeliveryFields";
+import { getCartIdentity } from "../cart/cart-owner";
 
 export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Promise<{ id: string }> {
   const user = await auth.getCurrentUser();
@@ -14,9 +15,10 @@ export async function placeEcommerceOrder(details: CheckoutDeliveryDetails): Pro
   if (!/^\+?[0-9\s()-]{7,20}$/.test(phone)) throw new Error("Enter a valid phone number.");
   if (!/^[0-9A-Za-z -]{4,12}$/.test(postal)) throw new Error("Enter a valid PIN or postal code.");
 
+  const identity = await getCartIdentity();
   const [cartRows, products] = await Promise.all([db.getAll<CartRecord>("ecom_carts"), db.getAll<Product>("ecom_products")]);
-  // Include a guest cart left behind when the customer signed in after shopping.
-  const ownedCarts = cartRows.filter(cart => cart.user_id === user.id || cart.user_id === "guest");
+  // Include this browser's private guest cart if the customer signed in after shopping.
+  const ownedCarts = cartRows.filter(cart => cart.user_id === user.id || (identity.guestOwnerId && cart.user_id === identity.guestOwnerId));
   const quantities = new Map<string, number>();
   for (const cart of ownedCarts) for (const line of cart.items ?? []) {
     if (!line || typeof line.product_id !== "string" || !Number.isInteger(line.quantity) || line.quantity < 1) continue;
