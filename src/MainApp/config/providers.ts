@@ -4,7 +4,12 @@
 // Change the active server database provider in one place.
 // ============================================================================
 
-export const MAINAPP_PROVIDERS = {
-  database: "local-json", // "local-json" | "appwrite"
-  auth: "local-json",     // "local-json"
-} as const;
+export type MainAppDatabaseProvider = "local-json" | "appwrite";
+
+export const MAINAPP_PROVIDERS: {
+  database: MainAppDatabaseProvider;
+  auth: "local-json";
+} = {
+  database: "local-json", // Change to "appwrite" to use node-appwrite TablesDB.
+  auth: "local-json",
+};
