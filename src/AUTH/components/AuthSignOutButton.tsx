@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { LogOut, LoaderCircle } from 'lucide-react';
-import { auth } from '@/AUTH';
+import { auth } from '../auth/auth_switch';
 
 interface AuthSignOutButtonProps {
   redirectTo?: string;
