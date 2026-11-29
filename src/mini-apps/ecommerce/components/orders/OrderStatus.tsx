@@ -16,7 +16,7 @@ export function StatusPill({ status }: { status: Order['status'] }) {
 
 export function OrderProgress({ status }: { status: Order['status'] }) {
   const stages: Array<Exclude<Order['status'], 'cancelled'>> = ['placed', 'processing', 'shipped', 'delivered'];
-  const activeIndex = stages.indexOf(status);
+  const activeIndex = status === 'cancelled' ? -1 : stages.indexOf(status);
   return <div className="mt-3 w-full" aria-label={'Order progress: ' + status}>
     <div className="relative flex items-start justify-between">
       <div className="absolute left-[7%] right-[7%] top-[5px] h-0.5 rounded-full bg-color_3"><div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: ((activeIndex / (stages.length - 1)) * 100) + '%' }}/></div>
