@@ -5,14 +5,13 @@
 // ============================================================================
 
 import type { ComponentType } from 'react';
-import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { getMiniApp } from '@/mini-apps/registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 
 type MiniAppComponent = ComponentType<{ slug?: string[] }>;
 
-async function MiniAppResolver({
+export default async function MiniAppCatchAllPage({
   params,
 }: {
   params: Promise<{ mini_app: string; slug?: string[] }>;
@@ -26,16 +25,4 @@ async function MiniAppResolver({
   }
 
   return <AppComponent slug={slug} />;
-}
-
-export default function MiniAppCatchAllPage({
-  params,
-}: {
-  params: Promise<{ mini_app: string; slug?: string[] }>;
-}) {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-color_1" />}>
-      <MiniAppResolver params={params} />
-    </Suspense>
-  );
 }
