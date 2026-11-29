@@ -158,6 +158,578 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
 
+  const allProductCategories = [...new Set(['Footwear', 'Bags', 'Tech', 'Accessories', 'Clothing', 'Home', ...customCategories, ...products.map(product => product.category)])].filter(Boolean);
+
+  const aiProductPrompt = `You are a senior e-commerce catalog writer and conversion-focused copywriter.
+
+Generate exactly ${allProductCategories.length} distinct products, with exactly ONE product from each category:
+
+${allProductCategories.map(category => '- ' + category).join('\n')}
+
+### Product requirements
+
+- Create realistic, varied products with different materials, designs, colors, use cases, and price points.
+- Use realistic Indian INR prices.
+- Set stock to either 5 or 6 for every product.
+- Apply discounts to only 2 or 3 randomly selected products. The remaining products must have a discount_percent of 0.
+- Discount percentages must be between 5 and 30 for discounted products.
+- Set active to true for every product.
+- Set featured to true for exactly ONE randomly selected product.
+- Avoid duplicate or repetitive product ideas.
+
+### Product descriptions
+
+Write each description using three copywriting principles from Maria Velso's *Write Copy That Sells*:
+
+1. **Emotional Resonance:** Connect the product to the customer's desires, feelings, and everyday experiences.
+2. **Redefinition:** Turn product features into meaningful benefits. Explain why those features matter.
+3. **Resistance:** Address likely buying objections and reduce hesitation through practical, believable benefits.
+
+Write natural, persuasive descriptions of 60–100 words. Include relevant materials, features, fit or dimensions, use cases, and care instructions. Avoid generic marketing language, exaggerated claims, and repetitive writing.
+
+### Images (MANDATORY)
+
+- Every product MUST have 3–5 real, working image URLs.
+- Use only freely accessible images from Pexels, Pixabay, Openverse, or Wikimedia Commons.
+- Images must permit commercial use under their applicable licenses.
+- Prefer CC0 or public-domain images.
+- Verify image URLs and licensing before including them.
+- Use different images showing the same product from different angles or details.
+- The first image must be the main image.
+- Never invent URLs, use placeholders, or repeat image URLs.
+- If a product lacks enough suitable images, choose another product in the same category.
+
+### Output requirements
+
+Use this exact JSON structure:
+
+{
+"products": [
+{
+"name": "Product name",
+"description": "Product description",
+"category": "${allProductCategories[0] || 'Footwear'}",
+"price": 2499,
+"discount_percent": 0,
+"stock": 5,
+"images": [],
+"active": true,
+"featured": false
+}
+]
+}
+
+### CRITICAL OUTPUT RULES
+
+- Return ONLY a JSON code block.
+- The code block must contain valid, raw JSON.
+- Make the JSON directly copy-pasteable into a .json file or JavaScript seed-data file.
+- No introductions, explanations, notes, or filler text outside the code block.
+- No comments, extra fields, or trailing commas.
+- Use correct JSON data types.
+- Validate that the JSON parses before returning it.`;
+  const page = slug[0] || 'home';
+  const productSlug = slug[1] || '';
+  const isAdmin = user?.role === 'admin';
+  const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
+  useEffect(() => {
+    if (page === 'cart' || page === 'checkout') {
+      const fromProduct = new URLSearchParams(window.location.search).get('fromProduct');
+      setBreadcrumbProductId(fromProduct);
+    } else if (page === 'product') setBreadcrumbProductId(productSlug);
+    else setBreadcrumbProductId(null);
+  }, [page, productSlug]);
+
+  useEffect(() => {
+    let mounted = true;
+    db.getAll<{ id: string; name: string }>('ecom_categories').then(rows => { if (mounted) setCustomCategories(rows.map(row => row.name).filter(Boolean)); }).catch(() => undefined);
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setBreadcrumbContext(params.get('from') || '');
+    if (page === 'admin') setAdminBreadcrumbSource(params.get('from') || '');
+    else setAdminBreadcrumbSource('');
+  }, [page, slug[1]]);
+
+  useEffect(() => {
+    if (page === 'dashboard') setAccountTab(slug[1] === 'settings' ? 'settings' : slug[1] === 'notifications' ? 'notifications' : 'overview');
+    else if (page === 'orders') setAccountTab('orders');
+  }, [page, slug[1]]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [foundProducts, foundOrders, foundReviews] = await Promise.all([
+        getProducts(),
+        getOrders(),
+        getReviews(),
+      ]);
+      const validProducts = foundProducts.filter((product): product is Product =>
+        Boolean(product && typeof product === 'object' && typeof product.id === 'string' &&
+          typeof product.name === 'string' && typeof product.description === 'string' &&
+          typeof product.category === 'string' && typeof product.price === 'number' &&
+          typeof product.stock === 'number')
+      );
+      if (validProducts.length === 0) {
+        for (const product of PRODUCTS) await createProduct({ ...product, active: true });
+        const seededProducts = await getProducts();
+        setProducts(seededProducts.filter((product): product is Product => Boolean(product && typeof product === 'object' && typeof product.id === 'string' && typeof product.name === 'string')));
+      } else {
+        setProducts(validProducts);
+      }
+      setOrders(foundOrders.filter((order): order is Order => Boolean(order && typeof order === 'object' && typeof order.id === 'string')));
+      setReviews(foundReviews.filter((review): review is Review => Boolean(review && typeof review === 'object' && typeof review.id === 'string' && typeof review.product_id === 'string' && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5)));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Could not load the store.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    auth.getCurrentUser().then(async current => { if (mounted) { setUser(current); try { setCart(await getCart(current?.id ?? 'guest')); } catch { setCart([]); } setCartLoaded(true); setAuthChecked(true); } }).catch(() => { if (mounted) { setUser(null); setCart([]); setCartLoaded(true); setAuthChecked(true); } });
+    void loadData();
+    return () => { mounted = false; };
+  }, [loadData]);
+
+  useEffect(() => {
+    if (!cartLoaded) return;
+    const ownerId = user?.id ?? 'guest';
+    const snapshot = cart.map(line => ({ ...line }));
+    cartSaveQueue.current = cartSaveQueue.current
+      .catch(() => undefined)
+      .then(() => saveCart(ownerId, snapshot))
+      .catch(error => notify.error(error instanceof Error ? error.message : 'Could not save your bag.'));
+  }, [cart, cartLoaded, user, cartSaveQueue]);
+
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => { void getNotifications(user.id).then(setAccountNotifications).catch(() => undefined); };
+    refresh();
+    window.addEventListener('usa-notifications-change', refresh);
+    return () => window.removeEventListener('usa-notifications-change', refresh);
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || (page !== 'orders' && !(page === 'dashboard' && accountTab === 'orders'))) return;
+    // Fetch only when the customer opens order history. No background polling.
+    void getOrders().then(setOrders).catch(() => undefined);
+  }, [user, page, accountTab]);
+
+  useEffect(() => {
+    const productId = page === 'product' ? productSlug : '';
+    const own = user && productId ? reviews.find(review => review.product_id === productId && review.user_id === user.id) : undefined;
+    setReviewRating(own?.rating ?? 5);
+    setReviewBody(own?.body ?? '');
+  }, [user?.id, page, productSlug, reviews]);
+
+  useEffect(() => {
+    if (user) {
+      setCheckoutName(user.name);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (!authChecked) return;
+    const protectedPage = ['checkout', 'dashboard', 'orders', 'thank-you'].includes(page) || page === 'admin';
+    if (protectedPage && !user) window.location.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
+  }, [authChecked, page, user]);
+
+  const activeProducts = useMemo(() => {
+    let result = products.filter(p => p.active);
+    if (category !== 'All') result = result.filter(p => p.category === category);
+    if (query.trim()) {
+      const q = query.toLowerCase();
+      result = result.filter(p => (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q));
+    }
+    if (sort === 'price-low') result.sort((a, b) => a.price - b.price);
+    if (sort === 'price-high') result.sort((a, b) => b.price - a.price);
+    if (sort === 'newest') result.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+    if (sort === 'featured') result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+    return result;
+  }, [products, category, query, sort]);
+
+  const cartDetails = useMemo(() => cart.map(line => {
+    const product = products.find(p => p.id === line.product_id);
+    return product ? { ...line, product } : null;
+  }).filter(Boolean) as (CartLine & { product: Product })[], [cart, products]);
+  const subtotal = cartDetails.reduce((sum, line) => sum + salePrice(line.product) * line.quantity, 0);
+  const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
+  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  // Analytics are derived from delivered orders only.
+  const deliveredOrders = orders.filter(order => order.status === 'delivered');
+  const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.total, 0);
+  const deliveredUnits = deliveredOrders.reduce((sum, order) => sum + order.items.reduce((total, item) => total + item.quantity, 0), 0);
+  const bestSellers = useMemo(() => {
+    const sold = new Map<string, number>();
+    for (const order of orders) {
+      if (order.status !== 'delivered') continue;
+      for (const item of order.items) sold.set(item.product_id, (sold.get(item.product_id) || 0) + item.quantity);
+    }
+    return products.filter(product => product.active)
+      .map(product => ({ product, units: sold.get(product.id) || 0 }))
+      .filter(entry => entry.units > 0)
+      .sort((a, b) => b.units - a.units)
+      .slice(0, 5);
+  }, [orders, products]);
+  const categorySales = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const order of orders) {
+      if (order.status !== 'delivered') continue;
+      for (const item of order.items) {
+        const category = item.category || products.find(product => product.id === item.product_id)?.category || 'Other';
+        totals.set(category, (totals.get(category) || 0) + item.price * item.quantity);
+      }
+    }
+    return [...totals.entries()].map(([name, revenue]) => ({ name, revenue })).sort((a, b) => b.revenue - a.revenue);
+  }, [orders, products]);
+  const averageOrderValue = deliveredOrders.length ? deliveredRevenue / deliveredOrders.length : 0;
+  const purchasedProductIds = new Set(orders.filter(order => order.status !== 'cancelled' && order.user_id === user?.id).flatMap(order => order.items.map(item => item.product_id)));
+  const newArrivals = products.filter(product => product.active && product.created_at && Date.now() - new Date(product.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 10);
+
+  function addToCart(product: Product) {
+    if (product.stock < 1) return notify.error('This item is out of stock.');
+    setCart(current => {
+      const found = current.find(line => line.product_id === product.id);
+      if (found) return current.map(line => line.product_id === product.id ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) } : line);
+      return [...current, { product_id: product.id, quantity: 1 }];
+    });
+    notify.success('Added to your bag.');
+  }
+
+  function updateQuantity(productId: string, quantity: number) {
+    const product = products.find(p => p.id === productId);
+    if (quantity <= 0) return setCart(current => current.filter(line => line.product_id !== productId));
+    if (product && quantity > product.stock) return notify.error('You have reached the available stock.');
+    setCart(current => current.map(line => line.product_id === productId ? { ...line, quantity } : line));
+  }
+
+  async function placeOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError('');
+    if (!checkoutName.trim() || !checkoutPhone.trim() || !checkoutAddress.trim() || !checkoutCity.trim() || !checkoutPostal.trim()) {
+      setFormError('Complete every delivery field before placing your order.'); return;
+    }
+    if (cartDetails.length === 0) { setFormError('Your bag is empty.'); return; }
+    setBusy(true);
+    try {
+      const freshProducts = await getProducts();
+      const orderItems: OrderItem[] = [];
+      for (const line of cartDetails) {
+        const latest = freshProducts.find(p => p.id === line.product.id);
+        if (!latest || !latest.active || latest.stock < line.quantity) throw new Error(latest ? latest.name + ' does not have enough stock.' : 'A product in your bag is no longer available.');
+        orderItems.push({ product_id: latest.id, name: latest.name, price: salePrice(latest), quantity: line.quantity, image: latest.images?.[0] || latest.image, category: latest.category });
+      }
+      for (const item of orderItems) {
+        const latest = freshProducts.find(p => p.id === item.product_id)!;
+        await updateProduct(latest.id, { stock: latest.stock - item.quantity });
+      }
+      const order = await createOrder({
+        user_id: user!.id, customer_name: checkoutName.trim(), customer_email: user!.email,
+        items: orderItems, subtotal, shipping, total: subtotal + shipping,
+        status: 'placed', address: [checkoutAddress, checkoutCity, checkoutPostal].join(', '),
+      });
+      setCart([]);
+      await createNotification({ user_id: user!.id, title: 'Order placed', product_name: orderItems[0]?.name, product_image: orderItems[0]?.image, order_id: order.id, message: orderItems.length > 1 ? `${orderItems[0].name} and ${orderItems.length - 1} more item(s) are in your order.` : `${orderItems[0]?.name || 'Your item'} is in your order.`, href: '/ecommerce/orders' }).catch(() => undefined);
+      await loadData();
+      window.location.href = '/ecommerce/thank-you/' + order.id;
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'We could not place your order. Please try again.');
+      await loadData();
+    } finally { setBusy(false); }
+  }
+
+  async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      const payload = {
+        name: productForm.name.trim(), description: productForm.description.trim(),
+        category: productForm.category, price: Math.round(Number(productForm.price) * (1 - Number(productForm.discount) / 100)), compare_at_price: Number(productForm.discount) > 0 ? Number(productForm.price) : undefined, discount_percent: Number(productForm.discount),
+        stock: Number(productForm.stock), images: productForm.images.map(url => url.trim()).filter(Boolean), image: productForm.images.map(url => url.trim()).filter(Boolean)[0] || productForm.image.trim(),
+        active: true,
+      };
+      if (!payload.name || !payload.description || !Number.isFinite(payload.price) || payload.price <= 0 || !Number.isInteger(payload.stock) || payload.stock < 0 || !Number.isInteger(payload.discount_percent) || payload.discount_percent < 0 || payload.discount_percent > 95) throw new Error('Enter valid product details. Discount must be a whole number from 0 to 95.');
+      if (editing) await updateProduct(editing.id, payload);
+      else await createProduct(payload);
+      setEditing(null);
+      setProductForm({ name: '', description: '', category: 'Footwear', price: '1999', discount: '0', stock: '10', image: '', images: [''] });
+      await loadData();
+      notify.success(editing ? 'Product updated.' : 'Product created.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save product.'); }
+    finally { setBusy(false); }
+  }
+
+  async function createProductCategory() {
+    const name = newCategoryName.trim().replace(/\s+/g, ' ');
+    if (!name) return notify.error('Enter a category name.');
+    if (allProductCategories.some(category => category.toLowerCase() === name.toLowerCase())) return notify.error('That category already exists.');
+    setCategoryBusy(true);
+    try {
+      await db.insert('ecom_categories', { name });
+      setCustomCategories(current => [...current, name]);
+      setProductForm(current => ({ ...current, category: name }));
+      setCategoryFilter(name);
+      setNewCategoryName('');
+      setShowCreateCategory(false);
+      notify.success('Category created.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not create category.'); }
+    finally { setCategoryBusy(false); }
+  }
+
+  async function importProductsFromJson() {
+    setJsonError('');
+    let parsed: unknown;
+    try {
+      const cleanedJson = productJson.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');
+      parsed = JSON.parse(cleanedJson);
+    } catch {
+      setJsonError('That JSON is not valid. Check commas, quotes, and brackets.');
+      return;
+    }
+
+    const entries = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { products?: unknown }).products)
+        ? (parsed as { products: unknown[] }).products
+        : null;
+
+    if (!entries || entries.length === 0) {
+      setJsonError('Paste a JSON array of products, or an object with a "products" array.');
+      return;
+    }
+
+    const allowedCategories = [...new Set(['Footwear', 'Bags', 'Tech', 'Accessories', 'Clothing', 'Home', ...customCategories])];
+    const validated: Array<{
+      name: string; description: string; category: string; price: number;
+      stock: number; image?: string; images?: string[]; discount_percent: number; active: boolean; featured: boolean;
+    }> = [];
+
+    for (let index = 0; index < entries.length; index++) {
+      const item = entries[index];
+      const label = 'Product ' + (index + 1);
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        setJsonError(label + ' must be a JSON object.');
+        return;
+      }
+      const row = item as Record<string, unknown>;
+      const name = typeof row.name === 'string' ? row.name.trim() : '';
+      const description = typeof row.description === 'string' ? row.description.trim() : '';
+      const categoryValue = typeof row.category === 'string' ? row.category.trim() : '';
+      const price = row.price;
+      const stock = row.stock;
+      const discount = row.discount_percent === undefined ? 0 : row.discount_percent;
+      const image = row.image;
+      const images = row.images;
+      if (images !== undefined && (!Array.isArray(images) || images.some(value => typeof value !== 'string'))) {
+        setJsonError(label + ': "images" must be an array of image URL strings.');
+        return;
+      }
+      if (!name || !description) {
+        setJsonError(label + ': "name" and "description" are required text fields.');
+        return;
+      }
+      if (!allowedCategories.includes(categoryValue)) {
+        setJsonError(label + ': category must be one of ' + allowedCategories.join(', ') + '.');
+        return;
+      }
+      if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
+        setJsonError(label + ': "price" must be a number greater than zero.');
+        return;
+      }
+      if (typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0) {
+        setJsonError(label + ': "stock" must be a whole number (zero or more).');
+        return;
+      }
+      if (typeof discount !== 'number' || !Number.isInteger(discount) || discount < 0 || discount > 95) {
+        setJsonError(label + ': "discount_percent" must be a whole number from 0 to 95.');
+        return;
+      }
+      if (image !== undefined && typeof image !== 'string') {
+        setJsonError(label + ': "image" must be a URL string or omitted.');
+        return;
+      }
+      if (row.active !== undefined && typeof row.active !== 'boolean') {
+        setJsonError(label + ': "active" must be true or false.');
+        return;
+      }
+      if (row.featured !== undefined && typeof row.featured !== 'boolean') {
+        setJsonError(label + ': "featured" must be true or false.');
+        return;
+      }
+      validated.push({
+        name, description, category: categoryValue, price, stock,
+        ...(typeof image === 'string' && image.trim() ? { image: image.trim() } : {}),
+        ...(Array.isArray(images) && images.length ? { images: images.map(value => value.trim()).filter(Boolean) } : {}),
+        discount_percent: discount,
+        active: typeof row.active === 'boolean' ? row.active : true,
+        featured: typeof row.featured === 'boolean' ? row.featured : false,
+      });
+    }
+
+    setBusy(true);
+    try {
+      for (const product of validated) {
+        await createProduct({ ...product, price: Math.round(product.price * (1 - product.discount_percent / 100)), compare_at_price: product.discount_percent > 0 ? product.price : undefined });
+      }
+      setProductJson('');
+      await loadData();
+      notify.success(validated.length + ' product' + (validated.length === 1 ? '' : 's') + ' imported.');
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Product import stopped. Some earlier products may already have been added.');
+      await loadData();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleProduct(product: Product) {
+    try {
+      await updateProduct(product.id, { active: !product.active });
+      await loadData();
+      notify.success(product.active ? 'Product hidden from the store.' : 'Product is live in the store.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Update failed.'); }
+  }
+
+  async function deleteProduct(product: Product) {
+    if (!window.confirm('Delete “' + product.name + '”? This cannot be undone.')) return;
+    setBusy(true);
+    try {
+      await removeProduct(product.id);
+      setEditing(current => current?.id === product.id ? null : current);
+      await loadData();
+      notify.success('Product deleted.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete product.'); }
+    finally { setBusy(false); }
+  }
+
+  async function submitProductReview(product: Product) {
+    if (!user) { notify.error('Sign in to write a review.'); return; }
+    const eligibleOrder = orders.find(order => order.user_id === user.id && order.status === 'delivered' && order.items.some(item => item.product_id === product.id));
+    if (!eligibleOrder) { notify.error('You can review this product after its order is delivered.'); return; }
+    const existing = reviews.find(review => review.product_id === product.id && review.user_id === user.id);
+    const body = reviewBody.trim();
+    if (body.length > 1000) { notify.error('Keep your review under 1,000 characters.'); return; }
+    setBusy(true);
+    try {
+      if (existing) {
+        await updateReview(existing.id, { rating: reviewRating, body, customer_name: user.name });
+        setReviews(current => current.map(review => review.id === existing.id ? { ...review, rating: reviewRating, body, customer_name: user.name } : review));
+      } else {
+        const saved = await createReview({ product_id: product.id, user_id: user.id, order_id: eligibleOrder.id, customer_name: user.name, rating: reviewRating, body, visible: true, verified_purchase: true });
+        setReviews(current => [...current, saved as Review]);
+      }
+      notify.success(existing ? 'Your review was updated.' : 'Thanks for sharing your review.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save your review.'); }
+    finally { setBusy(false); }
+  }
+
+  async function toggleReviewVisibility(review: Review) {
+    try {
+      await updateReview(review.id, { visible: review.visible === false });
+      setReviews(current => current.map(item => item.id === review.id ? { ...item, visible: item.visible === false } : item));
+      notify.success(review.visible === false ? 'Review is now public.' : 'Review hidden from the store.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update review.'); }
+  }
+
+  async function changeOrderStatus(order: Order, status: Order['status']) {
+    try {
+      await persistOrderUpdate(order.id, { status });
+      if (status !== order.status) await createNotification({ user_id: order.user_id, title: status === 'cancelled' ? 'Order cancelled' : status === 'delivered' ? 'Order delivered' : status === 'shipped' ? 'Order shipped' : status === 'processing' ? 'Order processing' : 'Order placed', product_name: order.items[0]?.name, product_image: order.items[0]?.image, order_id: order.id, message: order.items.length > 1 ? `${order.items[0]?.name || 'Your item'} and ${order.items.length - 1} more item(s) — ${status}.` : `${order.items[0]?.name || 'Your item'} — ${status}.`, href: '/ecommerce/orders' }).catch(() => undefined);
+      setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
+      notify.success('Order status updated.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update order.'); }
+  }
+
+  async function removeOrderRecord(order: Order) {
+    if (!window.confirm('Delete order #' + order.id.slice(0, 8) + '? This cannot be undone.')) return;
+    try {
+      await removeOrder(order.id);
+      setOrders(current => current.filter(item => item.id !== order.id));
+      notify.success('Order deleted.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete order.'); }
+  }
+
+  async function changeAccountPassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordError('');
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('Your new passwords do not match.');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await auth.changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      notify.success('Your password has been changed.');
+    } catch (error) {
+      setPasswordError(error instanceof Error ? error.message : 'Could not change your password.');
+    } finally {
+      setPasswordBusy(false);
+    }
+  }
+
+  async function deleteMyAccount() {
+    const confirmation = window.prompt('This permanently deletes your local account and its store data. Type DELETE to confirm.');
+    if (confirmation !== 'DELETE') return;
+    setDeleteAccountBusy(true);
+    try {
+      const [ordersToDelete, reviewsToDelete, cartsToDelete] = await Promise.all([
+        db.getAll<Order>('ecom_orders'),
+        db.getAll<Review>('ecom_reviews'),
+        db.getAll<{ id: string; user_id: string }>('ecom_carts'),
+      ]);
+      for (const row of ordersToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_orders', row.id);
+      for (const row of reviewsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_reviews', row.id);
+      for (const row of cartsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_carts', row.id);
+      await deleteUserNotifications(user!.id);
+      await auth.deleteAccount();
+      window.dispatchEvent(new Event('usa-auth-change'));
+      window.location.replace('/');
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Could not delete your account.');
+      setDeleteAccountBusy(false);
+    }
+  }
+
+  async function signOut() {
+    setBusy(true);
+    try { await auth.signOut(); window.location.href = '/login?next=%2Fecommerce'; }
+    catch (error) { notify.error(error instanceof Error ? error.message : 'Sign out failed.'); setBusy(false); }
+  }
+
+  async function changeProductStock(product: Product, amount: number) {
+    const nextStock = Math.max(0, product.stock + amount);
+    try {
+      await updateProduct(product.id, { stock: nextStock });
+      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
+      notify.success('Stock updated.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
+  }
+
+  async function setProductStock(product: Product, value: number) {
+    const nextStock = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    try {
+      await updateProduct(product.id, { stock: nextStock });
+      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
+      notify.success('Stock updated.');
+    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
+  }
+
+  function startEdit(product: Product) {
+    setEditing(product);
+    setProductView('add');
+    const existingImages = Array.isArray(product.images) && product.images.length ? product.images : product.image ? [product.image] : [''];
+    setProductForm({ name: product.name, description: product.description, category: product.category, price: String(product.compare_at_price || product.price), discount: String(discountPercent(product)), stock: String(product.stock), image: existingImages[0] || '', images: existingImages });
+    setSelectedProductImage(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const categories = ['All', ...Array.from(new Set(products.filter(p => p.active).map(p => p.category)))];
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
   const currentRoutePath = page === 'product' ? '/ecommerce/product/' + productSlug
