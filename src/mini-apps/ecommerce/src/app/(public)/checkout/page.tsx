@@ -1,5 +1,5 @@
 // ============================================================================
 // CHECKOUT PAGE — /ecommerce/checkout
 // ============================================================================
-import EcommerceClient from '../../../../app/EcommerceClient';
+import EcommerceClient from '../../controllers/EcommerceController';
 export default function CheckoutPage() { return <EcommerceClient routeKey="checkout" />; }
