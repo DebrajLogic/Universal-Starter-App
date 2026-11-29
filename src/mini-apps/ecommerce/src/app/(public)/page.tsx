@@ -1,5 +1,5 @@
 // ============================================================================
 // PUBLIC STOREFRONT PAGE — /ecommerce
 // ============================================================================
-import EcommerceClient from '../../../../app/EcommerceClient';
+import EcommerceClient from '../../controllers/EcommerceController';
 export default function StorefrontPage() { return <EcommerceClient routeKey="home" />; }
