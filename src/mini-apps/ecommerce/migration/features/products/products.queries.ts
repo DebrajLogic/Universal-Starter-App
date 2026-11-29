@@ -7,6 +7,9 @@ export async function getActiveProducts(): Promise<Product[]> {
   return rows.filter(product => product && typeof product.id === "string" && product.active === true && typeof product.name === "string");
 }
 
+// Keep a familiar name for views that load the public catalog.
+export const getProducts = getActiveProducts;
+
 export async function getAdminProducts(): Promise<Product[]> {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can view product management.");

@@ -1,9 +1,9 @@
 import { getAdminProducts } from "../../features/products/products.queries";
-import { getProductCategories } from "../../features/catalog/catalog.queries";
+import { getProductCategories, getEcommercePrompts } from "../../features/catalog/catalog.queries";
 import { AdminProductsClient } from "../../features/products/components/AdminProductsClient";
 import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
 export async function AdminProductsView() {
-  const [products, categories] = await Promise.all([getAdminProducts(), getProductCategories()]);
-  return <EcommerceShell><AdminProductsClient initialProducts={products} initialCategories={categories} /></EcommerceShell>;
+  const [products, categories, prompts] = await Promise.all([getAdminProducts(), getProductCategories(), getEcommercePrompts()]);
+  return <EcommerceShell><AdminProductsClient initialProducts={products} initialCategories={categories} initialPrompts={prompts} /></EcommerceShell>;
 }

@@ -1,6 +1,4 @@
 // Shared record shapes used by the new Ecommerce views and feature modules.
-// Keep feature-only types inside their owning feature folder.
-
 export type Product = {
   id: string;
   name: string;
@@ -31,11 +29,29 @@ export type Review = {
 };
 
 export type CartLine = { product_id: string; quantity: number };
+export type CartRecord = { id: string; user_id: string; items: CartLine[] };
 
-export type CartRecord = {
-  id: string;
-  user_id: string;
-  items: CartLine[];
+export type OrderItem = {
+  product_id: string;
+  name: string;
+  price: number;
+  quantity: number;
+  image?: string;
+  category?: string;
 };
 
-export type Order = { id: string; user_id: string; customer_name: string; status: "placed" | "processing" | "shipped" | "delivered" | "cancelled"; items: Array<{ product_id: string; quantity: number }> };
+export type Order = {
+  id: string;
+  user_id: string;
+  customer_name: string;
+  customer_email: string;
+  items: OrderItem[];
+  subtotal: number;
+  shipping: number;
+  total: number;
+  status: "placed" | "processing" | "shipped" | "delivered" | "cancelled";
+  address: string;
+  created_at?: string;
+};
+
+export type SavedProductPrompt = { id: string; name: string; body: string; created_at?: string };

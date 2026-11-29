@@ -21,9 +21,7 @@ export function ProductEditorFields({
   onChange: (next: ProductEditorValue) => void;
   disabled?: boolean;
 }) {
-  const update = (key: keyof ProductEditorValue, next: string) =>
-    onChange({ ...value, [key]: next });
-
+  const update = (key: keyof ProductEditorValue, next: string) => onChange({ ...value, [key]: next });
   return (
     <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2 disabled:opacity-60">
       <CheckoutTextField id="product-name" label="Product name" inputProps={{ value: value.name, onChange: e => update("name", e.target.value), required: true, maxLength: 120 }} />
@@ -33,10 +31,13 @@ export function ProductEditorFields({
           {categories.map(category => <option key={category} value={category}>{category}</option>)}
         </select>
       </label>
-      <CheckoutTextField id="product-price" label="Price (INR)" inputProps={{ type: "number", min: 0, value: value.price, onChange: e => update("price", e.target.value), required: true }} />
+      <CheckoutTextField id="product-price" label="Price (INR)" inputProps={{ type: "number", min: 1, value: value.price, onChange: e => update("price", e.target.value), required: true }} />
       <CheckoutTextField id="product-discount" label="Discount (%)" inputProps={{ type: "number", min: 0, max: 95, value: value.discount, onChange: e => update("discount", e.target.value) }} />
       <CheckoutTextField id="product-stock" label="Stock" inputProps={{ type: "number", min: 0, max: 99999, value: value.stock, onChange: e => update("stock", e.target.value), required: true }} />
-      <CheckoutTextField id="product-image" label="Main image URL" inputProps={{ type: "url", value: value.image, onChange: e => update("image", e.target.value) }} />
+      <div className="sm:col-span-2">
+        <CheckoutTextField id="product-image" label="Image URLs (one per line)" multiline textareaProps={{ rows: 3, value: value.image, onChange: e => update("image", e.target.value), placeholder: "https://example.com/main-image.jpg\nhttps://example.com/side-view.jpg" }} />
+        <p className="mt-1 text-xs text-color_5">The first URL is the main product image.</p>
+      </div>
       <div className="sm:col-span-2">
         <CheckoutTextField id="product-description" label="Description" multiline textareaProps={{ rows: 5, value: value.description, onChange: e => update("description", e.target.value), maxLength: 3000 }} />
       </div>
