@@ -9,6 +9,7 @@ import MiniApp_saas_3 from './saas/app';
 export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {
   'blog': MiniApp_blog_0,
   'content-library': MiniApp_content_library_1,
+  'content_library': MiniApp_content_library_1,
   'ecommerce': MiniApp_ecommerce_2,
   'saas': MiniApp_saas_3,
 };
