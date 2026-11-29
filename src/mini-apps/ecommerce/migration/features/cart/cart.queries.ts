@@ -1,13 +1,14 @@
 import "server-only";
-import { auth, db } from "@/MainApp/server";
+import { db } from "@/MainApp/server";
 import type { CartLine, CartRecord, Product } from "../../shared/types";
 import type { CartDetail } from "./cart.types";
+import { getCartIdentity } from "./cart-owner";
 
 export async function getCartLines(): Promise<CartLine[]> {
-  const user = await auth.getCurrentUser();
-  const ownerId = user?.id ?? "guest";
+  const identity = await getCartIdentity();
+  if (!identity.ownerId) return [];
   const rows = await db.getAll<CartRecord>("ecom_carts");
-  const visibleCarts = rows.filter(row => row.user_id === ownerId || (user && row.user_id === "guest"));
+  const visibleCarts = rows.filter(row => row.user_id === identity.ownerId || (identity.userId && identity.guestOwnerId && row.user_id === identity.guestOwnerId));
   const quantities = new Map<string, number>();
   for (const cart of visibleCarts) {
     for (const item of cart.items ?? []) {
