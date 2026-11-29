@@ -73,7 +73,6 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">{provider.name}</span>
-        <span className="mt-0.5 block text-xs text-color_5">{provider.detail}</span>
         <span className="mt-2 inline-flex"><StatusBadge {...status} /></span>
       </span>
       <span className="ml-auto flex shrink-0 flex-col items-end gap-2">
@@ -88,11 +87,6 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
         >
           Test connection
         </ActionButton>
-        {active
-          ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
-          : selectable
-            ? <span className="text-xs font-medium text-color_5">Click card to activate</span>
-            : <span className="text-xs text-color_5">{canSelect ? "Run a connection test first" : "Admin access required or provider unavailable"}</span>}
       </span>
       {error && <FeedbackMessage type="error" message={error} prefix="Connection failed" className="basis-full text-xs" onDismiss={() => onErrorDismiss?.()} />}
       {success && <FeedbackMessage type="success" message={success} prefix="Success" className="basis-full text-xs" onDismiss={() => onSuccessDismiss?.()} />}
