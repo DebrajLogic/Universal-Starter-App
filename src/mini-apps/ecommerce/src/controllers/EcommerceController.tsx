@@ -171,7 +171,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
         Boolean(product && typeof product === 'object' && typeof product.id === 'string' &&
           typeof product.name === 'string' && typeof product.description === 'string' &&
           typeof product.category === 'string' && typeof product.price === 'number' &&
-.          typeof product.stock === 'number')
+          typeof product.stock === 'number')
         );
         ecommerceSessionCache.products = validProducts;
         ecommerceSessionCache.productsLoaded = true;
@@ -281,11 +281,35 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     if (!cartLoaded) return;
     const ownerId = user?.id ?? 'guest';
     const snapshot = cart.map(line => ({ ...line }));
+    ecommerceSessionCache.cart = snapshot;
+    ecommerceSessionCache.cartOwnerId = ownerId;
+    ecommerceSessionCache.cartLoaded = true;
     cartSaveQueue.current = cartSaveQueue.current
       .catch(() => undefined)
       .then(() => saveCart(ownerId, snapshot))
       .catch(error => notify.error(error instanceof Error ? error.message : 'Could not save your bag.'));
   }, [cart, cartLoaded, user, cartSaveQueue]);
+
+  useEffect(() => {
+    if (productsLoaded) {
+      ecommerceSessionCache.products = products;
+      ecommerceSessionCache.productsLoaded = true;
+    }
+  }, [products, productsLoaded]);
+
+  useEffect(() => {
+    if (ordersLoaded) {
+      ecommerceSessionCache.orders = orders;
+      ecommerceSessionCache.ordersLoaded = true;
+    }
+  }, [orders, ordersLoaded]);
+
+  useEffect(() => {
+    if (reviewsLoaded) {
+      ecommerceSessionCache.reviews = reviews;
+      ecommerceSessionCache.reviewsLoaded = true;
+    }
+  }, [reviews, reviewsLoaded]);
 
   useEffect(() => {
     if (!user) return;
