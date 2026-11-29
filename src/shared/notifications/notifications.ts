@@ -1,5 +1,5 @@
-import { db } from '@/DB/db/db_switch';
-import type { BaseRecord } from '@/DB/db/db_contract';
+import { db } from '@/DB';
+import type { BaseRecord } from '@/DB';
 
 export type AppNotification = BaseRecord & {
   user_id: string;
