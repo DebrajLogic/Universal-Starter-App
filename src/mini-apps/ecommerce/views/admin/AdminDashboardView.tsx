@@ -4,6 +4,7 @@ import { getAdminOrders } from "../../features/orders/orders.queries";
 import { getStoreAnalytics } from "../../features/analytics/analytics.queries";
 import { getAdminReviews } from "../../features/reviews/reviews.queries";
 import { AdminWorkspaceClient } from "./AdminWorkspaceClient";
+import { EcommerceShell } from "../../shared/components/EcommerceShell";
 
 export async function AdminDashboardView({ isSuperAdmin = false }: { slug?: string[]; isSuperAdmin?: boolean }) {
   const [products, orders, analytics, categories, prompts, reviewData] = await Promise.all([
@@ -16,6 +17,7 @@ export async function AdminDashboardView({ isSuperAdmin = false }: { slug?: stri
   ]);
 
   return (
+    <EcommerceShell slug={["admin"]} activeTitle="Admin dashboard" showDashboardFooter>
     <AdminWorkspaceClient
       products={products}
       categories={categories}
@@ -26,5 +28,6 @@ export async function AdminDashboardView({ isSuperAdmin = false }: { slug?: stri
       analytics={analytics}
       isSuperAdmin={isSuperAdmin}
     />
+    </EcommerceShell>
   );
 }
