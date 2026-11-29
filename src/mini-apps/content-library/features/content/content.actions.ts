@@ -68,7 +68,6 @@ export async function deleteLibraryResource(id: string) {
   if (!existing) return;
   if (existing.createdBy !== user.id && !auth.hasAccess(user.role, "admin")) throw new Error("You cannot delete this resource.");
   await db.content.delete(id);
-  await services.notifications.getForUser(user.id).catch(() => undefined);
   revalidatePath("/content-library");
   revalidatePath("/content_library");
 }
