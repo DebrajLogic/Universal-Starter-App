@@ -9,7 +9,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db_appwrite } from '@/DB/db/db_services/db_appwrite';
 import type { BaseRecord } from '@/DB/db/db_contract';
 
-export const runtime = 'nodejs';
 
 // ============================================================================
 // 1. ERROR DETAILS
