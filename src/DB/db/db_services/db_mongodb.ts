@@ -125,7 +125,7 @@ function validateId(id: string): ObjectId | string {
   if (typeof id !== "string" || !id.trim() || id.includes(String.fromCharCode(0))) {
     throw new Error("Invalid MongoDB record ID.");
   }
-  return /^[a-fA-F0-9]{24}$/.test(id) ? new ObjectId(id) : id;
+  return /^[a-f0-9]{24}$/.test(id) ? new ObjectId(id) : id;
 }
 
 function idFilter(id: string): Record<string, unknown> {
