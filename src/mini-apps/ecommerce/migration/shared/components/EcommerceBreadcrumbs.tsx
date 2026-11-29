@@ -1,0 +1,15 @@
+import { buildEcommerceBreadcrumbs } from "../lib/breadcrumbs";
+
+export function EcommerceBreadcrumbs({ slug = [], activeTitle }: { slug?: string[]; activeTitle?: string }) {
+  const breadcrumbs = buildEcommerceBreadcrumbs(slug, activeTitle);
+  if (breadcrumbs.length === 0) return null;
+
+  return <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">
+    {breadcrumbs.map((crumb, index) => <span key={crumb.label + index} className="inline-flex items-center gap-2">
+      {index > 0 && <span aria-hidden="true">›</span>}
+      {crumb.href
+        ? <a href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</a>
+        : <span aria-current="page" className="font-semibold text-color_4">{crumb.label}</span>}
+    </span>)}
+  </nav>;
+}
