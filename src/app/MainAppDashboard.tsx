@@ -5,8 +5,10 @@ import Link from "next/link";
 import {
   Activity, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CirclePause,
   Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw,
-  ShieldCheck, SlidersHorizontal, Store, HardDrive,
+  ShieldCheck, SlidersHorizontal, HardDrive,
 } from "lucide-react";
+import { DashboardShell } from "@/MainApp/shared/components/DashboardShell";
+import { DashboardStatCard } from "@/MainApp/shared/components/DashboardStatCard";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
 import {
@@ -191,45 +193,25 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
   };
 
   return (
-    <section className="mt-7 overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm">
-      <div className="grid min-h-[760px] lg:grid-cols-[248px_minmax(0,1fr)]">
-        <aside className="border-b border-color_3 bg-color_2/70 p-3 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-4">
-          <div className="flex items-center gap-3 px-2 py-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_6 text-white"><Store size={19}/></span>
-            <div className="min-w-0"><p className="truncate text-sm font-bold">MainApp</p><p className="text-[11px] text-color_5">Control workspace</p></div>
-          </div>
-          <nav aria-label="MainApp sections" className="mt-3 flex gap-1 overflow-x-auto pb-1 lg:block lg:space-y-5 lg:overflow-visible">
-            {groupedNav.map(({ group, items }) => <div key={group} className="shrink-0 lg:shrink">
-              <p className="hidden px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5 lg:block">{group}</p>
-              <div className="flex gap-1 lg:block lg:space-y-1">
-                {items.map((item) => {
-                  const Icon = item.icon;
-                  const selected = section === item.id;
-                  return <button key={item.id} type="button" onClick={() => { setSection(item.id); setNotice(""); setProviderMessage(""); }}
-                    aria-current={selected ? "page" : undefined}
-                    className={"flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full " + (selected ? "bg-color_6 text-white shadow-sm" : "text-color_5 hover:bg-color_3 hover:text-color_4")}>
-                    <Icon size={16}/><span>{item.label}</span>
-                  </button>;
-                })}
-              </div>
-            </div>)}
-          </nav>
-          <div className="mt-5 hidden rounded-xl border border-color_3 bg-color_1 p-3 lg:block">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-color_5">Current setup</p>
-            <p className="mt-2 flex items-center gap-2 text-xs font-semibold"><Database size={13} className="text-color_6"/>{activeDbName}</p>
-            <p className="mt-1 flex items-center gap-2 text-xs font-semibold"><ShieldCheck size={13} className="text-color_6"/>{activeAuthName}</p>
-          </div>
-        </aside>
-
-        <div className="min-w-0 p-4 sm:p-6 lg:p-8">
-          <header className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-color_3 pb-5">
-            <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_6">MainApp control panel</p>
-              <h1 className="mt-1 text-2xl font-bold tracking-tight">{pageHeading[section].title}</h1>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-color_5">{pageHeading[section].description}</p>
-            </div>
-            <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1.5 text-[11px] font-medium text-color_5">Admin workspace</span>
-          </header>
-
+    <DashboardShell
+      brandName="MainApp"
+      brandSubtitle="Control workspace"
+      brandIcon={LayoutDashboard}
+      eyebrow="MainApp control panel"
+      title={pageHeading[section].title}
+      description={pageHeading[section].description}
+      roleLabel="Admin workspace"
+      navGroups={groupedNav.map(({ group, items }) => ({ label: group, items }))}
+      activeItemId={section}
+      onNavigate={(id) => { setSection(id as Section); setNotice(""); setProviderMessage(""); }}
+      sidebarStatus={
+        <>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-color_5">Current setup</p>
+          <p className="mt-2 flex items-center gap-2 text-xs font-semibold"><Database size={13} className="text-color_6"/>{activeDbName}</p>
+          <p className="mt-1 flex items-center gap-2 text-xs font-semibold"><ShieldCheck size={13} className="text-color_6"/>{activeAuthName}</p>
+        </>
+      }
+    >
           {section === "overview" && <>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
@@ -237,7 +219,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
                 { label: "Enabled apps", value: enabledCount, icon: CheckCircle2 },
                 { label: "Paused apps", value: pausedCount, icon: CirclePause },
                 { label: "Active database", value: activeDbName, icon: Database },
-              ].map((item) => { const Icon = item.icon; return <div key={item.label} className="rounded-xl border border-color_3 bg-color_2 p-4"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-color_1 text-color_6"><Icon size={16}/></span><p className="mt-3 text-xs text-color_5">{item.label}</p><p className="mt-1 text-xl font-bold">{item.value}</p></div>; })}
+              ].map((item) => <DashboardStatCard key={item.label} {...item} />)}
             </div>
             <div className="mt-6 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
               <div className="rounded-xl border border-color_3 p-5">
@@ -293,8 +275,6 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
           {section === "appearance" && <div className="max-w-3xl space-y-5"><div className="rounded-xl border border-color_3 p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Color mode</h2><p className="mt-1 text-xs text-color_5">Switch between light and dark mode.</p></div><button type="button" onClick={toggleMode} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Use {mode === "dark" ? "light" : "dark"} mode</button></div></div><div className="rounded-xl border border-color_3 p-4"><h2 className="font-semibold">Theme</h2><div className="mt-3 grid gap-2 sm:grid-cols-2">{themes.map((item) => <button key={item.name} type="button" onClick={() => setTheme(item.name)} className={"rounded-lg border p-3 text-left text-xs font-semibold " + (theme.name === item.name ? "border-color_6 bg-color_6/10" : "border-color_3 hover:border-color_6")}>{item.name}{theme.name === item.name && <span className="ml-2 text-color_6">Current</span>}<span className="mt-2 flex gap-1">{Object.values(item[mode]).slice(0, 5).map((color, index) => <i key={index} className="h-3 w-6 rounded-full border border-black/10" style={{ backgroundColor: color }}/>)}</span></button>)}</div></div></div>}
 
           {notice && <p role="status" className="mt-5 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs text-color_5">{notice}</p>}
-        </div>
-      </div>
-    </section>
+    </DashboardShell>
   );
 }
