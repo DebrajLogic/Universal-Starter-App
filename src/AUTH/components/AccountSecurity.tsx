@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { auth } from '@/AUTH';
+import { auth } from '../auth/auth_switch';
 
 type NoticeType = 'success' | 'error';
 
