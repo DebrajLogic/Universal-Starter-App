@@ -8,7 +8,7 @@ import { ProductDetailsClient } from "../../features/products/components/Product
 export async function ProductDetailsView({ productId }: { productId: string }) {
   const user = await auth.getCurrentUser();
   const [product, reviewContext, initialCart] = await Promise.all([
-    getProductById(productId), getProductReviewContext(productId), getCartLines(user?.id ?? "guest"),
+    getProductById(productId), getProductReviewContext(productId), getCartLines(),
   ]);
   return <EcommerceShell><ProductDetailsClient product={product} reviews={reviewContext.reviews} eligibleOrderId={reviewContext.eligibleOrderId} ownReview={reviewContext.ownReview} userId={user?.id ?? null} customerName={user?.name || user?.email || "Customer"} initialCart={initialCart}/></EcommerceShell>;
 }
