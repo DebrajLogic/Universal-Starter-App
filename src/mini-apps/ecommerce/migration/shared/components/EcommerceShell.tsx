@@ -1,15 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { auth } from "@/MainApp/server";
-import { getCartLines } from "../../features/cart/cart.queries";
 import { EcommerceHeader } from "./EcommerceHeader";
 
 export type EcommerceCrumb = { label: string; href?: string };
 
 export async function EcommerceShell({ children, breadcrumbs = [] }: { children: ReactNode; breadcrumbs?: EcommerceCrumb[] }) {
   const user = await auth.getCurrentUser();
-  const cartLines = await getCartLines();
-  const cartCount = cartLines.reduce((total, line) => total + line.quantity, 0);
   return <div className="min-h-[60vh]">
     <header className="border-b border-color_3 bg-color_1">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
