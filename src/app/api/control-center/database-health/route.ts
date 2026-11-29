@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       await checkSupabaseConnection();
     } else if (provider === 'appwrite') {
       const { db_appwrite } = await import('@/DB/db/db_services/db_appwrite');
-      await db_appwrite.getAll('usa_health_check');
+      await db_appwrite.getAll('6b0bb6b4000c4b52e947');
     } else {
       return NextResponse.json({ ok: false, error: 'Unknown or unsupported provider.' }, { status: 400 });
     }
