@@ -14,7 +14,7 @@ export type MiniAppOverview = {
   inputs: { group: string; items: string[] }[];
   outputs: { group: string; items: string[] }[];
   stores: AppDataStore[];
-  services: { name: string; role: string; direction: string }[];
+  services: { name: string; role: string; direction: string; receives: string; returns: string }[];
   flow: AppFlowStage[];
   notes: string[];
 };
@@ -52,9 +52,9 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       {name:'usa_notifications',operations:['Read','Create','Update','Delete'],purpose:'Shared user notifications, read state, and order links.'}
     ],
     services: [
-      {name:'AuthContract',role:'Reads the current user and performs sign-in state, password change, sign-out, and account deletion.',direction:'App ⇄ shared auth adapter'},
-      {name:'DbContract',role:'Stable CRUD interface used by app queries and actions.',direction:'App ⇄ active DB adapter'},
-      {name:'Notification service',role:'Creates, reads, marks, and removes user notifications.',direction:'App ⇄ shared notification store'}
+      {name:'AuthContract',role:'Reads the current user and handles account actions through the active auth adapter.',direction:'App ⇄ shared auth adapter',receives:'Current-session lookup; current and new password; sign-out request; account-delete request.',returns:'AuthUser or null; password-change result; sign-out result; account-delete result.'},
+      {name:'DbContract',role:'Stable CRUD interface used by app queries and actions.',direction:'App ⇄ active DB adapter',receives:'Collection name; record ID for read/update/delete; typed data payload for create/update.',returns:'Record arrays; one record or null; created/updated record; completion for delete.'},
+      {name:'Notification service',role:'Creates, reads, marks, and removes user notifications.',direction:'App ⇄ shared notification store',receives:'User ID, title, message, optional product/order details and link; notification ID for read/delete.',returns:'User notification records sorted newest first; saved notification; updated read state; delete completion.'}
     ],
     flow: [
       {title:'People and screens',detail:'Shopper, signed-in customer, or store admin',kind:'input',items:['Route and page state','Search, filters, forms, clicks','Product, cart, order, review, and admin actions']},
@@ -77,7 +77,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     inputs: [{group:'Current inputs',items:['URL path and optional route slug','Click on All Apps, Articles, or Drafts','Click on Subscribe']}],
     outputs: [{group:'Current outputs',items:['Blog shell and active route slug','Info toast after Subscribe is clicked']}],
     stores: [],
-    services: [{name:'Toast service',role:'Shows the subscribe feedback message.',direction:'Blog UI → toast service'}],
+    services: [{name:'Toast service',role:'Shows the subscribe feedback message.',direction:'Blog UI → toast service',receives:'Static subscribe info message.',returns:'Visible info toast only; no subscription record or API response.'}],
     flow: [
       {title:'Visitor',detail:'Opens a blog route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Subscribe click']},
       {title:'Blog mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Subscribe click handler']},
@@ -94,7 +94,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     inputs: [{group:'Current inputs',items:['URL path and optional route slug','Click on All Apps, Overview, or Billing','Click on Sync Data']}],
     outputs: [{group:'Current outputs',items:['SaaS dashboard shell and active route slug','Success toast after Sync Data is clicked']}],
     stores: [],
-    services: [{name:'Toast service',role:'Shows the sync confirmation message.',direction:'SaaS UI → toast service'}],
+    services: [{name:'Toast service',role:'Shows the sync confirmation message.',direction:'SaaS UI → toast service',receives:'Static workspace-synced success message.',returns:'Visible success toast only; no workspace data or sync result.'}],
     flow: [
       {title:'Visitor',detail:'Opens a workspace route or clicks a button',kind:'input',items:['Path and route slug','Navigation click','Sync Data click']},
       {title:'SaaS mini-app',detail:'Renders the current placeholder shell',kind:'app',items:['Header and links','Active route display','Sync click handler']},
