@@ -8,6 +8,7 @@ import type { Product } from "../types";
 
 type EcommerceCartContextValue = {
   cart: CartDetail[];
+  products: Product[];
   cartCount: number;
   addToCart: (product: Product) => void;
   setQuantity: (product: Product, quantity: number) => void;
@@ -17,12 +18,23 @@ type EcommerceCartContextValue = {
 
 const EcommerceCartContext = createContext<EcommerceCartContextValue | null>(null);
 
-export function EcommerceStateProvider({ initialCart, children }: { initialCart: CartDetail[]; children: ReactNode }) {
+export function EcommerceStateProvider({
+  initialCart,
+  initialProducts,
+  children,
+}: {
+  initialCart: CartDetail[];
+  initialProducts: Product[];
+  children: ReactNode;
+}) {
   const [cart, setCart] = useState(initialCart);
+  const [products, setProducts] = useState(initialProducts);
   const cartRef = useRef(initialCart);
   const dirtyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => setProducts(initialProducts), [initialProducts]);
 
   const persist = useCallback((snapshot: CartDetail[]) => {
     const lines = snapshot.map(line => ({ product_id: line.product.id, quantity: line.quantity }));
@@ -109,6 +121,7 @@ export function EcommerceStateProvider({ initialCart, children }: { initialCart:
 
   const value = useMemo(() => ({
     cart,
+    products,
     cartCount: cart.reduce((total, line) => total + line.quantity, 0),
     addToCart,
     setQuantity,
