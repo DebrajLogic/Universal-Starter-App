@@ -4,6 +4,8 @@ import { getMiniApp } from '@/mini-apps/registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { providerSettings } from '@/MainApp/data/provider-settings';
 
+export const dynamic = 'force-dynamic';
+
 type MiniAppComponent = ComponentType<{ slug?: string[] }>;
 
 export default async function MiniAppCatchAllPage({
