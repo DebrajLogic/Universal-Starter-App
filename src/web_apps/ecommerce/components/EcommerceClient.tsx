@@ -149,6 +149,7 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const [deleteAccountBusy, setDeleteAccountBusy] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [breadcrumbProductId, setBreadcrumbProductId] = useState<string | null>(null);
+  const [breadcrumbContext, setBreadcrumbContext] = useState('');
   const [adminBreadcrumbSource, setAdminBreadcrumbSource] = useState('');
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
@@ -157,604 +158,49 @@ function EcommerceContent({ slug = [] }: { slug?: string[] }) {
   const [passwordError, setPasswordError] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
 
-  const aiProductPrompt = `You are a senior e-commerce catalog writer and conversion-focused copywriter.
-
-Generate exactly ${allProductCategories.length} distinct products, with exactly ONE product from each category:
-
-${allProductCategories.map(category => '- ' + category).join('\n')}
-
-### Product requirements
-
-- Create realistic, varied products with different materials, designs, colors, use cases, and price points.
-- Use realistic Indian INR prices.
-- Set stock to either 5 or 6 for every product.
-- Apply discounts to only 2 or 3 randomly selected products. The remaining products must have a discount_percent of 0.
-- Discount percentages must be between 5 and 30 for discounted products.
-- Set active to true for every product.
-- Set featured to true for exactly ONE randomly selected product.
-- Avoid duplicate or repetitive product ideas.
-
-### Product descriptions
-
-Write each description using three copywriting principles from Maria Velso's *Write Copy That Sells*:
-
-1. **Emotional Resonance:** Connect the product to the customer's desires, feelings, and everyday experiences.
-2. **Redefinition:** Turn product features into meaningful benefits. Explain why those features matter.
-3. **Resistance:** Address likely buying objections and reduce hesitation through practical, believable benefits.
-
-Write natural, persuasive descriptions of 60–100 words. Include relevant materials, features, fit or dimensions, use cases, and care instructions. Avoid generic marketing language, exaggerated claims, and repetitive writing.
-
-### Images (MANDATORY)
-
-- Every product MUST have 3–5 real, working image URLs.
-- Use only freely accessible images from Pexels, Pixabay, Openverse, or Wikimedia Commons.
-- Images must permit commercial use under their applicable licenses.
-- Prefer CC0 or public-domain images.
-- Verify image URLs and licensing before including them.
-- Use different images showing the same product from different angles or details.
-- The first image must be the main image.
-- Never invent URLs, use placeholders, or repeat image URLs.
-- If a product lacks enough suitable images, choose another product in the same category.
-
-### Output requirements
-
-Use this exact JSON structure:
-
-{
-"products": [
-{
-"name": "Product name",
-"description": "Product description",
-"category": "${allProductCategories[0] || 'Footwear'}",
-"price": 2499,
-"discount_percent": 0,
-"stock": 5,
-"images": [],
-"active": true,
-"featured": false
-}
-]
-}
-
-### CRITICAL OUTPUT RULES
-
-- Return ONLY a JSON code block.
-- The code block must contain valid, raw JSON.
-- Make the JSON directly copy-pasteable into a .json file or JavaScript seed-data file.
-- No introductions, explanations, notes, or filler text outside the code block.
-- No comments, extra fields, or trailing commas.
-- Use correct JSON data types.
-- Validate that the JSON parses before returning it.`;
-  const page = slug[0] || 'home';
-  const productSlug = slug[1] || '';
-  const isAdmin = user?.role === 'admin';
-  const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
-  useEffect(() => {
-    if (page === 'cart' || page === 'checkout') {
-      const fromProduct = new URLSearchParams(window.location.search).get('fromProduct');
-      setBreadcrumbProductId(fromProduct);
-    } else if (page === 'product') setBreadcrumbProductId(productSlug);
-    else setBreadcrumbProductId(null);
-  }, [page, productSlug]);
-
-  useEffect(() => {
-    let mounted = true;
-    db.getAll<{ id: string; name: string }>('ecom_categories').then(rows => { if (mounted) setCustomCategories(rows.map(row => row.name).filter(Boolean)); }).catch(() => undefined);
-    return () => { mounted = false; };
-  }, []);
-
-  useEffect(() => {
-    if (page === 'admin') setAdminBreadcrumbSource(new URLSearchParams(window.location.search).get('from') || '');
-    else setAdminBreadcrumbSource('');
-  }, [page]);
-
-  useEffect(() => {
-    if (page === 'dashboard') setAccountTab(slug[1] === 'settings' ? 'settings' : slug[1] === 'notifications' ? 'notifications' : 'overview');
-    else if (page === 'orders') setAccountTab('orders');
-  }, [page, slug[1]]);
-
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [foundProducts, foundOrders, foundReviews] = await Promise.all([
-        getProducts(),
-        getOrders(),
-        getReviews(),
-      ]);
-      const validProducts = foundProducts.filter((product): product is Product =>
-        Boolean(product && typeof product === 'object' && typeof product.id === 'string' &&
-          typeof product.name === 'string' && typeof product.description === 'string' &&
-          typeof product.category === 'string' && typeof product.price === 'number' &&
-          typeof product.stock === 'number')
-      );
-      if (validProducts.length === 0) {
-        for (const product of PRODUCTS) await createProduct({ ...product, active: true });
-        const seededProducts = await getProducts();
-        setProducts(seededProducts.filter((product): product is Product => Boolean(product && typeof product === 'object' && typeof product.id === 'string' && typeof product.name === 'string')));
-      } else {
-        setProducts(validProducts);
-      }
-      setOrders(foundOrders.filter((order): order is Order => Boolean(order && typeof order === 'object' && typeof order.id === 'string')));
-      setReviews(foundReviews.filter((review): review is Review => Boolean(review && typeof review === 'object' && typeof review.id === 'string' && typeof review.product_id === 'string' && Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5)));
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : 'Could not load the store.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    let mounted = true;
-    auth.getCurrentUser().then(async current => { if (mounted) { setUser(current); try { setCart(await getCart(current?.id ?? 'guest')); } catch { setCart([]); } setCartLoaded(true); setAuthChecked(true); } }).catch(() => { if (mounted) { setUser(null); setCart([]); setCartLoaded(true); setAuthChecked(true); } });
-    void loadData();
-    return () => { mounted = false; };
-  }, [loadData]);
-
-  useEffect(() => {
-    if (!cartLoaded) return;
-    const ownerId = user?.id ?? 'guest';
-    const snapshot = cart.map(line => ({ ...line }));
-    cartSaveQueue.current = cartSaveQueue.current
-      .catch(() => undefined)
-      .then(() => saveCart(ownerId, snapshot))
-      .catch(error => notify.error(error instanceof Error ? error.message : 'Could not save your bag.'));
-  }, [cart, cartLoaded, user, cartSaveQueue]);
-
-  useEffect(() => {
-    if (!user) return;
-    const refresh = () => { void getNotifications(user.id).then(setAccountNotifications).catch(() => undefined); };
-    refresh();
-    window.addEventListener('usa-notifications-change', refresh);
-    return () => window.removeEventListener('usa-notifications-change', refresh);
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (!user || (page !== 'orders' && !(page === 'dashboard' && accountTab === 'orders'))) return;
-    // Fetch only when the customer opens order history. No background polling.
-    void getOrders().then(setOrders).catch(() => undefined);
-  }, [user, page, accountTab]);
-
-  useEffect(() => {
-    const productId = page === 'product' ? productSlug : '';
-    const own = user && productId ? reviews.find(review => review.product_id === productId && review.user_id === user.id) : undefined;
-    setReviewRating(own?.rating ?? 5);
-    setReviewBody(own?.body ?? '');
-  }, [user?.id, page, productSlug, reviews]);
-
-  useEffect(() => {
-    if (user) {
-      setCheckoutName(user.name);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (!authChecked) return;
-    const protectedPage = ['checkout', 'dashboard', 'orders', 'thank-you'].includes(page) || page === 'admin';
-    if (protectedPage && !user) window.location.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
-  }, [authChecked, page, user]);
-
-  const activeProducts = useMemo(() => {
-    let result = products.filter(p => p.active);
-    if (category !== 'All') result = result.filter(p => p.category === category);
-    if (query.trim()) {
-      const q = query.toLowerCase();
-      result = result.filter(p => (p.name + ' ' + p.description + ' ' + p.category).toLowerCase().includes(q));
-    }
-    if (sort === 'price-low') result.sort((a, b) => a.price - b.price);
-    if (sort === 'price-high') result.sort((a, b) => b.price - a.price);
-    if (sort === 'newest') result.sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
-    if (sort === 'featured') result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-    return result;
-  }, [products, category, query, sort]);
-
-  const cartDetails = useMemo(() => cart.map(line => {
-    const product = products.find(p => p.id === line.product_id);
-    return product ? { ...line, product } : null;
-  }).filter(Boolean) as (CartLine & { product: Product })[], [cart, products]);
-  const subtotal = cartDetails.reduce((sum, line) => sum + salePrice(line.product) * line.quantity, 0);
-  const shipping = subtotal === 0 || subtotal >= 3000 ? 0 : 99;
-  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
-  // Analytics are derived from delivered orders only.
-  const deliveredOrders = orders.filter(order => order.status === 'delivered');
-  const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + order.total, 0);
-  const deliveredUnits = deliveredOrders.reduce((sum, order) => sum + order.items.reduce((total, item) => total + item.quantity, 0), 0);
-  const bestSellers = useMemo(() => {
-    const sold = new Map<string, number>();
-    for (const order of orders) {
-      if (order.status !== 'delivered') continue;
-      for (const item of order.items) sold.set(item.product_id, (sold.get(item.product_id) || 0) + item.quantity);
-    }
-    return products.filter(product => product.active)
-      .map(product => ({ product, units: sold.get(product.id) || 0 }))
-      .filter(entry => entry.units > 0)
-      .sort((a, b) => b.units - a.units)
-      .slice(0, 5);
-  }, [orders, products]);
-  const categorySales = useMemo(() => {
-    const totals = new Map<string, number>();
-    for (const order of orders) {
-      if (order.status !== 'delivered') continue;
-      for (const item of order.items) {
-        const category = item.category || products.find(product => product.id === item.product_id)?.category || 'Other';
-        totals.set(category, (totals.get(category) || 0) + item.price * item.quantity);
-      }
-    }
-    return [...totals.entries()].map(([name, revenue]) => ({ name, revenue })).sort((a, b) => b.revenue - a.revenue);
-  }, [orders, products]);
-  const averageOrderValue = deliveredOrders.length ? deliveredRevenue / deliveredOrders.length : 0;
-  const purchasedProductIds = new Set(orders.filter(order => order.status !== 'cancelled' && order.user_id === user?.id).flatMap(order => order.items.map(item => item.product_id)));
-  const newArrivals = products.filter(product => product.active && product.created_at && Date.now() - new Date(product.created_at).getTime() <= 30 * 24 * 60 * 60 * 1000).sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 10);
-
-  function addToCart(product: Product) {
-    if (product.stock < 1) return notify.error('This item is out of stock.');
-    setCart(current => {
-      const found = current.find(line => line.product_id === product.id);
-      if (found) return current.map(line => line.product_id === product.id ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) } : line);
-      return [...current, { product_id: product.id, quantity: 1 }];
-    });
-    notify.success('Added to your bag.');
-  }
-
-  function updateQuantity(productId: string, quantity: number) {
-    const product = products.find(p => p.id === productId);
-    if (quantity <= 0) return setCart(current => current.filter(line => line.product_id !== productId));
-    if (product && quantity > product.stock) return notify.error('You have reached the available stock.');
-    setCart(current => current.map(line => line.product_id === productId ? { ...line, quantity } : line));
-  }
-
-  async function placeOrder(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFormError('');
-    if (!checkoutName.trim() || !checkoutPhone.trim() || !checkoutAddress.trim() || !checkoutCity.trim() || !checkoutPostal.trim()) {
-      setFormError('Complete every delivery field before placing your order.'); return;
-    }
-    if (cartDetails.length === 0) { setFormError('Your bag is empty.'); return; }
-    setBusy(true);
-    try {
-      const freshProducts = await getProducts();
-      const orderItems: OrderItem[] = [];
-      for (const line of cartDetails) {
-        const latest = freshProducts.find(p => p.id === line.product.id);
-        if (!latest || !latest.active || latest.stock < line.quantity) throw new Error(latest ? latest.name + ' does not have enough stock.' : 'A product in your bag is no longer available.');
-        orderItems.push({ product_id: latest.id, name: latest.name, price: salePrice(latest), quantity: line.quantity, image: latest.images?.[0] || latest.image, category: latest.category });
-      }
-      for (const item of orderItems) {
-        const latest = freshProducts.find(p => p.id === item.product_id)!;
-        await updateProduct(latest.id, { stock: latest.stock - item.quantity });
-      }
-      const order = await createOrder({
-        user_id: user!.id, customer_name: checkoutName.trim(), customer_email: user!.email,
-        items: orderItems, subtotal, shipping, total: subtotal + shipping,
-        status: 'placed', address: [checkoutAddress, checkoutCity, checkoutPostal].join(', '),
-      });
-      setCart([]);
-      await createNotification({ user_id: user!.id, title: 'Order placed', product_name: orderItems[0]?.name, product_image: orderItems[0]?.image, order_id: order.id, message: orderItems.length > 1 ? `${orderItems[0].name} and ${orderItems.length - 1} more item(s) are in your order.` : `${orderItems[0]?.name || 'Your item'} is in your order.`, href: '/ecommerce/orders' }).catch(() => undefined);
-      await loadData();
-      window.location.href = '/ecommerce/thank-you/' + order.id;
-    } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'We could not place your order. Please try again.');
-      await loadData();
-    } finally { setBusy(false); }
-  }
-
-  async function saveProduct(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    try {
-      const payload = {
-        name: productForm.name.trim(), description: productForm.description.trim(),
-        category: productForm.category, price: Math.round(Number(productForm.price) * (1 - Number(productForm.discount) / 100)), compare_at_price: Number(productForm.discount) > 0 ? Number(productForm.price) : undefined, discount_percent: Number(productForm.discount),
-        stock: Number(productForm.stock), images: productForm.images.map(url => url.trim()).filter(Boolean), image: productForm.images.map(url => url.trim()).filter(Boolean)[0] || productForm.image.trim(),
-        active: true,
-      };
-      if (!payload.name || !payload.description || !Number.isFinite(payload.price) || payload.price <= 0 || !Number.isInteger(payload.stock) || payload.stock < 0 || !Number.isInteger(payload.discount_percent) || payload.discount_percent < 0 || payload.discount_percent > 95) throw new Error('Enter valid product details. Discount must be a whole number from 0 to 95.');
-      if (editing) await updateProduct(editing.id, payload);
-      else await createProduct(payload);
-      setEditing(null);
-      setProductForm({ name: '', description: '', category: 'Footwear', price: '1999', discount: '0', stock: '10', image: '', images: [''] });
-      await loadData();
-      notify.success(editing ? 'Product updated.' : 'Product created.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save product.'); }
-    finally { setBusy(false); }
-  }
-
-  async function createProductCategory() {
-    const name = newCategoryName.trim().replace(/\s+/g, ' ');
-    if (!name) return notify.error('Enter a category name.');
-    if (allProductCategories.some(category => category.toLowerCase() === name.toLowerCase())) return notify.error('That category already exists.');
-    setCategoryBusy(true);
-    try {
-      await db.insert('ecom_categories', { name });
-      setCustomCategories(current => [...current, name]);
-      setProductForm(current => ({ ...current, category: name }));
-      setCategoryFilter(name);
-      setNewCategoryName('');
-      setShowCreateCategory(false);
-      notify.success('Category created.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not create category.'); }
-    finally { setCategoryBusy(false); }
-  }
-
-  async function importProductsFromJson() {
-    setJsonError('');
-    let parsed: unknown;
-    try {
-      const cleanedJson = productJson.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '');
-      parsed = JSON.parse(cleanedJson);
-    } catch {
-      setJsonError('That JSON is not valid. Check commas, quotes, and brackets.');
-      return;
-    }
-
-    const entries = Array.isArray(parsed)
-      ? parsed
-      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { products?: unknown }).products)
-        ? (parsed as { products: unknown[] }).products
-        : null;
-
-    if (!entries || entries.length === 0) {
-      setJsonError('Paste a JSON array of products, or an object with a "products" array.');
-      return;
-    }
-
-    const allowedCategories = [...new Set(['Footwear', 'Bags', 'Tech', 'Accessories', 'Clothing', 'Home', ...customCategories])];
-    const validated: Array<{
-      name: string; description: string; category: string; price: number;
-      stock: number; image?: string; images?: string[]; discount_percent: number; active: boolean; featured: boolean;
-    }> = [];
-
-    for (let index = 0; index < entries.length; index++) {
-      const item = entries[index];
-      const label = 'Product ' + (index + 1);
-      if (!item || typeof item !== 'object' || Array.isArray(item)) {
-        setJsonError(label + ' must be a JSON object.');
-        return;
-      }
-      const row = item as Record<string, unknown>;
-      const name = typeof row.name === 'string' ? row.name.trim() : '';
-      const description = typeof row.description === 'string' ? row.description.trim() : '';
-      const categoryValue = typeof row.category === 'string' ? row.category.trim() : '';
-      const price = row.price;
-      const stock = row.stock;
-      const discount = row.discount_percent === undefined ? 0 : row.discount_percent;
-      const image = row.image;
-      const images = row.images;
-      if (images !== undefined && (!Array.isArray(images) || images.some(value => typeof value !== 'string'))) {
-        setJsonError(label + ': "images" must be an array of image URL strings.');
-        return;
-      }
-      if (!name || !description) {
-        setJsonError(label + ': "name" and "description" are required text fields.');
-        return;
-      }
-      if (!allowedCategories.includes(categoryValue)) {
-        setJsonError(label + ': category must be one of ' + allowedCategories.join(', ') + '.');
-        return;
-      }
-      if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
-        setJsonError(label + ': "price" must be a number greater than zero.');
-        return;
-      }
-      if (typeof stock !== 'number' || !Number.isInteger(stock) || stock < 0) {
-        setJsonError(label + ': "stock" must be a whole number (zero or more).');
-        return;
-      }
-      if (typeof discount !== 'number' || !Number.isInteger(discount) || discount < 0 || discount > 95) {
-        setJsonError(label + ': "discount_percent" must be a whole number from 0 to 95.');
-        return;
-      }
-      if (image !== undefined && typeof image !== 'string') {
-        setJsonError(label + ': "image" must be a URL string or omitted.');
-        return;
-      }
-      if (row.active !== undefined && typeof row.active !== 'boolean') {
-        setJsonError(label + ': "active" must be true or false.');
-        return;
-      }
-      if (row.featured !== undefined && typeof row.featured !== 'boolean') {
-        setJsonError(label + ': "featured" must be true or false.');
-        return;
-      }
-      validated.push({
-        name, description, category: categoryValue, price, stock,
-        ...(typeof image === 'string' && image.trim() ? { image: image.trim() } : {}),
-        ...(Array.isArray(images) && images.length ? { images: images.map(value => value.trim()).filter(Boolean) } : {}),
-        discount_percent: discount,
-        active: typeof row.active === 'boolean' ? row.active : true,
-        featured: typeof row.featured === 'boolean' ? row.featured : false,
-      });
-    }
-
-    setBusy(true);
-    try {
-      for (const product of validated) {
-        await createProduct({ ...product, price: Math.round(product.price * (1 - product.discount_percent / 100)), compare_at_price: product.discount_percent > 0 ? product.price : undefined });
-      }
-      setProductJson('');
-      await loadData();
-      notify.success(validated.length + ' product' + (validated.length === 1 ? '' : 's') + ' imported.');
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : 'Product import stopped. Some earlier products may already have been added.');
-      await loadData();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleProduct(product: Product) {
-    try {
-      await updateProduct(product.id, { active: !product.active });
-      await loadData();
-      notify.success(product.active ? 'Product hidden from the store.' : 'Product is live in the store.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Update failed.'); }
-  }
-
-  async function deleteProduct(product: Product) {
-    if (!window.confirm('Delete “' + product.name + '”? This cannot be undone.')) return;
-    setBusy(true);
-    try {
-      await removeProduct(product.id);
-      setEditing(current => current?.id === product.id ? null : current);
-      await loadData();
-      notify.success('Product deleted.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete product.'); }
-    finally { setBusy(false); }
-  }
-
-  async function submitProductReview(product: Product) {
-    if (!user) { notify.error('Sign in to write a review.'); return; }
-    const eligibleOrder = orders.find(order => order.user_id === user.id && order.status === 'delivered' && order.items.some(item => item.product_id === product.id));
-    if (!eligibleOrder) { notify.error('You can review this product after its order is delivered.'); return; }
-    const existing = reviews.find(review => review.product_id === product.id && review.user_id === user.id);
-    const body = reviewBody.trim();
-    if (body.length > 1000) { notify.error('Keep your review under 1,000 characters.'); return; }
-    setBusy(true);
-    try {
-      if (existing) {
-        await updateReview(existing.id, { rating: reviewRating, body, customer_name: user.name });
-        setReviews(current => current.map(review => review.id === existing.id ? { ...review, rating: reviewRating, body, customer_name: user.name } : review));
-      } else {
-        const saved = await createReview({ product_id: product.id, user_id: user.id, order_id: eligibleOrder.id, customer_name: user.name, rating: reviewRating, body, visible: true, verified_purchase: true });
-        setReviews(current => [...current, saved as Review]);
-      }
-      notify.success(existing ? 'Your review was updated.' : 'Thanks for sharing your review.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not save your review.'); }
-    finally { setBusy(false); }
-  }
-
-  async function toggleReviewVisibility(review: Review) {
-    try {
-      await updateReview(review.id, { visible: review.visible === false });
-      setReviews(current => current.map(item => item.id === review.id ? { ...item, visible: item.visible === false } : item));
-      notify.success(review.visible === false ? 'Review is now public.' : 'Review hidden from the store.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update review.'); }
-  }
-
-  async function changeOrderStatus(order: Order, status: Order['status']) {
-    try {
-      await persistOrderUpdate(order.id, { status });
-      if (status !== order.status) await createNotification({ user_id: order.user_id, title: status === 'cancelled' ? 'Order cancelled' : status === 'delivered' ? 'Order delivered' : status === 'shipped' ? 'Order shipped' : status === 'processing' ? 'Order processing' : 'Order placed', product_name: order.items[0]?.name, product_image: order.items[0]?.image, order_id: order.id, message: order.items.length > 1 ? `${order.items[0]?.name || 'Your item'} and ${order.items.length - 1} more item(s) — ${status}.` : `${order.items[0]?.name || 'Your item'} — ${status}.`, href: '/ecommerce/orders' }).catch(() => undefined);
-      setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
-      notify.success('Order status updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update order.'); }
-  }
-
-  async function removeOrderRecord(order: Order) {
-    if (!window.confirm('Delete order #' + order.id.slice(0, 8) + '? This cannot be undone.')) return;
-    try {
-      await removeOrder(order.id);
-      setOrders(current => current.filter(item => item.id !== order.id));
-      notify.success('Order deleted.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not delete order.'); }
-  }
-
-  async function changeAccountPassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPasswordError('');
-    if (newPassword !== confirmNewPassword) {
-      setPasswordError('Your new passwords do not match.');
-      return;
-    }
-    setPasswordBusy(true);
-    try {
-      await auth.changePassword(currentPassword, newPassword);
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmNewPassword('');
-      notify.success('Your password has been changed.');
-    } catch (error) {
-      setPasswordError(error instanceof Error ? error.message : 'Could not change your password.');
-    } finally {
-      setPasswordBusy(false);
-    }
-  }
-
-  async function deleteMyAccount() {
-    const confirmation = window.prompt('This permanently deletes your local account and its store data. Type DELETE to confirm.');
-    if (confirmation !== 'DELETE') return;
-    setDeleteAccountBusy(true);
-    try {
-      const [ordersToDelete, reviewsToDelete, cartsToDelete] = await Promise.all([
-        db.getAll<Order>('ecom_orders'),
-        db.getAll<Review>('ecom_reviews'),
-        db.getAll<{ id: string; user_id: string }>('ecom_carts'),
-      ]);
-      for (const row of ordersToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_orders', row.id);
-      for (const row of reviewsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_reviews', row.id);
-      for (const row of cartsToDelete.filter(item => item.user_id === user!.id)) await db.remove('ecom_carts', row.id);
-      await deleteUserNotifications(user!.id);
-      await auth.deleteAccount();
-      window.dispatchEvent(new Event('usa-auth-change'));
-      window.location.replace('/');
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : 'Could not delete your account.');
-      setDeleteAccountBusy(false);
-    }
-  }
-
-  async function signOut() {
-    setBusy(true);
-    try { await auth.signOut(); window.location.href = '/login?next=%2Fecommerce'; }
-    catch (error) { notify.error(error instanceof Error ? error.message : 'Sign out failed.'); setBusy(false); }
-  }
-
-  async function changeProductStock(product: Product, amount: number) {
-    const nextStock = Math.max(0, product.stock + amount);
-    try {
-      await updateProduct(product.id, { stock: nextStock });
-      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
-      notify.success('Stock updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
-  }
-
-  async function setProductStock(product: Product, value: number) {
-    const nextStock = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-    try {
-      await updateProduct(product.id, { stock: nextStock });
-      setProducts(current => current.map(item => item.id === product.id ? { ...item, stock: nextStock } : item));
-      notify.success('Stock updated.');
-    } catch (error) { notify.error(error instanceof Error ? error.message : 'Could not update stock.'); }
-  }
-
-  function startEdit(product: Product) {
-    setEditing(product);
-    setProductView('add');
-    const existingImages = Array.isArray(product.images) && product.images.length ? product.images : product.image ? [product.image] : [''];
-    setProductForm({ name: product.name, description: product.description, category: product.category, price: String(product.compare_at_price || product.price), discount: String(discountPercent(product)), stock: String(product.stock), image: existingImages[0] || '', images: existingImages });
-    setSelectedProductImage(0);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  const allProductCategories = [...new Set(['Footwear', 'Bags', 'Tech', 'Accessories', 'Clothing', 'Home', ...customCategories, ...products.map(product => product.category)])].filter(Boolean);
   const categories = ['All', ...Array.from(new Set(products.filter(p => p.active).map(p => p.category)))];
   const listedProducts = products.filter(product => categoryFilter === 'All' || product.category === categoryFilter);
-  const adminSourcePath = page === 'product' ? '/ecommerce/product/' + productSlug : page === 'cart' || page === 'checkout' ? '/ecommerce/' + page + (breadcrumbProductId ? '?fromProduct=' + encodeURIComponent(breadcrumbProductId) : '') : '/ecommerce';
+  const currentRoutePath = page === 'product' ? '/ecommerce/product/' + productSlug
+    : page === 'dashboard' ? '/ecommerce/dashboard' + (slug[1] ? '/' + slug[1] : '')
+    : page === 'orders' ? '/ecommerce/orders'
+    : page === 'cart' || page === 'checkout' ? '/ecommerce/' + page + (breadcrumbProductId ? '?fromProduct=' + encodeURIComponent(breadcrumbProductId) : '')
+    : '/ecommerce';
+  const inheritedBreadcrumbContext = page === 'product' ? currentRoutePath : breadcrumbContext;
+  const adminSourcePath = inheritedBreadcrumbContext || currentRoutePath;
   const adminHref = '/ecommerce/admin?from=' + encodeURIComponent(adminSourcePath);
+  const withBreadcrumbContext = (href: string) => inheritedBreadcrumbContext ? href + '?from=' + encodeURIComponent(inheritedBreadcrumbContext) : href;
   const breadcrumbTrail: Array<{ label: string; href?: string }> = [];
-  if (page !== 'home') {
-    if (page === 'admin') {
-      const source = adminBreadcrumbSource;
-      const sourceMatch = source.match(/^\/ecommerce\/product\/([^/?#]+)/);
-      breadcrumbTrail.push({ label: 'Shop', href: '/ecommerce' });
-      if (sourceMatch) {
-        const sourceProduct = products.find(item => item.id === sourceMatch[1]);
-        breadcrumbTrail.push({ label: sourceProduct?.name || 'Product', href: '/ecommerce/product/' + sourceMatch[1] });
-      } else if (source.startsWith('/ecommerce/dashboard')) breadcrumbTrail.push({ label: 'My account', href: '/ecommerce/dashboard' });
-      else if (source.startsWith('/ecommerce/orders')) breadcrumbTrail.push({ label: 'My orders', href: '/ecommerce/orders' });
-      breadcrumbTrail.push({ label: 'Admin Dashboard' });
-    } else {
-    breadcrumbTrail.push({ label: 'Shop', href: '/ecommerce' });
-    if (page === 'dashboard') {
+  const addContextCrumb = (source: string) => {
+    const productMatch = source.match(/^\/ecommerce\/product\/([^/?#]+)/);
+    if (productMatch) {
+      const sourceProduct = products.find(item => item.id === productMatch[1]);
+      breadcrumbTrail.push({ label: sourceProduct?.name || 'Product', href: '/ecommerce/product/' + productMatch[1] });
+    } else if (source.startsWith('/ecommerce/orders')) {
+      breadcrumbTrail.push({ label: 'My orders', href: '/ecommerce/orders' });
+    } else if (source.startsWith('/ecommerce/dashboard')) {
       breadcrumbTrail.push({ label: 'My account', href: '/ecommerce/dashboard' });
+      if (source.includes('/settings')) breadcrumbTrail.push({ label: 'Settings', href: '/ecommerce/dashboard/settings' });
+      else if (source.includes('/notifications')) breadcrumbTrail.push({ label: 'Notifications', href: '/ecommerce/dashboard/notifications' });
+    }
+  };
+  if (page !== 'home') {
+    breadcrumbTrail.push({ label: 'Shop', href: '/ecommerce' });
+    if (page === 'admin') {
+      addContextCrumb(adminBreadcrumbSource);
+      breadcrumbTrail.push({ label: 'Admin Dashboard' });
+    } else if (page === 'dashboard') {
+      addContextCrumb(breadcrumbContext);
+      breadcrumbTrail.push({ label: 'My account', href: withBreadcrumbContext('/ecommerce/dashboard') });
       if (slug[1]) breadcrumbTrail.push({ label: slug[1] === 'settings' ? 'Settings' : slug[1] === 'notifications' ? 'Notifications' : slug[1] });
+    } else if (page === 'orders') {
+      addContextCrumb(breadcrumbContext);
+      breadcrumbTrail.push({ label: 'My orders' });
     } else {
       const labels: Record<string, string> = {
         product: products.find(item => item.id === productSlug)?.name || 'Product',
         cart: 'Shopping bag',
         checkout: 'Checkout',
         'thank-you': 'Order confirmation',
-        orders: 'My orders',
-        admin: 'Admin dashboard',
       };
       if (page === 'cart' && breadcrumbProductId) {
         const previousProduct = products.find(item => item.id === breadcrumbProductId);
@@ -768,7 +214,6 @@ Use this exact JSON structure:
         breadcrumbTrail.push({ label: 'Shopping bag', href: '/ecommerce/cart' });
       }
       breadcrumbTrail.push({ label: labels[page] || page });
-    }
     }
   }
 
@@ -786,9 +231,9 @@ Use this exact JSON structure:
       </button>
       {accountMenuOpen && <div className="absolute right-0 top-14 z-50 w-60 overflow-hidden rounded-xl border border-color_3 bg-color_2 py-2 shadow-xl">
         <div className="border-b border-color_3 px-4 py-3"><p className="text-sm font-semibold text-color_4">{user?.name || 'Your account'}</p><p className="mt-0.5 truncate text-xs text-color_5">{user?.email}</p>{isAdmin && <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-800"><ShieldCheck size={11}/> Administrator</span>}</div>
-        <Link onClick={() => setAccountMenuOpen(false)} href="/ecommerce/dashboard" className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">My account</Link>
-        <Link onClick={() => setAccountMenuOpen(false)} href="/ecommerce/orders" className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">My orders</Link>
-        <Link onClick={() => setAccountMenuOpen(false)} href="/ecommerce/dashboard/settings" className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">Settings</Link>
+        <Link onClick={() => setAccountMenuOpen(false)} href={withBreadcrumbContext('/ecommerce/dashboard')} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">My account</Link>
+        <Link onClick={() => setAccountMenuOpen(false)} href={withBreadcrumbContext('/ecommerce/orders')} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">My orders</Link>
+        <Link onClick={() => setAccountMenuOpen(false)} href={withBreadcrumbContext('/ecommerce/dashboard/settings')} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">Settings</Link>
         {isAdmin && <Link onClick={() => setAccountMenuOpen(false)} href={adminHref} className="block px-4 py-2.5 text-sm text-color_4 hover:bg-color_3">Admin dashboard</Link>}
         <button type="button" onClick={() => { setAccountMenuOpen(false); void signOut(); }} className="mt-1 flex w-full items-center gap-2 border-t border-color_3 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"><LogOut size={15}/> Sign out</button>
       </div>}
@@ -875,7 +320,7 @@ Use this exact JSON structure:
             </div>
           </section>;
         })()}
-        {(page === 'dashboard' || page === 'orders') && <section className="py-8"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your space</p><h1 className="mt-2 font-serif text-5xl">Hello, {user?.name.split(' ')[0]}.</h1><p className="mt-3 text-color_5">Your orders, your details, all in one place.</p><div className="mt-10 grid gap-6 lg:grid-cols-[260px_1fr]"><aside className="h-fit rounded-2xl bg-color_2 p-5"><div className="flex items-center gap-3 border-b border-color_3 pb-5"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-color_3"><UserRound/></div><div><p className="font-medium">{user?.name}</p><p className="text-xs text-color_5">{user?.email}</p></div></div><nav className="mt-4 space-y-1 text-sm"><button type="button" onClick={() => { setAccountTab('overview'); router.push('/ecommerce/dashboard'); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'overview' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Overview</button><button type="button" onClick={() => { setAccountTab('orders'); router.push('/ecommerce/orders'); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'orders' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>My orders</button><button type="button" onClick={() => { setAccountTab('notifications'); router.push('/ecommerce/dashboard/notifications'); }} className={'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'notifications' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}><span>Notifications</span>{accountNotifications.filter(item => !item.read_at).length > 0 && <span className="rounded-full bg-color_6 px-2 py-0.5 text-[10px] font-bold text-white">{accountNotifications.filter(item => !item.read_at).length}</span>}</button><button type="button" onClick={() => { setAccountTab('settings'); router.push('/ecommerce/dashboard/settings'); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'settings' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Settings</button>{isAdmin && <Link href="/ecommerce/admin" className="block rounded-lg px-3 py-2.5 hover:bg-color_3">Admin panel</Link>}<button onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-red-600 hover:bg-red-50"><LogOut size={15}/> Sign out</button></nav></aside><div className="min-w-0">{accountTab === 'notifications' ? <section className="rounded-2xl bg-color_2 p-6"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your updates</p><h2 className="mt-2 font-serif text-3xl">Notifications</h2><p className="mt-2 text-sm text-color_5">Order updates and important account messages.</p></div>{accountNotifications.length === 0 ? <p className="py-12 text-center text-sm text-color_5">You’re all caught up. New updates will show up here.</p> : <div className="divide-y divide-color_3">{accountNotifications.map(item => <article key={item.id} className={'flex items-start gap-4 py-4 ' + (item.read_at ? 'opacity-[0.55]' : '')}><div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-color_3 bg-color_3">{item.product_image ? <img src={item.product_image} alt={item.product_name || 'Product'} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-color_5"><Package size={20}/></div>}</div><div className="min-w-0 flex-1"><p className="font-semibold">{item.title}</p><p className="mt-1 text-sm leading-6 text-color_5">{item.product_name ? item.product_name + ' · ' : ''}{item.message.replace(/order #[a-f0-9]{8}/i, 'order')}</p><p className="mt-1 text-xs text-color_5">{item.created_at ? new Date(item.created_at).toLocaleString() : 'Just now'}</p>{item.href && <Link href={item.href} className="mt-2 inline-block text-xs font-semibold text-color_6 hover:underline">Open</Link>}</div><div className="flex shrink-0 gap-1">{!item.read_at && <button type="button" onClick={async () => { await import('@/shared/notifications/notifications').then(api => api.markNotificationRead(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs hover:bg-color_3">Mark read</button>}<button type="button" onClick={async () => { await import('@/shared/notifications/notifications').then(api => api.deleteNotification(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10">Delete</button></div></article>)}</div>}</section>  : accountTab === 'settings' ? <section className="rounded-2xl bg-color_2 p-6">
+        {(page === 'dashboard' || page === 'orders') && <section className="py-8"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your space</p><h1 className="mt-2 font-serif text-5xl">Hello, {user?.name.split(' ')[0]}.</h1><p className="mt-3 text-color_5">Your orders, your details, all in one place.</p><div className="mt-10 grid gap-6 lg:grid-cols-[260px_1fr]"><aside className="h-fit rounded-2xl bg-color_2 p-5"><div className="flex items-center gap-3 border-b border-color_3 pb-5"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-color_3"><UserRound/></div><div><p className="font-medium">{user?.name}</p><p className="text-xs text-color_5">{user?.email}</p></div></div><nav className="mt-4 space-y-1 text-sm"><button type="button" onClick={() => { setAccountTab('overview'); router.push(withBreadcrumbContext('/ecommerce/dashboard')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'overview' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Overview</button><button type="button" onClick={() => { setAccountTab('orders'); router.push(withBreadcrumbContext('/ecommerce/orders')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'orders' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>My orders</button><button type="button" onClick={() => { setAccountTab('notifications'); router.push(withBreadcrumbContext('/ecommerce/dashboard/notifications')); }} className={'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'notifications' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}><span>Notifications</span>{accountNotifications.filter(item => !item.read_at).length > 0 && <span className="rounded-full bg-color_6 px-2 py-0.5 text-[10px] font-bold text-white">{accountNotifications.filter(item => !item.read_at).length}</span>}</button><button type="button" onClick={() => { setAccountTab('settings'); router.push(withBreadcrumbContext('/ecommerce/dashboard/settings')); }} className={'block w-full rounded-lg px-3 py-2.5 text-left ' + (accountTab === 'settings' ? 'bg-color_3 font-medium' : 'hover:bg-color_3')}>Settings</button>{isAdmin && <Link href={adminHref} className="block rounded-lg px-3 py-2.5 hover:bg-color_3">Admin panel</Link>}<button onClick={() => void signOut()} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-red-600 hover:bg-red-50"><LogOut size={15}/> Sign out</button></nav></aside><div className="min-w-0">{accountTab === 'notifications' ? <section className="rounded-2xl bg-color_2 p-6"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Your updates</p><h2 className="mt-2 font-serif text-3xl">Notifications</h2><p className="mt-2 text-sm text-color_5">Order updates and important account messages.</p></div>{accountNotifications.length === 0 ? <p className="py-12 text-center text-sm text-color_5">You’re all caught up. New updates will show up here.</p> : <div className="divide-y divide-color_3">{accountNotifications.map(item => <article key={item.id} className={'flex items-start gap-4 py-4 ' + (item.read_at ? 'opacity-[0.55]' : '')}><div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-color_3 bg-color_3">{item.product_image ? <img src={item.product_image} alt={item.product_name || 'Product'} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-color_5"><Package size={20}/></div>}</div><div className="min-w-0 flex-1"><p className="font-semibold">{item.title}</p><p className="mt-1 text-sm leading-6 text-color_5">{item.product_name ? item.product_name + ' · ' : ''}{item.message.replace(/order #[a-f0-9]{8}/i, 'order')}</p><p className="mt-1 text-xs text-color_5">{item.created_at ? new Date(item.created_at).toLocaleString() : 'Just now'}</p>{item.href && <Link href={item.href} className="mt-2 inline-block text-xs font-semibold text-color_6 hover:underline">Open</Link>}</div><div className="flex shrink-0 gap-1">{!item.read_at && <button type="button" onClick={async () => { await import('@/shared/notifications/notifications').then(api => api.markNotificationRead(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs hover:bg-color_3">Mark read</button>}<button type="button" onClick={async () => { await import('@/shared/notifications/notifications').then(api => api.deleteNotification(item.id)); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs text-red-500 hover:bg-red-500/10">Delete</button></div></article>)}</div>}</section>  : accountTab === 'settings' ? <section className="rounded-2xl bg-color_2 p-6">
   <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-color_5">Your preferences</p><h2 className="mt-2 font-serif text-3xl">Settings</h2><p className="mt-2 text-sm text-color_5">Set the look and feel of your store.</p></div>
   <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-b border-color_3 pb-5">
     <div><h3 className="text-sm font-semibold">Color mode</h3><p className="mt-1 text-xs text-color_5">Choose light or dark mode.</p></div>
@@ -888,7 +333,7 @@ Use this exact JSON structure:
     </button>)}</div>
   </div>
 </section> : accountTab === 'overview' ? <><div className="grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id).length}</p><p className="text-xs text-color_5">Total orders</p></div><div className="rounded-2xl bg-color_2 p-5"><Truck className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id && ['placed','processing','shipped'].includes(o.status)).length}</p><p className="text-xs text-color_5">On the way</p></div><div className="rounded-2xl bg-color_2 p-5"><Check className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.filter(o => o.user_id === user?.id && o.status === 'delivered').length}</p><p className="text-xs text-color_5">Delivered</p></div></div><section className="mt-6 overflow-hidden rounded-2xl border border-color_3 bg-color_2 shadow-sm"><div className="border-b border-color_3 px-6 py-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_3"><ShieldCheck size={19}/></div><div><h2 className="text-lg font-semibold">Account security</h2><p className="mt-1 text-sm text-color_5">Update your password and check each field before saving.</p></div></div></div><form onSubmit={changeAccountPassword} className="grid gap-5 p-6 sm:grid-cols-2"><label className="block text-xs font-semibold text-color_5 sm:col-span-2">Current password<div className="relative mt-2"><input required type={showCurrentPassword ? 'text' : 'password'} autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} className="w-full rounded-xl border border-color_3 bg-color_1 px-4 py-3 pr-12 text-sm text-color_4 outline-none transition focus:border-color_6"/><button type="button" onClick={() => setShowCurrentPassword(value => !value)} aria-label={showCurrentPassword ? 'Hide current password' : 'Show current password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-color_5 hover:text-color_4">{showCurrentPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label><label className="block text-xs font-semibold text-color_5">New password<div className="relative mt-2"><input required type={showNewPassword ? 'text' : 'password'} minLength={8} maxLength={128} autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="w-full rounded-xl border border-color_3 bg-color_1 px-4 py-3 pr-12 text-sm text-color_4 outline-none transition focus:border-color_6"/><button type="button" onClick={() => setShowNewPassword(value => !value)} aria-label={showNewPassword ? 'Hide new password' : 'Show new password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-color_5 hover:text-color_4">{showNewPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div><span className="mt-1.5 block text-[11px] font-normal text-color_5">Use at least 8 characters.</span></label><label className="block text-xs font-semibold text-color_5">Confirm new password<div className="relative mt-2"><input required type={showConfirmPassword ? 'text' : 'password'} minLength={8} maxLength={128} autoComplete="new-password" value={confirmNewPassword} onChange={event => setConfirmNewPassword(event.target.value)} className="w-full rounded-xl border border-color_3 bg-color_1 px-4 py-3 pr-12 text-sm text-color_4 outline-none transition focus:border-color_6"/><button type="button" onClick={() => setShowConfirmPassword(value => !value)} aria-label={showConfirmPassword ? 'Hide confirmation password' : 'Show confirmation password'} className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-color_5 hover:text-color_4">{showConfirmPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div></label>{passwordError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 sm:col-span-2">{passwordError}</p>}<div className="flex items-center justify-between gap-3 sm:col-span-2"><p className="text-[11px] text-color_5">Passwords stay hidden unless you choose to reveal them.</p><button type="submit" disabled={passwordBusy || !currentPassword || !newPassword || !confirmNewPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">{passwordBusy ? 'Updating…' : 'Update password'}</button></div></form></section><section className="mt-6 rounded-2xl border border-red-500/30 bg-color_2 p-6"><h2 className="text-lg font-semibold text-red-600">Delete account</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">Permanently delete your local account, order history, reviews, cart, and notifications. This cannot be undone.</p><button type="button" onClick={() => void deleteMyAccount()} disabled={deleteAccountBusy} className="mt-4 rounded-full border border-red-500/40 px-5 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-500/10 disabled:opacity-50">{deleteAccountBusy ? 'Deleting account…' : 'Delete my account'}</button></section><div className="mt-8 rounded-2xl bg-color_2 p-6"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Recent orders</h2><button type="button" onClick={() => { setAccountTab('orders'); if (page !== 'orders') router.push('/ecommerce/orders'); }} className="text-sm underline">View all</button></div>{orders.filter(o => o.user_id === user?.id).length === 0 ? <p className="py-12 text-center text-sm text-color_5">Your first order will show up here.</p> : orders.filter(o => o.user_id === user?.id).slice().sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0,5).map(order => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 py-4 text-sm"><div><p className="font-medium">{order.items[0]?.name || 'Order'}{order.items.length > 1 ? ` + ${order.items.length - 1} more` : ''}</p><p className="mt-1 text-xs text-color_5">{new Date(order.created_at || Date.now()).toLocaleDateString()} · {order.items.length} items</p>{!['delivered', 'cancelled'].includes(order.status) && <OrderProgress status={order.status}/>}</div><div className="flex items-center gap-4"><StatusPill status={order.status}/><b>{money(order.total)}</b></div></div>)}</div></> : <div className="rounded-2xl bg-color_2 p-6"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Order history</p><h2 className="mt-2 font-serif text-3xl">Your orders</h2></div>{orders.filter(o => o.user_id === user?.id).length === 0 ? <p className="py-12 text-center text-sm text-color_5">No orders yet. Your next favourite is waiting.</p> : orders.filter(o => o.user_id === user?.id).slice().sort((a,b) => (b.created_at || '').localeCompare(a.created_at || '')).map(order => <article key={order.id} className={'mb-3 rounded-2xl border p-4 transition-colors last:mb-0 sm:p-5 ' + (expandedOrderId === order.id ? 'border-color_6/40 bg-color_2/80 shadow-sm ring-1 ring-color_6/10' : 'border-color_3/70 bg-color_2/35 hover:bg-color_2/60')}><button type="button" onClick={() => setExpandedOrderId(current => current === order.id ? null : order.id)} aria-expanded={expandedOrderId === order.id} className="flex w-full flex-wrap items-center justify-between gap-3 text-left"><div className="min-w-0 flex-1"><p className="font-semibold">Order #{order.id.slice(0,8)}</p><p className="mt-1 text-xs text-color_5">{new Date(order.created_at || Date.now()).toLocaleString()} · {order.items.reduce((sum,item) => sum + item.quantity,0)} items</p><div className="mt-3 flex items-center gap-2">{order.items.slice(0,4).map(item => <div key={item.product_id} className="h-12 w-12 overflow-hidden rounded-lg border border-color_3 bg-color_3" title={item.name}><ProductArt product={products.find(product => product.id === item.product_id) || {id:item.product_id,name:item.name,description:'',category:item.category || '',price:item.price,stock:0,active:true,image:item.image} as Product} square/></div>)}{order.items.length > 4 && <span className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-color_3 px-2 text-xs font-semibold text-color_5">+{order.items.length - 4} more</span>}</div></div><div className="flex shrink-0 items-center gap-3"><StatusPill status={order.status}/><b>{money(order.total)}</b><ChevronDown size={17} className={'transition-transform ' + (expandedOrderId === order.id ? 'rotate-180' : '')}/></div></button>{!['delivered', 'cancelled'].includes(order.status) && <OrderProgress status={order.status}/>}{expandedOrderId === order.id && <div className="mt-4 border-t border-color_3 pt-4"><h3 className="text-sm font-semibold">Order details</h3><div className="mt-3 space-y-3">{order.items.map(item => <><div key={item.product_id} className="flex items-center gap-3"><div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-color_2"><ProductArt product={products.find(product => product.id === item.product_id) || {id:item.product_id,name:item.name,description:'',category:item.category || '',price:item.price,stock:0,active:true,image:item.image} as Product} square/></div><div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-color_5">Qty {item.quantity} · {money(item.price)} each</p>{(() => { const ownReview = reviews.find(review => review.product_id === item.product_id && review.user_id === user?.id); return ownReview ? <div className="mt-2 flex items-center gap-2"><span className="inline-flex items-center gap-0.5" aria-label={'Your rating: ' + ownReview.rating + ' out of 5'}>{[1,2,3,4,5].map(n => <Star key={n} size={12} className={n <= ownReview.rating ? 'fill-amber-400 text-amber-500' : 'text-color_5'}/>)}</span><span className="text-[10px] text-color_5">Your review</span></div> : null; })()}</div><b className="text-sm">{money(item.price * item.quantity)}</b></div>{order.status === 'delivered' && <div className="ml-[68px] mt-2"><button type="button" onClick={() => { const product = products.find(p => p.id === item.product_id); if (!product) return notify.error('This product is no longer in the catalog.'); const own = reviews.find(r => r.product_id === item.product_id && r.user_id === user?.id); setOrderReviewProductId(current => current === item.product_id ? null : item.product_id); setReviewRating(own?.rating ?? 5); setReviewBody(own?.body ?? ''); }} className="text-xs font-semibold text-color_6 underline">{reviews.some(r => r.product_id === item.product_id && r.user_id === user?.id) ? 'Edit review' : 'Write a review'}</button>{orderReviewProductId === item.product_id && <div className="mt-3 rounded-xl border border-color_3 bg-color_1 p-4"><p className="text-sm font-semibold">Review {item.name}</p><div className="mt-3 flex gap-1" role="group" aria-label="Choose rating">{[1,2,3,4,5].map(n => <button key={n} type="button" onClick={() => setReviewRating(n)} aria-label={n + ' stars'}><Star size={21} className={n <= reviewRating ? 'fill-amber-400 text-amber-500' : 'text-color_5'}/></button>)}</div><textarea value={reviewBody} onChange={e => setReviewBody(e.target.value)} maxLength={1000} rows={3} placeholder="Share your experience..." className="mt-3 w-full rounded-lg border border-color_3 bg-color_2 p-3 text-sm"/><div className="mt-3 flex justify-end gap-2"><button type="button" onClick={() => setOrderReviewProductId(null)} className="rounded-full border border-color_3 px-4 py-2 text-xs">Cancel</button><button type="button" disabled={busy} onClick={() => { const product = products.find(p => p.id === item.product_id); if (product) void submitProductReview(product).then(() => setOrderReviewProductId(null)); }} className="rounded-full bg-color_6 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{reviews.some(r => r.product_id === item.product_id && r.user_id === user?.id) ? 'Update review' : 'Submit review'}</button></div></div>}</div>}</>)} </div><div className="mt-4 border-t border-color_3 pt-3 text-sm"><div className="flex justify-between"><span className="text-color_5">Subtotal</span><span>{money(order.subtotal)}</span></div><div className="mt-2 flex justify-between"><span className="text-color_5">Shipping</span><span>{order.shipping ? money(order.shipping) : 'Free'}</span></div><div className="mt-2 flex justify-between font-semibold"><span>Total</span><span>{money(order.total)}</span></div></div><p className="mt-4 text-xs leading-5 text-color_5">Deliver to: {order.address}</p></div>}</article>)}</div>}</div></div></section>}
-        {page === 'admin' && <section className="py-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store management</p><h1 className="mt-2 font-serif text-5xl">Admin dashboard</h1><p className="mt-2 text-sm text-color_5">Manage the catalog and local demo orders.</p></div><span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">Local demo admin</span></div><div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{products.length}</p><p className="text-xs text-color_5">Products</p></div><div className="rounded-2xl bg-color_2 p-5"><ShoppingBag className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.length}</p><p className="text-xs text-color_5">Orders</p></div><div className="rounded-2xl bg-color_2 p-5"><span className="text-xl font-semibold">₹</span><p className="mt-4 text-3xl font-semibold">{money(orders.filter(o => o.status === 'delivered').reduce((sum,o) => sum + o.total,0))}</p><p className="text-xs text-color_5">Total sales · delivered</p></div></div><div className="mt-8 grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]"><aside className="h-fit rounded-2xl border border-color_3 bg-color_2 p-3 shadow-sm"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-color_5">Workspace</p><nav className="space-y-1"><button onClick={() => setAdminTab('products')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'products' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><Package size={17}/> Products</button>{adminTab === 'products' && <div className="ml-5 space-y-1 border-l border-color_3 pl-3"><button onClick={() => {setProductView('add');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'add' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><FilePlus2 size={14}/> Add product</button><button onClick={() => {setProductView('bulk');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'bulk' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><UploadCloud size={14}/> Bulk add</button><button onClick={() => {setProductView('listed');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'listed' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><List size={14}/> Listed products <span className="ml-auto text-[10px] text-color_5">{products.length}</span></button></div>}<button onClick={() => setAdminTab('orders')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'orders' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><ShoppingBag size={17}/> Orders</button><button onClick={() => setAdminTab('reviews')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'reviews' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><MessageSquare size={17}/> Reviews</button><button onClick={() => setAdminTab('analytics')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'analytics' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><BarChart3 size={17}/> Analytics</button></nav><div className="mt-4 border-t border-color_3 px-3 pt-3"><Link href="/ecommerce/dashboard" className="flex items-center gap-2 text-xs text-color_5 hover:text-color_4"><LayoutDashboard size={14}/> My account</Link></div></aside><div className="min-w-0">{adminTab === 'analytics' && <div className="mt-6 space-y-6"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Delivered revenue</p><p className="mt-3 text-3xl font-semibold">{money(deliveredRevenue)}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Delivered orders</p><p className="mt-3 text-3xl font-semibold">{deliveredOrders.length}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Units sold</p><p className="mt-3 text-3xl font-semibold">{deliveredUnits}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Average order value</p><p className="mt-3 text-3xl font-semibold">{money(averageOrderValue)}</p></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Best-selling products</h2><p className="mt-1 text-xs text-color_5">Ranked by units in delivered orders</p>{bestSellers.length ? <div className="mt-5 space-y-4">{bestSellers.map(({product,units}) => <div key={product.id} className="flex items-center gap-3"><div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-color_3"><ProductArt product={product} square/></div><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-sm"><span className="truncate font-medium">{product.name}</span><b>{units}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full bg-emerald-600" style={{width:(units/Math.max(...bestSellers.map(item=>item.units))*100)+'%'}}/></div></div></div>)}</div> : <p className="py-10 text-center text-sm text-color_5">Best sellers appear after orders are delivered.</p>}</section><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Top categories</h2><p className="mt-1 text-xs text-color_5">Based on delivered product revenue</p>{categorySales.length ? <div className="mt-5 space-y-4">{categorySales.map((entry,index) => <div key={entry.name}><div className="flex justify-between gap-3 text-sm"><span>{entry.name}{index===0?' · Top category':''}</span><b>{money(entry.revenue)}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full bg-color_6" style={{width:(entry.revenue/Math.max(...categorySales.map(item=>item.revenue))*100)+'%'}}/></div></div>)}</div> : <p className="py-10 text-center text-sm text-color_5">Category insights appear after deliveries.</p>}</section></div><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Order status</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{(['placed','processing','shipped','delivered','cancelled'] as const).map(status => <div key={status} className="rounded-xl bg-color_3 p-4"><p className="text-xs capitalize text-color_5">{status}</p><p className="mt-2 text-2xl font-semibold">{orders.filter(order=>order.status===status).length}</p></div>)}</div></section></div>}{adminTab === 'products' && <div className="mt-6 space-y-6">
+        {page === 'admin' && <section className="py-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store management</p><h1 className="mt-2 font-serif text-5xl">Admin dashboard</h1><p className="mt-2 text-sm text-color_5">Manage the catalog and local demo orders.</p></div><span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">Local demo admin</span></div><div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{products.length}</p><p className="text-xs text-color_5">Products</p></div><div className="rounded-2xl bg-color_2 p-5"><ShoppingBag className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.length}</p><p className="text-xs text-color_5">Orders</p></div><div className="rounded-2xl bg-color_2 p-5"><span className="text-xl font-semibold">₹</span><p className="mt-4 text-3xl font-semibold">{money(orders.filter(o => o.status === 'delivered').reduce((sum,o) => sum + o.total,0))}</p><p className="text-xs text-color_5">Total sales · delivered</p></div></div><div className="mt-8 grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]"><aside className="h-fit rounded-2xl border border-color_3 bg-color_2 p-3 shadow-sm"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-color_5">Workspace</p><nav className="space-y-1"><button onClick={() => setAdminTab('products')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'products' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><Package size={17}/> Products</button>{adminTab === 'products' && <div className="ml-5 space-y-1 border-l border-color_3 pl-3"><button onClick={() => {setProductView('add');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'add' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><FilePlus2 size={14}/> Add product</button><button onClick={() => {setProductView('bulk');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'bulk' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><UploadCloud size={14}/> Bulk add</button><button onClick={() => {setProductView('listed');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'listed' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><List size={14}/> Listed products <span className="ml-auto text-[10px] text-color_5">{products.length}</span></button></div>}<button onClick={() => setAdminTab('orders')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'orders' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><ShoppingBag size={17}/> Orders</button><button onClick={() => setAdminTab('reviews')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'reviews' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><MessageSquare size={17}/> Reviews</button><button onClick={() => setAdminTab('analytics')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'analytics' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><BarChart3 size={17}/> Analytics</button></nav><div className="mt-4 border-t border-color_3 px-3 pt-3"><Link href={withBreadcrumbContext('/ecommerce/dashboard')} className="flex items-center gap-2 text-xs text-color_5 hover:text-color_4"><LayoutDashboard size={14}/> My account</Link></div></aside><div className="min-w-0">{adminTab === 'analytics' && <div className="mt-6 space-y-6"><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Delivered revenue</p><p className="mt-3 text-3xl font-semibold">{money(deliveredRevenue)}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Delivered orders</p><p className="mt-3 text-3xl font-semibold">{deliveredOrders.length}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Units sold</p><p className="mt-3 text-3xl font-semibold">{deliveredUnits}</p></div><div className="rounded-2xl bg-color_2 p-5"><p className="text-xs text-color_5">Average order value</p><p className="mt-3 text-3xl font-semibold">{money(averageOrderValue)}</p></div></div><div className="grid gap-5 lg:grid-cols-2"><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Best-selling products</h2><p className="mt-1 text-xs text-color_5">Ranked by units in delivered orders</p>{bestSellers.length ? <div className="mt-5 space-y-4">{bestSellers.map(({product,units}) => <div key={product.id} className="flex items-center gap-3"><div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-color_3"><ProductArt product={product} square/></div><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-sm"><span className="truncate font-medium">{product.name}</span><b>{units}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full bg-emerald-600" style={{width:(units/Math.max(...bestSellers.map(item=>item.units))*100)+'%'}}/></div></div></div>)}</div> : <p className="py-10 text-center text-sm text-color_5">Best sellers appear after orders are delivered.</p>}</section><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Top categories</h2><p className="mt-1 text-xs text-color_5">Based on delivered product revenue</p>{categorySales.length ? <div className="mt-5 space-y-4">{categorySales.map((entry,index) => <div key={entry.name}><div className="flex justify-between gap-3 text-sm"><span>{entry.name}{index===0?' · Top category':''}</span><b>{money(entry.revenue)}</b></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full bg-color_6" style={{width:(entry.revenue/Math.max(...categorySales.map(item=>item.revenue))*100)+'%'}}/></div></div>)}</div> : <p className="py-10 text-center text-sm text-color_5">Category insights appear after deliveries.</p>}</section></div><section className="rounded-2xl bg-color_2 p-5"><h2 className="font-semibold">Order status</h2><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">{(['placed','processing','shipped','delivered','cancelled'] as const).map(status => <div key={status} className="rounded-xl bg-color_3 p-4"><p className="text-xs capitalize text-color_5">{status}</p><p className="mt-2 text-2xl font-semibold">{orders.filter(order=>order.status===status).length}</p></div>)}</div></section></div>}{adminTab === 'products' && <div className="mt-6 space-y-6">
           <div className="mb-2"><p className="text-xs font-bold uppercase tracking-[0.22em] text-color_5">Product workspace</p><h2 className="mt-1 font-serif text-3xl">{productView === 'listed' ? 'Listed products' : productView === 'bulk' ? 'Bulk add products' : editing ? 'Edit product' : 'Add a product'}</h2><p className="mt-1 text-sm text-color_5">{productView === 'listed' ? 'Preview your catalog and make quick changes.' : productView === 'bulk' ? 'Add many products in one go.' : 'Add the details, set your price, and show customers what you sell.'}</p></div>
           {productView === 'bulk' && <div className="rounded-2xl border border-color_3 bg-color_2 p-5 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">Bulk product import</h3><p className="mt-1 max-w-2xl text-xs leading-5 text-color_5">Paste a JSON array or an object with a products array. We validate every product before saving anything.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={() => setProductJson(JSON.stringify({products:[{name:'Everyday Runner',description:'Light cushioned shoes for daily use.',category:'Footwear',price:3499,discount_percent:20,stock:18,images:[],active:true,featured:true},{name:'Canvas Weekender',description:'A roomy canvas bag for short trips.',category:'Bags',price:2199,discount_percent:0,stock:12,images:[],active:true,featured:false}]},null,2))} className="rounded-full border border-color_3 px-3 py-2 text-xs font-semibold transition hover:bg-color_3">Load sample JSON</button><button type="button" onClick={() => { void navigator.clipboard.writeText(aiProductPrompt).then(() => { setAiPromptCopied(true); window.setTimeout(() => setAiPromptCopied(false), 2200); }).catch(() => notify.error('Clipboard access is blocked. Select and copy the prompt manually.')); }} className="rounded-full bg-color_6 px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90">{aiPromptCopied ? 'Prompt copied' : 'Copy AI prompt'}</button></div></div><div className="mt-4 rounded-xl border border-color_3 bg-color_1 p-4"><p className="text-sm font-semibold">Create products with AI</p><p className="mt-1 text-xs leading-5 text-color_5">Copy the ready-made prompt, paste it into your AI tool, then paste the JSON reply into the box below. Review image links and prices before importing.</p><details className="mt-3"><summary className="cursor-pointer text-xs font-semibold text-color_6">Preview the AI prompt</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-color_2 p-3 text-[10px] leading-5 text-color_5">{aiProductPrompt}</pre></details></div>
