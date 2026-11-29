@@ -38,7 +38,7 @@ export async function createLibraryResource(input: {
     url: input.url?.trim(),
     tags,
     categoryId: undefined,
-    isPublished: Boolean(input.isPublished) && auth.hasAccess(user.role, "admin"),
+    isPublished: Boolean(input.isPublished) && services.access.hasAccess(user.role, "admin"),
     createdBy: user.id,
   });
   revalidatePath("/content-library");
@@ -55,7 +55,7 @@ export async function updateLibraryResource(id: string, input: Partial<LibraryRe
   const updated = await db.content.update<Partial<LibraryResource>>(id, {
     ...input,
     title: input.title?.trim(),
-    isPublished: input.isPublished === undefined ? existing.isPublished : Boolean(input.isPublished) && auth.hasAccess(user.role, "admin"),
+    isPublished: input.isPublished === undefined ? existing.isPublished : Boolean(input.isPublished) && services.access.hasAccess(user.role, "admin"),
   });
   revalidatePath("/content-library");
   revalidatePath("/content_library");
