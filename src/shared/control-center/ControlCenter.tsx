@@ -22,11 +22,12 @@ function StatusBadge({ state: status }: StatusEntry) {
   const styles = {
     connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
     offline: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
+    connecting: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-300',
   };
   return (
-    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + styles[visualState]}>
+    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + (status === 'connecting' ? styles.connecting : styles[visualState])}>
       {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : visualState === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
-      {visualState === 'connected' ? 'Online' : 'Offline'}
+      {status === 'connecting' ? 'Connecting...' : visualState === 'connected' ? 'Online' : 'Offline'}
     </span>
   );
 }
@@ -55,39 +56,40 @@ function ProviderRow({ provider, status, active, error, success, onToggle, onSel
         }
       } : undefined}
       className={[
-        "my-2 rounded-xl border px-3 py-3 transition-all",
+        "my-2 flex flex-wrap items-center gap-3 rounded-xl border bg-color_1 p-3 transition-all",
         active
-          ? "border-emerald-500/50 bg-emerald-500/[0.06] shadow-sm"
+          ? "border-emerald-500/50 bg-emerald-500/[0.04]"
           : selectable
-            ? "cursor-pointer border-color_3 hover:-translate-y-0.5 hover:border-color_6 hover:bg-color_6/[0.045] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-color_6"
+            ? "cursor-pointer border-color_3 hover:border-color_6 hover:bg-color_6/[0.045] focus:outline-none focus:ring-2 focus:ring-color_6"
             : "border-color_3",
       ].join(" ")}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-semibold">{provider.name}</p>
-          <p className="text-xs text-color_5">{provider.detail}</p>
-          <StatusBadge {...status} />
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500" />Active</span>}
-          <button
-            type="button"
-            onClick={(event) => { event.stopPropagation(); onToggle(); }}
-            disabled={status.state === "connecting" || provider.readiness === "setup"}
-            className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_1 disabled:opacity-50"
-          >
-            {status.state === "connecting" ? "Checking…" : "Test connection"}
-          </button>
-          {active
-            ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
-            : selectable
-              ? <span className="text-xs font-medium text-color_5">Click card to activate</span>
-              : <span className="text-xs text-color_5">{canSelect ? "Run a connection test first" : "Admin access required or provider unavailable"}</span>}
-        </div>
-      </div>
-      {error && <div role="alert" className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
-      {success && <div role="status" className="mt-3 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-5 text-emerald-700 dark:text-emerald-300"><b className="mr-1">Success:</b>{success}</div>}
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_3 text-color_6">
+        <Database size={18} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">{provider.name}</span>
+        <span className="mt-0.5 block text-xs text-color_5">{provider.detail}</span>
+        <span className="mt-2 inline-flex"><StatusBadge {...status} /></span>
+      </span>
+      <span className="ml-auto flex shrink-0 flex-col items-end gap-2">
+        {active && <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><i className="h-2 w-2 rounded-full bg-emerald-500" />Active</span>}
+        <button
+          type="button"
+          onClick={(event) => { event.stopPropagation(); onToggle(); }}
+          disabled={status.state === "connecting" || provider.readiness === "setup"}
+          className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold transition hover:border-color_6 hover:bg-color_2 disabled:opacity-50"
+        >
+          {status.state === "connecting" ? "Connecting..." : "Test connection"}
+        </button>
+        {active
+          ? <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">In use by everyone</span>
+          : selectable
+            ? <span className="text-xs font-medium text-color_5">Click card to activate</span>
+            : <span className="text-xs text-color_5">{canSelect ? "Run a connection test first" : "Admin access required or provider unavailable"}</span>}
+      </span>
+      {error && <div role="alert" className="basis-full rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs leading-5 text-red-700 dark:text-red-300"><b className="mr-1">Connection failed:</b>{error}</div>}
+      {success && <div role="status" className="basis-full rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs leading-5 text-emerald-700 dark:text-emerald-300"><b className="mr-1">Success:</b>{success}</div>}
     </div>
   );
 }
@@ -158,7 +160,8 @@ export function ControlCenter() {
       } catch (error) {
         const detail = error instanceof Error ? error.message : "Database connection check failed.";
         setStatuses(previous => ({ ...previous, [key]: { state: "error", detail } }));
-        setProviderErrors(previous => ({ ...previous, [key]: detail }));
+        setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
+      setProviderErrors(previous => ({ ...previous, [key]: detail }));
       }
     }
     try {
@@ -256,6 +259,7 @@ export function ControlCenter() {
     const key = kind + ':' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
     setProviderSuccesses(previous => ({ ...previous, [key]: '' }));
+    setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Connecting...' } }));
     try {
       if (kind === 'db') {
         const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite');
@@ -266,6 +270,7 @@ export function ControlCenter() {
         if ('ok' in result && result.ok === false) throw new Error(result.error);
         setActiveAuth(result.auth);
       }
+      setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Provider is active' } }));
       const success = provider.name + ' is now active for everyone.';
       setProviderSuccesses(previous => ({ ...previous, [key]: success }));
       router.refresh();
