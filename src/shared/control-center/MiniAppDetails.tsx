@@ -47,6 +47,7 @@ export function MiniAppDetails({ appId }: { appId: string }) {
 
       <section className="mt-6 rounded-2xl border border-color_3 bg-color_2 p-5"><h2 className="text-lg font-semibold">Routes and screens</h2><ul className="mt-3 grid gap-2 md:grid-cols-2">{app.routes.map(route=><li key={route} className="rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 font-mono text-xs">{route}</li>)}</ul></section>
 
+      <p className="mt-4 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs leading-5 text-color_5">This diagram and these maps are rendered from the mini-app registry, not from a generated image. When the app gains a route, input, output, API, or data collection, update its registry entry so this overview stays accurate. This is a code map, not live network tracing.</p>
       <section className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5"><h2 className="text-sm font-semibold">Scope and current limits</h2><ul className="mt-3 space-y-2">{app.notes.map(note=><li key={note} className="text-xs leading-6 text-color_5">{note}</li>)}</ul></section>
       <div className="mt-8 flex justify-between border-t border-color_3 pt-5"><Link href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-color_5 hover:text-color_4"><ArrowLeft size={15}/> Main app</Link><Link href={app.route} className="inline-flex items-center gap-2 text-sm font-semibold text-color_6 hover:underline">Open {app.name}<ExternalLink size={14}/></Link></div>
     </div>
