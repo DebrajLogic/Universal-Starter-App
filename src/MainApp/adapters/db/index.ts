@@ -33,7 +33,7 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     listCollections: listLocalJsonCollections,
     getCollectionStats: getLocalJsonCollectionStats,
     canStoreId: (id) => typeof id === "string" && id.trim().length > 0,
-    canStoreCollection: (collection) => /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(collection),
+    canStoreCollection: (collection) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(collection),
     upsert: async (collection, record) => {
       if (!localJsonDb.upsert) throw new Error("Local JSON does not support migration upserts.");
       await localJsonDb.upsert(collection, record);
