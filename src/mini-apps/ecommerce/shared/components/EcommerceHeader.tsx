@@ -7,7 +7,7 @@ import { ShoppingBag, UserRound, ChevronDown } from "lucide-react";
 import { auth } from "@/MainApp";
 import { useEcommerceCart } from "./EcommerceStateProvider";
 
-type HeaderUser = { name: string; email: string; role: "public" | "user" | "admin" | "super_admin" };
+type HeaderUser = { name: string; email: string; role: "user" | "admin" | "super_admin" };
 
 export function EcommerceHeader({ user }: { user: HeaderUser | null }) {
   const router = useRouter();
