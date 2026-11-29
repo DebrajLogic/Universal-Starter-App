@@ -11,12 +11,13 @@ export type MigrationMode = "copy" | "move";
 type MigrationRecord = BaseRecord & Record<string, unknown>;
 
 function stableSerialize(value: unknown): string {
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
   if (Array.isArray(value)) return "[" + value.map(stableSerialize).join(",") + "]";
   if (value && typeof value === "object") {
     const object = value as Record<string, unknown>;
     return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + stableSerialize(object[key])).join(",") + "}";
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? "undefined";
 }
 
 async function requireSuperAdmin() {
