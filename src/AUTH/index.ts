@@ -14,7 +14,7 @@ import {
   registerMainAppUser,
 } from "@/MainApp/data/auth.actions";
 
-const roleRank = { public: 0, user: 1, admin: 2 } as const;
+const roleRank = { public: 0, user: 1, admin: 2, super_admin: 3 } as const;
 
 export const auth = {
   getCurrentUser: getCurrentMainAppUser,
