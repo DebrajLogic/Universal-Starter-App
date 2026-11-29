@@ -14,6 +14,7 @@ export interface AuthContract {
   signUp(name: string, email: string, password: string): Promise<AuthUser>;
   signIn(email: string, password: string): Promise<AuthUser>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** Provider-level account removal. Call through the shared auth facade so cleanup hooks run first. */
   deleteAccount(): Promise<void>;
   signOut(): Promise<void>;
 }
