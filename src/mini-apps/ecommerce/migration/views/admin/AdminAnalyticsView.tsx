@@ -14,7 +14,7 @@ export async function AdminAnalyticsView() {
     { id: "units", label: "Units sold", value: analytics.deliveredUnits },
     { id: "average", label: "Average order value", value: money(analytics.averageOrderValue) },
   ];
-  return <EcommerceShell>
+  return <EcommerceShell breadcrumbs={[{ label: "Shop", href: "/ecommerce" }, { label: "Admin dashboard", href: "/ecommerce/admin" }, { label: "Analytics" }]}>
     <section className="space-y-6 py-8">
       <div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store performance</p><h1 className="mt-2 font-serif text-4xl">Analytics</h1><p className="mt-2 text-sm text-color_5">Sales totals count delivered orders only.</p></div>
       <AnalyticsMetricGrid metrics={metrics} />
