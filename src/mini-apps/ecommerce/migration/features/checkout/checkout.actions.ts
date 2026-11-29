@@ -5,7 +5,7 @@ import { notifications } from "@/shared/notifications";
 import type { CartLine, CartRecord, Product } from "../../shared/types";
 import { CartRecordSchema } from "../cart/cart.types";
 import { ProductSchema } from "../products/products.types";
-import { OrderItem, OrderRecord } from "../orders/orders.types";
+import type { OrderItem, OrderRecord } from "../orders/orders.types";
 import type { CheckoutDeliveryDetails } from "./checkout.types";
 import { CheckoutInputSchema } from "./checkout.types";
 import { getCartIdentity } from "../cart/cart-owner";
