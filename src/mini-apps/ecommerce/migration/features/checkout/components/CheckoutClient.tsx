@@ -1,7 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { CartDetail } from "../../cart/cart.queries";
+import type { CartDetail } from "../../cart/cart.types";
 import { money } from "../../../shared/lib/formatters";
 import { CheckoutDeliveryFields, type CheckoutDeliveryDetails } from "./CheckoutDeliveryFields";
 import { CheckoutSummary } from "./CheckoutSummary";
