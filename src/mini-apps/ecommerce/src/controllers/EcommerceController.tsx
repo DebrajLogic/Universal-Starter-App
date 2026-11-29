@@ -46,6 +46,77 @@ import { useAdminProductManagement } from '../../features/admin-products/useAdmi
 // One controller owns shared state. Route-specific UI is rendered below.
 // Keep data reads/writes in ../data and reusable UI in ../components.
 // ============================================================================
+
+function EcommerceLoadingSkeleton({ page }: { page: string }) {
+  const cardCount = page === 'home' ? 8 : page === 'admin' ? 4 : 3;
+
+  return (
+    <div aria-busy="true" aria-label="Loading ShopCraft" className="min-h-screen bg-color_1 text-color_4">
+      <span className="sr-only">Loading ShopCraft content…</span>
+      <header className="flex h-20 items-center justify-between border-b border-color_3 px-5 sm:px-8">
+        <div className="h-6 w-36 animate-pulse rounded-md bg-color_2" />
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 animate-pulse rounded-full bg-color_2" />
+          <div className="h-10 w-10 animate-pulse rounded-full bg-color_2" />
+        </div>
+      </header>
+      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
+        {page === 'home' ? (
+          <>
+            <div className="mb-10 rounded-3xl bg-color_2 p-7 sm:p-10">
+              <div className="h-3 w-28 animate-pulse rounded bg-color_3" />
+              <div className="mt-5 h-10 max-w-lg animate-pulse rounded-lg bg-color_3" />
+              <div className="mt-3 h-4 max-w-md animate-pulse rounded bg-color_3" />
+              <div className="mt-7 h-11 w-32 animate-pulse rounded-full bg-color_3" />
+            </div>
+            <div className="mb-6 flex items-center justify-between">
+              <div className="h-7 w-40 animate-pulse rounded bg-color_2" />
+              <div className="h-9 w-28 animate-pulse rounded-full bg-color_2" />
+            </div>
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+              {Array.from({ length: cardCount }, (_, index) => (
+                <div key={index} className="animate-pulse">
+                  <div className="aspect-[4/5] rounded-2xl bg-color_2" />
+                  <div className="mt-4 h-4 w-3/4 rounded bg-color_2" />
+                  <div className="mt-2 h-3 w-1/2 rounded bg-color_2" />
+                  <div className="mt-3 h-4 w-1/3 rounded bg-color_2" />
+                </div>
+              ))}
+            </div>
+          </>
+        ) : page === 'product' ? (
+          <div className="grid gap-8 md:grid-cols-2">
+            <div className="aspect-square animate-pulse rounded-3xl bg-color_2" />
+            <div className="space-y-5 py-4">
+              <div className="h-4 w-24 animate-pulse rounded bg-color_2" />
+              <div className="h-10 w-4/5 animate-pulse rounded bg-color_2" />
+              <div className="h-7 w-1/3 animate-pulse rounded bg-color_2" />
+              <div className="h-24 w-full animate-pulse rounded-xl bg-color_2" />
+              <div className="h-12 w-48 animate-pulse rounded-full bg-color_2" />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mb-8 h-9 w-56 animate-pulse rounded-lg bg-color_2" />
+            <div className="space-y-4">
+              {Array.from({ length: cardCount }, (_, index) => (
+                <div key={index} className="flex animate-pulse items-center gap-4 rounded-2xl border border-color_3 p-4">
+                  <div className="h-20 w-20 shrink-0 rounded-xl bg-color_2" />
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="h-4 w-2/3 rounded bg-color_2" />
+                    <div className="h-3 w-1/3 rounded bg-color_2" />
+                  </div>
+                  <div className="h-8 w-20 rounded bg-color_2" />
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
 function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?: string }) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -213,7 +284,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
   useEffect(() => {
     if (!authChecked) return;
     const protectedPage = ['checkout', 'dashboard', 'orders', 'thank-you'].includes(page) || page === 'admin';
-    if (protectedPage && !user) window.location.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
+    if (protectedPage && !user) router.replace('/login?next=' + encodeURIComponent('/ecommerce/' + page));
   }, [authChecked, page, user]);
 
   const { query, setQuery, category, setCategory, sort, setSort, activeProducts, bestSellers, purchasedProductIds, newArrivals, categories } = useStorefrontCatalog(products, orders, user?.id);
@@ -377,7 +448,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
     </div>
   );
 
-  if (loading || !authChecked) return <div className="flex min-h-screen items-center justify-center gap-3 bg-color_1 text-sm text-color_5"><LoaderCircle className="animate-spin" size={20}/> Loading ShopCraft...</div>;
+  if (loading || !authChecked) return <EcommerceLoadingSkeleton page={page} />;
 
   if (page === 'admin' && !isAdmin) return (
     <div className="min-h-screen bg-color_1 px-6 py-24 text-center"><ShieldCheck className="mx-auto mb-4" size={36}/><h1 className="text-2xl font-semibold">Admin access required</h1><p className="mt-2 text-color_5">This local account is not on the admin allowlist.</p><Link className="mt-6 inline-flex rounded-full bg-color_6 px-5 py-3 text-sm text-white" href="/ecommerce">Back to store</Link></div>
@@ -463,7 +534,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           />
         )}
         {(page === 'dashboard' || page === 'orders') && <CustomerDashboardScreen {...{ accountNotifications, accountTab, adminHref, busy, expandedOrderId, isAdmin, mode, orderReviewProductId, orders, page, products, reviewBody, reviewRating, reviews, router, setAccountTab, setExpandedOrderId, setOrderReviewProductId, setReviewBody, setReviewRating, submitProductReview, toggleMode, user, withBreadcrumbContext }} />}
-        {page === 'admin' && <section className="py-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store management</p><h1 className="mt-2 font-serif text-5xl">Admin dashboard</h1><p className="mt-2 text-sm text-color_5">Manage the catalog and local demo orders.</p></div><span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">Local demo admin</span></div><div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{products.length}</p><p className="text-xs text-color_5">Products</p></div><div className="rounded-2xl bg-color_2 p-5"><ShoppingBag className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.length}</p><p className="text-xs text-color_5">Orders</p></div><div className="rounded-2xl bg-color_2 p-5"><span className="text-xl font-semibold">₹</span><p className="mt-4 text-3xl font-semibold">{money(orders.filter(o => o.status === 'delivered').reduce((sum,o) => sum + o.total,0))}</p><p className="text-xs text-color_5">Total sales · delivered</p></div></div><div className="mt-8 grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]"><aside className="h-fit rounded-2xl border border-color_3 bg-color_2 p-3 shadow-sm"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-color_5">Workspace</p><nav className="space-y-1"><button onClick={() => setAdminTab('products')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'products' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><Package size={17}/> Products</button>{adminTab === 'products' && <div className="ml-5 space-y-1 border-l border-color_3 pl-3"><button onClick={() => {setProductView('add');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'add' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><FilePlus2 size={14}/> Add product</button><button onClick={() => {setProductView('bulk');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'bulk' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><UploadCloud size={14}/> Bulk add</button><button onClick={() => {setProductView('listed');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'listed' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><List size={14}/> Listed products <span className="ml-auto text-[10px] text-color_5">{products.length}</span></button></div>}<button onClick={() => setAdminTab('orders')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'orders' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><ShoppingBag size={17}/> Orders</button><button onClick={() => setAdminTab('reviews')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'reviews' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><MessageSquare size={17}/> Reviews</button><button onClick={() => setAdminTab('analytics')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'analytics' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><BarChart3 size={17}/> Analytics</button></nav><div className="mt-4 border-t border-color_3 px-3 pt-3"><Link href={withBreadcrumbContext('/ecommerce/dashboard')} className="flex items-center gap-2 text-xs text-color_5 hover:text-color_4"><LayoutDashboard size={14}/> My account</Link></div></aside><div className="min-w-0">{adminTab === 'analytics' && (
+        {page === 'admin' && <section className="py-8"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Store management</p><h1 className="mt-2 font-serif text-5xl">Admin dashboard</h1><p className="mt-2 text-sm text-color_5">Manage your catalog and orders.</p></div><span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800">Store administrator</span></div><div className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl bg-color_2 p-5"><Package className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{products.length}</p><p className="text-xs text-color_5">Products</p></div><div className="rounded-2xl bg-color_2 p-5"><ShoppingBag className="text-color_5"/><p className="mt-4 text-3xl font-semibold">{orders.length}</p><p className="text-xs text-color_5">Orders</p></div><div className="rounded-2xl bg-color_2 p-5"><span className="text-xl font-semibold">₹</span><p className="mt-4 text-3xl font-semibold">{money(orders.filter(o => o.status === 'delivered').reduce((sum,o) => sum + o.total,0))}</p><p className="text-xs text-color_5">Total sales · delivered</p></div></div><div className="mt-8 grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]"><aside className="h-fit rounded-2xl border border-color_3 bg-color_2 p-3 shadow-sm"><p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-color_5">Workspace</p><nav className="space-y-1"><button onClick={() => setAdminTab('products')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'products' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><Package size={17}/> Products</button>{adminTab === 'products' && <div className="ml-5 space-y-1 border-l border-color_3 pl-3"><button onClick={() => {setProductView('add');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'add' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><FilePlus2 size={14}/> Add product</button><button onClick={() => {setProductView('bulk');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'bulk' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><UploadCloud size={14}/> Bulk add</button><button onClick={() => {setProductView('listed');setEditing(null);}} className={'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ' + (productView === 'listed' ? 'bg-color_3 font-semibold text-color_4' : 'text-color_5 hover:bg-color_3')}><List size={14}/> Listed products <span className="ml-auto text-[10px] text-color_5">{products.length}</span></button></div>}<button onClick={() => setAdminTab('orders')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'orders' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><ShoppingBag size={17}/> Orders</button><button onClick={() => setAdminTab('reviews')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'reviews' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><MessageSquare size={17}/> Reviews</button><button onClick={() => setAdminTab('analytics')} className={'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium ' + (adminTab === 'analytics' ? 'bg-color_3 text-color_4' : 'text-color_5 hover:bg-color_3')}><BarChart3 size={17}/> Analytics</button></nav><div className="mt-4 border-t border-color_3 px-3 pt-3"><Link href={withBreadcrumbContext('/ecommerce/dashboard')} className="flex items-center gap-2 text-xs text-color_5 hover:text-color_4"><LayoutDashboard size={14}/> My account</Link></div></aside><div className="min-w-0">{adminTab === 'analytics' && (
           <AdminAnalyticsScreen
             orders={orders}
             bestSellers={bestSellers}
@@ -475,7 +546,7 @@ function EcommerceContent({ slug = [], routeKey }: { slug?: string[]; routeKey?:
           />
         )}{adminTab === 'products' && <AdminProductsScreen {...{ aiProductPrompt, aiPromptCopied, allProductCategories, busy, categoryBusy, categoryFilter, createProductCategory, editing, importProductsFromJson, jsonError, listedProducts, newCategoryName, productForm, productJson, productView, products, promptBusy, promptDraft, promptEditBody, promptEditId, promptEditName, promptName, saveProduct, savedPrompts, selectedAdminProductId, selectedProductImage, selectedPromptId, setAiPromptCopied, setCategoryFilter, setEditing, setJsonError, setNewCategoryName, setPreviewAdminImageIndex, setPreviewAdminProductId, setProductForm, setProductJson, setProducts, setPromptBusy, setPromptDraft, setPromptEditBody, setPromptEditId, setPromptEditName, setPromptName, setSavedPrompts, setSelectedAdminProductId, setSelectedProductImage, setSelectedPromptId, setShowCreateCategory, showCreateCategory }} />}{adminTab === 'orders' && <AdminOrdersScreen orders={orders} onChangeStatus={changeOrderStatus} onDelete={removeOrderRecord} />}{adminTab === 'reviews' && <AdminReviewsScreen products={products} reviews={reviews} onToggleVisibility={toggleReviewVisibility} />}</div></div></section>}
       </main>
-      <section className="mt-12 border-t-2 border-color_3 bg-color_2 text-color_4"><div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 sm:grid-cols-3"><div><p className="font-serif text-2xl">SHOPCRAFT</p><p className="mt-3 max-w-xs text-sm leading-6 text-color_5">Thoughtful things for everyday living. Built for the demo, ready to grow.</p></div><div><p className="text-xs font-bold uppercase tracking-widest">Explore</p><div className="mt-4 space-y-2 text-sm text-color_5"><Link className="block" href="/ecommerce">Shop all</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/orders')}>Order history</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/dashboard')}>My account</Link></div></div><div><p className="text-xs font-bold uppercase tracking-widest">Local demo</p><p className="mt-4 text-sm leading-6 text-color_5">Orders and catalog data stay in this browser. Checkout does not collect payment or create a real shipment.</p></div></div></section>
+      <section className="mt-12 border-t-2 border-color_3 bg-color_2 text-color_4"><div className="mx-auto grid max-w-7xl gap-8 px-6 py-12 sm:grid-cols-3"><div><p className="font-serif text-2xl">SHOPCRAFT</p><p className="mt-3 max-w-xs text-sm leading-6 text-color_5">Thoughtful things for everyday living. Built for the demo, ready to grow.</p></div><div><p className="text-xs font-bold uppercase tracking-widest">Explore</p><div className="mt-4 space-y-2 text-sm text-color_5"><Link className="block" href="/ecommerce">Shop all</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/orders')}>Order history</Link><Link className="block" href={withBreadcrumbContext('/ecommerce/dashboard')}>My account</Link></div></div><div><p className="text-xs font-bold uppercase tracking-widest">Store information</p><p className="mt-4 text-sm leading-6 text-color_5">Checkout does not collect payment or create a real shipment.</p></div></div></section>
       {previewAdminProductId && (() => {
         const previewProduct = products.find(item => item.id === previewAdminProductId);
         if (!previewProduct) return null;
