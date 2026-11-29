@@ -9,11 +9,13 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import type { AuthUser } from '@/MainApp';
+import type { AuthUser } from '@/MainApp/server';
+import type { LibraryResource } from '../../content.types';
 
 interface AdminDashboardProps {
   user: AuthUser | null;
   checkingUser: boolean;
+  resources?: LibraryResource[];
 }
 
 interface CrudTestResult {
@@ -30,7 +32,7 @@ interface CrudTestResult {
   cleanup?: string;
 }
 
-export function AdminDashboard({ user, checkingUser }: AdminDashboardProps) {
+export function AdminDashboard({ user, checkingUser, resources = [] }: AdminDashboardProps) {
   const [probe, setProbe] = useState('content-library-form-test');
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<CrudTestResult | null>(null);
@@ -96,6 +98,12 @@ export function AdminDashboard({ user, checkingUser }: AdminDashboardProps) {
       <p className="mt-3 max-w-2xl text-sm leading-6 text-color_5">
         This is your admin workspace. Resource forms, categories, and publishing tools will live here.
       </p>
+
+      <div className="mt-8 rounded-2xl border border-color_3 bg-color_2 p-6">
+        <p className="text-sm font-semibold">Content inventory</p>
+        <p className="mt-1 text-2xl font-bold">{resources.length}</p>
+        <p className="text-sm text-color_5">Resources stored in MainApp</p>
+      </div>
 
       <div className="mt-8 rounded-2xl border border-color_3 bg-color_2 p-6">
         <p className="text-sm font-semibold">Signed-in admin</p>
