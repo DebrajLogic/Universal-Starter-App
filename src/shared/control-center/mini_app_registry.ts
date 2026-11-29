@@ -31,11 +31,11 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       'Custom categories and saved AI product prompts',
       'Verified-purchase reviews, moderation, notifications, and delivered-order analytics'
     ],
-    routes: ['/ecommerce — storefront','/ecommerce/product/:slug — product details','/ecommerce/cart — cart','/ecommerce/checkout — demo checkout','/ecommerce/orders — customer order history','/ecommerce/dashboard — customer account','/ecommerce/dashboard/settings — account and theme settings','/ecommerce/dashboard/notifications — notifications','/ecommerce/admin — store administration'],
+    routes: ['/ecommerce — storefront','/ecommerce/product/:slug — product details','/ecommerce/cart — cart','/ecommerce/checkout — demo checkout','/ecommerce/thank-you — order confirmation','/ecommerce/orders — customer order history','/ecommerce/dashboard — customer account','/ecommerce/dashboard/settings — account and theme settings','/ecommerce/dashboard/notifications — notifications','/ecommerce/admin — store administration'],
     inputs: [
-      {group:'Visitor and shopper input',items:['URL route and product slug','Search text, category filter, and sort choice','Product selection and cart quantity changes','Customer details and delivery address at checkout','Review rating and review text for a delivered purchase']},
+      {group:'Visitor and shopper input',items:['URL route and product slug','Search text, category filter, and sort choice','Product selection and cart quantity changes','Checkout name, phone, street address, city, and postal code','Review rating and review text for a delivered purchase']},
       {group:'Signed-in account input',items:['Current user from the shared AuthContract','Current password and new password for password changes','Explicit sign-out and account deletion requests']},
-      {group:'Admin input',items:['Product name, description, category, price, discount, stock, and image URLs','Publish/hide and stock changes','Bulk product JSON','New category names and saved prompt name/body','Order status changes and review visibility changes']}
+      {group:'Admin input',items:['Product name, description, category, price, discount, stock, and image URLs','Publish/hide and stock changes','Bulk product JSON with product names, descriptions, categories, prices, discounts, stock, and image URLs','New category names and saved prompt name/body','Order status changes and review visibility changes']}
     ],
     outputs: [
       {group:'Shopper-facing output',items:['Filtered product cards and product detail views','Cart totals and checkout summary','Created order and updated inventory count','Order history and order progress','Review cards and verified-purchase status','Account notifications']},
