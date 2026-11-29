@@ -4,7 +4,7 @@
 // Change the active server database provider in one place.
 // ============================================================================
 
-export type MainAppDatabaseProvider = "local-json" | "appwrite";
+export type MainAppDatabaseProvider = "local-json" | "appwrite" | "mongodb";
 
 export const MAINAPP_PROVIDERS: {
   database: MainAppDatabaseProvider;
