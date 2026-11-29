@@ -121,12 +121,16 @@ async function getCollection<T extends Record<string, unknown>>(
 // ID Validation and Normalization
 // --------------------------------------------------
 
-function validateId(id: string): ObjectId {
-  if (typeof id !== "string" || !ObjectId.isValid(id)) {
-    throw new Error(`Invalid MongoDB ObjectId: ${String(id)}`);
+function validateId(id: string): ObjectId | string {
+  if (typeof id !== "string" || !id.trim() || id.includes("\\0")) {
+    throw new Error("Invalid MongoDB record ID.");
   }
+  return ObjectId.isValid(id) ? new ObjectId(id) : id;
+}
 
-  return new ObjectId(id);
+function idFilter(id: string): Record<string, unknown> {
+  const native = validateId(id);
+  return native instanceof ObjectId ? { _id: { $in: [native, id] } } : { _id: id };
 }
 
 function normalizeRecord<T extends Record<string, unknown>>(
@@ -227,9 +231,7 @@ export const db_mongodb: DbContract = {
 
     const col = await getCollection(collection);
 
-    const document = await col.findOne({
-      _id: objectId,
-    } as never);
+    const document = await col.findOne(idFilter(id) as never);
 
     if (!document) {
       return null;
@@ -322,7 +324,7 @@ export const db_mongodb: DbContract = {
     }
 
     const result = await col.updateOne(
-      { _id: objectId } as never,
+      idFilter(id) as never,
       {
         $set: sanitized,
       } as never
@@ -334,9 +336,7 @@ export const db_mongodb: DbContract = {
       );
     }
 
-    const updatedDocument = await col.findOne({
-      _id: objectId,
-    } as never);
+    const updatedDocument = await col.findOne(idFilter(id) as never);
 
     if (!updatedDocument) {
       throw new Error(
@@ -369,9 +369,7 @@ export const db_mongodb: DbContract = {
 
     const col = await getCollection(collection);
 
-    const result = await col.deleteOne({
-      _id: objectId,
-    } as never);
+    const result = await col.deleteOne(idFilter(id) as never);
 
     if (result.deletedCount === 0) {
       throw new Error(
@@ -382,3 +380,25 @@ export const db_mongodb: DbContract = {
 };
 
 export default db_mongodb;
+
+export function canStoreMongoRecordId(id: string): boolean {
+  return typeof id === "string" && id.length > 0 && id.length <= 512 && !id.includes("\\0");
+}
+
+export async function upsertMongoRecord(collection: string, record: BaseRecord): Promise<void> {
+  if (!canStoreMongoRecordId(record.id)) throw new Error("MongoDB cannot store this record ID.");
+  const col = await getCollection(collection);
+  const nativeId = ObjectId.isValid(record.id) ? new ObjectId(record.id) : record.id;
+  const sanitized = sanitizePayload(record as unknown as Record<string, unknown>, false);
+  await col.replaceOne(
+    { _id: nativeId } as never,
+    { ...sanitized, _id: nativeId, created_at: record.created_at ?? new Date().toISOString() } as never,
+    { upsert: true }
+  );
+}
+
+export async function listMongoCollections(): Promise<string[]> {
+  const database = await getDatabase();
+  const items = await database.listCollections({}, { nameOnly: true }).toArray();
+  return items.map((item) => item.name).sort();
+}
