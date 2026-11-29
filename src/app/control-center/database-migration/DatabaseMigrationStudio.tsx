@@ -149,9 +149,9 @@ export default function DatabaseMigrationStudio() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-color_5">3. Transfer type</p>
               <div className="mt-2 inline-flex rounded-lg border border-color_3 p-1">
-                <button type="button" aria-pressed={mode === "copy"} onClick={() => setMode("copy")}
+                <button type="button" aria-pressed={mode === "copy"} disabled={busy} onClick={() => setMode("copy")}
                   className={"rounded-md px-5 py-2 text-sm font-semibold transition " + (mode === "copy" ? "bg-color_6 text-white" : "text-color_5 hover:bg-color_2")}>Copy</button>
-                <button type="button" aria-pressed={mode === "move"} onClick={() => setMode("move")}
+                <button type="button" aria-pressed={mode === "move"} disabled={busy} onClick={() => setMode("move")}
                   className={"rounded-md px-5 py-2 text-sm font-semibold transition " + (mode === "move" ? "bg-color_6 text-white" : "text-color_5 hover:bg-color_2")}>Move</button>
               </div>
             </div>
