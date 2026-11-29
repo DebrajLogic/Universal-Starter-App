@@ -12,7 +12,7 @@ type Props = {
   userId: string | null;
 };
 
-export function StorefrontClient({ reviews, bestSellerUnits, purchasedProductIds, userId }: Props) {
+export function StorefrontClient({ reviews, bestSellerUnits, purchasedProductIds }: Props) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
