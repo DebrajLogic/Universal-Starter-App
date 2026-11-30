@@ -27,7 +27,7 @@ import {
 
 export const DATABASE_TABS = [
   { id: "database-list", label: "Databases", value: "databases", icon: Database },
-  { id: "database-apps", label: "Mini-App Databases", value: "app-databases", icon: AppWindow },
+  { id: "database-apps", label: "Mini-App Command Center", value: "app-databases", icon: AppWindow },
   { id: "database-migration", label: "Data Migration", value: "migration", icon: ArrowLeftRight },
   { id: "database-usage", label: "Usage", value: "usage", icon: ChartNoAxesCombined },
 ];
