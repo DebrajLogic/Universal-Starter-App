@@ -1,8 +1,8 @@
-import type { z } from "zod";
+import type { ZodType } from "zod";
 
 export type CollectionSchema = {
   collection: string;
-  insert: z.ZodType;
-  update: z.ZodType;
-  record: z.ZodType;
+  insert: ZodType;
+  update: ZodType;
+  record: ZodType;
 };
