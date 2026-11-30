@@ -43,7 +43,7 @@ type UsageResponse = {
   ok: boolean;
   usage?: Record<string, {
     configured: boolean; enabled: boolean; bytes: number | null;
-    estimatedBytes: number | null; records: number; collections: number; note: string;
+    estimatedBytes: number | null; records: number; collections: number; calculatedAt?: number | null; status?: string; note: string;
   }>;
   byApp?: Array<{ database: DatabaseKey; appId: string; bytes: number; records: number }>;
   note?: string;
@@ -172,7 +172,12 @@ export function DatabaseManager({ activeTab }: Props) {
       const result = await calculateDatabaseSize();
       setCalculating(false);
       if (!result.ok) setError(result.error);
-      else await refreshUsage();
+      else {
+        if (result.errors && Object.keys(result.errors).length) {
+          setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+        }
+        await refreshUsage();
+      }
     })();
   }, [activeTab, refreshUsage]);
   useEffect(() => {
@@ -194,7 +199,12 @@ export function DatabaseManager({ activeTab }: Props) {
     const result = await calculateDatabaseSize();
     setCalculating(false);
     if (!result.ok) setError(result.error);
-    else await refreshUsage();
+    else {
+      if (result.errors && Object.keys(result.errors).length) {
+        setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+      }
+      await refreshUsage();
+    }
   }
 
   async function toggleDatabase(key: DatabaseKey) {
@@ -341,6 +351,7 @@ export function DatabaseManager({ activeTab }: Props) {
                 <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-color_4">{DATABASE_LABELS[key]}</span><StatusPill good={item.enabled && item.configured}>{!item.configured ? "Not configured" : item.enabled ? "Enabled" : "Disabled"}</StatusPill></div>
                 <p className="mt-3 text-xs text-color_5">Estimated database data size</p><p className="text-xl font-semibold text-color_4">{formatBytes(item.estimatedBytes)}</p>
                 <p className="mt-2 text-[11px] text-color_5">{formatCount(item.records)} records · {formatCount(item.collections)} collections</p>
+                <p className="mt-1 text-[11px] text-color_5">{item.calculatedAt ? "Last calculated: " + new Date(item.calculatedAt).toLocaleString() : "Not calculated yet"}</p>
                 <p className="mt-2 text-[11px] leading-5 text-color_5">{item.note}</p>
               </div>
             ))}
