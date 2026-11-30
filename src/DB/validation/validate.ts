@@ -4,7 +4,7 @@ import { MINI_APP_VALIDATION_SCHEMAS } from "@/mini-apps/validation.generated";
 import type { CollectionSchema } from "./types";
 
 const schemas = new Map<string, CollectionSchema>(
-  MINI_APP_VALIDATION_SCHEMAS.map((item) => [item.collection, item])
+  MINI_APP_VALIDATION_SCHEMAS.map((item) => [item.collection, item] as const)
 );
 
 function getSchema(collection: string): CollectionSchema {
@@ -24,7 +24,7 @@ function formatError(collection: string, error: { issues: Array<{ path: Property
     return field + ": " + issue.message;
   });
   return new Error(
-    'Invalid data for "' + collection + '": ' + details.join("; ')
+    'Invalid data for "' + collection + '": ' + details.join("; ")
   );
 }
 
