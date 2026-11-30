@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Bell, LayoutDashboard, Settings, ShoppingBag, UserRound } from "lucide-react";
 import { AuthSignOutButton, notify, notifications } from "@/MainApp";
 import type { AuthUser, AppNotification } from "@/MainApp";
@@ -8,11 +9,20 @@ import type { OrderRecord } from "../../orders/orders.types";
 import type { Review } from "../../../shared/types";
 import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
 import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
-import { MyAccount, type MyAccountSettingsSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
+import { MyAccount, type MyAccountSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
 import { Profile } from "@/mini-apps/ecommerce/features/my-account/components/Profile";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 
-type Tab = "overview" | "orders" | "notifications" | "settings";
+type Tab = MyAccountSection;
+
+const tabValues: Tab[] = ["overview", "orders", "notifications", "settings"];
+
+function defaultSubTab(tab: Tab) {
+  if (tab === "orders") return "orders-all";
+  if (tab === "notifications") return "notifications-all";
+  if (tab === "settings") return "settings-general";
+  return "overview-main";
+}
 
 export function CustomerAccountClient({ user, orders, reviews, initialNotifications, tab }: {
   user: AuthUser;
@@ -21,15 +31,47 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
   initialNotifications: AppNotification[];
   tab: Tab;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("section") as Tab | null;
+  const activeTab = requestedTab && tabValues.includes(requestedTab) ? requestedTab : tab;
+  const requestedSubTab = searchParams.get("subtab");
+  const subTabs = activeTab === "orders"
+    ? [
+        { id: "orders-all", label: "All", value: "orders-all", href: "?section=orders&subtab=orders-all" },
+        { id: "orders-completed", label: "Completed", value: "orders-completed", href: "?section=orders&subtab=orders-completed" },
+        { id: "orders-in-progress", label: "In Process", value: "orders-in-progress", href: "?section=orders&subtab=orders-in-progress" },
+        { id: "orders-cancelled", label: "Cancelled", value: "orders-cancelled", href: "?section=orders&subtab=orders-cancelled" },
+      ]
+    : activeTab === "notifications"
+      ? [
+          { id: "notifications-all", label: "All", value: "notifications-all", href: "?section=notifications&subtab=notifications-all" },
+          { id: "notifications-unread", label: "Unread", value: "notifications-unread", href: "?section=notifications&subtab=notifications-unread" },
+        ]
+      : activeTab === "settings"
+        ? [
+            { id: "settings-general", label: "General", value: "settings-general", href: "?section=settings&subtab=settings-general" },
+            { id: "settings-appearance", label: "Appearance", value: "settings-appearance", href: "?section=settings&subtab=settings-appearance" },
+            { id: "settings-security", label: "Security", value: "settings-security", href: "?section=settings&subtab=settings-security" },
+            { id: "settings-notifications", label: "Notifications", value: "settings-notifications", href: "?section=settings&subtab=settings-notifications" },
+          ]
+        : [];
+  const activeSubTab = subTabs.some(item => item.value === requestedSubTab)
+    ? requestedSubTab!
+    : defaultSubTab(activeTab);
   const [items, setItems] = useState(initialNotifications);
-  const [activeTab, setActiveTab] = useState<Tab>(tab);
-  const [settingsTab, setSettingsTab] = useState<MyAccountSettingsSection>("general");
   const [compactRows, setCompactRows] = useState(false);
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [orderAlerts, setOrderAlerts] = useState(true);
   const unreadCount = items.filter(item => !item.read_at).length;
   const savedAddresses = [...new Set(orders.map(order => order.address.trim()).filter(Boolean))];
   const activeOrders = orders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length;
+  const filteredOrders = orders.filter(order => {
+    if (activeSubTab === "orders-completed") return order.status === "delivered";
+    if (activeSubTab === "orders-in-progress") return ["placed", "processing", "shipped"].includes(order.status);
+    if (activeSubTab === "orders-cancelled") return order.status === "cancelled";
+    return true;
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -103,7 +145,13 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
         ],
       }]}
       activeItemId={activeTab}
-      onNavigate={id => setActiveTab(id as Tab)}
+      onNavigate={id => {
+        const nextTab = id as Tab;
+        router.push("?section=" + nextTab + "&subtab=" + defaultSubTab(nextTab));
+      }}
+      subTabs={subTabs}
+      tabParam="section"
+      subTabParam="subtab"
       sidebarTop={<Profile name={user.name || "Customer"} email={user.email || ""} />}
       sidebarFooter={
         <AuthSignOutButton
@@ -117,14 +165,12 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
       <MyAccount
         user={{ name: user.name || "Customer", email: user.email || "", role: user.role || "customer" }}
         section={activeTab}
-        settingsSection={settingsTab}
-        showSettingsTabs
-        onSettingsSectionChange={setSettingsTab}
+        activeSubTab={activeSubTab}
         orderCount={orders.length}
         inProgressOrderCount={activeOrders}
         savedAddressCount={savedAddresses.length}
         unreadNotificationCount={unreadCount}
-        ordersContent={<CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} compactRows={compactRows} />}
+        ordersContent={<CustomerOrdersClient orders={filteredOrders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} compactRows={compactRows} />}
         notifications={items}
         compactRows={compactRows}
         onCompactRowsChange={setCompactRows}
