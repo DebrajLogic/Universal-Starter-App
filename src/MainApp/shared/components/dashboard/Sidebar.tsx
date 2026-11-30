@@ -68,7 +68,7 @@ export function Sidebar({
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon ?? LayoutDashboard;
-                  const [itemPath, itemQuery = ""] = item.href.split("?");
+                  const [itemPath, itemQuery = ""] = (item.href ?? "#").split("?");
                   const itemTab = new URLSearchParams(itemQuery).get(tabParam);
                   const selected = activeItemId ? activeItemId === item.id : pathname === itemPath && (itemTab ? activeTab === itemTab : true);
                   return (
