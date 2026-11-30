@@ -74,7 +74,7 @@ export function DashboardLabBulkProducts() {
   }
 
   return (
-    <section className="mx-auto max-w-4xl space-y-5">
+    <section data-component-id="SA-PRODUCTS-BULK-IMPORT" className="mx-auto max-w-4xl space-y-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Product workspace</p>
         <h2 className="mt-1 text-xl font-bold">Add products in bulk</h2>
