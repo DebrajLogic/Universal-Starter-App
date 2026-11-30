@@ -25,3 +25,7 @@ export {
   type DashboardLabSubTab,
 } from "./shared/components/dashboard-lab/DashboardLabShell";
 export type { DashboardLabData, DashboardLabOrderStatus } from "./shared/components/dashboard-lab/DashboardLabTypes";
+
+
+/** Optional super-admin visual inspection overlay. */
+export { ComponentInspector } from "./shared/components/ComponentInspector";
