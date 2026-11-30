@@ -219,11 +219,6 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
 
       <div className={embedded ? "w-full" : "mx-auto max-w-[1440px]"}>
         <div className="overflow-hidden rounded-[24px] border border-color_3 bg-color_2 shadow-sm sm:rounded-[28px]">
-          <div className="flex justify-end px-5 pt-4 sm:px-7">
-            <button type="button" onClick={() => void refresh()} disabled={loading || busy} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_3 disabled:opacity-50">
-              <RefreshCw size={13} className={loading ? "animate-spin" : ""}/> Refresh connections
-            </button>
-          </div>
 
           {error && !result && <div role="alert" className="mx-5 mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300 sm:mx-7"><CircleAlert size={17} className="mt-0.5 shrink-0"/>{error}</div>}
 
