@@ -30,7 +30,7 @@ export async function GET() {
     collections: number;
     note: string;
   }> = {};
-  const appTotals: Record<string, { bytes: number; records: number }> = {};
+  const appTotals: Record<string, { database: DatabaseAdapterKey; appId: string; bytes: number; records: number }> = {};
 
   for (const key of keys) {
     const configured = isDatabaseAdapterConfigured(key);
@@ -61,9 +61,10 @@ export async function GET() {
         estimatedBytes += bytes;
         records += rows.length;
         const appId = appForCollection(collection.name);
-        appTotals[appId] ??= { bytes: 0, records: 0 };
-        appTotals[appId].bytes += bytes;
-        appTotals[appId].records += rows.length;
+        const appKey = key + ":" + appId;
+        appTotals[appKey] ??= { database: key, appId, bytes: 0, records: 0 };
+        appTotals[appKey].bytes += bytes;
+        appTotals[appKey].records += rows.length;
       }
 
       let physicalBytes: number | null = null;
@@ -118,7 +119,7 @@ export async function GET() {
   return NextResponse.json({
     ok: true,
     usage,
-    byApp: Object.entries(appTotals).map(([appId, totals]) => ({ appId, ...totals })),
+    byApp: Object.values(appTotals),
     note: "Appwrite and per-app figures are logical estimates. They may differ from provider billing or physical storage figures.",
   }, { headers: { "Cache-Control": "no-store" } });
 }
