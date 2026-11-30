@@ -662,6 +662,7 @@ export function Playground({ data }: PlaygroundProps) {
   return (
     <Shell
       brandName="ShopCraft"
+      heightMode="parent"
       isSuperAdmin={data.currentUser.role === "super_admin"}
       brandSubtitle="Ecommerce · Dashboard"
       brandIcon={LayoutDashboard}
