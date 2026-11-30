@@ -100,47 +100,59 @@ export async function updateUsagePreference(enabled: boolean) {
 export async function calculateDatabaseSize() {
   try {
     await requireUsageAdmin();
-    const settings = await providerSettings.get();
     const providers: DatabaseAdapterKey[] = ["local-json", "appwrite", "mongodb"];
     const results: Record<string, { bytes: number; records: number; collections: number; calculatedAt: number; status: string; byApp: Array<{ appId: string; bytes: number; records: number }> }> = {};
+    const errors: Record<string, string> = {};
 
     for (const provider of providers) {
       if (!isDatabaseAdapterConfigured(provider)) continue;
-      const adapter = await getDbAdapterByKey(provider);
-      const collections = await adapter.listCollections();
-      let bytes = 0;
-      let records = 0;
-      const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
+      try {
+        const adapter = await getDbAdapterByKey(provider);
+        const listed = await adapter.listCollections();
 
-      // Include every collection the provider adapter can list and read.
-      for (const collection of collections) {
-        const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
-        const collectionBytes = Buffer.byteLength(JSON.stringify(rows) ?? "[]", "utf8");
-        const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
-          (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
-        )?.[0] ?? "main-app";
+        // MongoDB's system collections are internal metadata. The shared
+        // record contract cannot safely read them, so they are reported as out of scope.
+        const collections = provider === "mongodb"
+          ? listed.filter((name) => !name.startsWith("system."))
+          : listed;
 
-        bytes += collectionBytes;
-        records += rows.length;
-        byApp[appId] ??= { appId, bytes: 0, records: 0 };
-        byApp[appId].bytes += collectionBytes;
-        byApp[appId].records += rows.length;
+        let bytes = 0;
+        let records = 0;
+        const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
+
+        // Scan one collection at a time. The adapter contract does not yet
+        // expose cursor pagination, so each individual collection is read whole.
+        for (const collection of collections) {
+          const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
+          const collectionBytes = Buffer.byteLength(JSON.stringify(rows) ?? "[]", "utf8");
+          const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
+            (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
+          )?.[0] ?? "main-app";
+
+          bytes += collectionBytes;
+          records += rows.length;
+          byApp[appId] ??= { appId, bytes: 0, records: 0 };
+          byApp[appId].bytes += collectionBytes;
+          byApp[appId].records += rows.length;
+        }
+
+        const saved = { bytes, records, collections: collections.length, byApp: Object.values(byApp) };
+        await saveDatabaseSize(provider as UsageProvider, saved);
+        results[provider] = { ...saved, calculatedAt: Date.now(), status: "ready" };
+      } catch (error) {
+        errors[provider] = error instanceof Error ? error.message : "Could not scan this database.";
       }
+    }
 
-      const saved = {
-        bytes,
-        records,
-        collections: collections.length,
-        byApp: Object.values(byApp),
-      };
-      await saveDatabaseSize(provider as UsageProvider, saved);
-      results[provider] = { ...saved, calculatedAt: Date.now(), status: "ready" };
+    if (!Object.keys(results).length) {
+      return { ok: false as const, error: Object.values(errors).join(" ") || "No connected database could be scanned." };
     }
 
     return {
       ok: true as const,
       results,
-      note: "The estimate counts JSON record data in every collection the connected provider adapter can list and read. Provider indexes and internal storage overhead are not included.",
+      errors,
+      note: "The estimate counts JSON record data in collections the connected adapter can list and read. Provider indexes and internal storage overhead are not included.",
     };
   } catch (error) {
     return { ok: false as const, error: error instanceof Error ? error.message : "Database size calculation failed." };
