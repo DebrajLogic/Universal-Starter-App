@@ -23,6 +23,7 @@ export type SidebarProps = {
   content?: ReactNode;
   status?: ReactNode;
   footer?: ReactNode;
+  developerToolsSlot?: ReactNode;
   features: EnabledFeatures;
   mobileDrawer: boolean;
   mobileOpen: boolean;
@@ -33,7 +34,7 @@ export type SidebarProps = {
 
 export function Sidebar({
   brandName, brandSubtitle, brandIcon: BrandIcon, groups, activeItemId, onNavigate,
-  canAccessItem, top, content, status, footer, features, mobileDrawer, mobileOpen,
+  canAccessItem, top, content, status, footer, developerToolsSlot, features, mobileDrawer, mobileOpen,
   onMobileOpenChange, collapsed, onCollapsedChange,
 }: SidebarProps) {
   const pathname = usePathname();
@@ -84,8 +85,15 @@ export function Sidebar({
                   return <button key={item.id} type="button" title={collapsed ? item.label : undefined} onClick={() => { onNavigate?.(item.id); closeMobile(); }} aria-current={selected ? "page" : undefined} className={className}>{linkContent}</button>;
                 })}
               </div>
+              {group.label.toLowerCase() === "developer" && developerToolsSlot}
             </div>
           ))}
+          {developerToolsSlot && !visibleGroups.some((group) => group.label.toLowerCase() === "developer") && (
+            <div>
+              <p className="hidden px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5 lg:block">Developer</p>
+              {developerToolsSlot}
+            </div>
+          )}
         </nav>
       )}
 
