@@ -88,6 +88,8 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
   }
 }
 
+export type DashboardClientProps = { data: DashboardLabData };
+
 export function DashboardClient({ data }: DashboardClientProps) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
