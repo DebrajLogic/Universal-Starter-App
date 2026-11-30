@@ -1,7 +1,10 @@
 "use server";
 
 import { auth } from "@/MainApp/server";
-import { getUsageData } from "@/MainApp/adapters/db/usage-tracker";
+import { getUsageData, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
+import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
+import { providerSettings } from "@/MainApp/data/provider-settings";
+import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
 export async function getDatabaseUsageMetrics() {
   const user = await auth.getCurrentUser();
@@ -61,4 +64,85 @@ export async function getDatabaseUsageMetrics() {
     byApp,
     note: "Saved request history. The dashboard shows the latest 24 hours of tracked operations.",
   };
+}
+
+
+/** Check Super Admin access before changing or rebuilding usage data. */
+async function requireUsageAdmin() {
+  const user = await auth.getCurrentUser();
+  if (!user || user.role !== "super_admin") throw new Error("Super Admin access required.");
+}
+
+/** Return the saved auto-calculate preference. */
+export async function getUsagePreference() {
+  await requireUsageAdmin();
+  const data = await getUsageData();
+  return { ok: true as const, autoCalculate: data.autoCalculate };
+}
+
+/** Save the Auto-Calculate switch choice. */
+export async function updateUsagePreference(enabled: boolean) {
+  try {
+    await requireUsageAdmin();
+    await setAutoCalculate(enabled);
+    return { ok: true as const, autoCalculate: enabled };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "Could not save this preference." };
+  }
+}
+
+/**
+ * Build a fresh baseline for each configured provider.
+ * The scan reads one collection at a time, then saves only its totals.
+ * Provider APIs in this project do not yet expose a shared cursor-based
+ * record page method, so a very large single collection is still loaded whole.
+ */
+export async function calculateDatabaseSize() {
+  try {
+    await requireUsageAdmin();
+    const settings = await providerSettings.get();
+    const providers: DatabaseAdapterKey[] = ["local-json", "appwrite", "mongodb"];
+    const results: Record<string, { bytes: number; records: number; collections: number; calculatedAt: number; status: string; byApp: Array<{ appId: string; bytes: number; records: number }> }> = {};
+
+    for (const provider of providers) {
+      if (!isDatabaseAdapterConfigured(provider)) continue;
+      const adapter = await getDbAdapterByKey(provider);
+      const collections = await adapter.listCollections();
+      let bytes = 0;
+      let records = 0;
+      const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
+
+      // Include every collection the provider adapter can list and read.
+      for (const collection of collections) {
+        const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
+        const collectionBytes = Buffer.byteLength(JSON.stringify(rows) ?? "[]", "utf8");
+        const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
+          (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
+        )?.[0] ?? "main-app";
+
+        bytes += collectionBytes;
+        records += rows.length;
+        byApp[appId] ??= { appId, bytes: 0, records: 0 };
+        byApp[appId].bytes += collectionBytes;
+        byApp[appId].records += rows.length;
+      }
+
+      const saved = {
+        bytes,
+        records,
+        collections: collections.length,
+        byApp: Object.values(byApp),
+      };
+      await saveDatabaseSize(provider as UsageProvider, saved);
+      results[provider] = { ...saved, calculatedAt: Date.now(), status: "ready" };
+    }
+
+    return {
+      ok: true as const,
+      results,
+      note: "The estimate counts JSON record data in every collection the connected provider adapter can list and read. Provider indexes and internal storage overhead are not included.",
+    };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "Database size calculation failed." };
+  }
 }
