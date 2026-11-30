@@ -78,10 +78,23 @@ export default function MigrationMonitor({
   const displayMode = result?.mode ?? mode;
   const displaySource = result?.sourceKey ?? source;
   const displayTargets = result?.targetKeys ?? targets;
-  const flowTargets: Array<DatabaseKey | "delete" | ""> = displayMode === "delete"
-    ? ["delete"]
+  const flowTargets: Array<DatabaseKey | ""> = displayMode === "delete"
+    ? []
     : displayTargets.length ? displayTargets : [""];
-  const flowTone = busy ? "text-blue-500" : result?.ok ? "text-emerald-600" : result || error ? "text-red-600" : "text-color_5";
+  const flowTone = displayMode === "copy"
+    ? "text-emerald-600"
+    : displayMode === "move"
+      ? "text-blue-500"
+      : displayMode === "update"
+        ? "text-amber-600"
+        : "text-red-600";
+  const flowLabel = displayMode === "delete"
+    ? "Deleting"
+    : displayMode === "move"
+      ? "Moving"
+      : displayMode === "update"
+        ? "Updating"
+        : "Copying";
 
   return (
     <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-0" aria-live="polite">
@@ -108,19 +121,29 @@ export default function MigrationMonitor({
               {displayMode === "delete" ? "Source cleanup" : "Data flow"}
             </p>
             <span className={`text-[10px] font-semibold ${flowTone}`}>
-              {busy ? "Transferring" : result?.ok ? "Verified" : result || error ? "Stopped" : "Ready"}
+              {busy ? flowLabel : result?.ok ? "Verified" : result || error ? "Stopped" : "Ready"}
             </span>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
+          <div className={displayMode === "delete"
+            ? "grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)] items-center gap-1.5 sm:gap-2"
+            : "grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)_minmax(0,1fr)] items-center gap-1.5 sm:gap-2"}>
             <div
-              className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center"
+              className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center ${displayMode === "delete" ? "migration-source-emptying" : ""}`}
               style={flowTargets.length > 1 ? { gridRow: `1 / span ${flowTargets.length}` } : undefined}
             >
-              <Database size={19} className={flowTone}/>
+              <Database size={19} className={`${flowTone} ${displayMode === "delete" ? "migration-source-icon" : ""}`}/>
               <span className="w-full truncate text-[11px] font-semibold text-color_4">{displaySource ? LABELS[displaySource] : "Not selected"}</span>
-              <span className="text-[9px] uppercase tracking-wide text-color_5">Source</span>
+              <span className="text-[9px] uppercase tracking-wide text-color_5">{displayMode === "delete" ? "Deleting data" : "Source"}</span>
             </div>
-            {flowTargets.map((targetKey, index) => (
+            {displayMode === "delete" ? (
+              <div className="flex h-[66px] min-w-0 items-center justify-center text-red-600" aria-hidden="true">
+                <div className="migration-delete-lane relative h-8 w-full overflow-hidden">
+                  <span className="migration-delete-packet migration-delete-packet--two"/>
+                  <span className="migration-delete-packet migration-delete-packet--three"/>
+                  <span className="migration-delete-packet"/>
+                </div>
+              </div>
+            ) : flowTargets.map((targetKey, index) => (
               <Fragment key={targetKey || `destination-${index}`}>
                 <div className={`flex h-[66px] min-w-0 items-center justify-center ${flowTone}`} aria-hidden="true">
                   <div className="relative h-8 w-full">
@@ -136,14 +159,12 @@ export default function MigrationMonitor({
                   </div>
                 </div>
                 <div className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center">
-                  {targetKey === "delete"
-                    ? <Trash2 size={19} className={flowTone}/>
-                    : <Database size={19} className={flowTone}/>}
+                  <Database size={19} className={flowTone}/>
                   <span className="w-full truncate text-[11px] font-semibold text-color_4">
-                    {targetKey === "delete" ? "Source cleanup" : targetKey ? LABELS[targetKey] : "Choose destination"}
+                    {targetKey ? LABELS[targetKey] : "Choose destination"}
                   </span>
                   <span className="text-[9px] uppercase tracking-wide text-color_5">
-                    {targetKey === "delete" ? "Delete" : targetKey ? "Destination" : "Not selected"}
+                    {targetKey ? "Destination" : "Not selected"}
                   </span>
                 </div>
               </Fragment>
@@ -167,6 +188,47 @@ export default function MigrationMonitor({
         }
         .migration-flow-packet--two { animation-delay: -0.45s; }
         .migration-flow-packet--three { animation-delay: -0.9s; }
+        .migration-delete-lane::before {
+          content: "";
+          position: absolute;
+          left: 0;
+          top: 50%;
+          width: 100%;
+          height: 1px;
+          background: currentColor;
+          opacity: .2;
+          transform: translateY(-50%);
+        }
+        .migration-delete-packet {
+          position: absolute;
+          left: 0;
+          top: 50%;
+          width: 6px;
+          height: 6px;
+          border-radius: 2px;
+          background: currentColor;
+          opacity: 0;
+          transform: translateY(-50%);
+          animation: migration-delete-disappear 1.15s ease-in infinite;
+        }
+        .migration-delete-packet--two { animation-delay: -0.38s; }
+        .migration-delete-packet--three { animation-delay: -0.76s; }
+        .migration-source-emptying { animation: migration-source-empty 2.2s ease-in-out infinite; }
+        .migration-source-icon { animation: migration-source-icon-empty 2.2s ease-in-out infinite; }
+        @keyframes migration-source-empty {
+          0%, 100% { border-color: rgba(220,38,38,.35); background: rgba(220,38,38,.035); }
+          50% { border-color: rgba(220,38,38,.12); background: rgba(220,38,38,.01); }
+        }
+        @keyframes migration-source-icon-empty {
+          0%, 100% { opacity: 1; }
+          50% { opacity: .28; }
+        }
+        @keyframes migration-delete-disappear {
+          0% { left: 0; opacity: 0; transform: translateY(-50%) scale(.7); }
+          14% { opacity: 1; }
+          78% { opacity: .8; }
+          100% { left: calc(100% - 6px); opacity: 0; transform: translateY(-50%) scale(.25); }
+        }
         @keyframes migration-packet-travel {
           0% { left: 0; opacity: 0; }
           12% { opacity: 1; }
@@ -174,7 +236,10 @@ export default function MigrationMonitor({
           100% { left: calc(100% - 18px); opacity: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .migration-flow-packet { display: none; }
+          .migration-flow-packet,
+          .migration-delete-packet,
+          .migration-source-emptying,
+          .migration-source-icon { display: none; animation: none; }
         }
       `}</style>
 
