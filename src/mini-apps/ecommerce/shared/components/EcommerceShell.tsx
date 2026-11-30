@@ -34,7 +34,7 @@ export async function EcommerceShell({
         rightSlot={<EcommerceHeader user={user ? { name: user.name, email: user.email, role: user.role } : null} />}
       />
       <main className={dashboardChrome
-        ? "mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 lg:px-8"
+        ? "flex w-full min-h-0 flex-1 flex-col overflow-hidden px-4 py-4"
         : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       }>
         {dashboardChrome ? <div className="min-h-0 flex-1">{children}</div> : children}
