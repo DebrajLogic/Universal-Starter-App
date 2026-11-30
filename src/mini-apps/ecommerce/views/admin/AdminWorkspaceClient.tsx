@@ -74,7 +74,7 @@ export function AdminWorkspaceClient({
     },
     ...(isSuperAdmin ? [{
       label: "Developer",
-      items: [{ id: "developer-shell", label: "Developer Shell", href: "/ecommerce/admin/lab?tab=playground", icon: FlaskConical }],
+      items: [{ id: "developer-shell", label: "Developer Shell", href: "/ecommerce/admin/dashboard?tab=playground", icon: FlaskConical }],
     }] : []),
   ];
 
