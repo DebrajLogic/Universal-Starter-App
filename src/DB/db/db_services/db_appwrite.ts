@@ -291,6 +291,7 @@ function sanitizePayload(data: Record<string, unknown>): Record<string, unknown>
     if (
       key === "id" ||
       key === "_id" ||
+      key === "payload" ||
       key === "$id" ||
       key === "created_at" ||
       key === "createdAt" ||
@@ -306,18 +307,8 @@ function sanitizePayload(data: Record<string, unknown>): Record<string, unknown>
 }
 
 function parsePayload(row: Record<string, unknown>): Record<string, unknown> {
-  if (typeof row.payload === "string") {
-    try {
-      const parsed: unknown = JSON.parse(row.payload);
-      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      // Keep legacy fallback below for rows with malformed/old payload values.
-    }
-  }
-
-  // Legacy rows stored each field as a top-level Appwrite column.
+  // Keep custom top-level columns too. Older Appwrite tables may require
+  // fields such as slug even though the full document lives in payload.
   const legacy: Record<string, unknown> = { ...row };
   for (const key of [
     "$id",
@@ -333,6 +324,18 @@ function parsePayload(row: Record<string, unknown>): Record<string, unknown> {
   ]) {
     delete legacy[key];
   }
+
+  if (typeof row.payload === "string") {
+    try {
+      const parsed: unknown = JSON.parse(row.payload);
+      if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+        return { ...legacy, ...(parsed as Record<string, unknown>) };
+      }
+    } catch {
+      // Keep legacy top-level fields when an old payload cannot be parsed.
+    }
+  }
+
   return legacy;
 }
 
