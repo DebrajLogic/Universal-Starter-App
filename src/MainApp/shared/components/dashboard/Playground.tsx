@@ -353,7 +353,7 @@ export function Playground({ data }: PlaygroundProps) {
           <article className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
             <div className="flex items-center gap-4 border-b border-color_3 pb-5">
               <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">
-                {data.currentUser.name.split(/\\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
+                {data.currentUser.name.split(/\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
               </span>
               <div className="min-w-0">
                 <h3 className="text-base font-bold">{data.currentUser.name}</h3>
