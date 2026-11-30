@@ -410,11 +410,6 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 aria-valuenow={Math.round(dragPercent)}
                 aria-disabled={!canRun}
                 tabIndex={canRun ? 0 : -1}
-                onPointerDown={(event) => {
-                  if (!canRun) return;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                  updateDragFromPointer(event.clientX);
-                }}
                 onPointerMove={(event) => {
                   if (event.currentTarget.hasPointerCapture(event.pointerId) && canRun) updateDragFromPointer(event.clientX);
                 }}
@@ -429,7 +424,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                   if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
                   if (event.key === "Home") setDragPercent(0);
                   if (event.key === "End") setDragPercent(100);
-                  if (event.key === "Enter" && dragPercent >= 92) void activateTransfer();
+                  if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); void activateTransfer(); }
                 }}
                 className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (canRun ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-50")}
                 style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y", ["--tw-ring-color" as string]: selectedAction.color }}
@@ -438,7 +433,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 <div className="absolute inset-0 flex items-center justify-center px-14 text-sm font-semibold" style={{ color: selectedAction.ink }}>
                   {busy ? "Working…" : `Slide to ${operationLabel}`}
                 </div>
-                <div className="absolute bottom-1 left-1 top-1 flex w-12 items-center justify-center rounded-full text-white shadow-md transition-transform duration-75" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
+                <div onPointerDown={(event) => { if (!canRun) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
                   <ArrowRight size={21}/>
                 </div>
               </div>
