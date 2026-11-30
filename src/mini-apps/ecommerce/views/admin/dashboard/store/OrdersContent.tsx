@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
@@ -31,9 +31,8 @@ export function OrdersContent({ data }: { data: DashboardLabData }) {
             {data.recentOrders.map((order) => {
               const expanded = expandedOrderId === order.id;
               return (
-                <>
+                <Fragment key={order.id}>
                   <tr
-                    key={order.id}
                     data-component-id="SA-STORE-ORDER-ROW"
                     aria-expanded={expanded}
                     onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)}
@@ -102,7 +101,7 @@ export function OrdersContent({ data }: { data: DashboardLabData }) {
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               );
             })}
           </tbody>
