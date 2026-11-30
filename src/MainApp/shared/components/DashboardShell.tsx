@@ -29,6 +29,7 @@ export type DashboardShellFeatures = {
   subTabs?: boolean;
   rightDrawer?: boolean;
   footer?: boolean;
+  footerSlot?: boolean;
   mobileDrawer?: boolean;
   collapsibleSidebar?: boolean;
   searchSlot?: boolean;
@@ -97,6 +98,7 @@ const DEFAULT_FEATURES: Required<DashboardShellFeatures> = {
   subTabs: false,
   rightDrawer: false,
   footer: true,
+  footerSlot: true,
   mobileDrawer: false,
   collapsibleSidebar: false,
   searchSlot: false,
@@ -321,7 +323,7 @@ export function DashboardShell({
             {enabled.rightDrawer && rightDrawerSlot && <DashboardRightDrawer>{rightDrawerSlot}</DashboardRightDrawer>}
           </div>
           {enabled.statusSlot && statusSlot && <div className="shrink-0 border-t border-color_3 px-4 py-2 sm:px-6 lg:px-8">{statusSlot}</div>}
-          {enabled.footer && footerSlot && <DashboardFooter>{footerSlot}</DashboardFooter>}
+          {enabled.footer && enabled.footerSlot && footerSlot && <DashboardFooter>{footerSlot}</DashboardFooter>}
         </div>
       </div>
     </section>
