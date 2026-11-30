@@ -6,9 +6,10 @@
 // ============================================================================
 import * as Icons from "lucide-react";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
+import { setDatabaseProviderAvailability } from "@/MainApp/data/provider.actions";
 import type { MainAppDashboardViewProps, DatabaseProvider } from "./types";
 
-function ProviderManagerView({ availableDatabases, activeDatabase, isSuperAdmin, providerBusy, settings, setProviderBusy, setProviderMessage, setAvailableDatabases, setSection, providerMessage, activeAuth }: MainAppDashboardViewProps) {
+export function ProviderManagerView({ availableDatabases, activeDatabase, isSuperAdmin, providerBusy, settings, setProviderBusy, setProviderMessage, setAvailableDatabases, setSection, providerMessage, activeAuth }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-PROVIDER-MANAGER-VIEW" className="space-y-5">
             <section className="rounded-xl border border-color_3 bg-color_2/40 p-4">
