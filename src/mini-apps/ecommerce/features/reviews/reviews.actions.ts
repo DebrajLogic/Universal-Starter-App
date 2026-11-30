@@ -64,5 +64,16 @@ export async function setReviewVisibility(id: string, visible: boolean) {
   const result = await db.update("ecom_reviews", id, { visible });
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/lab");
   return result;
+}
+
+export async function deleteReview(id: string) {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "admin")) throw new Error("Only a store admin can delete reviews.");
+  if (!id) throw new Error("A review ID is required.");
+  await db.remove("ecom_reviews", id);
+  revalidatePath("/ecommerce");
+  revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/lab");
 }
