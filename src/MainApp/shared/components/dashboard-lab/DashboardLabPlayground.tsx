@@ -298,7 +298,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(240px,0.8fr)]">
           <article className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
             <div className="flex items-center gap-4 border-b border-color_3 pb-5">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">{data.currentUser.name.split(/\\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase()}</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">{data.currentUser.name.split(/\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase()}</span>
               <div className="min-w-0"><h3 className="text-base font-bold">{data.currentUser.name}</h3><p className="mt-1 truncate text-sm text-color_5">{data.currentUser.email}</p><span className="mt-2 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">{data.currentUser.role.replace("_", " ")}</span></div>
             </div>
             <div className="grid gap-4 pt-5 sm:grid-cols-2">
