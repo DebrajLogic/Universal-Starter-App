@@ -30,3 +30,4 @@ export async function deleteOrderRecord(id: string) {
   revalidatePath("/ecommerce/admin");
   revalidatePath("/ecommerce/orders");
 }
+  revalidatePath("/ecommerce/admin/lab");
