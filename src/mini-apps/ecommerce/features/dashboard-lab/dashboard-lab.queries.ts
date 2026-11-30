@@ -20,8 +20,8 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     throw new Error("Only a super admin can view the Dashboard Lab.");
   }
 
-  // Read each collection once. The dashboard is read-only and uses the same
-  // schemas as the existing Ecommerce admin screens.
+  // Read each collection once. The Playground uses these records for its live
+  // dashboard views and admin controls, with the existing Ecommerce schemas.
   const [rawProducts, rawOrders, rawReviews] = await Promise.all([
     db.getAll<unknown>("ecom_products"),
     db.getAll<unknown>("ecom_orders"),
