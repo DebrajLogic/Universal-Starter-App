@@ -103,8 +103,9 @@ export async function updateUsagePreference(enabled: boolean) {
 /**
  * Build a fresh baseline for each configured provider.
  * The scan reads one collection at a time, then saves only its totals.
- * Providers with paging support are read in batches. Local JSON remains a
- * single-file store, so its adapter must read each collection as a whole.
+ * Every configured provider exposes the same getPage() contract.
+ * Local JSON reads its collection once and returns the requested slice; remote
+ * providers use their native paging support.
  */
 export async function calculateDatabaseSize() {
   try {
@@ -127,8 +128,8 @@ export async function calculateDatabaseSize() {
         let records = 0;
         const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
 
-        // Read in small pages where the provider supports it. Local JSON is
-        // one file, so its adapter falls back to one collection read.
+        // Every adapter must provide getPage(). Local JSON returns its full
+        // collection in one page because its storage is a single JSON file.
         for (const collection of collections) {
           const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
             (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
@@ -151,17 +152,18 @@ export async function calculateDatabaseSize() {
             byApp[appId].records += rows.length;
           };
 
-          if (adapter.db.getPage) {
-            const pageSize = 100;
-            while (true) {
-              const rows = await adapter.db.getPage<Record<string, unknown> & { id: string }>(collection, offset, pageSize);
-              addPage(rows);
-              if (rows.length < pageSize) break;
-              offset += rows.length;
-            }
-          } else {
-            const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
+          if (typeof adapter.db.getPage !== "function") {
+            throw new Error("This database adapter does not implement the required getPage() method.");
+          }
+
+          // Local JSON stores each database in one file. Asking for one large
+          // page avoids re-reading and parsing that file for every 100 records.
+          const pageSize = provider === "local-json" ? Number.MAX_SAFE_INTEGER : 100;
+          while (true) {
+            const rows = await adapter.db.getPage<Record<string, unknown> & { id: string }>(collection, offset, pageSize);
             addPage(rows);
+            if (rows.length < pageSize) break;
+            offset += rows.length;
           }
         }
 
