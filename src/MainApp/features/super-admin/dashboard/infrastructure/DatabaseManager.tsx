@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, CheckCircle2, CircleAlert, Database, RefreshCw,
-  Server, ShieldCheck, ToggleLeft, ToggleRight,
+  ShieldCheck, ToggleLeft, ToggleRight,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -40,7 +40,7 @@ type UsageResponse = {
     configured: boolean; enabled: boolean; bytes: number | null;
     estimatedBytes: number | null; records: number; collections: number; note: string;
   }>;
-  byApp?: Array<{ appId: string; bytes: number; records: number }>;
+  byApp?: Array<{ database: DatabaseKey; appId: string; bytes: number; records: number }>;
   note?: string;
   error?: string;
 };
@@ -73,7 +73,7 @@ function formatBytes(value: number | null | undefined) {
   return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
 }
 
-function StatusPill({ children, good = false }: { children: React.ReactNode; good?: boolean }) {
+function StatusPill({ children, good = false }: { children: ReactNode; good?: boolean }) {
   return <span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-medium " + (good ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>{children}</span>;
 }
 
@@ -133,7 +133,7 @@ export function DatabaseManager({ activeTab }: Props) {
         getDatabaseUsageMetrics(),
       ]);
       setUsage(usageResponse);
-      if (metricsResponse.ok) setRequestMetrics(metricsResponse as RequestMetrics);
+      if (metricsResponse.ok) setRequestMetrics(metricsResponse as unknown as RequestMetrics);
       else setError(metricsResponse.error || "Could not load request analytics.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load database usage.");
@@ -270,9 +270,9 @@ export function DatabaseManager({ activeTab }: Props) {
           {usage?.byApp && usage.byApp.length > 0 && (
             <div className="mt-5 overflow-x-auto">
               <h4 className="mb-2 text-sm font-semibold text-color_4">Record data by mini-app</h4>
-              <table className="w-full min-w-[360px] text-left text-xs">
-                <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Mini-app</th><th className="py-2 pr-3">Records</th><th className="py-2">Estimated size</th></tr></thead>
-                <tbody>{usage.byApp.map((item) => <tr key={item.appId} className="border-b border-color_3 last:border-0"><td className="py-2 pr-3">{MINI_APP_SWITCHES[item.appId]?.name ?? "MainApp"}</td><td className="py-2 pr-3">{formatCount(item.records)}</td><td className="py-2">{formatBytes(item.bytes)}</td></tr>)}</tbody>
+              <table className="w-full min-w-[460px] text-left text-xs">
+                <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Mini-app</th><th className="py-2 pr-3">Database</th><th className="py-2 pr-3">Records</th><th className="py-2">Estimated size</th></tr></thead>
+                <tbody>{usage.byApp.map((item) => <tr key={item.appId} className="border-b border-color_3 last:border-0"><td className="py-2 pr-3">{MINI_APP_SWITCHES[item.appId]?.name ?? "MainApp"}</td><td className="py-2 pr-3">{DATABASE_LABELS[item.database]}</td><td className="py-2 pr-3">{formatCount(item.records)}</td><td className="py-2">{formatBytes(item.bytes)}</td></tr>)}</tbody>
               </table>
             </div>
           )}
@@ -358,7 +358,7 @@ export function DatabaseManager({ activeTab }: Props) {
                     className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_4 hover:bg-color_2 disabled:opacity-40">
                     <Activity size={14}/>{busy === "test:" + item.key ? "Testing…" : "Test connection"}
                   </button>
-                  <button type="button" onClick={() => void toggleDatabase(item.key)} disabled={busy !== "" || !item.configured || (!enabled && !item.connected) || (!enabled && item.key === activeDatabase)}
+                  <button type="button" onClick={() => void toggleDatabase(item.key)} disabled={busy !== "" || !item.configured || (!enabled && item.key === activeDatabase)}
                     className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                     {enabled ? <ToggleRight size={15}/> : <ToggleLeft size={15}/>}
                     {busy === item.key ? "Saving…" : enabled ? "Turn off" : "Turn on"}
