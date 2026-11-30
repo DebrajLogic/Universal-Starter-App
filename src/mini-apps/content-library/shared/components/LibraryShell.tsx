@@ -54,7 +54,7 @@ export function LibraryShell({ user, children }: LibraryShellProps) {
         rightSlot={accountLinks}
       />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">{children}</main>
-      <Footer appName="Content Library" />
+      <div data-mini-app-footer="true" className="contents"><Footer appName="Content Library" /></div>
     </div>
   );
 }
