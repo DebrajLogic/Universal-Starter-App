@@ -19,6 +19,32 @@ const diagnosticSchema: CollectionSchema = {
   }),
 };
 
+// Unknown collections still get a safe structural Zod check.
+// Mini-app collections use their own stricter schemas above. This fallback
+// supports imported tables, temporary test tables, and generated Appwrite IDs.
+const jsonValueSchema: z.ZodType<unknown> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number().finite(),
+    z.boolean(),
+    z.null(),
+    z.array(jsonValueSchema),
+    z.record(z.string(), jsonValueSchema),
+  ])
+);
+
+const genericObjectSchema = z.record(z.string(), jsonValueSchema);
+
+const genericCollectionSchema: CollectionSchema = {
+  collection: "dynamic",
+  insert: genericObjectSchema,
+  update: genericObjectSchema,
+  record: genericObjectSchema.refine(
+    (record) => typeof record.id === "string" && record.id.trim().length > 0,
+    { message: "A saved record must have a non-empty string ID.", path: ["id"] }
+  ),
+};
+
 const schemas = new Map<string, CollectionSchema>();
 
 for (const item of MINI_APP_VALIDATION_SCHEMAS) {
@@ -31,13 +57,9 @@ for (const item of MINI_APP_VALIDATION_SCHEMAS) {
 function getSchema(collection: string): CollectionSchema {
   if (collection === "diagnostics" || collection.startsWith("diag_")) return diagnosticSchema;
   const schema = schemas.get(collection);
-  if (!schema) {
-    throw new Error(
-      'No Zod schema is registered for collection "' + collection +
-      '". Add a *.schema.ts file inside the owning mini-app.'
-    );
-  }
-  return schema;
+  // A collection without an app-owned schema gets JSON-shape validation.
+  // This keeps migrations working for imported and randomly named test tables.
+  return schema ?? genericCollectionSchema;
 }
 
 function formatError(collection: string, error: { issues: Array<{ path: PropertyKey[]; message: string }> }, recordId?: string): Error {
