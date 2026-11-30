@@ -3,10 +3,8 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab } from "../types";
-import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
-import { ThemeStudio } from "@/shared/themes/ThemeStudio";
+import { Profile, Notifications, Security, Appearance } from "@/mini-apps/ecommerce/features/my-account";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
-import { CustomerNotificationList } from "@/mini-apps/ecommerce/features/customer/components/CustomerNotificationList";
 import { StatusPill } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 import { money, dateLabel, EmptyState, ProductThumb } from "../store/parts";
 
@@ -22,6 +20,7 @@ export type AccountViewProps = {
   expandedOrderId: string | null;
   setExpandedOrderId: Dispatch<SetStateAction<string | null>>;
   compactRows: boolean;
+  setCompactRows: (enabled: boolean) => void;
   emailUpdates: boolean;
   setEmailUpdates: (enabled: boolean) => void;
   orderAlerts: boolean;
@@ -34,7 +33,7 @@ export function Account(props: AccountViewProps) {
   const {
     data, activeTab, activeSubTab, accountLabels, accountOrders,
     visibleNotifications, unreadNotificationCount, savedAddresses,
-    expandedOrderId, setExpandedOrderId, compactRows,
+    expandedOrderId, setExpandedOrderId, compactRows, setCompactRows,
     emailUpdates, setEmailUpdates, orderAlerts, setOrderAlerts,
     markAccountNotificationRead, removeAccountNotification,
   } = props;
@@ -49,16 +48,7 @@ export function Account(props: AccountViewProps) {
       {activeTab === "account-overview" && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(240px,0.8fr)]">
           <article data-component-id="SA-ACCOUNT-PROFILE-CARD" className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
-            <div className="flex items-center gap-4 border-b border-color_3 pb-5">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">
-                {data.currentUser.name.split(/\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <h3 className="text-base font-bold">{data.currentUser.name}</h3>
-                <p className="mt-1 truncate text-sm text-color_5">{data.currentUser.email}</p>
-                <span className="mt-2 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">{data.currentUser.role.replace("_", " ")}</span>
-              </div>
-            </div>
+            <Profile variant="card" name={data.currentUser.name} email={data.currentUser.email} role={data.currentUser.role.replace("_", " ")} />
             <div className="grid gap-4 pt-5 sm:grid-cols-2">
               <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Full name</p><p className="mt-1 text-sm font-semibold">{data.currentUser.name}</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Email address</p><p className="mt-1 break-all text-sm font-semibold">{data.currentUser.email}</p></div>
@@ -88,7 +78,7 @@ export function Account(props: AccountViewProps) {
             const expanded = expandedOrderId === order.id;
             return (
               <article key={order.id} data-component-id="SA-CUSTOMER-ORDER-CARD" className={"overflow-hidden rounded-2xl border transition " + (expanded ? "border-color_6/50 bg-color_2" : "border-color_3 bg-color_2/60")}>
-                <button type="button" onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)} aria-expanded={expanded} className={"flex w-full flex-wrap items-center justify-between gap-3 text-left " + (compactRows ? "p-3" : "p-4 sm:p-5")}>
+                <button type="button" onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)} aria-expanded={expanded} className={"flex w-full flex-wrap items-center justify-between gap-3 text-left transition-colors hover:bg-color_1/60 " + (compactRows ? "p-3" : "p-4 sm:p-5")}>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold">Order #{order.id.slice(0, 8)}</p>
                     <p className="mt-1 text-xs text-color_5">{dateLabel(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}</p>
@@ -130,7 +120,7 @@ export function Account(props: AccountViewProps) {
       {activeTab === "account-notifications" && (
         <div data-component-id="SA-NOTIFICATIONS-LIST" className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadNotificationCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span></div>
-          <CustomerNotificationList
+          <Notifications
             notifications={visibleNotifications}
             onMarkRead={(id) => void markAccountNotificationRead(id)}
             onDelete={(id) => void removeAccountNotification(id)}
@@ -147,9 +137,9 @@ export function Account(props: AccountViewProps) {
           </div>
         </div>
       )}
-      {activeTab === "account-settings" && activeSubTab === "settings-appearance" && <div data-component-id="SA-APPEARANCE-SETTINGS"><ThemeStudio /></div>}
+      {activeTab === "account-settings" && activeSubTab === "settings-appearance" && <div data-component-id="SA-APPEARANCE-SETTINGS"><Appearance /></div>}
       {activeTab === "account-settings" && activeSubTab === "settings-security" && (
-        <div data-component-id="SA-ACCOUNT-SECURITY"><AccountSecurity
+        <div data-component-id="SA-ACCOUNT-SECURITY"><Security
           redirectTo="/login"
           onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)}
         /></div>
@@ -166,9 +156,3 @@ export function Account(props: AccountViewProps) {
     </section>
   );
 }
-
-
-// ============================================================================
-// DEVELOPERVIEW
-// Renders one focused workspace inside the dashboard main viewport.
-// ============================================================================
