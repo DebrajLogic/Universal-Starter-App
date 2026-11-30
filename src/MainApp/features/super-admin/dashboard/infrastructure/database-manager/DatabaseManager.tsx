@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, AlertTriangle, CheckCircle2, CircleAlert, Database, RefreshCw,
-  ShieldCheck, ToggleLeft, ToggleRight,
+  Activity, AlertTriangle, AppWindow, ArrowLeftRight, ChartNoAxesCombined,
+  CheckCircle2, CircleAlert, Database, RefreshCw, ShieldCheck, ToggleLeft, ToggleRight,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -26,10 +26,10 @@ import {
 } from "./database-usage.actions";
 
 export const DATABASE_TABS = [
-  { id: "database-list", label: "Databases", value: "databases" },
-  { id: "database-apps", label: "App Databases", value: "app-databases" },
-  { id: "database-migration", label: "Data Migration", value: "migration" },
-  { id: "database-usage", label: "Usage", value: "usage" },
+  { id: "database-list", label: "Databases", value: "databases", icon: Database },
+  { id: "database-apps", label: "Mini-App Databases", value: "app-databases", icon: AppWindow },
+  { id: "database-migration", label: "Data Migration", value: "migration", icon: ArrowLeftRight },
+  { id: "database-usage", label: "Usage", value: "usage", icon: ChartNoAxesCombined },
 ];
 
 const DATABASE_LABELS: Record<DatabaseKey, string> = {
