@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
@@ -96,6 +97,10 @@ export function Dashboard() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
+  const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
+    setMigrationMonitor(monitor);
+  }, []);
 
   const requestedSection = searchParams.get("section");
   const section: Section = isSection(requestedSection) ? requestedSection : "overview";
@@ -116,7 +121,7 @@ export function Dashboard() {
   function renderSection() {
     switch (section) {
       case "database":
-        return <DatabaseManager activeTab={activeTab} />;
+        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
       case "authentication":
         return <AuthenticationManager activeTab={activeTab} />;
       case "mini-apps":
@@ -149,11 +154,12 @@ export function Dashboard() {
       tabParam="section"
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
+      rightDrawerSlot={section === "database" && activeTab === "migration" ? migrationMonitor : undefined}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
         search: false,
-        rightDrawer: false,
+        rightDrawer: true,
         banner: false,
       }}
     >
