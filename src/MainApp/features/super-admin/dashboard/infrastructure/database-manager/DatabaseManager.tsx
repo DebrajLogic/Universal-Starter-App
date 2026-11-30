@@ -187,14 +187,19 @@ export function DatabaseManager({ activeTab }: Props) {
       if (!needsScan) return;
 
       setCalculating(true);
-      const result = await calculateDatabaseSize();
-      setCalculating(false);
-      if (!result.ok) setError(result.error);
-      else {
-        await refreshUsage();
-        if (result.errors && Object.keys(result.errors).length) {
-          setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+      try {
+        const result = await calculateDatabaseSize();
+        if (!result.ok) setError(result.error);
+        else {
+          await refreshUsage();
+          if (result.errors && Object.keys(result.errors).length) {
+            setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+          }
         }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Database size calculation failed.");
+      } finally {
+        setCalculating(false);
       }
     })();
   }, [activeTab, refreshUsage]);
@@ -214,14 +219,19 @@ export function DatabaseManager({ activeTab }: Props) {
   async function runManualCalculation() {
     setCalculating(true);
     setError("");
-    const result = await calculateDatabaseSize();
-    setCalculating(false);
-    if (!result.ok) setError(result.error);
-    else {
-      await refreshUsage();
-      if (result.errors && Object.keys(result.errors).length) {
-        setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+    try {
+      const result = await calculateDatabaseSize();
+      if (!result.ok) setError(result.error);
+      else {
+        await refreshUsage();
+        if (result.errors && Object.keys(result.errors).length) {
+          setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
+        }
       }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Database size calculation failed.");
+    } finally {
+      setCalculating(false);
     }
   }
 
