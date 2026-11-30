@@ -7,11 +7,11 @@ import type { OrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.t
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 const STATUS_STYLES: Record<OrderStatus, string> = {
-  delivered: "bg-emerald-500/10 text-emerald-600",
-  cancelled: "bg-red-500/10 text-red-600",
-  shipped: "bg-blue-500/10 text-blue-600",
-  processing: "bg-amber-500/10 text-amber-600",
-  placed: "bg-color_3 text-color_5",
+  placed: "bg-blue-50 text-blue-700",
+  processing: "bg-amber-50 text-amber-700",
+  shipped: "bg-violet-50 text-violet-700",
+  delivered: "bg-emerald-50 text-emerald-700",
+  cancelled: "bg-red-50 text-red-700",
 };
 
 export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; initialStatus: OrderStatus }) {
@@ -46,7 +46,7 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
         aria-expanded={editing}
         onClick={(event) => { event.stopPropagation(); setEditing((value) => !value); }}
         title="Click to change order status"
-        className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize transition hover:ring-2 hover:ring-color_6/40 disabled:opacity-50 " + STATUS_STYLES[status]}
+        className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize transition cursor-pointer hover:ring-2 hover:ring-color_6/40 disabled:cursor-not-allowed disabled:opacity-50 " + STATUS_STYLES[status]}
       >
         {busy ? "Saving…" : status}
       </button>
