@@ -65,6 +65,7 @@ export function EcommerceHeader({ user }: { user: HeaderUser | null }) {
           <Link onClick={() => setMenuOpen(false)} href="/ecommerce/dashboard" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-color_2">My account</Link>
           <Link onClick={() => setMenuOpen(false)} href="/ecommerce/orders" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-color_2">My orders</Link>
           {isAdmin && <Link onClick={() => setMenuOpen(false)} href="/ecommerce/admin" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-color_2">Admin studio</Link>}
+          {isAdmin && <Link onClick={() => setMenuOpen(false)} href="/ecommerce/admin/lab?tab=overview" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-color_2">Dashboard Lab</Link>}
           <button type="button" disabled={signingOut} onClick={() => void signOut()} className="mt-1 w-full rounded-lg px-3 py-2.5 text-left text-sm text-red-600 hover:bg-red-500/10 disabled:opacity-50">{signingOut ? "Signing out…" : "Sign out"}</button>
         </> : <>
           <Link onClick={() => setMenuOpen(false)} href="/login?next=%2Fecommerce" className="block rounded-lg px-3 py-2.5 text-sm hover:bg-color_2">Sign in</Link>
