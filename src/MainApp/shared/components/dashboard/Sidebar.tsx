@@ -17,6 +17,8 @@ export type SidebarProps = {
   groups: NavigationGroup[];
   pathname: string;
   activeTab: string | null;
+  activeItemId?: string;
+  onNavigate?: (id: string) => void;
   tabParam: string;
   topSlot?: ReactNode;
   footerSlot?: ReactNode;
@@ -34,7 +36,7 @@ export type SidebarProps = {
 
 export function Sidebar({
   brandName, brandSubtitle, brandIcon: BrandIcon, groups, pathname, activeTab,
-  tabParam, topSlot, footerSlot, developerToolsSlot, showNavigation, showTop, showFooter,
+  tabParam, activeItemId, onNavigate, topSlot, footerSlot, developerToolsSlot, showNavigation, showTop, showFooter,
   mobileDrawer, mobileOpen, collapsed, collapsible, onClose, onToggleCollapsed,
 }: SidebarProps) {
   const compact = collapsed && collapsible;
@@ -68,10 +70,10 @@ export function Sidebar({
                   const Icon = item.icon ?? LayoutDashboard;
                   const [itemPath, itemQuery = ""] = item.href.split("?");
                   const itemTab = new URLSearchParams(itemQuery).get(tabParam);
-                  const selected = pathname === itemPath && (itemTab ? activeTab === itemTab : true);
+                  const selected = activeItemId ? activeItemId === item.id : pathname === itemPath && (itemTab ? activeTab === itemTab : true);
                   return (
-                    <Link key={item.id} href={item.href} title={compact ? item.label : undefined}
-                      aria-current={selected ? "page" : undefined} onClick={onClose}
+                    <Link key={item.id} href={item.href ?? "#"} title={compact ? item.label : undefined}
+                      aria-current={selected ? "page" : undefined} onClick={(event) => { if (!item.href || onNavigate) event.preventDefault(); onNavigate?.(item.id); onClose(); }}
                       className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition " + (selected ? "text-white shadow-sm" : "text-color_5 hover:bg-color_3 hover:text-color_4")}
                       style={selected ? { backgroundColor: "var(--dashboard-accent)" } : undefined}>
                       <Icon size={17} className="shrink-0" />
