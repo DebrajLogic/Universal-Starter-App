@@ -71,3 +71,7 @@ export {
 export { DashboardStatCard } from "./shared/components/DashboardStatCard";
 export { DashboardCategoryTabs, type DashboardCategoryTab } from "./shared/components/DashboardCategoryTabs";
 export { ComponentInspector } from "./shared/components/ComponentInspector";
+
+// Shared Super Admin tools available to MainApp and mini-app dashboards.
+export { DeveloperShell } from "./shared/components/DeveloperShell";
+export { MiniAppChromeProvider, useMiniAppChrome } from "./shared/components/MiniAppChromeProvider";
