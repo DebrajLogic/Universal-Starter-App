@@ -18,6 +18,7 @@ function revalidateProductRoutes() {
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
   revalidatePath("/ecommerce/admin/products");
+  revalidatePath("/ecommerce/admin/lab");
 }
 
 export async function createProduct(data: unknown) {
