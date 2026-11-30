@@ -43,7 +43,7 @@ const navGroups = [
       { id: "account-overview", label: "Overview", href: route("account-overview", "account-overview-main"), icon: LayoutDashboard },
       { id: "account-orders", label: "My Orders", href: route("account-orders", "orders-all"), icon: ClipboardList },
       { id: "account-notifications", label: "Notifications", href: route("account-notifications", "notifications-all"), icon: Bell },
-      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-general"), icon: Settings2 },
+      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-main"), icon: Settings2 },
     ],
   },
   {
@@ -115,7 +115,6 @@ export function DashboardClient({ data }: DashboardClientProps) {
   const [emailUpdates, setEmailUpdates] = useState(data.notificationPreferences.emailUpdates);
   const [orderAlerts, setOrderAlerts] = useState(data.notificationPreferences.orderAlerts);
   const [compactRows, setCompactRows] = useState(false);
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
   const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
   const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
@@ -220,13 +219,10 @@ export function DashboardClient({ data }: DashboardClientProps) {
     data={data}
     activeTab={activeTab}
     activeSubTab={activeSubTab}
-    accountLabels={accountLabels}
     accountOrders={accountOrders}
     visibleNotifications={visibleNotifications}
     unreadNotificationCount={unreadNotificationCount}
     savedAddresses={savedAddresses}
-    expandedOrderId={expandedOrderId}
-    setExpandedOrderId={setExpandedOrderId}
     compactRows={compactRows}
     setCompactRows={setCompactRows}
     emailUpdates={emailUpdates}
