@@ -24,7 +24,7 @@ function dateLabel(value: string) {
   }).format(date);
 }
 
-export function DashboardLabReviewsManager({ initialReviews }: { initialReviews: LabReview[] }) {
+export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = "all" }: { initialReviews: LabReview[]; visibilityFilter?: "all" | "visible" | "hidden" }) {
   const router = useRouter();
   const [reviews, setReviews] = useState(initialReviews);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function DashboardLabReviewsManager({ initialReviews }: { initialReviews:
   const [body, setBody] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const filteredReviews = reviews.filter((review) => visibilityFilter === "all" || (visibilityFilter === "visible" ? review.visible : !review.visible));
 
   function startEdit(review: LabReview) {
     setEditingId(review.id);
@@ -94,17 +95,17 @@ export function DashboardLabReviewsManager({ initialReviews }: { initialReviews:
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg font-bold">Customer reviews</h2>
+        <h2 className="text-lg font-bold">{visibilityFilter === "visible" ? "Visible reviews" : visibilityFilter === "hidden" ? "Hidden reviews" : "Customer reviews"}</h2>
         <p className="mt-1 text-sm text-color_5">The same clean product-row layout, with review controls on each row.</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
-      {reviews.length ? (
+      {filteredReviews.length ? (
         <div className="overflow-x-auto rounded-xl border border-color_3">
           <table className="w-full min-w-[980px] text-left text-xs">
             <thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr>
               <th className="px-3 py-3">Product</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Rating</th><th className="px-3 py-3">Review</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Actions</th>
             </tr></thead>
-            <tbody>{reviews.map((review) => (
+            <tbody>{filteredReviews.map((review) => (
               <Fragment key={review.id}>
                 <tr key={review.id} className="border-t border-color_3">
                   <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{review.productImage ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}</div><span>{review.productName}</span></div></td>
