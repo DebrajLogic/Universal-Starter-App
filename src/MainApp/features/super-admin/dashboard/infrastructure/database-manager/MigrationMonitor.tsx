@@ -118,7 +118,7 @@ export default function MigrationMonitor({
               style={flowTargets.length > 1 ? { gridRow: `1 / span ${flowTargets.length}` } : undefined}
             >
               <Database size={19} className={flowTone}/>
-              <span className="w-full truncate text-[11px] font-semibold text-color_4">{LABELS[displaySource] ?? displaySource}</span>
+              <span className="w-full truncate text-[11px] font-semibold text-color_4">{displaySource ? LABELS[displaySource] : "Not selected"}</span>
               <span className="text-[9px] uppercase tracking-wide text-color_5">Source</span>
             </div>
             {flowTargets.map((targetKey, index) => (
