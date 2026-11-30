@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Activity, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CirclePause,
+  Activity, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CirclePause, Component,
   Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw,
   ShieldCheck, SlidersHorizontal, HardDrive,
 } from "lucide-react";
@@ -21,7 +21,7 @@ import DatabaseMigrationStudio from "@/app/control-center/database-migration/Dat
 
 type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
 type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
-type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "data" | "migration" | "appearance";
+type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "data" | "migration" | "appearance" | "inspector";
 type CheckState = "unknown" | "checking" | "online" | "offline";
 
 const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
@@ -33,6 +33,7 @@ const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashb
   { id: "data", label: "Data manager", group: "Platform", icon: HardDrive },
   { id: "migration", label: "Database migration", group: "Platform", icon: RefreshCw },
   { id: "appearance", label: "Appearance", group: "Personalize", icon: Palette },
+  { id: "inspector", label: "Component Inspector", group: "Developer", icon: Component },
 ];
 
 function StateLabel({ state }: { state: CheckState }) {
@@ -57,10 +58,36 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
   const [authCheck, setAuthCheck] = useState<CheckState>("unknown");
   const [providerMessage, setProviderMessage] = useState("");
   const [providerBusy, setProviderBusy] = useState("");
-  const [databaseUsage, setDatabaseUsage] = useState<Record<string, { bytes: number | null; note: string }> | null>(null);
+  const [databaseUsage, setDatabaseUsage] = useState<Record<string, { bytes: number | null; note: string }> | null>(null);\n  const [componentInspectorEnabled, setComponentInspectorEnabled] = useState(false);
   const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
 
   useEffect(() => { setSettings(initialSettings); }, [initialSettings]);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    const syncInspector = () => {
+      try { setComponentInspectorEnabled(window.localStorage.getItem("mainapp_component_inspector") === "true"); }
+      catch { setComponentInspectorEnabled(false); }
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === "mainapp_component_inspector") syncInspector();
+    };
+    syncInspector();
+    window.addEventListener("mainapp-component-inspector-change", syncInspector);
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("mainapp-component-inspector-change", syncInspector);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [isSuperAdmin]);
+
+  function toggleComponentInspector() {
+    const next = !componentInspectorEnabled;
+    setComponentInspectorEnabled(next);
+    try { window.localStorage.setItem("mainapp_component_inspector", next ? "true" : "false"); }
+    catch { setNotice("Browser storage is blocked. The inspector setting could not be saved."); }
+    window.dispatchEvent(new Event("mainapp-component-inspector-change"));
+  }
 
   useEffect(() => {
     let alive = true;
@@ -188,7 +215,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
     auth: { title: "Authentication", description: "Check the sign-in provider used across your platform." },
     data: { title: "Data manager", description: "Review browser data and move selected records into a server database." },
     migration: { title: "Database migration", description: "Move or copy records between supported database adapters." },
-    appearance: { title: "Appearance", description: "Set the theme and color mode for your workspace." },
+    appearance: { title: "Appearance", description: "Set the theme and color mode for your workspace." },\n    inspector: { title: "Component Inspector", description: "Point at any part of the app to reveal its React component name." },
   };
 
   return (
@@ -272,6 +299,35 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
 
           {section === "data" && <DataManagerClient/>}
           {section === "migration" && isSuperAdmin && <DatabaseMigrationStudio/>}
+
+          {section === "inspector" && isSuperAdmin && <div className="max-w-3xl space-y-5">
+            <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="max-w-xl">
+                  <div className="flex items-center gap-2"><Component size={18} className="text-color_6"/><h2 className="text-base font-bold">Component X-Ray</h2></div>
+                  <p className="mt-2 text-sm leading-6 text-color_5">Hover over buttons, cards, panels, and other interface parts. The overlay shows the nearest named React component. Use Alt + click to copy its name and source path when available.</p>
+                </div>
+                <button type="button" role="switch" aria-checked={componentInspectorEnabled} onClick={toggleComponentInspector}
+                  className={"relative h-8 w-14 shrink-0 rounded-full border transition " + (componentInspectorEnabled ? "border-emerald-600 bg-emerald-600" : "border-color_3 bg-color_3")}
+                  aria-label="Toggle component inspector">
+                  <span className={"absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all " + (componentInspectorEnabled ? "left-[30px]" : "left-1")}/>
+                </button>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-color_3 pt-4">
+                <span className={"rounded-full px-3 py-1.5 text-xs font-semibold " + (componentInspectorEnabled ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{componentInspectorEnabled ? "Inspector is ON" : "Inspector is OFF"}</span>
+                <span className="text-xs text-color_5">Saved in this browser · Works across app routes</span>
+              </div>
+            </section>
+            <section className="rounded-xl border border-color_3 p-5">
+              <h3 className="text-sm font-semibold">How to use it</h3>
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-color_5">
+                <li>Turn the switch ON.</li>
+                <li>Move your pointer over an interface element to see its component name.</li>
+                <li>Hold Alt and click to copy the component name. If a source path is available, it is copied too.</li>
+              </ol>
+              <p className="mt-3 text-xs leading-5 text-color_5">React does not provide source paths in every build. Add data-component and data-source attributes to important wrappers when you need an exact file path.</p>
+            </section>
+          </div>}
 
           {section === "appearance" && <div className="max-w-3xl space-y-5"><div className="rounded-xl border border-color_3 p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Color mode</h2><p className="mt-1 text-xs text-color_5">Switch between light and dark mode.</p></div><button type="button" onClick={toggleMode} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Use {mode === "dark" ? "light" : "dark"} mode</button></div></div><div className="rounded-xl border border-color_3 p-4"><h2 className="font-semibold">Theme</h2><div className="mt-3 grid gap-2 sm:grid-cols-2">{themes.map((item) => <button key={item.name} type="button" onClick={() => setTheme(item.name)} className={"rounded-lg border p-3 text-left text-xs font-semibold " + (theme.name === item.name ? "border-color_6 bg-color_6/10" : "border-color_3 hover:border-color_6")}>{item.name}{theme.name === item.name && <span className="ml-2 text-color_6">Current</span>}<span className="mt-2 flex gap-1">{Object.values(item[mode]).slice(0, 5).map((color, index) => <i key={index} className="h-3 w-6 rounded-full border border-black/10" style={{ backgroundColor: color }}/>)}</span></button>)}</div></div></div>}
 
