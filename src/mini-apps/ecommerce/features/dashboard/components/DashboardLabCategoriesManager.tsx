@@ -65,7 +65,7 @@ export function DashboardLabCategoriesManager({ categories, products }: { catego
       {categories.length ? <div className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">
         {categories.map(name => {
           const linked = products.filter(product => product.category.toLowerCase() === name.toLowerCase());
-          return <div key={name} className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 px-4 py-4 last:border-0 sm:px-5">
+          return <div key={name} data-component-id="SA-CATEGORY-ROW" className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 px-4 py-4 last:border-0 sm:px-5">
             <div className="min-w-0 flex-1">
               {editingName === name ? <input autoFocus value={editValue} onChange={event => setEditValue(event.target.value)} className="w-full max-w-sm rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm" /> : <p className="text-sm font-semibold">{name}</p>}
               <p className="mt-1 text-xs text-color_5">{linked.length} products · {linked.filter(product => product.active).length} active · {linked.reduce((sum, product) => sum + product.stock, 0)} units in stock</p>
