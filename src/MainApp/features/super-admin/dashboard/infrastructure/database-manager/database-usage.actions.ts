@@ -93,8 +93,8 @@ export async function updateUsagePreference(enabled: boolean) {
 /**
  * Build a fresh baseline for each configured provider.
  * The scan reads one collection at a time, then saves only its totals.
- * Provider APIs in this project do not yet expose a shared cursor-based
- * record page method, so a very large single collection is still loaded whole.
+ * Providers with paging support are read in batches. Local JSON remains a
+ * single-file store, so its adapter must read each collection as a whole.
  */
 export async function calculateDatabaseSize() {
   try {
@@ -119,25 +119,42 @@ export async function calculateDatabaseSize() {
         let records = 0;
         const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
 
-        // Scan one collection at a time. The adapter contract does not yet
-        // expose cursor pagination, so each individual collection is read whole.
+        // Read in small pages where the provider supports it. Local JSON is
+        // one file, so its adapter falls back to one collection read.
         for (const collection of collections) {
-          const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
-          // Sum record payloads, not the surrounding array punctuation. The
-          // same per-record formula is used for incremental writes later.
-          const collectionBytes = rows.reduce(
-            (total, row) => total + Buffer.byteLength(JSON.stringify(row) ?? "null", "utf8"),
-            0
-          );
           const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
             (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
           )?.[0] ?? "main-app";
+          let collectionRecords = 0;
+          let offset = 0;
 
-          bytes += collectionBytes;
-          records += rows.length;
-          byApp[appId] ??= { appId, bytes: 0, records: 0 };
-          byApp[appId].bytes += collectionBytes;
-          byApp[appId].records += rows.length;
+          const addPage = (rows: Array<Record<string, unknown> & { id: string }>) => {
+            // Sum record payloads, not array punctuation. Incremental writes
+            // use this exact same UTF-8 JSON size formula.
+            const pageBytes = rows.reduce(
+              (total, row) => total + Buffer.byteLength(JSON.stringify(row) ?? "null", "utf8"),
+              0
+            );
+            bytes += pageBytes;
+            records += rows.length;
+            collectionRecords += rows.length;
+            byApp[appId] ??= { appId, bytes: 0, records: 0 };
+            byApp[appId].bytes += pageBytes;
+            byApp[appId].records += rows.length;
+          };
+
+          if (adapter.db.getPage) {
+            const pageSize = 100;
+            while (true) {
+              const rows = await adapter.db.getPage<Record<string, unknown> & { id: string }>(collection, offset, pageSize);
+              addPage(rows);
+              if (rows.length < pageSize) break;
+              offset += rows.length;
+            }
+          } else {
+            const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
+            addPage(rows);
+          }
         }
 
         const saved = { bytes, records, collections: collections.length, byApp: Object.values(byApp) };
