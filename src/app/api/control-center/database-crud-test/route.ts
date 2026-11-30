@@ -6,10 +6,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { ID, Client, TablesDB } from "node-appwrite";
-import { localJsonDb } from "@/MainApp/data/local-db";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { providerSettings } from "@/MainApp/data/provider-settings";
-import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
+import { getDbAdapterByKey } from "@/MainApp/adapters/db";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 
 interface TestRecord extends BaseRecord {
@@ -74,9 +73,8 @@ export async function POST(request: NextRequest) {
   let tableId = "diagnostics";
   let tablesDB: TablesDB | null = null;
   let tableMayExist = false;
-  const adapter: DbContract = provider === "local-json"
-    ? localJsonDb as unknown as DbContract
-    : db_appwrite;
+  const selectedAdapter = await getDbAdapterByKey(provider);
+  const adapter: DbContract = selectedAdapter.db;
 
   if (provider === "appwrite") {
     const endpoint = process.env.APPWRITE_ENDPOINT;
