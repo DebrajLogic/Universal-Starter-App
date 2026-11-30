@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
-  CircleHelp, Command, LayoutDashboard, Package,
-  Search, Settings2, ShoppingBag, Star, Users,
+  CircleHelp, ClipboardList, Code2, Command, Component, LayoutDashboard,
+  MapPin, Package, Search, Settings2, Star, UserRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShell";
@@ -16,23 +16,71 @@ import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecom
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
 
-type DashboardTab = "overview" | "orders" | "products" | "reviews" | "analytics" | "account" | "playground";
+type DashboardTab =
+  | "overview" | "products" | "reviews" | "analytics"
+  | "account-profile" | "account-orders" | "account-addresses" | "account-settings"
+  | "developer-shell" | "developer-components" | "developer-navigation";
 
-const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string }> = [
-  { id: "overview", label: "Overview", value: "overview", href: "/ecommerce/admin/lab?tab=overview" },
-  { id: "orders", label: "Orders", value: "orders", href: "/ecommerce/admin/lab?tab=orders" },
-  { id: "products", label: "Products", value: "products", href: "/ecommerce/admin/lab?tab=products" },
-  { id: "reviews", label: "Reviews", value: "reviews", href: "/ecommerce/admin/lab?tab=reviews" },
-  { id: "analytics", label: "Analytics", value: "analytics", href: "/ecommerce/admin/lab?tab=analytics" },
-  { id: "account", label: "Account overview", value: "account", href: "/ecommerce/admin/lab?tab=account" },
-  { id: "playground", label: "Shell tests", value: "playground", href: "/ecommerce/admin/lab?tab=playground" },
-];
+type LabSubTab = { id: string; label: string; value: string; href: string };
+
+const route = (tab: DashboardTab, subtab: string) =>
+  "/ecommerce/admin/lab?tab=" + tab + "&subtab=" + subtab;
 
 const navGroups = [
-  { label: "Store", items: [{ id: "storefront", label: "Open storefront", href: "/ecommerce", icon: ShoppingBag }] },
-  { label: "My Account", items: [{ id: "account", label: "Account home", href: tabs[5].href, icon: Users }] },
-  { label: "Developer Shell", items: [{ id: "playground", label: "Shell configuration", href: tabs[6].href, icon: Settings2 }] },
+  {
+    label: "Store",
+    items: [
+      { id: "overview", label: "Overview", href: route("overview", "overview-main"), icon: LayoutDashboard },
+      { id: "products", label: "Products", href: route("products", "products-list"), icon: Package },
+      { id: "reviews", label: "Reviews", href: route("reviews", "reviews-all"), icon: Star },
+      { id: "analytics", label: "Analytics", href: route("analytics", "analytics-main"), icon: BarChart3 },
+    ],
+  },
+  {
+    label: "My Account",
+    items: [
+      { id: "account-profile", label: "Profile", href: route("account-profile", "profile-main"), icon: UserRound },
+      { id: "account-orders", label: "My Orders", href: route("account-orders", "orders-main"), icon: ClipboardList },
+      { id: "account-addresses", label: "Addresses", href: route("account-addresses", "addresses-main"), icon: MapPin },
+      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-main"), icon: Settings2 },
+    ],
+  },
+  {
+    label: "Developer",
+    items: [
+      { id: "developer-shell", label: "Shell", href: route("developer-shell", "shell-main"), icon: Code2 },
+      { id: "developer-components", label: "Components", href: route("developer-components", "components-main"), icon: Component },
+      { id: "developer-navigation", label: "Navigation", href: route("developer-navigation", "navigation-main"), icon: Boxes },
+    ],
+  },
 ];
+
+function getSubTabs(tab: DashboardTab): LabSubTab[] {
+  const make = (id: string, label: string, value: string): LabSubTab => ({
+    id, label, value, href: route(tab, value),
+  });
+
+  switch (tab) {
+    case "overview": return [make("overview-main", "Overview", "overview-main")];
+    case "products": return [
+      make("products-list", "Products", "products-list"),
+      make("products-add", "Add Product", "products-add"),
+    ];
+    case "reviews": return [
+      make("reviews-all", "All Reviews", "reviews-all"),
+      make("reviews-visible", "Visible", "reviews-visible"),
+      make("reviews-hidden", "Hidden", "reviews-hidden"),
+    ];
+    case "analytics": return [make("analytics-main", "Analytics", "analytics-main")];
+    case "account-profile": return [make("profile-main", "Profile", "profile-main")];
+    case "account-orders": return [make("orders-main", "My Orders", "orders-main")];
+    case "account-addresses": return [make("addresses-main", "Addresses", "addresses-main")];
+    case "account-settings": return [make("settings-main", "Settings", "settings-main")];
+    case "developer-shell": return [make("shell-main", "Shell Playground", "shell-main")];
+    case "developer-components": return [make("components-main", "Components", "components-main")];
+    case "developer-navigation": return [make("navigation-main", "Navigation", "navigation-main")];
+  }
+}
 
 const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
   { key: "sidebar", label: "Sidebar" },
@@ -102,8 +150,18 @@ function DataTable({ children }: { children: ReactNode }) {
 
 export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const searchParams = useSearchParams();
+  const validTabs: DashboardTab[] = [
+    "overview", "products", "reviews", "analytics",
+    "account-profile", "account-orders", "account-addresses", "account-settings",
+    "developer-shell", "developer-components", "developer-navigation",
+  ];
   const requestedTab = searchParams.get("tab") as DashboardTab | null;
-  const activeTab: DashboardTab = tabs.some((tab) => tab.value === requestedTab) ? requestedTab! : "overview";
+  const activeTab: DashboardTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : "overview";
+  const subTabs = getSubTabs(activeTab);
+  const requestedSubTab = searchParams.get("subtab");
+  const activeSubTab = subTabs.some((tab) => tab.value === requestedSubTab)
+    ? requestedSubTab!
+    : subTabs[0]?.value;
   const [features, setFeatures] = useState<DashboardLabFeatures>({
     sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
     footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
@@ -188,15 +246,55 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   );
 
   const productsView = (
-    <DashboardLabProductsManager initialProducts={data.products} />
+    <DashboardLabProductsManager
+      key={activeSubTab}
+      initialProducts={data.products}
+      initialMode={activeSubTab === "products-add" ? "add" : "list"}
+    />
   );
 
-  const reviewsView = <DashboardLabReviewsManager initialReviews={data.reviews} />;
+  const reviewFilter = activeSubTab === "reviews-visible"
+    ? "visible"
+    : activeSubTab === "reviews-hidden" ? "hidden" : "all";
+  const reviewsView = (
+    <DashboardLabReviewsManager
+      key={activeSubTab}
+      initialReviews={data.reviews}
+      visibilityFilter={reviewFilter}
+    />
+  );
 
+  const accountLabels: Record<DashboardTab, string> = {
+    overview: "Overview", products: "Products", reviews: "Reviews", analytics: "Analytics",
+    "account-profile": "Profile", "account-orders": "My Orders",
+    "account-addresses": "Addresses", "account-settings": "Settings",
+    "developer-shell": "Shell", "developer-components": "Components",
+    "developer-navigation": "Navigation",
+  };
   const accountView = (
     <section className="max-w-3xl space-y-4">
-      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p><h2 className="mt-1 text-lg font-bold">Account workspace</h2><p className="mt-1 text-sm text-color_5">This section stays inside the Dashboard Lab. It does not send you to the separate customer dashboard.</p></div>
-      <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Account area</h3><p className="mt-2 text-sm leading-6 text-color_5">The account section is now part of this workspace. We can bring profile, personal orders, and account settings into this same shell as the next step.</p></div>
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
+        <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
+        <p className="mt-1 text-sm text-color_5">This section is now in the right place. We can build its features and redesign its components later.</p>
+      </div>
+      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
+        <h3 className="text-sm font-bold">{accountLabels[activeTab]}</h3>
+        <p className="mt-2 text-sm leading-6 text-color_5">Navigation is ready. The working profile, order, address, and settings components will come in a later step.</p>
+      </div>
+    </section>
+  );
+
+  const developerPlaceholder = (
+    <section className="max-w-3xl space-y-4">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Developer</p>
+        <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
+        <p className="mt-1 text-sm text-color_5">The navigation is ready. We can add and redesign the shared components later.</p>
+      </div>
+      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
+        <p className="text-sm leading-6 text-color_5">This workspace is a placeholder for now. No existing shell behavior has been removed.</p>
+      </div>
     </section>
   );
 
@@ -224,8 +322,11 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   );
 
   const titleMap: Record<DashboardTab, string> = {
-    overview: "Store overview", orders: "Orders", products: "Products",
-    reviews: "Customer reviews", analytics: "Analytics", account: "My Account", playground: "Shell tests",
+    overview: "Store overview", products: "Products", reviews: "Customer reviews", analytics: "Analytics",
+    "account-profile": "Profile", "account-orders": "My Orders",
+    "account-addresses": "Addresses", "account-settings": "Settings",
+    "developer-shell": "Shell", "developer-components": "Components",
+    "developer-navigation": "Navigation",
   };
 
   return (
@@ -237,8 +338,9 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       eyebrow="Private experimental workspace"
       description="A shared workspace for your store, account, and developer tools."
       navGroups={navGroups}
-      subTabs={activeTab === "account" || activeTab === "playground" ? [] : tabs.slice(0, 5)}
+      subTabs={subTabs}
       tabParam="tab"
+      subTabParam="subtab"
       brandAccent={accent}
       breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={tabs[5].href} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
@@ -251,12 +353,12 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       features={features}
     >
       {activeTab === "overview" && overview}
-      {activeTab === "orders" && ordersView}
       {activeTab === "products" && productsView}
       {activeTab === "reviews" && reviewsView}
       {activeTab === "analytics" && analyticsView}
-      {activeTab === "account" && accountView}
-      {activeTab === "playground" && playgroundView}
+      {activeTab.startsWith("account-") && accountView}
+      {activeTab === "developer-shell" && playgroundView}
+      {(activeTab === "developer-components" || activeTab === "developer-navigation") && developerPlaceholder}
     </DashboardLabShell>
   );
 }
