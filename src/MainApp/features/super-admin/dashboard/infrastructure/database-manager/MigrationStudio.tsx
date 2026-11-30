@@ -18,7 +18,7 @@ import {
   type DatabaseInventoryItem,
   type DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
-import DatabaseMigrationMonitor from "./MigrationMonitor";
+import MigrationMonitor from "./MigrationMonitor";
 import {
   runManagedDatabaseOperation,
   type ManagedDatabaseOperationResult,
@@ -54,7 +54,7 @@ type Props = {
   onMonitorChange?: (monitor: ReactNode | null) => void;
 };
 
-export default function DatabaseMigrationStudio({ embedded = false, onMonitorChange }: Props) {
+export default function MigrationStudio({ embedded = false, onMonitorChange }: Props) {
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
@@ -180,7 +180,7 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
 
   const monitor = useMemo(
     () => (
-      <DatabaseMigrationMonitor
+      <MigrationMonitor
         busy={busy}
         error={error}
         result={result}
