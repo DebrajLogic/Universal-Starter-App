@@ -224,7 +224,7 @@ export function Playground({ data }: PlaygroundProps) {
   );
 
   const overview = (
-    <div className="space-y-7">
+    <div data-component-id="SA-OVERVIEW" className="space-y-7">
       <section className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Store performance</p><h2 className="mt-1 text-xl font-bold">Your store at a glance</h2><p className="mt-1 text-sm text-color_5">These numbers come from your Ecommerce database.</p></div>
         <div className="flex items-center gap-2 rounded-lg border border-color_3 bg-color_2 px-3 py-2 text-xs text-color_5"><CalendarDays size={14} /> Updated {dateLabel(data.generatedAt)}</div>
@@ -279,7 +279,7 @@ export function Playground({ data }: PlaygroundProps) {
   ) : activeSubTab === "products-categories" ? (
     <DashboardLabCategoriesManager categories={data.categories} products={data.products} />
   ) : (
-    <section className="space-y-4">
+    <section data-component-id="SA-PRODUCTS-INVENTORY" className="space-y-4">
       <div><h2 className="text-lg font-bold">Inventory</h2><p className="mt-1 text-sm text-color_5">Stock levels across your product catalog.</p></div>
       {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Stock status</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{[...data.products].sort((a,b)=>a.stock-b.stock).map(product=><tr key={product.id} className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2"><ProductThumb name={product.name} image={product.image}/><span className="font-semibold">{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3 font-semibold">{product.stock}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(product.stock===0?"bg-red-500/10 text-red-600":product.stock<=5?"bg-amber-500/10 text-amber-600":"bg-emerald-500/10 text-emerald-600")}>{product.stock===0?"Out of stock":product.stock<=5?"Low stock":"In stock"}</span></td><td className="px-3 py-3 text-color_5">{product.active?"Active":"Hidden"}</td></tr>)}</tbody></DataTable> : <EmptyState label="No products found in the catalog." />}
     </section>
@@ -297,7 +297,7 @@ export function Playground({ data }: PlaygroundProps) {
   );
 
   const storeOrdersView = (
-    <section className="space-y-4">
+    <section data-component-id="SA-ORDERS-LIST" className="space-y-4">
       <div><h2 className="text-lg font-bold">Store orders</h2><p className="mt-1 text-sm text-color_5">Review every customer order and update its status here.</p></div>
       {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Products</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Date</th></tr></thead><tbody>{data.recentOrders.map(order => <tr key={order.id} className="border-t border-color_3 transition-colors hover:bg-color_2/70"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3"><OrderItemsPreview items={order.items} /></td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><EditableOrderStatus id={order.id} initialStatus={order.status} /></td><td className="px-3 py-3 text-color_5">{relativeLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found in the store yet." />}
     </section>
@@ -341,7 +341,7 @@ export function Playground({ data }: PlaygroundProps) {
   }
 
   const accountView = (
-    <section className="space-y-5">
+    <section data-component-id="SA-MY-ACCOUNT" className="space-y-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
         <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
@@ -381,7 +381,7 @@ export function Playground({ data }: PlaygroundProps) {
       )}
 
       {activeTab === "account-orders" && (
-        <div className="space-y-3">
+        <div data-component-id="SA-MY-ORDERS-LIST" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p>
             <span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span>
@@ -429,7 +429,7 @@ export function Playground({ data }: PlaygroundProps) {
       )}
 
       {activeTab === "account-notifications" && (
-        <div className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
+        <div data-component-id="SA-NOTIFICATIONS-LIST" className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadNotificationCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span></div>
           <CustomerNotificationList
             notifications={visibleNotifications}
@@ -468,7 +468,7 @@ export function Playground({ data }: PlaygroundProps) {
   );
 
   const developerView = (
-    <section className="space-y-5">
+    <section data-component-id="SA-DEVELOPER-WORKSPACE" className="space-y-5">
       <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Developer workspace</p><h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2><p className="mt-1 text-sm text-color_5">A live preview of the building blocks and navigation patterns used in this workspace.</p></div>
       {activeTab === "developer-components" && activeSubTab === "components-ui" && (
         <div className="grid gap-4 xl:grid-cols-2">
@@ -498,7 +498,7 @@ export function Playground({ data }: PlaygroundProps) {
 
 
   const analyticsView = (
-    <section className="space-y-5">
+    <section data-component-id="SA-ANALYTICS" className="space-y-5">
       <div><h2 className="text-lg font-bold">Store analytics</h2><p className="mt-1 text-sm text-color_5">Sales are counted from delivered orders only, matching the existing Ecommerce analytics.</p></div>
       <div className="grid gap-3 sm:grid-cols-3"><MetricCard label="Delivered revenue" value={money(data.metrics.deliveredRevenue)} note="Completed sales" icon={BarChart3} /><MetricCard label="Average order value" value={money(data.metrics.averageOrderValue)} note="Delivered orders" icon={ShoppingBag} /><MetricCard label="Units sold" value={String(data.topProducts.reduce((sum, item) => sum + item.units, 0))} note="Across top products shown" icon={Boxes} /></div>
       <div className="grid gap-5 lg:grid-cols-2">
@@ -509,7 +509,7 @@ export function Playground({ data }: PlaygroundProps) {
   );
 
   const playgroundView = (
-    <section className="space-y-5">
+    <section data-component-id="SA-SHELL-PLAYGROUND" className="space-y-5">
       <div><h2 className="text-lg font-bold">Shell props playground</h2><p className="mt-1 text-sm text-color_5">Switch shared shell features on and off. The store data stays loaded.</p></div>
       <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Optional features</h3><p className="mt-1 text-xs text-color_5">Test each region without changing the dashboard code.</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-bold">{enabledCount} enabled</span></div>
