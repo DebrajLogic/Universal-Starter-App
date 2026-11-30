@@ -9,19 +9,12 @@ type ProfileProps = {
   variant?: "compact" | "card";
 };
 
-export function Profile({
-  name,
-  email,
-  avatar,
-  role,
-  children,
-  variant = "compact",
-}: ProfileProps) {
+export function Profile({ name, email, avatar, role, children, variant = "compact" }: ProfileProps) {
   if (variant === "card") {
     return (
       <div className="flex items-center gap-4 border-b border-color_3 pb-5">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">
-          {avatar || name.trim().split(/\\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">
+          {avatar || name.trim().split(/\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
         </span>
         <div className="min-w-0">
           <h3 className="text-base font-bold">{name}</h3>
