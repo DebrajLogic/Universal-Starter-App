@@ -84,9 +84,13 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
 
   function toggleComponentInspector() {
     const next = !componentInspectorEnabled;
+    try {
+      window.localStorage.setItem("mainapp_component_inspector", next ? "true" : "false");
+    } catch {
+      setNotice("Browser storage is blocked. The inspector setting could not be saved.");
+      return;
+    }
     setComponentInspectorEnabled(next);
-    try { window.localStorage.setItem("mainapp_component_inspector", next ? "true" : "false"); }
-    catch { setNotice("Browser storage is blocked. The inspector setting could not be saved."); }
     window.dispatchEvent(new Event("mainapp-component-inspector-change"));
   }
 
