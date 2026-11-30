@@ -53,7 +53,6 @@ export async function updateReview(id: string, data: Partial<Review>) {
   const result = await db.update("ecom_reviews", id, parsed.data);
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
-  revalidatePath("/ecommerce/admin/lab");
   return result;
 }
 
@@ -65,5 +64,4 @@ export async function setReviewVisibility(id: string, visible: boolean) {
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
   return result;
-  revalidatePath("/ecommerce/admin/lab");
 }
