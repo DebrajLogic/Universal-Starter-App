@@ -98,8 +98,12 @@ export function Dashboard() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
+  const [miniAppDrawer, setMiniAppDrawer] = useState<ReactNode | null>(null);
   const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
     setMigrationMonitor(monitor);
+  }, []);
+  const handleMiniAppDrawerChange = useCallback((content: ReactNode | null) => {
+    setMiniAppDrawer(content);
   }, []);
 
   const requestedSection = searchParams.get("section");
@@ -122,7 +126,7 @@ export function Dashboard() {
     switch (section) {
       case "database":
         return activeTab === "app-databases"
-          ? <MiniAppManager activeTab="installed" />
+          ? <MiniAppManager activeTab="installed" onDrawerChange={handleMiniAppDrawerChange} />
           : <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
       case "authentication":
         return <AuthenticationManager activeTab={activeTab} />;
@@ -156,7 +160,7 @@ export function Dashboard() {
       tabParam="section"
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
-      rightDrawerSlot={section === "database" && activeTab === "migration" ? migrationMonitor : undefined}
+      rightDrawerSlot={section === "database" && activeTab === "migration" ? migrationMonitor : section === "database" && activeTab === "app-databases" ? miniAppDrawer : undefined}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
