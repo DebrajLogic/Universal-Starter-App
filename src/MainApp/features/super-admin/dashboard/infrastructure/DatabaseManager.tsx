@@ -127,6 +127,7 @@ export function DatabaseManager({ activeTab }: Props) {
 
   const refreshUsage = useCallback(async () => {
     setUsageLoading(true);
+    setError("");
     try {
       const [usageResponse, metricsResponse] = await Promise.all([
         fetch("/api/control-center/database-usage", { cache: "no-store" }).then((response) => response.json() as Promise<UsageResponse>),
