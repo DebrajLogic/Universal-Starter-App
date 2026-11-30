@@ -379,36 +379,16 @@ async function getRequiredColumns(databaseId: string, tableId: string): Promise<
   if (cached) return cached;
 
   const request = (async () => {
-    const endpoint = process.env.APPWRITE_ENDPOINT?.replace(/\\/$/, "");
-    const projectId = process.env.APPWRITE_PROJECT_ID;
-    const apiKey = process.env.APPWRITE_API_KEY;
-    if (!endpoint || !projectId || !apiKey) {
-      throw new Error("Appwrite connection settings are incomplete.");
-    }
-
-    const url = endpoint + "/tablesdb/" + encodeURIComponent(databaseId) +
-      "/tables/" + encodeURIComponent(tableId) + "/columns?queries%5B%5D=limit(100)";
-    const response = await fetch(url, {
-      headers: {
-        "X-Appwrite-Project": projectId,
-        "X-Appwrite-Key": apiKey,
-      },
-      cache: "no-store",
+    const { tablesDB } = getConnection();
+    const result = await tablesDB.listColumns({
+      databaseId,
+      tableId,
+      queries: [Query.limit(100)],
+      total: false,
     });
-    if (!response.ok) {
-      throw new Error("Could not read Appwrite columns for table \"" + tableId +
-        "\" (HTTP " + response.status + ").");
-    }
-
-    const body = await response.json() as {
-      columns?: Array<{ key?: string; required?: boolean }>;
-    };
-    if (!Array.isArray(body.columns)) {
-      throw new Error('Appwrite returned an invalid column list for table "' + tableId + '".');
-    }
-    return body.columns
+    return result.columns
       .filter((column) => column.required === true && typeof column.key === "string")
-      .map((column) => column.key!)
+      .map((column) => column.key)
       .filter((key) => key !== "payload");
   })().catch((error) => {
     requiredColumnCache.delete(cacheKey);
