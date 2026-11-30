@@ -48,6 +48,8 @@ export function MyAccount({
   showSettingsTabs = false, onSettingsSectionChange,
 }: MyAccountProps) {
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
+  const [localSettingsSection, setLocalSettingsSection] = useState<MyAccountSettingsSection>("general");
+  const activeSettingsSection = onSettingsSectionChange ? settingsSection : localSettingsSection;
   const visibleNotifications = notifications.filter(item =>
     notificationFilter === "all" || !item.read_at
   );
@@ -123,9 +125,9 @@ export function MyAccount({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSettingsSectionChange?.(item.id)}
-                  aria-pressed={settingsSection === item.id}
-                  className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (settingsSection === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}
+                  onClick={() => onSettingsSectionChange ? onSettingsSectionChange(item.id) : setLocalSettingsSection(item.id)}
+                  aria-pressed={activeSettingsSection === item.id}
+                  className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (activeSettingsSection === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}
                 >
                   {item.label}
                 </button>
@@ -133,7 +135,7 @@ export function MyAccount({
             </div>
           )}
 
-          {settingsSection === "general" && (
+          {activeSettingsSection === "general" && (
             <div data-component-id="ECOM-GENERAL-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
               <h3 className="text-sm font-bold">General preferences</h3>
               <p className="mt-1 text-xs text-color_5">Choose how information appears in your dashboard.</p>
@@ -143,13 +145,13 @@ export function MyAccount({
               </label>
             </div>
           )}
-          {settingsSection === "appearance" && <div data-component-id="ECOM-APPEARANCE-SETTINGS"><Appearance /></div>}
-          {settingsSection === "security" && (
+          {activeSettingsSection === "appearance" && <div data-component-id="ECOM-APPEARANCE-SETTINGS"><Appearance /></div>}
+          {activeSettingsSection === "security" && (
             <div data-component-id="ECOM-ACCOUNT-SECURITY">
               <Security redirectTo="/login" onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)} />
             </div>
           )}
-          {settingsSection === "notifications" && (
+          {activeSettingsSection === "notifications" && (
             <div data-component-id="ECOM-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
               <h3 className="text-sm font-bold">Notification preferences</h3>
               <p className="mt-1 text-xs text-color_5">Choose which account alerts you receive. Changes save when you switch an option.</p>
