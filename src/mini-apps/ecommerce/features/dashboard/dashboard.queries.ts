@@ -1,7 +1,7 @@
 import "server-only";
 
 import { auth, db } from "@/MainApp/server";
-import type { DashboardLabData, DashboardLabOrderStatus } from "@/MainApp/shared/components/dashboard-lab/DashboardLabTypes";
+import type { DashboardLabData, DashboardLabOrderStatus } from "@/MainApp/shared/components/dashboard/types";
 import { ProductSchema } from "../products/products.types";
 import { OrderSchema } from "../orders/orders.types";
 import { ReviewSchema } from "../reviews/reviews.types";
