@@ -13,7 +13,7 @@ import { CustomerNotificationList } from "./CustomerNotificationList";
 import { RecentOrderRow } from "../../orders/components/RecentOrderRow";
 import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
 import { EmptyState } from "../../../shared/components/EmptyState";
-import { DashboardShell } from "@/MainApp/ui";
+import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
 
 type Tab = "overview" | "orders" | "notifications" | "settings";
 
