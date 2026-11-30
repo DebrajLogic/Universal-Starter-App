@@ -1,6 +1,7 @@
 "use server";
 
 import { auth, db } from "@/MainApp/server";
+import { registerAccountCleanup } from "@/AUTH/account_cleanup";
 
 const COLLECTION = "usa_notification_preferences";
 
@@ -59,3 +60,12 @@ export async function saveNotificationPreferences(
 
   return preferences;
 }
+
+
+// Remove saved preferences when the account is deleted.
+registerAccountCleanup("shared-notification-preferences", async (user) => {
+  const rows = await db.getAll<PreferenceRecord>(COLLECTION);
+  for (const row of rows.filter((item) => item.user_id === user.id)) {
+    await db.remove(COLLECTION, row.id);
+  }
+});
