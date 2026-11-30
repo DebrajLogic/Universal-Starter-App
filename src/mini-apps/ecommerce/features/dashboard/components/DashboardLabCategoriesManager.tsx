@@ -55,7 +55,7 @@ export function DashboardLabCategoriesManager({ categories, products }: { catego
   }
 
   return (
-    <section className="space-y-4">
+    <section data-component-id="SA-PRODUCT-CATEGORIES" className="space-y-4">
       <div><h2 className="text-lg font-bold">Product categories</h2><p className="mt-1 text-sm text-color_5">Add, rename, or delete categories. Move products out of a category before deleting it.</p></div>
       <div className="flex flex-wrap gap-2 rounded-xl border border-color_3 bg-color_2 p-4">
         <input value={newName} onChange={event => setNewName(event.target.value)} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void addCategory(); } }} placeholder="New category name" className="min-w-[220px] flex-1 rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm" />
