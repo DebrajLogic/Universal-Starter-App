@@ -1,21 +1,15 @@
-import type { Dispatch, SetStateAction } from "react";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
-import type { DashboardTab } from "../types";
 import { MyAccount } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
 import { CustomerOrdersClient } from "@/mini-apps/ecommerce/features/orders/components/CustomerOrdersClient";
 import type { OrderRecord } from "@/mini-apps/ecommerce/features/orders/orders.types";
 
 export type AccountViewProps = {
   data: DashboardLabData;
-  activeTab: DashboardTab;
-  activeSubTab?: string;
-  accountLabels: Record<DashboardTab, string>;
+  activeTab: "account-overview" | "account-orders" | "account-notifications" | "account-settings";
   accountOrders: DashboardLabData["accountOrders"];
   visibleNotifications: DashboardLabData["accountNotifications"];
   unreadNotificationCount: number;
   savedAddresses: string[];
-  expandedOrderId: string | null;
-  setExpandedOrderId: Dispatch<SetStateAction<string | null>>;
   compactRows: boolean;
   setCompactRows: (enabled: boolean) => void;
   emailUpdates: boolean;
