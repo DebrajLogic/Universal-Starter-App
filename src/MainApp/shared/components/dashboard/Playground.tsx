@@ -176,7 +176,7 @@ function DataTable({ children, compact = false }: { children: ReactNode; compact
 // OVERVIEWVIEW
 // Owns the overview content shown in the dashboard viewport.
 // ============================================================================
-function OverviewView({ data }: { data }: { data: DashboardLabData }) {
+function OverviewView({ data }: { data: DashboardLabData }) {
   return (
     <div data-component-id="SA-OVERVIEW" className="space-y-7">
       <section className="flex flex-wrap items-start justify-between gap-3">
@@ -190,7 +190,7 @@ function OverviewView({ data }: { data }: { data: DashboardLabData }) {
             {data.dailySales.map((day) => {
               const max = Math.max(1, ...data.dailySales.map((item) => item.revenue));
               const height = day.revenue ? Math.max(5, day.revenue / max * 100) : 2;
-              return <div key={day.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md" style={{ height: height + "%", backgroundColor: "var(--dashboard-accent)" }} title={money(day.revenue)} /></div><span className="text-[10px] text-color_5">{day.label}</span></div>;
+              return <div key={day.label} data-component-id="SA-SALES-DAY-BAR" className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md" style={{ height: height + "%", backgroundColor: "var(--dashboard-accent)" }} title={money(day.revenue)} /></div><span className="text-[10px] text-color_5">{day.label}</span></div>;
             })}
           </div>
         </div>
@@ -199,7 +199,7 @@ function OverviewView({ data }: { data }: { data: DashboardLabData }) {
           <div className="mt-4 space-y-3">{(["placed", "processing", "shipped", "delivered", "cancelled"] as DashboardLabOrderStatus[]).map((status) => {
             const count = data.orderStatusCounts[status] || 0;
             const width = data.metrics.totalOrders ? count / data.metrics.totalOrders * 100 : 0;
-            return <div key={status}><div className="flex justify-between text-xs"><span className="capitalize text-color_5">{status}</span><strong>{count}</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: width + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>;
+            return <div key={status} data-component-id="SA-ORDER-STATUS-ITEM"><div className="flex justify-between text-xs"><span className="capitalize text-color_5">{status}</span><strong>{count}</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: width + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>;
           })}</div>
         </div>
       </section>
@@ -228,7 +228,7 @@ function OverviewView({ data }: { data }: { data: DashboardLabData }) {
 // STOREORDERSVIEW
 // Owns the store orders content shown in the dashboard viewport.
 // ============================================================================
-function StoreOrdersView({ data }: { data }: { data: DashboardLabData }) {
+function StoreOrdersView({ data }: { data: DashboardLabData }) {
   return (
     <section data-component-id="SA-ORDERS-LIST" className="space-y-4">
       <div><h2 className="text-lg font-bold">Store orders</h2><p className="mt-1 text-sm text-color_5">Review every customer order and update its status here.</p></div>
@@ -242,15 +242,39 @@ function StoreOrdersView({ data }: { data }: { data: DashboardLabData }) {
 // ANALYTICSVIEW
 // Owns the analytics content shown in the dashboard viewport.
 // ============================================================================
-function AnalyticsView({ data }: { data }: { data: DashboardLabData }) {
+function AnalyticsView({ data }: { data: DashboardLabData }) {
   return (
     <section data-component-id="SA-ANALYTICS" className="space-y-5">
       <div><h2 className="text-lg font-bold">Store analytics</h2><p className="mt-1 text-sm text-color_5">Sales are counted from delivered orders only, matching the existing Ecommerce analytics.</p></div>
       <div className="grid gap-3 sm:grid-cols-3"><MetricCard label="Delivered revenue" value={money(data.metrics.deliveredRevenue)} note="Completed sales" icon={BarChart3} /><MetricCard label="Average order value" value={money(data.metrics.averageOrderValue)} note="Delivered orders" icon={ShoppingBag} /><MetricCard label="Units sold" value={String(data.topProducts.reduce((sum, item) => sum + item.units, 0))} note="Across top products shown" icon={Boxes} /></div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Best-selling products</h3>{data.topProducts.length ? <div className="mt-4 space-y-4">{data.topProducts.map((item) => <div key={item.id} className="flex items-center gap-3"><ProductThumb name={item.name} image={item.image} size="h-11 w-11" /><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-xs"><span className="truncate font-semibold">{item.name}</span><span className="shrink-0 text-color_5">{item.units} units</span></div><p className="mt-1 text-[11px] text-color_5">{money(item.revenue)} · {item.category}</p></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No delivered product sales yet.</p>}</div>
-        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Revenue by category</h3>{data.categorySales.length ? <div className="mt-4 space-y-4">{data.categorySales.map((item) => <div key={item.name}><div className="flex justify-between gap-3 text-xs"><span className="font-semibold">{item.name}</span><span className="text-color_5">{money(item.revenue)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: (item.revenue / Math.max(1, data.categorySales[0].revenue) * 100) + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No category sales yet.</p>}</div>
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Best-selling products</h3>{data.topProducts.length ? <div className="mt-4 space-y-4">{data.topProducts.map((item) => <div key={item.id} data-component-id="SA-ANALYTICS-PRODUCT-ROW" className="flex items-center gap-3"><ProductThumb name={item.name} image={item.image} size="h-11 w-11" /><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-xs"><span className="truncate font-semibold">{item.name}</span><span className="shrink-0 text-color_5">{item.units} units</span></div><p className="mt-1 text-[11px] text-color_5">{money(item.revenue)} · {item.category}</p></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No delivered product sales yet.</p>}</div>
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Revenue by category</h3>{data.categorySales.length ? <div className="mt-4 space-y-4">{data.categorySales.map((item) => <div key={item.name} data-component-id="SA-ANALYTICS-CATEGORY-ROW"><div className="flex justify-between gap-3 text-xs"><span className="font-semibold">{item.name}</span><span className="text-color_5">{money(item.revenue)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: (item.revenue / Math.max(1, data.categorySales[0].revenue) * 100) + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No category sales yet.</p>}</div>
       </div>
+    </section>
+  );
+}
+
+
+// ============================================================================
+// PRODUCTS VIEW
+// Selects the right product workspace for the active product sub-tab.
+// ============================================================================
+function ProductsView({ data, activeSubTab }: { data: DashboardLabData; activeSubTab?: string }) {
+  return (activeSubTab === "products-bulk" ? (
+    <DashboardLabBulkProducts />
+  ) : activeSubTab === "products-list" || activeSubTab === "products-add" ? (
+    <DashboardLabProductsManager
+      key={activeSubTab}
+      initialProducts={data.products}
+      initialMode={activeSubTab === "products-add" ? "add" : "list"}
+    />
+  ) : activeSubTab === "products-categories" ? (
+    <DashboardLabCategoriesManager categories={data.categories} products={data.products} />
+  ) : (
+    <section data-component-id="SA-PRODUCTS-INVENTORY" className="space-y-4">
+      <div><h2 className="text-lg font-bold">Inventory</h2><p className="mt-1 text-sm text-color_5">Stock levels across your product catalog.</p></div>
+      {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Stock status</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{[...data.products].sort((a,b)=>a.stock-b.stock).map(product=><tr key={product.id} data-component-id="SA-INVENTORY-ROW" className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2"><ProductThumb name={product.name} image={product.image}/><span className="font-semibold">{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3 font-semibold">{product.stock}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(product.stock===0?"bg-red-500/10 text-red-600":product.stock<=5?"bg-amber-500/10 text-amber-600":"bg-emerald-500/10 text-emerald-600")}>{product.stock===0?"Out of stock":product.stock<=5?"Low stock":"In stock"}</span></td><td className="px-3 py-3 text-color_5">{product.active?"Active":"Hidden"}</td></tr>)}</tbody></DataTable> : <EmptyState label="No products found in the catalog." />}
     </section>
   );
 }
@@ -309,22 +333,7 @@ export function Playground({ data }: PlaygroundProps) {
 
   const overview = <OverviewView data={data} />;
 
-  const productsView = activeSubTab === "products-bulk" ? (
-    <DashboardLabBulkProducts />
-  ) : activeSubTab === "products-list" || activeSubTab === "products-add" ? (
-    <DashboardLabProductsManager
-      key={activeSubTab}
-      initialProducts={data.products}
-      initialMode={activeSubTab === "products-add" ? "add" : "list"}
-    />
-  ) : activeSubTab === "products-categories" ? (
-    <DashboardLabCategoriesManager categories={data.categories} products={data.products} />
-  ) : (
-    <section data-component-id="SA-PRODUCTS-INVENTORY" className="space-y-4">
-      <div><h2 className="text-lg font-bold">Inventory</h2><p className="mt-1 text-sm text-color_5">Stock levels across your product catalog.</p></div>
-      {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Stock status</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{[...data.products].sort((a,b)=>a.stock-b.stock).map(product=><tr key={product.id} data-component-id="SA-INVENTORY-ROW" className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2"><ProductThumb name={product.name} image={product.image}/><span className="font-semibold">{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3 font-semibold">{product.stock}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(product.stock===0?"bg-red-500/10 text-red-600":product.stock<=5?"bg-amber-500/10 text-amber-600":"bg-emerald-500/10 text-emerald-600")}>{product.stock===0?"Out of stock":product.stock<=5?"Low stock":"In stock"}</span></td><td className="px-3 py-3 text-color_5">{product.active?"Active":"Hidden"}</td></tr>)}</tbody></DataTable> : <EmptyState label="No products found in the catalog." />}
-    </section>
-  );
+  const productsView = <ProductsView data={data} activeSubTab={activeSubTab} />;
 
   const reviewFilter = activeSubTab === "reviews-visible"
     ? "visible"
