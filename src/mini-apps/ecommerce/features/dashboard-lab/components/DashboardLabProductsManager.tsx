@@ -31,12 +31,12 @@ const money = (amount: number) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
 }).format(amount);
 
-export function DashboardLabProductsManager({ initialProducts }: { initialProducts: LabProduct[] }) {
+export function DashboardLabProductsManager({ initialProducts, initialMode = "list" }: { initialProducts: LabProduct[]; initialMode?: "list" | "add" }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialMode === "add");
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
