@@ -74,13 +74,13 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
       make("reviews-hidden", "Hidden", "reviews-hidden"),
     ];
     case "analytics": return [make("analytics-main", "Analytics", "analytics-main")];
-    case "account-profile": return [make("profile-main", "Profile", "profile-main")];
-    case "account-orders": return [make("orders-main", "My Orders", "orders-main")];
-    case "account-addresses": return [make("addresses-main", "Addresses", "addresses-main")];
-    case "account-settings": return [make("settings-main", "Settings", "settings-main")];
+    case "account-profile": return [make("profile-main", "Personal details", "profile-main"), make("profile-security", "Security", "profile-security")];
+    case "account-orders": return [make("orders-all", "All orders", "orders-all"), make("orders-active", "In progress", "orders-active"), make("orders-completed", "Completed", "orders-completed")];
+    case "account-addresses": return [make("addresses-saved", "Saved addresses", "addresses-saved"), make("addresses-recent", "Recent orders", "addresses-recent")];
+    case "account-settings": return [make("settings-general", "General", "settings-general"), make("settings-notifications", "Notifications", "settings-notifications")];
     case "developer-shell": return [make("shell-main", "Shell Playground", "shell-main")];
-    case "developer-components": return [make("components-main", "Components", "components-main")];
-    case "developer-navigation": return [make("navigation-main", "Navigation", "navigation-main")];
+    case "developer-components": return [make("components-ui", "UI Elements", "components-ui"), make("components-feedback", "Feedback", "components-feedback"), make("components-data", "Data Display", "components-data")];
+    case "developer-navigation": return [make("navigation-sidebar", "Sidebar", "navigation-sidebar"), make("navigation-tabs", "Sub-tabs", "navigation-tabs"), make("navigation-routes", "Routes", "navigation-routes")];
   }
 }
 
@@ -173,6 +173,9 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const [showBanner, setShowBanner] = useState(true);
   const [showSidebarTop, setShowSidebarTop] = useState(true);
   const [showSearch, setShowSearch] = useState(true);
+  const [emailUpdates, setEmailUpdates] = useState(true);
+  const [orderAlerts, setOrderAlerts] = useState(true);
+  const [compactRows, setCompactRows] = useState(false);
   const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
 
   function toggleFeature(key: keyof DashboardLabFeatures) {
@@ -278,32 +281,110 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     "developer-shell": "Shell", "developer-components": "Components",
     "developer-navigation": "Navigation",
   };
+  const accountOrders = data.accountOrders.filter((order) => {
+    if (activeSubTab === "orders-active") return ["placed", "processing", "shipped"].includes(order.status);
+    if (activeSubTab === "orders-completed") return order.status === "delivered";
+    return true;
+  });
+  const savedAddresses = [...new Set(data.accountOrders.map((order) => order.address.trim()).filter(Boolean))];
   const accountView = (
-    <section className="max-w-3xl space-y-4">
+    <section className="space-y-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
         <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
-        <p className="mt-1 text-sm text-color_5">This section is now in the right place. We can build its features and redesign its components later.</p>
+        <p className="mt-1 text-sm text-color_5">Your account details and store activity, all in one place.</p>
       </div>
-      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
-        <h3 className="text-sm font-bold">{accountLabels[activeTab]}</h3>
-        <p className="mt-2 text-sm leading-6 text-color_5">Navigation is ready. The working profile, order, address, and settings components will come in a later step.</p>
-      </div>
+      {activeTab === "account-profile" && activeSubTab === "profile-main" && (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(240px,0.8fr)]">
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
+            <div className="flex items-center gap-4 border-b border-color_3 pb-5">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">{data.currentUser.name.split(/\\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase()}</span>
+              <div className="min-w-0"><h3 className="text-base font-bold">{data.currentUser.name}</h3><p className="mt-1 truncate text-sm text-color_5">{data.currentUser.email}</p><span className="mt-2 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">{data.currentUser.role.replace("_", " ")}</span></div>
+            </div>
+            <div className="grid gap-4 pt-5 sm:grid-cols-2">
+              <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Full name</p><p className="mt-1 text-sm font-semibold">{data.currentUser.name}</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Email address</p><p className="mt-1 break-all text-sm font-semibold">{data.currentUser.email}</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Account role</p><p className="mt-1 text-sm font-semibold capitalize">{data.currentUser.role.replace("_", " ")}</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Orders placed</p><p className="mt-1 text-sm font-semibold">{data.accountOrders.length}</p></div>
+            </div>
+          </article>
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5">
+            <h3 className="text-sm font-bold">Account snapshot</h3>
+            <div className="mt-4 space-y-4">
+              <div className="flex items-center justify-between"><span className="text-xs text-color_5">Total orders</span><strong className="text-lg">{data.accountOrders.length}</strong></div>
+              <div className="flex items-center justify-between"><span className="text-xs text-color_5">In progress</span><strong className="text-lg">{data.accountOrders.filter(order => ["placed","processing","shipped"].includes(order.status)).length}</strong></div>
+              <div className="flex items-center justify-between"><span className="text-xs text-color_5">Saved addresses</span><strong className="text-lg">{savedAddresses.length}</strong></div>
+            </div>
+          </article>
+        </div>
+      )}
+      {activeTab === "account-profile" && activeSubTab === "profile-security" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Sign-in details</h3><p className="mt-2 text-sm leading-6 text-color_5">Your account uses the shared app sign-in service. Your email address identifies this account.</p><div className="mt-4 rounded-xl bg-color_1 p-3"><p className="text-[10px] font-bold uppercase text-color_5">Signed in as</p><p className="mt-1 break-all text-sm font-semibold">{data.currentUser.email}</p></div></article>
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Account access</h3><p className="mt-2 text-sm leading-6 text-color_5">Your current access level is <strong className="capitalize text-color_4">{data.currentUser.role.replace("_", " ")}</strong>. Admin tools are shown based on this role.</p><span className="mt-4 inline-flex rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">Account active</span></article>
+        </div>
+      )}
+      {activeTab === "account-orders" && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span></div>
+          {accountOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className="rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize">{order.status}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
+        </div>
+      )}
+      {activeTab === "account-addresses" && (
+        <div className="space-y-4">
+          <div><h3 className="text-sm font-bold">{activeSubTab === "addresses-recent" ? "Addresses from recent orders" : "Addresses on your orders"}</h3><p className="mt-1 text-xs text-color_5">These addresses come from your saved order records.</p></div>
+          {savedAddresses.length ? <div className="grid gap-3 md:grid-cols-2">{savedAddresses.map((address,index) => <article key={address} className="rounded-2xl border border-color_3 bg-color_2 p-5"><div className="flex items-center justify-between"><span className="text-xs font-bold">Address {index+1}</span><span className="rounded-full bg-color_3 px-2 py-1 text-[10px] text-color_5">{data.accountOrders.filter(order => order.address.trim() === address).length} orders</span></div><p className="mt-3 whitespace-pre-line text-sm leading-6 text-color_5">{address}</p></article>)}</div> : <EmptyState label="No delivery address appears in your order history yet." />}
+        </div>
+      )}
+      {activeTab === "account-settings" && activeSubTab === "settings-general" && (
+        <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
+          <h3 className="text-sm font-bold">Workspace preferences</h3><p className="mt-1 text-xs text-color_5">These switches change this dashboard view only.</p>
+          <div className="mt-4 divide-y divide-color_3">
+            <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Compact data rows</strong><span className="mt-1 block text-xs text-color_5">Use tighter spacing in list views.</span></span><input type="checkbox" checked={compactRows} onChange={event => setCompactRows(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
+          </div>
+        </div>
+      )}
+      {activeTab === "account-settings" && activeSubTab === "settings-notifications" && (
+        <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
+          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Preview controls for this dashboard. They do not change server notification settings yet.</p>
+          <div className="mt-4 divide-y divide-color_3">
+            <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
+            <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">Changes to your orders.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => setOrderAlerts(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
+          </div>
+        </div>
+      )}
     </section>
   );
 
-  const developerPlaceholder = (
-    <section className="max-w-3xl space-y-4">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Developer</p>
-        <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
-        <p className="mt-1 text-sm text-color_5">The navigation is ready. We can add and redesign the shared components later.</p>
-      </div>
-      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
-        <p className="text-sm leading-6 text-color_5">This workspace is a placeholder for now. No existing shell behavior has been removed.</p>
-      </div>
+  const developerView = (
+    <section className="space-y-5">
+      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Developer workspace</p><h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2><p className="mt-1 text-sm text-color_5">A live preview of the building blocks and navigation patterns used in this workspace.</p></div>
+      {activeTab === "developer-components" && activeSubTab === "components-ui" && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Buttons</h3><p className="mt-1 text-xs text-color_5">Primary, secondary, and quiet actions.</p><div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Primary action</button><button className="rounded-lg border border-color_3 px-4 py-2.5 text-xs font-semibold">Secondary</button><button className="rounded-lg px-4 py-2.5 text-xs font-semibold text-color_5 hover:bg-color_1">Quiet action</button></div></article>
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Status badges</h3><p className="mt-1 text-xs text-color_5">Small labels make state easy to scan.</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">Active</span><span className="rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600">Pending</span><span className="rounded-full bg-color_3 px-3 py-1.5 text-xs font-semibold text-color_5">Draft</span><span className="rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600">Blocked</span></div></article>
+          <MetricCard label="Metric card" value="1,248" note="Reusable dashboard stat" icon={Activity}/>
+          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Form fields</h3><label className="mt-3 block text-xs font-semibold">Store name<input defaultValue="ShopCraft" className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal"/></label></article>
+        </div>
+      )}
+      {activeTab === "developer-components" && activeSubTab === "components-feedback" && (
+        <div className="max-w-2xl space-y-3"><div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4"><p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Changes saved</p><p className="mt-1 text-xs text-emerald-700/80 dark:text-emerald-300/80">Your settings are up to date.</p></div><div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4"><p className="text-sm font-semibold text-amber-700 dark:text-amber-300">Needs attention</p><p className="mt-1 text-xs text-amber-700/80 dark:text-amber-300/80">A few products have low stock.</p></div><div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4"><p className="text-sm font-semibold text-red-700 dark:text-red-300">Something went wrong</p><p className="mt-1 text-xs text-red-700/80 dark:text-red-300/80">The action could not be completed. Try again.</p></div></div>
+      )}
+      {activeTab === "developer-components" && activeSubTab === "components-data" && (
+        <div className="space-y-4"><div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Data rows</h3><div className="mt-3 divide-y divide-color_3">{[{label:"Products",value:data.metrics.totalProducts},{label:"Orders",value:data.metrics.totalOrders},{label:"Visible reviews",value:data.metrics.visibleReviews}].map(item=><div key={item.label} className="flex items-center justify-between py-3 text-sm"><span className="text-color_5">{item.label}</span><strong>{item.value}</strong></div>)}</div></div><EmptyState label="This is the empty-state component used when a list has no records."/></div>
+      )}
+      {activeTab === "developer-navigation" && activeSubTab === "navigation-sidebar" && (
+        <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Sidebar groups</h3><div className="mt-4 space-y-5">{navGroups.map(group=><div key={group.label}><p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-color_5">{group.label}</p><div className="grid gap-2 sm:grid-cols-2">{group.items.map(item=>{const Icon=item.icon;return <Link key={item.id} href={item.href} className="flex items-center gap-3 rounded-xl border border-color_3 px-3 py-3 text-xs font-semibold hover:bg-color_1">{Icon&&<Icon size={16}/ >}{item.label}<span className="ml-auto text-color_5">Open</span></Link>})}</div></div>)}</div></div>
+      )}
+      {activeTab === "developer-navigation" && activeSubTab === "navigation-tabs" && (
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Contextual sub-tabs</h3><p className="mt-1 text-xs text-color_5">The top row changes based on the active sidebar section.</p><div className="mt-4 flex flex-wrap gap-2">{subTabs.map(tab=><Link key={tab.id} href={tab.href} className={"rounded-lg border px-3 py-2 text-xs font-semibold "+(tab.value===activeSubTab?"border-color_6 bg-color_1":"border-color_3 hover:bg-color_1")}>{tab.label}</Link>)}</div></div>
+      )}
+      {activeTab === "developer-navigation" && activeSubTab === "navigation-routes" && (
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Route map</h3><p className="mt-1 text-xs text-color_5">Each destination keeps the main tab and sub-tab in the URL.</p><div className="mt-4 space-y-2">{navGroups.flatMap(group=>group.items).map(item=><div key={item.id} className="flex flex-col gap-1 rounded-lg bg-color_1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"><span className="text-xs font-semibold">{item.label}</span><code className="break-all text-[10px] text-color_5">{item.href}</code></div>)}</div></div>
+      )}
     </section>
   );
+
 
   const analyticsView = (
     <section className="space-y-5">
@@ -365,7 +446,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       {activeTab === "analytics" && analyticsView}
       {activeTab.startsWith("account-") && accountView}
       {activeTab === "developer-shell" && playgroundView}
-      {(activeTab === "developer-components" || activeTab === "developer-navigation") && developerPlaceholder}
+      {(activeTab === "developer-components" || activeTab === "developer-navigation") && developerView}
     </DashboardLabShell>
   );
 }
