@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
 import { Profile, Notifications, Security, Appearance, type AccountNotification } from "./index";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
@@ -26,6 +25,8 @@ export type MyAccountProps = {
   onOrderAlertsChange: (enabled: boolean) => void;
   onMarkNotificationRead: (id: string) => void;
   onDeleteNotification: (id: string) => void;
+  showSettingsTabs?: boolean;
+  onSettingsSectionChange?: (section: MyAccountSettingsSection) => void;
 };
 
 const settingsTabs: { id: MyAccountSettingsSection; label: string }[] = [
@@ -40,6 +41,7 @@ export function MyAccount({
   savedAddressCount, unreadNotificationCount, ordersContent, notifications,
   compactRows, onCompactRowsChange, emailUpdates, orderAlerts,
   onEmailUpdatesChange, onOrderAlertsChange, onMarkNotificationRead, onDeleteNotification,
+  showSettingsTabs = false, onSettingsSectionChange,
 }: MyAccountProps) {
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
   const visibleNotifications = notifications.filter(item =>
@@ -111,18 +113,21 @@ export function MyAccount({
 
       {section === "settings" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 border-b border-color_3 pb-3">
-            {settingsTabs.map(item => (
-              <Link
-                key={item.id}
-                href={item.id === settingsSection ? "#" : "?tab=settings&subtab=" + item.id}
-                aria-current={settingsSection === item.id ? "page" : undefined}
-                className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (settingsSection === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
+          {showSettingsTabs && (
+            <div className="flex flex-wrap gap-2 border-b border-color_3 pb-3">
+              {settingsTabs.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSettingsSectionChange?.(item.id)}
+                  aria-pressed={settingsSection === item.id}
+                  className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (settingsSection === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {settingsSection === "general" && (
             <div data-component-id="ECOM-GENERAL-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
