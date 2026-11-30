@@ -20,7 +20,8 @@ type FiberLike = {
 
 function componentName(type: unknown): string | null {
   if (typeof type === "function") {
-    const name = type.displayName || type.name;
+    const value = type as { displayName?: string; name?: string };
+    const name = value.displayName || value.name;
     return typeof name === "string" && name && name !== "Anonymous" ? name : null;
   }
   if (type && typeof type === "object") {
@@ -106,12 +107,10 @@ async function copyText(value: string) {
  */
 export function ComponentInspector({ enabled }: { enabled: boolean }) {
   const [target, setTarget] = useState<InspectorTarget | null>(null);
-  const latestTarget = useRef<InspectorTarget | null>(null);
   const frame = useRef<number | null>(null);
 
   useEffect(() => {
     if (!enabled) {
-      latestTarget.current = null;
       setTarget(null);
       return;
     }
@@ -122,13 +121,11 @@ export function ComponentInspector({ enabled }: { enabled: boolean }) {
       frame.current = window.requestAnimationFrame(() => {
         frame.current = null;
         const next = resolveTarget(pointerTarget);
-        latestTarget.current = next;
         setTarget(next);
       });
     };
 
     const handlePointerLeave = () => {
-      latestTarget.current = null;
       setTarget(null);
     };
 
