@@ -203,7 +203,7 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
   }, [onMonitorChange]);
 
   return (
-    <main className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
+    <div className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
       <style jsx>{`
         @keyframes migration-liquid-settle {
           0% { transform: scaleX(.94); }
@@ -342,7 +342,7 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
                     const Icon = item.icon;
                     const active = mode === item.id;
                     return (
-                      <button key={item.id} type="button" aria-pressed={active} disabled={busy} onClick={() => { setMode(item.id); setDragPercent(0); setResult(null); setError(""); }} className={"relative z-10 flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-3 text-xs font-semibold transition-colors duration-200 disabled:opacity-60 sm:flex-row sm:gap-2 sm:py-3.5 " + (active ? "text-white" : "text-color_5 hover:text-color_4")}>
+                      <button key={item.id} type="button" aria-pressed={active} disabled={busy} onClick={() => { setMode(item.id); setDragPercent(0); setResult(null); setError(""); setSourcePickerOpen(false); setDestinationPickerOpen(false); }} className={"relative z-10 flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-3 text-xs font-semibold transition-colors duration-200 disabled:opacity-60 sm:flex-row sm:gap-2 sm:py-3.5 " + (active ? "text-white" : "text-color_5 hover:text-color_4")}>
                         <Icon size={17} strokeWidth={1.8}/><span>{item.label}</span>
                       </button>
                     );
@@ -424,6 +424,6 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
           <div className="border-t border-color_3 bg-color_1/40 xl:hidden">{monitor}</div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
