@@ -20,7 +20,6 @@ import { MobileDrawer } from "./MobileDrawer";
 import { Banner } from "./Banner";
 import { ComponentLabelsOverlay, useComponentLabels } from "../ComponentLabels";
 import { DeveloperShell } from "../DeveloperShell";
-import type { ShellFeatureKey, ShellFeatures } from "../ShellFeaturesPanel";
 import type { NavigationGroup, SubTab } from "./types";
 
 export type DashboardFeatures = {
@@ -125,14 +124,8 @@ export function Shell({
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [developerControlsOpen, setDeveloperControlsOpen] = useState(false);
   const componentLabels = useComponentLabels(superAdminOverride);
-  const [featureOverrides, setFeatureOverrides] = useState<Partial<DashboardFeatures>>({});
-  const enabled = { ...DEFAULT_FEATURES, ...features, ...featureOverrides } as Required<DashboardFeatures>;
-  const toggleShellFeature = (key: ShellFeatureKey) => {
-    setFeatureOverrides((current) => ({ ...current, [key]: !enabled[key] }));
-  };
-  const developerFeatures = enabled as ShellFeatures;
+  const enabled = { ...DEFAULT_FEATURES, ...features };
   const visibleGroups = navGroups
     .map((group) => ({ ...group, items: (group.items ?? []).filter(Boolean) }))
     .filter((group) => group.items.length > 0);
@@ -140,8 +133,7 @@ export function Shell({
   const showSidebar = enabled.sidebar && (
     hasNavigation ||
     (enabled.sidebarTop && !!sidebarTop) ||
-    (enabled.sidebarFooter && !!sidebarFooter) ||
-    componentLabels.isSuperAdmin
+    (enabled.sidebarFooter && !!sidebarFooter)
   );
   const showRightDrawer = enabled.rightDrawer && !!rightDrawerSlot;
   const activeTab = searchParams.get(tabParam);
@@ -172,7 +164,7 @@ export function Shell({
             tabParam={tabParam}
             topSlot={sidebarTop}
             footerSlot={sidebarFooter ?? sidebarStatus}
-            developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} features={developerFeatures} onToggleFeature={toggleShellFeature} /> : undefined}
+            developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
             showNavigation={hasNavigation}
             showTop={enabled.sidebarTop}
             showFooter={enabled.sidebarFooter}
@@ -212,18 +204,6 @@ export function Shell({
           {enabled.footer && footerSlot && <Footer>{footerSlot}</Footer>}
         </div>
       </div>
-      {componentLabels.isSuperAdmin && (!enabled.sidebar || !enabled.header || !enabled.mobileDrawer) && (
-        <div className={"fixed bottom-4 left-4 z-[90] " + (enabled.sidebar ? "lg:hidden" : "")}>
-          {developerControlsOpen ? (
-            <div className="max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-color_3 bg-color_2 p-3 shadow-2xl">
-              <button type="button" onClick={() => setDeveloperControlsOpen(false)} className="mb-2 w-full rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close developer controls</button>
-              <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} features={developerFeatures} onToggleFeature={toggleShellFeature} />
-            </div>
-          ) : (
-            <button type="button" onClick={() => setDeveloperControlsOpen(true)} className="rounded-full border border-color_3 bg-color_2 px-4 py-3 text-xs font-semibold shadow-xl">Developer controls</button>
-          )}
-        </div>
-      )}
       <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
     </div>
   );
