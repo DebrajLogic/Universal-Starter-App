@@ -7,6 +7,7 @@ import type { OrderRecord } from "@/mini-apps/ecommerce/features/orders/orders.t
 export type AccountViewProps = {
   data: DashboardLabData;
   activeTab: DashboardTab;
+  activeSubTab: string;
   accountOrders: DashboardLabData["accountOrders"];
   visibleNotifications: DashboardLabData["accountNotifications"];
   unreadNotificationCount: number;
@@ -38,6 +39,12 @@ export function Account(props: AccountViewProps) {
     address: order.address,
     created_at: order.createdAt,
   }));
+  const filteredOrders = orders.filter(order => {
+    if (props.activeSubTab === "orders-completed") return order.status === "delivered";
+    if (props.activeSubTab === "orders-in-progress") return ["placed", "processing", "shipped"].includes(order.status);
+    if (props.activeSubTab === "orders-cancelled") return order.status === "cancelled";
+    return true;
+  });
   const inProgressOrderCount = props.data.accountOrders.filter(order =>
     ["placed", "processing", "shipped"].includes(order.status)
   ).length;
@@ -50,14 +57,14 @@ export function Account(props: AccountViewProps) {
         role: props.data.currentUser.role,
       }}
       section={section}
-      showSettingsTabs
+      activeSubTab={props.activeSubTab}
       orderCount={props.data.accountOrders.length}
       inProgressOrderCount={inProgressOrderCount}
       savedAddressCount={props.savedAddresses.length}
       unreadNotificationCount={props.unreadNotificationCount}
       ordersContent={
         <CustomerOrdersClient
-          orders={orders}
+          orders={filteredOrders}
           initialReviews={props.data.accountReviews}
           userId={props.data.currentUser.id}
           customerName={props.data.currentUser.name || props.data.currentUser.email || "User"}
