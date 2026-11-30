@@ -218,7 +218,6 @@ export function DashboardClient({ data }: DashboardClientProps) {
   const accountView = <Account
     data={data}
     activeTab={activeTab}
-    activeSubTab={activeSubTab}
     accountOrders={accountOrders}
     visibleNotifications={visibleNotifications}
     unreadNotificationCount={unreadNotificationCount}
