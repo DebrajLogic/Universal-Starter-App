@@ -1,0 +1,197 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createProduct, updateProduct, deleteProduct } from "@/mini-apps/ecommerce/features/products/products.actions";
+
+type LabProduct = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  price: number;
+  compareAtPrice: number | null;
+  discountPercent: number;
+  stock: number;
+  active: boolean;
+  image: string;
+  images: string[];
+};
+
+type ProductForm = {
+  name: string; description: string; category: string; price: string;
+  stock: string; image: string; active: boolean;
+};
+
+const EMPTY_FORM: ProductForm = {
+  name: "", description: "", category: "", price: "", stock: "0", image: "", active: true,
+};
+
+const money = (amount: number) => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 0,
+}).format(amount);
+
+export function DashboardLabProductsManager({ initialProducts }: { initialProducts: LabProduct[] }) {
+  const router = useRouter();
+  const [products, setProducts] = useState(initialProducts);
+  const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  function startCreate() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError("");
+    setOpen(true);
+  }
+
+  function startEdit(product: LabProduct) {
+    setEditingId(product.id);
+    setForm({
+      name: product.name,
+      description: product.description || "",
+      category: product.category,
+      price: String(product.compareAtPrice ?? product.price),
+      stock: String(product.stock),
+      image: (product.images.length ? product.images : product.image ? [product.image] : []).join("\n"),
+      active: product.active,
+    });
+    setError("");
+    setOpen(true);
+  }
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const price = Number(form.price);
+      const stock = Number(form.stock);
+      if (!form.name.trim() || !form.category.trim() || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+        throw new Error("Enter a product name, category, valid price, and whole stock number.");
+      }
+      const images = form.image.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
+      const payload = {
+        name: form.name.trim(),
+        description: form.description.trim(),
+        category: form.category.trim(),
+        price,
+        compare_at_price: null,
+        discount_percent: 0,
+        stock,
+        image: images[0] || "",
+        images,
+        active: form.active,
+      };
+      if (editingId) {
+        await updateProduct(editingId, payload);
+        setProducts((current) => current.map((item) => item.id === editingId
+          ? { ...item, ...payload, compareAtPrice: null, discountPercent: 0, image: images[0] || "", images }
+          : item));
+      } else {
+        const created = await createProduct({ ...payload, featured: false });
+        setProducts((current) => [{ ...payload, id: created.id, compareAtPrice: null, discountPercent: 0, image: images[0] || "", images }, ...current]);
+      }
+      setOpen(false);
+      setEditingId(null);
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save this product.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(product: LabProduct) {
+    if (!window.confirm('Delete "' + product.name + '"? This cannot be undone.')) return;
+    setBusyId(product.id);
+    setError("");
+    try {
+      await deleteProduct(product.id);
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete this product.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Products</h2>
+          <p className="mt-1 text-sm text-color_5">Manage your live catalog and stock levels.</p>
+        </div>
+        <button type="button" onClick={startCreate} className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Add product</button>
+      </div>
+
+      {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
+
+      {open && (
+        <form onSubmit={save} className="space-y-4 rounded-2xl border border-color_3 bg-color_2 p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-bold">{editingId ? "Edit product" : "Add a product"}</h3>
+            <button type="button" onClick={() => setOpen(false)} className="text-xs text-color_5 underline">Close</button>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs font-semibold">Product name
+              <input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">Category
+              <input required value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">Price (INR)
+              <input required type="number" min="1" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">Stock
+              <input required type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold sm:col-span-2">Image URLs (one per line)
+              <textarea rows={3} value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold sm:col-span-2">Description
+              <textarea rows={4} maxLength={3000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold sm:col-span-2">
+              <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
+              Active in storefront
+            </label>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-color_3 px-4 py-2 text-xs font-semibold">Cancel</button>
+            <button type="submit" disabled={busy} className="rounded-lg bg-color_6 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : editingId ? "Save changes" : "Create product"}</button>
+          </div>
+        </form>
+      )}
+
+      {products.length ? (
+        <div className="overflow-hidden rounded-xl border border-color_3">
+          {products.map((product) => (
+            <article key={product.id} className="flex flex-wrap items-center gap-3 border-b border-color_3 bg-color_2 p-4 last:border-0">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">
+                {product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-sm font-bold text-color_5">{product.name.slice(0, 1)}</span>}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold">{product.name}</h3>
+                  <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span>
+                </div>
+                <p className="mt-1 text-xs text-color_5">{product.category} · {product.stock} in stock</p>
+                <p className="mt-1 text-xs font-semibold">{money(product.price)}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => startEdit(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button>
+                <button type="button" onClick={() => void remove(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{busyId === product.id ? "Deleting…" : "Delete"}</button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No products found. Add your first product.</div>}
+    </section>
+  );
+}
