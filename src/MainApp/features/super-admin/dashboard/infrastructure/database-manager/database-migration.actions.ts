@@ -5,7 +5,6 @@ import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import type { BaseRecord } from "@/DB/db/db_contract";
-import { validateRecord } from "@/DB/validation";
 
 export type ManagedMigrationMode = "copy" | "move" | "update" | "delete";
 export type ManagedMigrationScope =
@@ -141,7 +140,6 @@ export async function runManagedDatabaseOperation(input: {
         }
         if (ids.has(record.id)) throw new Error("Duplicate source ID found in " + collection + ": " + record.id);
         ids.add(record.id); 
-        validateRecord(collection, record);
         for (const target of targetAdapters) {
           if (!target.canStoreCollection(collection)) throw new Error(target.key + " cannot store collection " + collection + ".");
           if (!target.canStoreId(record.id)) throw new Error(target.key + " cannot preserve record ID " + record.id + ".");
