@@ -258,7 +258,7 @@ export function MiniAppControlCenter() {
             const test = testResults[appId];
             const isSelected = selectedAppId === appId;
             const isBusy = busy === appId;
-            const status = test?.ok ? "Healthy" : test && !test.ok && test.checks.length ? "Needs attention" : setting.enabled ? "Not tested" : "Disabled";
+            const status = test?.ok ? "Online" : test && !test.ok && test.checks.length ? "Needs attention" : setting.enabled ? "Not tested" : "Disabled";
             const statusTone = test?.ok ? "good" : test && !test.ok && test.checks.length ? "warning" : "neutral";
             return (
               <article
@@ -328,7 +328,7 @@ export function MiniAppControlCenter() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{selectedApp.name}</h2>
                   <StatusPill tone={testResults[selectedAppId]?.ok ? "good" : selectedSetting.enabled ? "neutral" : "warning"}>
-                    {testResults[selectedAppId]?.ok ? "Healthy" : selectedSetting.enabled ? "Enabled" : "Disabled"}
+                    {testResults[selectedAppId]?.ok ? "Online" : selectedSetting.enabled ? "Enabled" : "Disabled"}
                   </StatusPill>
                 </div>
                 <p className="mt-1 text-sm leading-5 text-color_5">{selectedApp.description}</p>
