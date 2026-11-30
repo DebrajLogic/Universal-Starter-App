@@ -11,8 +11,8 @@ import { Shell, type DashboardFeatures } from "@/MainApp/shared/components/dashb
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab, LabSubTab } from "./types";
 import { money } from "./store/parts";
-import { Overview, OrdersContent, Analytics, Products } from "./store/Views";
-import { Reviews } from "./store/Reviews";
+import { Overview, OrdersContent, Analytics, Products } from "./store/Content";
+import { Reviews } from "./store/ReviewContent";
 import { Account } from "./my-account/Account";
 import { Developer } from "./developer/Developer";
 import { ShellPlayground } from "./developer/Shell";
