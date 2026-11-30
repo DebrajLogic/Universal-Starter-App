@@ -9,12 +9,12 @@ import { CheckoutView } from "./views/public/CheckoutView";
 import { ThankYouView } from "./views/public/ThankYouView";
 import { CustomerDashboardView } from "./views/user/CustomerDashboardView";
 import { CustomerOrdersView } from "./views/user/CustomerOrdersView";
-import { AdminDashboardView } from "./views/admin/AdminDashboardView";
-import { AdminOrdersView } from "./views/admin/AdminOrdersView";
-import { AdminAnalyticsView } from "./views/admin/AdminAnalyticsView";
-import { AdminProductsView } from "./views/admin/AdminProductsView";
-import { AdminReviewsView } from "./views/admin/AdminReviewsView";
-import { DashboardView } from "./views/admin/DashboardView";
+import { Dashboard as AdminDashboardView } from "./views/admin/dashboard/store/Dashboard";
+import { Orders as AdminOrdersView } from "./views/admin/dashboard/store/Orders";
+import { Analytics as AdminAnalyticsView } from "./views/admin/dashboard/store/Analytics";
+import { Products as AdminProductsView } from "./views/admin/dashboard/store/Products";
+import { Reviews as AdminReviewsView } from "./views/admin/dashboard/store/Reviews";
+import { Dashboard as DashboardView } from "./views/admin/dashboard";
 
 type RequiredRole = "public" | "user" | "admin";
 const ROUTES: Record<string, RequiredRole> = {
