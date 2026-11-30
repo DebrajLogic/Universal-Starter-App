@@ -32,6 +32,10 @@ export type DashboardLabData = {
     name: string;
     category: string;
     price: number;
+    compareAtPrice: number | null;
+    discountPercent: number;
+    description: string;
+    images: string[];
     stock: number;
     active: boolean;
     image: string;
