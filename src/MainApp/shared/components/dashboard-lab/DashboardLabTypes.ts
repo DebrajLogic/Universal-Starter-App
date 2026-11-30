@@ -2,6 +2,8 @@ export type DashboardLabOrderStatus = "placed" | "processing" | "shipped" | "del
 
 export type DashboardLabData = {
   generatedAt: string;
+  currentUser: { id: string; name: string; email: string; role: "user" | "admin" | "super_admin" };
+  accountOrders: Array<{ id: string; status: DashboardLabOrderStatus; total: number; createdAt: string; itemCount: number; address: string }>;
   metrics: {
     totalOrders: number;
     deliveredOrders: number;
