@@ -388,7 +388,7 @@ async function getRequiredColumns(databaseId: string, tableId: string): Promise<
     });
     return result.columns
       .filter((column) => column.required === true && typeof column.key === "string")
-      .map((column) => column.key)
+      .map((column) => column.key!)
       .filter((key) => key !== "payload");
   })().catch((error) => {
     requiredColumnCache.delete(cacheKey);
