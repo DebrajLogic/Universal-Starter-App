@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   BarChart3, Bell, Boxes, CheckCircle2, ClipboardList, Code2, Command, LayoutDashboard,
-  Package, Search, Settings2, ShoppingBag, Star, Component,
+  Package, Search, Settings2, Star, Component,
 } from "lucide-react";
 import { Shell, type DashboardFeatures } from "@/MainApp/shared/components/dashboard/Shell";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
@@ -185,14 +185,8 @@ export function DashboardClient({ data }: DashboardClientProps) {
     "developer-shell": "Shell", "developer-components": "Components",
     "developer-navigation": "Navigation",
   };
-  const accountOrders = data.accountOrders.filter((order) => {
-    if (activeSubTab === "orders-active") return ["placed", "processing", "shipped"].includes(order.status);
-    if (activeSubTab === "orders-completed") return order.status === "delivered";
-    return true;
-  });
-  const visibleNotifications = accountNotifications.filter((item) =>
-    activeSubTab !== "notifications-unread" || !item.read_at
-  );
+  const accountOrders = data.accountOrders;
+  const visibleNotifications = accountNotifications;
   const savedAddresses = [...new Set(data.accountOrders.map((order) => order.address.trim()).filter(Boolean))];
 
   async function markAccountNotificationRead(id: string) {
