@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.actions";
 import type { OrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.types";
+import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 const STATUS_STYLES: Record<OrderStatus, string> = {
@@ -29,9 +30,12 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
     try {
       await updateOrderStatus(id, next);
       setStatus(next);
+      notify.success("Order status changed to " + next + ".");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update this order.");
+      const message = cause instanceof Error ? cause.message : "Could not update this order.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusy(false);
     }
