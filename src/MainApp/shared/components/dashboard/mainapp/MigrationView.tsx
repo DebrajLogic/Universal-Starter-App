@@ -7,7 +7,7 @@
 import DatabaseMigrationStudio from "@/app/control-center/database-migration/DatabaseMigrationStudio";
 import type { MainAppDashboardViewProps } from "./types";
 
-function MigrationView(_props: MainAppDashboardViewProps) {
+export function MigrationView(_props: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-DATABASE-MIGRATION-VIEW"><DatabaseMigrationStudio/></div>
   );
