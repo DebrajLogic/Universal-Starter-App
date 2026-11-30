@@ -4,7 +4,7 @@
 // MIGRATION VIEW
 // One focused view from the MainApp dashboard.
 // ============================================================================
-import DatabaseMigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/DatabaseMigrationStudio";
+import DatabaseMigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/DatabaseMigrationStudio";
 import type { MainAppDashboardViewProps } from "./types";
 
 export function MigrationView(_props: MainAppDashboardViewProps) {

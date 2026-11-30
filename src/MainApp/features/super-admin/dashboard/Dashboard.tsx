@@ -12,11 +12,11 @@ import {
 import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
 import type { SubTab } from "@/MainApp/shared/components/dashboard";
 import { Overview } from "./overview/Overview";
-import { DatabaseManager, DATABASE_TABS } from "./infrastructure/DatabaseManager";
-import { AuthenticationManager, AUTHENTICATION_TABS } from "./infrastructure/AuthenticationManager";
-import { MiniAppManager, MINI_APP_TABS } from "./platform-management/MiniAppManager";
-import { UsersRoles, USERS_ROLES_TABS } from "./access-monitoring/UsersRoles";
-import { SystemHealth, SYSTEM_HEALTH_TABS } from "./access-monitoring/SystemHealth";
+import { DatabaseManager, DATABASE_TABS } from "./infrastructure/database-manager/DatabaseManager";
+import { AuthenticationManager, AUTHENTICATION_TABS } from "./infrastructure/authentication-manager/AuthenticationManager";
+import { MiniAppManager, MINI_APP_TABS } from "./platform-management/mini-app-manager/MiniAppManager";
+import { UsersRoles, USERS_ROLES_TABS } from "./access-monitoring/users-roles/UsersRoles";
+import { SystemHealth, SYSTEM_HEALTH_TABS } from "./access-monitoring/system-health/SystemHealth";
 
 const NAV_GROUPS = [
   {

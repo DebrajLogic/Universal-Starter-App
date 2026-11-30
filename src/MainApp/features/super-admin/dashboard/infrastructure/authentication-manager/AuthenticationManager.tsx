@@ -1,4 +1,4 @@
-import { ManagerView } from "../ManagerView";
+import { ManagerView } from "../../ManagerView";
 
 export const AUTHENTICATION_TABS = [
   { id: "auth-overview", label: "Overview", value: "overview" },

@@ -1,4 +1,4 @@
-import { ManagerView } from "../ManagerView";
+import { ManagerView } from "../../ManagerView";
 
 export const SYSTEM_HEALTH_TABS = [
   { id: "health-overview", label: "Overview", value: "overview" },

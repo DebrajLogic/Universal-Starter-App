@@ -1,4 +1,4 @@
-import { ManagerView } from "../ManagerView";
+import { ManagerView } from "../../ManagerView";
 
 export const USERS_ROLES_TABS = [
   { id: "users-list", label: "Users", value: "users" },

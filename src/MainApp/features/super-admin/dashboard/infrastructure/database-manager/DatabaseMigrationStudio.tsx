@@ -15,7 +15,7 @@ import {
   runManagedDatabaseOperation,
   type ManagedDatabaseOperationResult,
   type ManagedMigrationMode,
-} from "@/MainApp/features/super-admin/dashboard/infrastructure/database-migration.actions";
+} from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/database-migration.actions";
 
 const LABELS: Record<DatabaseKey, string> = {
   "local-json": "Local JSON",

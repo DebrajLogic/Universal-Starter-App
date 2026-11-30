@@ -1,4 +1,4 @@
-import { ManagerView } from "../ManagerView";
+import { ManagerView } from "../../ManagerView";
 
 export const MINI_APP_TABS = [
   { id: "apps-installed", label: "Installed Apps", value: "installed" },
