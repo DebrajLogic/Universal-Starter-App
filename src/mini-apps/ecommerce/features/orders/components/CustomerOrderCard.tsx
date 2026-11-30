@@ -97,55 +97,60 @@ export function CustomerOrderCard({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className={"flex w-full flex-wrap items-center justify-between gap-3 text-left transition-colors hover:bg-color_1/60 " + (compactRows ? "p-3" : "p-4 sm:p-5")}
+        className={"flex w-full flex-col gap-3 text-left transition-colors hover:bg-color_1/60 " + (compactRows ? "p-3" : "p-4 sm:p-5")}
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 w-full">
           <p className="font-semibold">Order #{order.id.slice(0, 8)}</p>
           <p className="mt-1 text-xs text-color_5">
             {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
             {" · "}
             {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
           </p>
-          <div className="mt-3 flex min-w-0 items-center gap-3">
-            <div className="flex shrink-0 items-center gap-2">
-              {order.items.slice(0, 3).map((item, index) => (
-                <div
-                  key={item.product_id + index}
-                  className="h-12 w-12 overflow-hidden rounded-lg border border-color_3 bg-color_3"
-                  title={item.name}
-                >
-                  <ProductArt
-                    product={{
-                      id: item.product_id,
-                      name: item.name,
-                      description: "",
-                      category: item.category || "",
-                      price: item.price,
-                      stock: 0,
-                      active: true,
-                      image: item.image,
-                    }}
-                    square
-                  />
-                </div>
-              ))}
-              {order.items.length > 3 && (
-                <span className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-color_3 px-2 text-xs font-semibold text-color_5">
-                  +{order.items.length - 3}
-                </span>
-              )}
-            </div>
-            {order.status !== "delivered" && (
-              <div className="min-w-0 max-w-[360px] flex-1">
-                <OrderProgress status={order.status} />
+        </div>
+
+        <div className="flex w-full flex-wrap items-center gap-3">
+          <div className="order-1 flex shrink-0 items-center gap-2">
+            {order.items.slice(0, 3).map((item, index) => (
+              <div
+                key={item.product_id + index}
+                className="h-10 w-10 overflow-hidden rounded-lg border border-color_3 bg-color_3 sm:h-12 sm:w-12"
+                title={item.name}
+              >
+                <ProductArt
+                  product={{
+                    id: item.product_id,
+                    name: item.name,
+                    description: "",
+                    category: item.category || "",
+                    price: item.price,
+                    stock: 0,
+                    active: true,
+                    image: item.image,
+                  }}
+                  square
+                />
               </div>
+            ))}
+            {order.items.length > 3 && (
+              <span className="flex h-10 min-w-10 items-center justify-center rounded-lg bg-color_3 px-2 text-xs font-semibold text-color_5 sm:h-12 sm:min-w-12">
+                +{order.items.length - 3}
+              </span>
             )}
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <StatusPill status={order.status} />
-          <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
-          <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
+
+          <div className="order-2 ml-auto flex shrink-0 items-center gap-3 sm:ml-0 sm:order-3">
+            <StatusPill status={order.status} />
+            <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
+            <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
+          </div>
+
+          {order.status !== "delivered" && (
+            <div className="order-3 flex w-full justify-center sm:order-2 sm:min-w-0 sm:flex-1 sm:w-auto">
+              <div className="w-full max-w-[360px] sm:mx-auto">
+                <OrderProgress status={order.status} />
+              </div>
+            </div>
+          )}
         </div>
       </button>
 
