@@ -3,11 +3,11 @@ import { Check } from "lucide-react";
 import type { OrderStatus } from "../orders.types";
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
-  placed: "bg-blue-50 text-blue-700",
-  processing: "bg-amber-50 text-amber-700",
-  shipped: "bg-violet-50 text-violet-700",
-  delivered: "bg-emerald-50 text-emerald-700",
-  cancelled: "bg-red-50 text-red-700",
+  placed: "border border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  processing: "border border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  shipped: "border border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300",
+  delivered: "border border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  cancelled: "border border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300",
 };
 
 const PROGRESS_STAGES: Exclude<OrderStatus, "cancelled">[] = [
@@ -19,7 +19,7 @@ const PROGRESS_STAGES: Exclude<OrderStatus, "cancelled">[] = [
 
 export function StatusPill({ status }: { status: OrderStatus }) {
   return (
-    <span className={"rounded-full px-3 py-1 text-xs font-semibold capitalize " + STATUS_STYLES[status]}>
+    <span data-component-id="SA-CUSTOMER-ORDER-STATUS-PILL" className={"inline-flex shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize " + STATUS_STYLES[status]}>
       {status}
     </span>
   );
