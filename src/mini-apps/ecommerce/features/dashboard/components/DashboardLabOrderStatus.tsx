@@ -4,17 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.actions";
 import type { OrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.types";
+import { orderStatusPillClassName } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
-const STATUS_STYLES: Record<OrderStatus, string> = {
-  placed: "bg-blue-500/10 text-blue-600",
-  processing: "bg-amber-500/10 text-amber-600",
-  shipped: "bg-violet-500/10 text-violet-600",
-  delivered: "bg-emerald-500/10 text-emerald-600",
-  cancelled: "bg-red-500/10 text-red-600",
-};
-
 export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; initialStatus: OrderStatus }) {
   const router = useRouter();
   const [status, setStatus] = useState(initialStatus);
@@ -30,6 +23,7 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
     try {
       await updateOrderStatus(id, next);
       setStatus(next);
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("usa-notifications-change"));
       notify.success("Order status changed to " + next + ".");
       router.refresh();
     } catch (cause) {
@@ -50,7 +44,7 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
         aria-expanded={editing}
         onClick={(event) => { event.stopPropagation(); setEditing((value) => !value); }}
         title="Click to change order status"
-        className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize transition cursor-pointer hover:ring-2 hover:ring-color_6/40 disabled:cursor-not-allowed disabled:opacity-50 " + STATUS_STYLES[status]}
+        className={orderStatusPillClassName(status) + " cursor-pointer transition hover:ring-2 hover:ring-color_6/40 disabled:cursor-not-allowed disabled:opacity-50"}
       >
         {busy ? "Saving…" : status}
       </button>
