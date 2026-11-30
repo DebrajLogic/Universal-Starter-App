@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Profile } from "./components/Profile";
 import { Notifications, type AccountNotification } from "./components/Notifications";
@@ -14,7 +14,7 @@ export type MyAccountSettingsSection = "general" | "appearance" | "security" | "
 export type MyAccountProps = {
   user: { name: string; email: string; role: string };
   section: MyAccountSection;
-  settingsSection?: MyAccountSettingsSection;
+  activeSubTab?: string;
   orderCount: number;
   inProgressOrderCount: number;
   savedAddressCount: number;
@@ -29,30 +29,22 @@ export type MyAccountProps = {
   onOrderAlertsChange: (enabled: boolean) => void;
   onMarkNotificationRead: (id: string) => void;
   onDeleteNotification: (id: string) => void;
-  showSettingsTabs?: boolean;
-  onSettingsSectionChange?: (section: MyAccountSettingsSection) => void;
 };
 
-const settingsTabs: { id: MyAccountSettingsSection; label: string }[] = [
-  { id: "general", label: "General" },
-  { id: "appearance", label: "Appearance" },
-  { id: "security", label: "Security" },
-  { id: "notifications", label: "Notifications" },
-];
-
 export function MyAccount({
-  user, section, settingsSection = "general", orderCount, inProgressOrderCount,
+  user, section, activeSubTab = "", orderCount, inProgressOrderCount,
   savedAddressCount, unreadNotificationCount, ordersContent, notifications,
   compactRows, onCompactRowsChange, emailUpdates, orderAlerts,
   onEmailUpdatesChange, onOrderAlertsChange, onMarkNotificationRead, onDeleteNotification,
-  showSettingsTabs = false, onSettingsSectionChange,
 }: MyAccountProps) {
-  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
-  const [localSettingsSection, setLocalSettingsSection] = useState<MyAccountSettingsSection>("general");
-  const activeSettingsSection = onSettingsSectionChange ? settingsSection : localSettingsSection;
   const visibleNotifications = notifications.filter(item =>
-    notificationFilter === "all" || !item.read_at
+    activeSubTab !== "notifications-unread" || !item.read_at
   );
+  const settingsSection: MyAccountSettingsSection =
+    activeSubTab === "settings-appearance" ? "appearance"
+    : activeSubTab === "settings-security" ? "security"
+    : activeSubTab === "settings-notifications" ? "notifications"
+    : "general";
 
   const page = {
     overview: { title: "Overview", description: "Your account details and activity, all in one place." },
@@ -104,10 +96,6 @@ export function MyAccount({
             <div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadNotificationCount} unread messages</p></div>
             <span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span>
           </div>
-          <div className="mb-4 flex gap-2 border-b border-color_3 pb-3">
-            <button type="button" onClick={() => setNotificationFilter("all")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "all" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>All notifications</button>
-            <button type="button" onClick={() => setNotificationFilter("unread")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "unread" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>Unread</button>
-          </div>
           <Notifications
             notifications={visibleNotifications}
             onMarkRead={onMarkNotificationRead}
@@ -119,23 +107,7 @@ export function MyAccount({
 
       {section === "settings" && (
         <div className="space-y-4">
-          {showSettingsTabs && (
-            <div className="flex flex-wrap gap-2 border-b border-color_3 pb-3">
-              {settingsTabs.map(item => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onSettingsSectionChange ? onSettingsSectionChange(item.id) : setLocalSettingsSection(item.id)}
-                  aria-pressed={activeSettingsSection === item.id}
-                  className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (activeSettingsSection === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {activeSettingsSection === "general" && (
+          {settingsSection === "general" && (
             <div data-component-id="ECOM-GENERAL-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
               <h3 className="text-sm font-bold">General preferences</h3>
               <p className="mt-1 text-xs text-color_5">Choose how information appears in your dashboard.</p>
@@ -145,13 +117,13 @@ export function MyAccount({
               </label>
             </div>
           )}
-          {activeSettingsSection === "appearance" && <div data-component-id="ECOM-APPEARANCE-SETTINGS"><Appearance /></div>}
-          {activeSettingsSection === "security" && (
+          {settingsSection === "appearance" && <div data-component-id="ECOM-APPEARANCE-SETTINGS"><Appearance /></div>}
+          {settingsSection === "security" && (
             <div data-component-id="ECOM-ACCOUNT-SECURITY">
               <Security redirectTo="/login" onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)} />
             </div>
           )}
-          {activeSettingsSection === "notifications" && (
+          {settingsSection === "notifications" && (
             <div data-component-id="ECOM-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
               <h3 className="text-sm font-bold">Notification preferences</h3>
               <p className="mt-1 text-xs text-color_5">Choose which account alerts you receive. Changes save when you switch an option.</p>
