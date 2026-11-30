@@ -152,7 +152,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
 
       {open && (
-        <form data-component-id="SA-PRODUCT-FORM" onSubmit={save} className="space-y-4 rounded-2xl border border-color_3 bg-color_2 p-5">
+        <form data-component-id={editingId ? "SA-PRODUCT-EDIT-FORM" : "SA-PRODUCT-CREATE-FORM"} onSubmit={save} className="space-y-4 rounded-2xl border border-color_3 bg-color_2 p-5">
           <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-bold">{editingId ? "Edit product" : "Add a product"}</h3>
             <button type="button" onClick={() => setOpen(false)} className="text-xs text-color_5 underline">Close</button>
@@ -241,7 +241,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
               <th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Price</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Actions</th>
             </tr></thead>
             <tbody>{products.map((product) => (
-              <tr key={product.id} data-component-id="SA-PRODUCT-ROW" className="border-t border-color_3 transition-colors hover:bg-color_2/70">
+              <tr key={product.id} data-component-id="SA-PRODUCT-CARD" className="border-t border-color_3 transition-colors hover:bg-color_2/70">
                 <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-xs font-bold text-color_5">{product.name.slice(0, 1)}</span>}</div><button type="button" onClick={() => setSelectedProduct(product)} className="text-left font-semibold hover:text-color_6 hover:underline">{product.name}</button></div></td>
                 <td className="px-3 py-3 text-color_5">{product.category}</td>
                 <td className="px-3 py-3">{money(product.price)}</td>
