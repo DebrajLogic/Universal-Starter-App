@@ -169,6 +169,20 @@ export function DatabaseManager({ activeTab }: Props) {
       if (!preference.ok) return;
       setAutoCalculate(preference.autoCalculate);
       if (!preference.autoCalculate) return;
+
+      // Only build a full baseline when a provider has never been scanned or
+      // its saved total is marked stale. Ready totals are simply reused.
+      const snapshotResponse = await fetch("/api/control-center/database-usage", { cache: "no-store" });
+      const snapshot = await snapshotResponse.json() as UsageResponse;
+      if (!snapshot.ok) {
+        setError(snapshot.error || "Could not check saved database sizes.");
+        return;
+      }
+      const needsScan = Object.values(snapshot.usage ?? {}).some(
+        (item) => item.configured && item.status !== "ready"
+      );
+      if (!needsScan) return;
+
       setCalculating(true);
       const result = await calculateDatabaseSize();
       setCalculating(false);
@@ -286,7 +300,7 @@ export function DatabaseManager({ activeTab }: Props) {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="font-semibold text-color_4">Automatic size calculation</h3>
-              <p className="mt-1 text-xs text-color_5">Scan connected databases when Database Manager opens. Saved totals update after writes.</p>
+              <p className="mt-1 text-xs text-color_5">Create a baseline for new or stale databases when Database Manager opens. Saved totals update after writes.</p>
             </div>
             <button type="button" role="switch" aria-checked={autoCalculate} onClick={() => void changeAutoCalculate(!autoCalculate)}
               className={"inline-flex min-w-24 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition " + (autoCalculate ? "bg-emerald-600 text-white" : "bg-color_2 text-color_5 border border-color_3")}>
@@ -298,7 +312,7 @@ export function DatabaseManager({ activeTab }: Props) {
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-color_6 bg-color_6 px-4 py-3 text-sm font-semibold text-white shadow-[0_5px_0_rgba(0,0,0,0.22)] transition-all duration-150 hover:brightness-110 active:translate-y-1 active:shadow-[0_1px_0_rgba(0,0,0,0.22)] disabled:cursor-not-allowed disabled:opacity-60">
               <Database size={17}/> Calculate database size
             </button>
-          ) : <p className="mt-3 text-xs text-color_5">Automatic calculation is enabled.</p>}
+          ) : <p className="mt-3 text-xs text-color_5">Automatic calculation is enabled. Saved database totals are reused until a full recalculation is needed.</p>}
         </Panel>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
