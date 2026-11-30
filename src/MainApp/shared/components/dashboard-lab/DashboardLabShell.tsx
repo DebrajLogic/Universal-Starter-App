@@ -139,7 +139,7 @@ export function DashboardLabShell({
         />
       )}
 
-      <div className="flex h-full min-h-0 w-full">
+      <div className="[&_button]:cursor-pointer [&_button:disabled]:cursor-not-allowed flex h-full min-h-0 w-full">
         {showSidebar && (
           <aside className={[
             enabled.mobileDrawer
