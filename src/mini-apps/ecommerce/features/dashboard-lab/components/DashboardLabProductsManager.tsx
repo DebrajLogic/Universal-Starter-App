@@ -207,7 +207,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
               <th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Price</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Actions</th>
             </tr></thead>
             <tbody>{products.map((product) => (
-              <tr key={product.id} className="border-t border-color_3">
+              <tr key={product.id} className="border-t border-color_3 transition-colors hover:bg-color_2/70">
                 <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{product.name.slice(0, 1)}</span>}</div><button type="button" onClick={() => setSelectedProduct(product)} className="text-left font-semibold hover:text-color_6 hover:underline">{product.name}</button></div></td>
                 <td className="px-3 py-3 text-color_5">{product.category}</td>
                 <td className="px-3 py-3">{money(product.price)}</td>
