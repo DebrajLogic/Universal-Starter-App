@@ -69,5 +69,6 @@ export type { BreadcrumbItem } from "./ui/Breadcrumbs";
 // The old MainApp dashboard remains available from "@/MainApp/ui" temporarily.
 // ============================================================================
 export { Dashboard, SubTabs } from "./shared/components/dashboard";
+export { DeveloperShell } from "./shared/components/DeveloperShell";
 export type { SubTabsProps } from "./shared/components/dashboard";
 export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
