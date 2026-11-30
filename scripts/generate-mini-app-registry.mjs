@@ -28,7 +28,7 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
       return {
         name: entry.name,
         routeNames: [...new Set([entry.name, entry.name.replace(/-/g, '_')])],
-        file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\\.tsx$/, ''),
+        file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\.tsx$/, ''),
       };
     }
 
@@ -36,7 +36,7 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
       return {
         name: entry.name,
         routeNames: [entry.name],
-        file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\\.tsx$/, ''),
+        file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\.tsx$/, ''),
       };
     }
 
@@ -68,7 +68,7 @@ const source = [
   ...registryEntries,
   '};',
   '',
-].join('\\n');
+].join('\n');
 
 writeFileSync(outputFile, source);
 
@@ -86,7 +86,7 @@ const schemaFiles = entries.flatMap((entry) =>
 
 const schemaImports = schemaFiles.map((file, index) => {
   const identifier = `MiniAppSchema_${index}`;
-  const importPath = './' + relative(miniAppsRoot, file).split(sep).join('/').replace(/\\.ts$/, '');
+  const importPath = './' + relative(miniAppsRoot, file).split(sep).join('/').replace(/\.ts$/, '');
   return { identifier, statement: `import ${identifier} from '${importPath}';` };
 });
 
@@ -99,7 +99,7 @@ const validationSource = [
   ...schemaImports.map((item) => `  ${item.identifier},`),
   '] as const;',
   '',
-].join('\\n');
+].join('\n');
 
 writeFileSync(join(miniAppsRoot, 'validation.generated.ts'), validationSource);
 console.log(`Mini-app registry generated: ${entries.length} app folder(s), ${schemaFiles.length} validation schema(s).`);
