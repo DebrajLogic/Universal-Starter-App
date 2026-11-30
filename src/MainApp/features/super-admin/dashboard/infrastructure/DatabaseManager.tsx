@@ -81,7 +81,7 @@ function Panel({ children, className = "" }: { children: ReactNode; className?: 
   return <section className={"rounded-xl border border-color_3 bg-color_1 p-4 sm:p-5 " + className}>{children}</section>;
 }
 
-function Notice({ children, danger = false }: { children: React.ReactNode; danger?: boolean }) {
+function Notice({ children, danger = false }: { children: ReactNode; danger?: boolean }) {
   return <div role="alert" className={"flex items-start gap-2 rounded-lg border p-3 text-sm " + (danger ? "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-300" : "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300")}>
     <AlertTriangle size={17} className="mt-0.5 shrink-0"/><div>{children}</div>
   </div>;
