@@ -17,6 +17,7 @@ import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dash
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
 import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabBulkProducts";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
+import { StatusPill } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 
 type DashboardTab =
   | "overview" | "products" | "reviews" | "analytics"
@@ -336,7 +337,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       {activeTab === "account-orders" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span></div>
-          {accountOrders.length ? <DataTable compact={compactRows}><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className="rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize">{order.status}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
+          {accountOrders.length ? <DataTable compact={compactRows}><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><StatusPill status={order.status} /></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
         </div>
       )}
       {activeTab === "account-addresses" && (
