@@ -1,7 +1,25 @@
 import "server-only";
 
 import { MINI_APP_VALIDATION_SCHEMAS } from "@/mini-apps/validation.generated";
+import { z } from "zod";
 import type { CollectionSchema } from "./types";
+
+const diagnosticSchema: CollectionSchema = {
+  collection: "diagnostics",
+  insert: z.object({
+    probe: z.string().trim().min(1).max(120),
+    phase: z.enum(["created", "updated"]),
+  }),
+  update: z.object({
+    phase: z.enum(["created", "updated"]).optional(),
+  }),
+  record: z.object({
+    id: z.string().trim().min(1),
+    probe: z.string().trim().min(1).max(120),
+    phase: z.enum(["created", "updated"]),
+    created_at: z.string().optional(),
+  }),
+};
 
 const schemas = new Map<string, CollectionSchema>(
   MINI_APP_VALIDATION_SCHEMAS.map((item) => [item.collection, item] as const)
