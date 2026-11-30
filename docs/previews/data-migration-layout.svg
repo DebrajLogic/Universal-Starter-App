@@ -1,105 +1,191 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="980" viewBox="0 0 1440 980" role="img" aria-labelledby="title desc">
-  <title id="title">Data Migration desktop layout</title>
-  <desc id="desc">Pixel-specified desktop design with the migration workspace on the left and a live migration monitor drawer on the right.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1120" viewBox="0 0 1600 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Data Migration high-fidelity UI mockup</title>
+  <desc id="desc">A realistic desktop screen mockup showing the existing Super Admin dashboard shell, database source and destination cards, liquid action selector, scope controls, slide-to-act control and migration monitor.</desc>
   <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f7f8fc"/><stop offset="1" stop-color="#eef2f8"/></linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20b86a"/><stop offset="1" stop-color="#139653"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4389ef"/><stop offset="1" stop-color="#2563c9"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#26344d" flood-opacity=".08"/></filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#26344d" flood-opacity=".06"/></filter>
     <style>
-      .bg{fill:#f4f6fa}.panel{fill:#fff;stroke:#dce2ea;stroke-width:1.5}.muted{fill:#64748b}.ink{fill:#172033}.small{font:14px Inter,Arial,sans-serif}.tiny{font:12px Inter,Arial,sans-serif}.body{font:16px Inter,Arial,sans-serif}.label{font:600 13px Inter,Arial,sans-serif;letter-spacing:1.1px}.heading{font:700 30px Inter,Arial,sans-serif}.subheading{font:650 17px Inter,Arial,sans-serif}.bold{font-weight:650}.pill{font:600 12px Inter,Arial,sans-serif}
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+      .ink{fill:#172033}.muted{fill:#758198}.faint{fill:#9aa5b7}.white{fill:#fff}
+      .tiny{font-size:11px}.small{font-size:13px}.body{font-size:14px}.medium{font-size:16px}.large{font-size:25px;font-weight:700}
+      .caps{font-size:10px;font-weight:700;letter-spacing:1.2px;fill:#8a95a8}
+      .semibold{font-weight:600}.bold{font-weight:700}
+      .card{fill:#fff;stroke:#e7ebf2;stroke-width:1}
+      .line{stroke:#edf0f5;stroke-width:1}
     </style>
   </defs>
-  <rect class="bg" width="1440" height="980"/>
-  <rect x="0" y="0" width="1440" height="68" fill="#fff"/>
-  <path d="M0 68H1440" stroke="#e2e8f0"/>
-  <text x="42" y="42" class="body ink bold">UNIVERSAL STARTER APP</text>
-  <text x="1395" y="42" text-anchor="end" class="small muted">SUPER ADMIN  /  DATABASE MANAGER</text>
 
-  <text x="48" y="125" class="heading ink">Data Migration</text>
-  <text x="48" y="155" class="small muted">Move data between connected databases.</text>
-  <rect x="1275" y="105" width="116" height="30" rx="15" fill="#dcfce7"/>
-  <text x="1333" y="125" text-anchor="middle" class="pill" fill="#166534">Simple view</text>
+  <rect width="1600" height="1120" fill="url(#page)"/>
 
-  <!-- Main workspace: 956px -->
-  <rect x="48" y="188" width="956" height="742" rx="18" class="panel"/>
-  <text x="76" y="225" class="label muted">DATABASE ROUTE</text>
+  <!-- Existing dashboard shell -->
+  <rect x="0" y="0" width="1600" height="74" fill="#fff"/>
+  <path d="M0 73.5H1600" stroke="#e8ecf2"/>
+  <rect x="24" y="18" width="38" height="38" rx="11" fill="#182338"/>
+  <path d="M35 30h16v14H35zM39 26h8v4h-8z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>
+  <text x="76" y="42" class="medium ink bold">Universal Starter App</text>
+  <rect x="1338" y="18" width="38" height="38" rx="19" fill="#f1f4f8"/>
+  <path d="M1350 38c0-6 3-9 7-9s7 3 7 9v4h-14zM1354 46h6" fill="none" stroke="#536078" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="1408" cy="37" r="19" fill="#e9eef8"/>
+  <text x="1408" y="42" text-anchor="middle" class="small ink bold">SA</text>
+  <text x="1440" y="34" class="small ink semibold">Super Admin</text>
+  <text x="1440" y="50" class="tiny muted">Platform owner</text>
 
-  <!-- From card -->
-  <rect x="76" y="246" width="444" height="174" rx="14" class="panel"/>
-  <text x="100" y="276" class="label muted">FROM</text>
-  <text x="496" y="276" text-anchor="end" class="tiny muted">SOURCE DATABASE</text>
-  <circle cx="111" cy="320" r="15" fill="#eef2f7"/>
-  <ellipse cx="111" cy="315" rx="8" ry="3" fill="none" stroke="#475569" stroke-width="1.5"/>
-  <path d="M103 315v10c0 4 16 4 16 0v-10M103 320c0 4 16 4 16 0" fill="none" stroke="#475569" stroke-width="1.5"/>
-  <text x="140" y="326" class="subheading ink">Local JSON</text>
-  <rect x="100" y="344" width="84" height="23" rx="11.5" fill="#dcfce7"/>
-  <text x="142" y="360" text-anchor="middle" class="pill" fill="#166534">Connected</text>
-  <rect x="100" y="379" width="396" height="28" rx="7" fill="#fff" stroke="#cbd5e1"/>
-  <text x="116" y="398" class="tiny ink">Select source</text>
-  <path d="m476 390 6 6 6-6" fill="none" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="0" y="74" width="246" height="1046" fill="#fff"/>
+  <path d="M245.5 74V1120" stroke="#e8ecf2"/>
+  <text x="28" y="116" class="caps">CONTROL CENTER</text>
+  <rect x="16" y="137" width="214" height="42" rx="10" fill="#f2f5fa"/>
+  <circle cx="39" cy="158" r="9" fill="#dce5f3"/>
+  <path d="M35 158h8M39 154v8" stroke="#52627d" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="59" y="163" class="small ink semibold">Overview</text>
+  <text x="28" y="222" class="caps">INFRASTRUCTURE</text>
+  <rect x="16" y="239" width="214" height="42" rx="10" fill="#eef4ff"/>
+  <rect x="29" y="251" width="19" height="18" rx="4" fill="#d7e5ff"/>
+  <path d="M33 256h11M33 261h11M33 266h7" stroke="#326bd1" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="59" y="265" class="small" fill="#245fc1" font-weight="700">Database Manager</text>
+  <text x="28" y="319" class="caps">PLATFORM MANAGEMENT</text>
+  <circle cx="39" cy="350" r="9" fill="#f0f2f6"/>
+  <path d="M35 350h8M39 346v8" stroke="#68758a" stroke-width="1.4"/>
+  <text x="59" y="355" class="small muted">Mini-App Manager</text>
+  <text x="28" y="410" class="caps">ACCESS &amp; MONITORING</text>
+  <circle cx="39" cy="442" r="9" fill="#f0f2f6"/>
+  <circle cx="39" cy="439" r="2.5" fill="none" stroke="#68758a" stroke-width="1.2"/>
+  <path d="M34 447c1-4 9-4 10 0" fill="none" stroke="#68758a" stroke-width="1.2"/>
+  <text x="59" y="447" class="small muted">Users &amp; Roles</text>
+  <circle cx="39" cy="490" r="9" fill="#f0f2f6"/>
+  <path d="M39 484v7l4 2" fill="none" stroke="#68758a" stroke-width="1.3" stroke-linecap="round"/>
+  <text x="59" y="495" class="small muted">System Health</text>
+  <rect x="16" y="1040" width="214" height="58" rx="11" fill="#f7f8fb"/>
+  <circle cx="39" cy="1069" r="10" fill="#e5ebf5"/>
+  <path d="M35 1069h8M39 1065v8" stroke="#68758a" stroke-width="1.3"/>
+  <text x="59" y="1066" class="tiny ink semibold">Platform status</text>
+  <text x="59" y="1082" class="tiny" fill="#15965a">All systems operational</text>
 
-  <!-- To card -->
-  <rect x="540" y="246" width="436" height="174" rx="14" class="panel"/>
-  <text x="564" y="276" class="label muted">TO</text>
-  <text x="952" y="276" text-anchor="end" class="tiny muted">DESTINATION DATABASE</text>
-  <circle cx="575" cy="320" r="15" fill="#eef2f7"/>
-  <ellipse cx="575" cy="315" rx="8" ry="3" fill="none" stroke="#475569" stroke-width="1.5"/>
-  <path d="M567 315v10c0 4 16 4 16 0v-10M567 320c0 4 16 4 16 0" fill="none" stroke="#475569" stroke-width="1.5"/>
-  <text x="604" y="326" class="subheading ink">Appwrite</text>
-  <rect x="564" y="344" width="84" height="23" rx="11.5" fill="#dcfce7"/>
-  <text x="606" y="360" text-anchor="middle" class="pill" fill="#166534">Connected</text>
-  <rect x="564" y="379" width="388" height="28" rx="7" fill="#fff" stroke="#cbd5e1"/>
-  <text x="580" y="398" class="tiny ink">Select destination</text>
-  <path d="m932 390 6 6 6-6" fill="none" stroke="#64748b" stroke-width="1.5"/>
+  <!-- Main page header -->
+  <text x="282" y="119" class="tiny muted">Infrastructure</text>
+  <path d="m350 114 4 4-4 4" fill="none" stroke="#a0a9b8" stroke-width="1.3"/>
+  <text x="365" y="119" class="tiny ink semibold">Database Manager</text>
+  <text x="282" y="166" class="large ink">Data Migration</text>
+  <text x="282" y="192" class="small muted">Move data between connected databases with control at every step.</text>
+  <rect x="1390" y="137" width="150" height="34" rx="17" fill="#fff" stroke="#e5eaf1"/>
+  <circle cx="1408" cy="154" r="4" fill="#18a35d"/>
+  <text x="1420" y="158" class="tiny ink semibold">2 providers connected</text>
 
-  <!-- Liquid selector -->
-  <text x="76" y="470" class="subheading ink">Choose action</text>
-  <text x="76" y="493" class="tiny muted">Select an operation to prepare the transfer.</text>
-  <rect x="76" y="512" width="900" height="76" rx="16" fill="#f1f5f9"/>
-  <rect x="82" y="518" width="218" height="64" rx="13" fill="#16a34a"/>
-  <text x="191" y="546" text-anchor="middle" class="body" fill="#fff" font-weight="650">COPY</text>
-  <text x="191" y="566" text-anchor="middle" class="tiny" fill="#fff">Duplicate records</text>
-  <text x="409" y="551" text-anchor="middle" class="body muted">MOVE</text>
-  <text x="630" y="551" text-anchor="middle" class="body muted">UPDATE</text>
-  <text x="850" y="551" text-anchor="middle" class="body muted">DELETE</text>
-  <text x="76" y="613" class="tiny muted">The active liquid highlight stretches and settles as the selected action changes.</text>
+  <!-- Database Manager tabs -->
+  <rect x="282" y="218" width="1258" height="54" rx="12" fill="#fff" stroke="#e8ecf2"/>
+  <text x="312" y="251" class="small muted">Databases</text>
+  <text x="425" y="251" class="small muted">Mini-App Databases</text>
+  <rect x="602" y="218" width="132" height="54" rx="0" fill="#fff"/>
+  <path d="M614 270H722" stroke="#3478e5" stroke-width="3" stroke-linecap="round"/>
+  <text x="668" y="251" text-anchor="middle" class="small" fill="#2869d2" font-weight="700">Data Migration</text>
+  <text x="764" y="251" class="small muted">Usage</text>
+
+  <!-- Workspace card -->
+  <rect x="282" y="294" width="892" height="794" rx="18" class="card" filter="url(#shadow)"/>
+  <text x="312" y="333" class="caps">MIGRATION SETUP</text>
+  <text x="312" y="359" class="medium ink bold">Choose where your data goes</text>
+  <text x="312" y="380" class="tiny muted">Pick one source and one or more destinations.</text>
+
+  <!-- Source card -->
+  <rect x="312" y="405" width="407" height="190" rx="14" fill="#fbfcfe" stroke="#e5eaf1"/>
+  <text x="334" y="435" class="caps">SOURCE DATABASE</text>
+  <rect x="334" y="451" width="44" height="44" rx="12" fill="#edf2fa"/>
+  <ellipse cx="356" cy="463" rx="10" ry="4" fill="none" stroke="#50617b" stroke-width="1.6"/>
+  <path d="M346 463v14c0 5 20 5 20 0v-14M346 470c0 5 20 5 20 0" fill="none" stroke="#50617b" stroke-width="1.6"/>
+  <text x="392" y="470" class="body ink bold">Local JSON</text>
+  <text x="392" y="489" class="tiny muted">Local file database</text>
+  <rect x="616" y="458" width="81" height="23" rx="11.5" fill="#e4f7ed"/>
+  <circle cx="628" cy="469.5" r="3" fill="#15965a"/>
+  <text x="638" y="473" class="tiny" fill="#137d4d" font-weight="600">Connected</text>
+  <rect x="334" y="516" width="363" height="54" rx="9" fill="#fff" stroke="#dce3ed"/>
+  <text x="350" y="538" class="tiny muted">Selected source</text>
+  <text x="350" y="557" class="small ink semibold">Local JSON</text>
+  <path d="m673 539 6 6 6-6" fill="none" stroke="#78859a" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Destination card -->
+  <rect x="737" y="405" width="407" height="190" rx="14" fill="#fbfcfe" stroke="#e5eaf1"/>
+  <text x="759" y="435" class="caps">DESTINATION DATABASES</text>
+  <rect x="759" y="451" width="44" height="44" rx="12" fill="#edf2fa"/>
+  <path d="M770 463h22v17h-22zM774 459h14v4h-14z" fill="none" stroke="#50617b" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="817" y="470" class="body ink bold">Appwrite</text>
+  <text x="817" y="489" class="tiny muted">Cloud database</text>
+  <rect x="1041" y="458" width="81" height="23" rx="11.5" fill="#e4f7ed"/>
+  <circle cx="1053" cy="469.5" r="3" fill="#15965a"/>
+  <text x="1063" y="473" class="tiny" fill="#137d4d" font-weight="600">Connected</text>
+  <rect x="759" y="516" width="363" height="54" rx="9" fill="#fff" stroke="#dce3ed"/>
+  <text x="775" y="538" class="tiny muted">Selected destination</text>
+  <text x="775" y="557" class="small ink semibold">Appwrite</text>
+  <path d="m1098 539 6 6 6-6" fill="none" stroke="#78859a" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Action selector -->
+  <text x="312" y="637" class="medium ink bold">Choose an action</text>
+  <text x="312" y="658" class="tiny muted">The selected action controls how records are handled.</text>
+  <rect x="312" y="676" width="832" height="76" rx="16" fill="#f1f4f8"/>
+  <rect x="318" y="682" width="199" height="64" rx="12" fill="url(#green)" filter="url(#soft)"/>
+  <text x="417" y="709" text-anchor="middle" class="body white bold">Copy</text>
+  <text x="417" y="728" text-anchor="middle" class="tiny" fill="#eafff2">Keep source data</text>
+  <text x="617" y="710" text-anchor="middle" class="body" fill="#56647a" font-weight="600">Move</text>
+  <text x="617" y="729" text-anchor="middle" class="tiny muted">Copy then remove</text>
+  <text x="817" y="710" text-anchor="middle" class="body" fill="#56647a" font-weight="600">Update</text>
+  <text x="817" y="729" text-anchor="middle" class="tiny muted">Replace matching IDs</text>
+  <text x="1030" y="710" text-anchor="middle" class="body" fill="#56647a" font-weight="600">Delete</text>
+  <text x="1030" y="729" text-anchor="middle" class="tiny muted">Remove source records</text>
 
   <!-- Scope -->
-  <text x="76" y="665" class="subheading ink">Data scope</text>
-  <rect x="76" y="682" width="144" height="36" rx="8" fill="#e8eef8" stroke="#94a3b8"/>
-  <text x="148" y="705" text-anchor="middle" class="small ink bold">Full database</text>
-  <rect x="230" y="682" width="138" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
-  <text x="299" y="705" text-anchor="middle" class="small muted">One mini-app</text>
-  <text x="76" y="747" class="tiny muted">Choose all collections or limit the operation to one mini-app.</text>
+  <text x="312" y="800" class="medium ink bold">What should we migrate?</text>
+  <rect x="312" y="818" width="176" height="46" rx="10" fill="#eef4ff" stroke="#8fb3f4"/>
+  <circle cx="333" cy="841" r="7" fill="#3478e5"/>
+  <circle cx="333" cy="841" r="3" fill="#fff"/>
+  <text x="350" y="846" class="small" fill="#245fc1" font-weight="700">Full database</text>
+  <rect x="500" y="818" width="172" height="46" rx="10" fill="#fff" stroke="#e0e6ef"/>
+  <circle cx="521" cy="841" r="7" fill="none" stroke="#9aa5b7" stroke-width="1.5"/>
+  <text x="538" y="846" class="small muted">One mini-app</text>
+  <text x="312" y="886" class="tiny muted">Full database includes every collection available to the selected provider.</text>
 
-  <!-- Slide control -->
-  <text x="76" y="800" class="subheading ink">Ready to copy?</text>
-  <rect x="76" y="818" width="900" height="64" rx="32" fill="#dcfce7"/>
-  <rect x="82" y="824" width="52" height="52" rx="26" fill="#16a34a"/>
-  <path d="M102 850h15m-6-6 6 6-6 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="545" y="857" text-anchor="middle" class="body" fill="#166534" font-weight="650">Slide to copy</text>
-  <text x="526" y="907" text-anchor="middle" class="tiny muted">Drag the handle all the way across to start the operation.</text>
+  <!-- Slide-to-act -->
+  <text x="312" y="944" class="medium ink bold">Ready to copy?</text>
+  <text x="312" y="964" class="tiny muted">Review your choices, then slide to start the migration.</text>
+  <rect x="312" y="984" width="832" height="66" rx="33" fill="#e1f6e9"/>
+  <rect x="319" y="991" width="52" height="52" rx="26" fill="url(#green)" filter="url(#soft)"/>
+  <path d="M339 1017h14m-6-6 6 6-6 6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="733" y="1025" text-anchor="middle" class="body" fill="#167747" font-weight="700">Slide to copy</text>
 
-  <!-- Right drawer -->
-  <rect x="1028" y="188" width="364" height="742" rx="18" class="panel"/>
-  <text x="1056" y="229" class="subheading ink">Migration monitor</text>
-  <rect x="1290" y="207" width="78" height="25" rx="12.5" fill="#dbeafe"/>
-  <text x="1329" y="224" text-anchor="middle" class="pill" fill="#1d4ed8">Running</text>
-  <path d="M1056 250H1364" stroke="#e2e8f0"/>
-  <circle cx="1210" cy="333" r="35" fill="none" stroke="#dbeafe" stroke-width="6"/>
-  <path d="M1210 298a35 35 0 0 1 34 27" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
-  <text x="1210" y="395" text-anchor="middle" class="subheading ink">Copying your data</text>
-  <text x="1210" y="420" text-anchor="middle" class="tiny muted">The status updates when the operation finishes.</text>
-  <path d="M1056 449H1364" stroke="#e2e8f0"/>
-  <text x="1056" y="480" class="label muted">OPERATION DETAILS</text>
-  <text x="1056" y="516" class="small muted">Action</text><text x="1364" y="516" text-anchor="end" class="small ink bold">Copy</text>
-  <text x="1056" y="550" class="small muted">Source</text><text x="1364" y="550" text-anchor="end" class="small ink bold">Local JSON</text>
-  <text x="1056" y="584" class="small muted">Destination</text><text x="1364" y="584" text-anchor="end" class="small ink bold">Appwrite</text>
-  <text x="1056" y="618" class="small muted">Data scope</text><text x="1364" y="618" text-anchor="end" class="small ink bold">Full database</text>
-  <path d="M1056 646H1364" stroke="#e2e8f0"/>
-  <text x="1056" y="679" class="label muted">LIVE STATUS</text>
-  <rect x="1056" y="698" width="308" height="86" rx="10" fill="#eff6ff"/>
-  <circle cx="1080" cy="725" r="7" fill="#2563eb"/>
-  <text x="1098" y="730" class="small ink bold">Operation in progress</text>
-  <text x="1072" y="756" class="tiny muted">The real result appears here after processing.</text>
-  <text x="1056" y="833" class="tiny muted">On completion: green tick or red cross,</text>
-  <text x="1056" y="852" class="tiny muted">message, processed count and failed count.</text>
-  <text x="1056" y="902" class="tiny muted">Desktop drawer width: 364px</text>
+  <!-- Monitor panel -->
+  <rect x="1198" y="294" width="342" height="794" rx="18" class="card" filter="url(#shadow)"/>
+  <text x="1226" y="337" class="medium ink bold">Migration monitor</text>
+  <rect x="1431" y="315" width="83" height="25" rx="12.5" fill="#e9f3ff"/>
+  <circle cx="1444" cy="327.5" r="3.5" fill="#3478e5"/>
+  <text x="1453" y="331" class="tiny" fill="#2869c5" font-weight="700">Running</text>
+  <path d="M1226 358H1512" class="line"/>
+  <circle cx="1369" cy="454" r="35" fill="none" stroke="#e4edf9" stroke-width="6"/>
+  <path d="M1369 419a35 35 0 0 1 34 27" fill="none" stroke="#3478e5" stroke-width="6" stroke-linecap="round"/>
+  <text x="1369" y="518" text-anchor="middle" class="body ink bold">Copying your data</text>
+  <text x="1369" y="540" text-anchor="middle" class="tiny muted">Please keep this page open.</text>
+  <path d="M1226 567H1512" class="line"/>
+  <text x="1226" y="599" class="caps">OPERATION DETAILS</text>
+  <text x="1226" y="635" class="small muted">Action</text>
+  <text x="1512" y="635" text-anchor="end" class="small ink semibold">Copy</text>
+  <text x="1226" y="671" class="small muted">Source</text>
+  <text x="1512" y="671" text-anchor="end" class="small ink semibold">Local JSON</text>
+  <text x="1226" y="707" class="small muted">Destination</text>
+  <text x="1512" y="707" text-anchor="end" class="small ink semibold">Appwrite</text>
+  <text x="1226" y="743" class="small muted">Scope</text>
+  <text x="1512" y="743" text-anchor="end" class="small ink semibold">Full database</text>
+  <path d="M1226 770H1512" class="line"/>
+  <text x="1226" y="802" class="caps">LATEST RESULT</text>
+  <rect x="1226" y="820" width="286" height="104" rx="11" fill="#f3f6fb"/>
+  <circle cx="1247" cy="847" r="8" fill="#dce9fb"/>
+  <path d="M1247 842v6l4 2" fill="none" stroke="#3478e5" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="1264" y="851" class="small ink semibold">Waiting for response</text>
+  <text x="1242" y="879" class="tiny muted">The server result appears here.</text>
+  <text x="1242" y="898" class="tiny muted">No estimated progress is shown.</text>
+  <text x="1226" y="962" class="tiny muted">After completion</text>
+  <circle cx="1233" cy="987" r="8" fill="#e2f7eb"/>
+  <path d="m1229 987 3 3 5-6" fill="none" stroke="#16985b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1249" y="991" class="tiny ink">Success message and record totals</text>
+  <circle cx="1233" cy="1017" r="8" fill="#fee9e8"/>
+  <path d="m1230 1014 6 6m0-6-6 6" stroke="#d14343" stroke-width="1.5" stroke-linecap="round"/>
+  <text x="1249" y="1021" class="tiny ink">Error message if the operation fails</text>
 </svg>
