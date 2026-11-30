@@ -390,7 +390,7 @@ export function Playground({ data }: PlaygroundProps) {
             const expanded = expandedOrderId === order.id;
             return (
               <article key={order.id} className={"overflow-hidden rounded-2xl border transition " + (expanded ? "border-color_6/50 bg-color_2" : "border-color_3 bg-color_2/60")}>
-                <button type="button" onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)} aria-expanded={expanded} className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left sm:p-5">
+                <button type="button" onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)} aria-expanded={expanded} className={"flex w-full flex-wrap items-center justify-between gap-3 text-left " + (compactRows ? "p-3" : "p-4 sm:p-5")}>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold">Order #{order.id.slice(0, 8)}</p>
                     <p className="mt-1 text-xs text-color_5">{dateLabel(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}</p>
@@ -457,7 +457,7 @@ export function Playground({ data }: PlaygroundProps) {
       )}
       {activeTab === "account-settings" && activeSubTab === "settings-notifications" && (
         <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Choose which account updates you want to see.</p>
+          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Preview these notification preferences. They do not change server notification delivery yet.</p>
           <div className="mt-4 divide-y divide-color_3">
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">Changes to your orders.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => setOrderAlerts(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
@@ -536,7 +536,13 @@ export function Playground({ data }: PlaygroundProps) {
       title={titleMap[activeTab]}
       eyebrow="Private experimental workspace"
       description="A shared workspace for your store, account, and developer tools."
-      navGroups={navGroups}
+      navGroups={navGroups.map((group) => group.label !== "My Account" ? group : ({
+        ...group,
+        items: group.items.map((item) => item.id !== "account-notifications" ? item : ({
+          ...item,
+          badge: unreadNotificationCount > 0 ? <span className="rounded-full bg-color_6 px-2 py-0.5 text-[10px] font-bold text-white">{unreadNotificationCount}</span> : undefined,
+        })),
+      }))}
       subTabs={subTabs}
       tabParam="tab"
       subTabParam="subtab"
