@@ -12,7 +12,7 @@ import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
 import {
   getActiveProviderSettings, updateMiniAppRuntimeSettings,
-  selectMainAppDatabase, selectMainAppAuth, setDatabaseProviderAvailability,
+  selectMainAppDatabase, selectMainAppAuth,
 } from "@/MainApp/data/provider.actions";
 import { auth } from "@/AUTH";
 import { useThemeMode } from "@/shared/themes/ThemeProvider";
