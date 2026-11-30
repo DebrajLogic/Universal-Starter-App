@@ -207,7 +207,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       <section className="border-t border-color_3 pt-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Sales leaders</p>
         <h3 className="mt-2 text-sm font-bold">Top products</h3>
-        {data.topProducts.length ? <div className="mt-3 space-y-3">{data.topProducts.slice(0, 4).map((item) => <div key={item.id} className="flex items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold">{item.name}</p><span className="shrink-0 text-[10px] text-color_5">{item.units} sold</span></div><p className="mt-1 text-[10px] text-color_5">{money(item.revenue)}</p></div></div>)}</div> : <p className="mt-3 text-xs text-color_5">No delivered sales yet.</p>}
+        {data.topProducts.length ? <div className="mt-3 space-y-3">{data.topProducts.slice(0, 4).map((item) => <div key={item.id} className="flex items-center gap-2"><ProductThumb name={item.name} image={item.image} images={item.images} size="h-9 w-9" /><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold">{item.name}</p><span className="shrink-0 text-[10px] text-color_5">{item.units} sold</span></div><p className="mt-1 text-[10px] text-color_5">{money(item.revenue)}</p></div></div>)}</div> : <p className="mt-3 text-xs text-color_5">No delivered sales yet.</p>}
       </section>
     </div>
   );
