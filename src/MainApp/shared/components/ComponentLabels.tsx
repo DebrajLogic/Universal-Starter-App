@@ -16,8 +16,6 @@ type LabelTarget = {
   id: string;
   top: number;
   left: number;
-  width: number;
-  height: number;
 };
 
 export function useComponentLabels(isSuperAdminOverride?: boolean) {
@@ -140,8 +138,6 @@ export function ComponentLabelsOverlay({ enabled }: { enabled: boolean }) {
             id,
             top: Math.max(4, rect.top + 4),
             left: Math.max(4, rect.left + 4),
-            width: rect.width,
-            height: rect.height,
           });
         });
         setTargets(next);
@@ -167,15 +163,13 @@ export function ComponentLabelsOverlay({ enabled }: { enabled: boolean }) {
   return createPortal(
     <div data-component-labels-overlay="true" aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9997]">
       {targets.map((target, index) => (
-        <div
+        <span
           key={target.id + "-" + index}
-          className="absolute rounded-sm border border-dashed border-fuchsia-500/80 bg-fuchsia-500/[0.025]"
-          style={{ top: target.top, left: target.left, width: target.width, height: target.height }}
+          className="absolute inline-flex max-w-[min(80vw,360px)] -translate-y-1/2 truncate rounded-full border border-fuchsia-200 bg-fuchsia-700 px-2.5 py-1 font-mono text-[10px] font-bold leading-none text-white shadow-md ring-2 ring-white/90"
+          style={{ top: target.top, left: target.left }}
         >
-          <span className="absolute left-0 top-0 max-w-[min(80vw,360px)] -translate-y-full truncate rounded-t-md bg-fuchsia-700 px-2 py-1 font-mono text-[10px] font-bold leading-4 text-white shadow">
-            {target.id}
-          </span>
-        </div>
+          {target.id}
+        </span>
       ))}
     </div>,
     document.body,
