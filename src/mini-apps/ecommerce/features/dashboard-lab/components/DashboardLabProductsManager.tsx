@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createProduct, updateProduct, deleteProduct } from "@/mini-apps/ecommerce/features/products/products.actions";
 
@@ -64,7 +64,7 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
     setOpen(true);
   }
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
