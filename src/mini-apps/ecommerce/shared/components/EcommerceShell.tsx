@@ -41,7 +41,7 @@ export async function EcommerceShell({
         <EcommerceBreadcrumbs slug={slug} activeTitle={activeTitle} breadcrumbs={breadcrumbs} />
         {dashboardChrome ? <div className="min-h-0 flex-1">{children}</div> : children}
       </main>
-      <Footer appName="ShopCraft" className={dashboardChrome ? "shrink-0" : "mt-12"}>
+      <Footer appName="ShopCraft" message="ShopCraft · Everyday objects, chosen well." className={dashboardChrome ? "shrink-0" : "mt-12"}>
         <div className="flex gap-4 text-xs">
           <Link href="/ecommerce">Continue shopping</Link>
           <Link href="/ecommerce/orders">Order history</Link>
