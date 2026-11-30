@@ -44,7 +44,7 @@ function StateLabel({ state }: { state: CheckState }) {
   </span>;
 }
 
-export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
+export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
   initialSettings: Record<string, MiniAppSetting>;
   isSuperAdmin?: boolean;
 }) {
