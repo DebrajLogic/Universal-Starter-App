@@ -35,8 +35,8 @@ export function DeveloperShell({ labelsEnabled, onToggleLabels }: { labelsEnable
       {chrome?.available && (
         <div className="mt-2 border-t border-color_3 pt-2">
           <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wide text-color_5">Mini-app layout</p>
-          <SettingSwitch label="MainApp header" enabled={chrome.header} onToggle={() => chrome.toggle("header")} />
-          <SettingSwitch label="MainApp footer" enabled={chrome.footer} onToggle={() => chrome.toggle("footer")} />
+          <SettingSwitch label="Mini-app header" enabled={chrome.header} onToggle={() => chrome.toggle("header")} />
+          <SettingSwitch label="Mini-app footer" enabled={chrome.footer} onToggle={() => chrome.toggle("footer")} />
           <p className="px-3 pb-1 text-[10px] leading-4 text-color_5">Saved for this mini-app in this browser.</p>
         </div>
       )}
