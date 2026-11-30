@@ -390,8 +390,11 @@ export function MiniAppControlCenter({ onDrawerChange }: { onDrawerChange?: (con
 
   useEffect(() => {
     onDrawerChange?.(drawerContent);
-    return () => onDrawerChange?.(null);
   }, [drawerContent, onDrawerChange]);
+
+  useEffect(() => () => {
+    onDrawerChange?.(null);
+  }, [onDrawerChange]);
 
   if (loading) {
     return <div className="rounded-2xl border border-color_3 bg-color_1 p-8 text-sm text-color_5">Loading mini-app command center…</div>;
