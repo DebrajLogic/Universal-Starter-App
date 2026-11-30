@@ -160,12 +160,15 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
       address: order.address,
       items: order.items.map(item => ({
+        product_id: item.product_id,
         name: item.name,
         image: item.image || productById.get(item.product_id)?.images?.[0] || productById.get(item.product_id)?.image || "",
+        category: item.category || productById.get(item.product_id)?.category || "",
         quantity: item.quantity,
         price: item.price,
       })),
     })),
+    accountReviews: reviews.filter(review => review.user_id === user.id),
     accountNotifications,
     notificationPreferences,
     recentOrders: orders.map((order) => ({
