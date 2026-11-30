@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================================
-// MINI-APP CHROME SETTINGS
+// APP CHROME SETTINGS
 // Stores each app's shared header and footer visibility in this browser.
 // The provider uses display: contents so it does not change the app layout.
 // ============================================================================
