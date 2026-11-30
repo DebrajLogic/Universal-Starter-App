@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import { Pencil, Star, Trash2 } from "lucide-react";
 import { updateReview, setReviewVisibility, deleteReview } from "@/mini-apps/ecommerce/features/reviews/reviews.actions";
 
 type LabReview = {
@@ -100,34 +100,33 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
       {filteredReviews.length ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">
           {filteredReviews.map((review) => (
-            <article key={review.id} className="rounded-xl border border-color_3 bg-color_2 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">
+            <article key={review.id} className="border-b border-color_3 p-4 last:border-b-0 sm:p-5">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-color_3 bg-color_3">
                     {review.productImage
                       ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" />
                       : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{review.customerName}</p>
-                    <p className="mt-1 truncate text-xs text-color_5">{review.productName}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold">{review.customerName}</p>
+                      <span className={"rounded-full px-2 py-0.5 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-color_5">{review.productName} · {dateLabel(review.createdAt)}</p>
+                    <div className="mt-2 flex items-center gap-1 text-amber-500">
+                      {Array.from({ length: 5 }, (_, index) => <Star key={index} size={12} fill={index < review.rating ? "currentColor" : "none"} />)}
+                      <span className="ml-1 text-[11px] font-semibold">{review.rating}/5</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-color_5">{review.body}</p>
                   </div>
                 </div>
-                <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span>
-              </div>
-              <div className="mt-3 flex items-center gap-1 text-amber-500">
-                <Star size={13} fill="currentColor" />
-                <span className="text-xs font-bold">{review.rating}/5</span>
-              </div>
-              <p className="mt-2 text-sm leading-6 text-color_5">{review.body}</p>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[10px] text-color_5">{dateLabel(review.createdAt)}</p>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => startEdit(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button>
-                  <button type="button" onClick={() => void toggleVisibility(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{busyId === review.id ? "Saving…" : review.visible ? "Hide" : "Show"}</button>
-                  <button type="button" onClick={() => void remove(review)} disabled={!!busyId} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600">{busyId === review.id ? "Working…" : "Delete"}</button>
+                <div className="flex shrink-0 items-center gap-2 lg:pl-3">
+                  <button type="button" onClick={() => startEdit(review)} disabled={!!busyId} aria-label="Edit review" title="Edit review" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-color_3 text-color_5 transition hover:border-color_6 hover:text-color_4 disabled:opacity-50"><Pencil size={14}/></button>
+                  <button type="button" onClick={() => void toggleVisibility(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold transition hover:bg-color_1 disabled:opacity-50">{busyId === review.id ? "Saving…" : review.visible ? "Hide" : "Show"}</button>
+                  <button type="button" onClick={() => void remove(review)} disabled={!!busyId} aria-label="Delete review" title="Delete review" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-600 transition hover:bg-red-500/10 disabled:opacity-50">{busyId === review.id ? <span className="text-[10px]">…</span> : <Trash2 size={14}/>}</button>
                 </div>
               </div>
               {editingId === review.id && (
