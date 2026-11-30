@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Profile, Notifications, Security, Appearance, type AccountNotification } from "./index";
+import Link from "next/link";
+import { Profile } from "./components/Profile";
+import { Notifications, type AccountNotification } from "./components/Notifications";
+import { Security } from "./components/Security";
+import { Appearance } from "./components/Appearance";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 export type MyAccountSection = "overview" | "orders" | "notifications" | "settings";
