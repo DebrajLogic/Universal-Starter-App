@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { DashboardShell } from "@/MainApp/ui";
 import { MainAppDashboardViewport } from "./MainAppDashboardViewport";
+import type { DatabaseProvider, MiniAppSetting, Section, CheckState } from "@/MainApp/shared/components/dashboard/mainapp/types";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
 import {
@@ -15,11 +16,6 @@ import {
 } from "@/MainApp/data/provider.actions";
 import { auth } from "@/AUTH";
 import { useThemeMode } from "@/shared/themes/ThemeProvider";
-
-type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
-type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
-type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "providers" | "data" | "migration" | "appearance" | "inspector";
-type CheckState = "unknown" | "checking" | "online" | "offline";
 
 const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", group: "Workspace", icon: LayoutDashboard },
