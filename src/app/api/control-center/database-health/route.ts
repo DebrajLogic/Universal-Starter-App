@@ -7,6 +7,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { localJsonAuth } from '@/MainApp/data/local-auth';
+import { getDbAdapterByKey } from '@/MainApp/adapters/db';
 
 // ============================================================================
 // 1. ERROR DETAILS
@@ -51,12 +52,9 @@ export async function GET(request: NextRequest) {
   const provider = request.nextUrl.searchParams.get('provider');
 
   try {
-    if (provider === 'local-json') {
-      const { localJsonDb } = await import('@/MainApp/data/local-db');
-      await localJsonDb.getAll('diagnostics');
-    } else if (provider === 'mongodb') {
-      const { db_mongodb } = await import('@/DB/db/db_services/db_mongodb');
-      await db_mongodb.getAll('usa_health_check');
+    if (provider === 'local-json' || provider === 'mongodb') {
+      const adapter = await getDbAdapterByKey(provider);
+      await adapter.db.getAll(provider === 'mongodb' ? 'usa_health_check' : 'diagnostics');
     } else if (provider === 'firebase') {
       const { db_firebase } = await import('@/DB/db/db_services/db_firebase');
       await db_firebase.getAll('usa_health_check');
