@@ -233,6 +233,7 @@ export function DashboardClient({ data }: DashboardClientProps) {
     expandedOrderId={expandedOrderId}
     setExpandedOrderId={setExpandedOrderId}
     compactRows={compactRows}
+    setCompactRows={setCompactRows}
     emailUpdates={emailUpdates}
     setEmailUpdates={updateEmailUpdates}
     orderAlerts={orderAlerts}
