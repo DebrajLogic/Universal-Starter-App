@@ -139,7 +139,7 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
                 </div>
               </div>
               {editingId === review.id && (
-                <form onSubmit={saveEdit} className="mt-4 space-y-3 border-t border-color_3 pt-4">
+                <form data-component-id="SA-REVIEW-EDIT-FORM" onSubmit={saveEdit} className="mt-4 space-y-3 border-t border-color_3 pt-4">
                   <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
                     <label className="block text-xs font-semibold">Rating
                       <select value={rating} onChange={(event) => setRating(event.target.value)} className="mt-1 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm">
