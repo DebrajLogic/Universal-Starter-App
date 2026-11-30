@@ -368,10 +368,6 @@ function normalizeRow<T extends BaseRecord>(value: unknown): T {
   return normalized as T;
 }
 
-function toStoredPayload(data: Record<string, unknown>): { payload: string } {
-  return { payload: JSON.stringify(sanitizePayload(data)) };
-}
-
 const requiredColumnCache = new Map<string, Promise<string[]>>();
 
 async function getRequiredColumns(databaseId: string, tableId: string): Promise<string[]> {
@@ -546,8 +542,10 @@ export const db_appwrite: DbContract = {
 
     return executeWithTable(databaseId, tableId, async (tablesDB) => {
       const existing = await tablesDB.getRow({ databaseId, tableId, rowId });
+      const existingRow = existing as unknown as Record<string, unknown>;
       const merged = {
-        ...parsePayload(existing as unknown as Record<string, unknown>),
+        ...existingRow,
+        ...parsePayload(existingRow),
         ...sanitizePayload(data as Record<string, unknown>),
       };
 
