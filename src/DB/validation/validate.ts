@@ -26,6 +26,7 @@ const schemas = new Map<string, CollectionSchema>(
 );
 
 function getSchema(collection: string): CollectionSchema {
+  if (collection === "diagnostics" || collection.startsWith("diag_")) return diagnosticSchema;
   const schema = schemas.get(collection);
   if (!schema) {
     throw new Error(
