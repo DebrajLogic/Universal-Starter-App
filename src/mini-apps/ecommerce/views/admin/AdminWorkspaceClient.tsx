@@ -119,6 +119,7 @@ export function AdminWorkspaceClient({
   return (
     <DashboardWorkspaceShell
       brandName="ShopCraft"
+      isSuperAdmin={isSuperAdmin}
       brandSubtitle="Store workspace"
       brandIcon={Store}
       eyebrow="Store management"
