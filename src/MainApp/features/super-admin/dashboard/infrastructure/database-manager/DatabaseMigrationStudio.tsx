@@ -153,7 +153,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     setTrackWidth(bounds.width);
     const handleWidth = 48;
     const usableWidth = Math.max(1, bounds.width - handleWidth - 8);
-    const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2) / usableWidth) * 100));
+    const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2 - 4) / usableWidth) * 100));
     setDragPercent(next);
   }
 
@@ -276,10 +276,10 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     <main className={embedded ? "w-full space-y-4 text-color_4" : "min-h-screen bg-color_1 px-4 py-8 text-color_4 sm:px-6"}>
       <style jsx>{`
         @keyframes migration-liquid-settle {
-          0% { transform: translateX(var(--liquid-x)) scaleX(.94); }
-          38% { transform: translateX(var(--liquid-x)) scaleX(1.12); }
-          72% { transform: translateX(var(--liquid-x)) scaleX(.97); }
-          100% { transform: translateX(var(--liquid-x)) scaleX(1); }
+          0% { transform: scaleX(.94); }
+          38% { transform: scaleX(1.12); }
+          72% { transform: scaleX(.97); }
+          100% { transform: scaleX(1); }
         }
         .migration-liquid { animation: migration-liquid-settle 520ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
         @media (prefers-reduced-motion: reduce) { .migration-liquid { animation: none; } }
@@ -355,7 +355,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 <span className="text-[11px] text-color_5">Liquid selector</span>
               </div>
               <div className="relative grid grid-cols-4 gap-1 rounded-2xl bg-color_1 p-1.5" role="group" aria-label="Choose migration action">
-                <div key={mode} className="migration-liquid pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-[calc(25%-6px)] rounded-xl shadow-sm" style={{ backgroundColor: selectedAction.color, ["--liquid-x" as string]: `calc(${selectedIndex} * (100% + 6px))`, transform: `translateX(calc(${selectedIndex} * (100% + 6px)))` }} />
+                <div key={mode} className="migration-liquid pointer-events-none absolute bottom-1.5 top-1.5 w-[calc(25%-6px)] rounded-xl shadow-sm" style={{ left: `calc(6px + ${selectedIndex * 25}% - ${selectedIndex * 2}px)`, backgroundColor: selectedAction.color }} />
                 {ACTIONS.map((item) => {
                   const Icon = item.icon;
                   const active = mode === item.id;
@@ -434,7 +434,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (canRun ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-50")}
                 style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y", ["--tw-ring-color" as string]: selectedAction.color }}
               >
-                <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `calc((100% - 8px) * ${dragPercent / 100} + 48px)`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }} />
+                <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }} />
                 <div className="absolute inset-0 flex items-center justify-center px-14 text-sm font-semibold" style={{ color: selectedAction.ink }}>
                   {busy ? "Working…" : `Slide to ${operationLabel}`}
                 </div>
