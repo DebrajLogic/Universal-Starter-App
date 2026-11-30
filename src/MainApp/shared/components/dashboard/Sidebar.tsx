@@ -38,7 +38,7 @@ export function Sidebar({
 }: SidebarProps) {
   const compact = collapsed && collapsible;
   return (
-    <aside className={[
+    <aside data-component-id="SA-SIDEBAR" className={[
       mobileDrawer ? "fixed inset-y-0 left-0 z-50 h-dvh w-[min(84vw,18rem)]" : "relative h-full w-[256px] shrink-0 max-lg:hidden",
       "flex flex-col border-r border-color_3 bg-color_2 transition-transform duration-200",
       mobileDrawer ? (mobileOpen ? "translate-x-0" : "-translate-x-full") : "",
