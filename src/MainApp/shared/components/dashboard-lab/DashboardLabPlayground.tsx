@@ -16,11 +16,12 @@ import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecom
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
 import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabBulkProducts";
+import { DashboardLabCategoriesManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabCategoriesManager";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 import { StatusPill } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 
 type DashboardTab =
-  | "overview" | "products" | "reviews" | "analytics"
+  | "overview" | "products" | "store-orders" | "reviews" | "analytics"
   | "account-profile" | "account-orders" | "account-addresses" | "account-settings"
   | "developer-shell" | "developer-components" | "developer-navigation";
 
@@ -35,6 +36,7 @@ const navGroups = [
     items: [
       { id: "overview", label: "Overview", href: route("overview", "overview-main"), icon: LayoutDashboard },
       { id: "products", label: "Products", href: route("products", "products-list"), icon: Package },
+      { id: "store-orders", label: "Orders", href: route("store-orders", "store-orders-all"), icon: ClipboardList },
       { id: "reviews", label: "Reviews", href: route("reviews", "reviews-all"), icon: Star },
       { id: "analytics", label: "Analytics", href: route("analytics", "analytics-main"), icon: BarChart3 },
     ],
@@ -65,6 +67,7 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
 
   switch (tab) {
     case "overview": return [make("overview-main", "Overview", "overview-main")];
+    case "store-orders": return [make("store-orders-all", "All orders", "store-orders-all")];
     case "products": return [
       make("products-list", "Products", "products-list"),
       make("products-add", "Add Single", "products-add"),
@@ -144,6 +147,11 @@ function EmptyState({ label }: { label: string }) {
   return <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">{label}</div>;
 }
 
+function OrderItemsPreview({ items }: { items: Array<{ name: string; image: string; quantity: number }> }) {
+  const visible = items.slice(0, 3);
+  return <div className="flex items-center gap-1.5">{visible.map((item, index) => <div key={item.name + index} className="h-8 w-8 overflow-hidden rounded-md border border-color_3 bg-color_1" title={item.name + " × " + item.quantity}>{item.image ? <img src={item.image} alt={item.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold text-color_5">{item.name.slice(0,1)}</span>}</div>)}{items.length > 3 && <span className="text-[10px] font-semibold text-color_5">+{items.length - 3}</span>}{!items.length && <span className="text-xs text-color_5">No items</span>}</div>;
+}
+
 function ProductThumb({ name, image, size = "h-10 w-10" }: { name: string; image?: string; size?: string }) {
   return <div className={size + " shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3"}>
     {image ? <img src={image} alt={name} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-xs font-bold text-color_5">{name.slice(0, 1).toUpperCase()}</span>}
@@ -157,7 +165,7 @@ function DataTable({ children, compact = false }: { children: ReactNode; compact
 export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
-    "overview", "products", "reviews", "analytics",
+    "overview", "products", "store-orders", "reviews", "analytics",
     "account-profile", "account-orders", "account-addresses", "account-settings",
     "developer-shell", "developer-components", "developer-navigation",
   ];
@@ -247,12 +255,6 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     </div>
   );
 
-  const categorySummary = [...new Set(data.products.map(product => product.category))].sort((a,b) => a.localeCompare(b)).map(name => ({
-    name,
-    total: data.products.filter(product => product.category === name).length,
-    active: data.products.filter(product => product.category === name && product.active).length,
-    units: data.products.filter(product => product.category === name).reduce((sum, product) => sum + product.stock, 0),
-  }));
   const productsView = activeSubTab === "products-bulk" ? (
     <DashboardLabBulkProducts />
   ) : activeSubTab === "products-list" || activeSubTab === "products-add" ? (
@@ -262,10 +264,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       initialMode={activeSubTab === "products-add" ? "add" : "list"}
     />
   ) : activeSubTab === "products-categories" ? (
-    <section className="space-y-4">
-      <div><h2 className="text-lg font-bold">Product categories</h2><p className="mt-1 text-sm text-color_5">A live breakdown of the categories in your catalog.</p></div>
-      {categorySummary.length ? <div className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">{categorySummary.map(category => <div key={category.name} className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 px-4 py-4 last:border-0 sm:px-5"><div className="min-w-0"><p className="text-sm font-semibold">{category.name}</p><p className="mt-1 text-xs text-color_5">{category.total} products · {category.active} active</p></div><div className="text-right"><p className="text-sm font-bold">{category.units}</p><p className="text-[10px] text-color_5">Units in stock</p></div></div>)}</div> : <EmptyState label="Add a product to create your first category." />}
-    </section>
+    <DashboardLabCategoriesManager categories={data.categories} products={data.products} />
   ) : (
     <section className="space-y-4">
       <div><h2 className="text-lg font-bold">Inventory</h2><p className="mt-1 text-sm text-color_5">Stock levels across your product catalog.</p></div>
@@ -284,8 +283,15 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     />
   );
 
+  const storeOrdersView = (
+    <section className="space-y-4">
+      <div><h2 className="text-lg font-bold">Store orders</h2><p className="mt-1 text-sm text-color_5">Review every customer order and update its status here.</p></div>
+      {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Products</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Date</th></tr></thead><tbody>{data.recentOrders.map(order => <tr key={order.id} className="border-t border-color_3 transition-colors hover:bg-color_2/70"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3"><OrderItemsPreview items={order.items} /></td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><EditableOrderStatus id={order.id} initialStatus={order.status} /></td><td className="px-3 py-3 text-color_5">{relativeLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found in the store yet." />}
+    </section>
+  );
+
   const accountLabels: Record<DashboardTab, string> = {
-    overview: "Overview", products: "Products", reviews: "Reviews", analytics: "Analytics",
+    overview: "Overview", products: "Products", "store-orders": "Orders", reviews: "Reviews", analytics: "Analytics",
     "account-profile": "Profile", "account-orders": "My Orders",
     "account-addresses": "Addresses", "account-settings": "Settings",
     "developer-shell": "Shell", "developer-components": "Components",
@@ -337,7 +343,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       {activeTab === "account-orders" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span></div>
-          {accountOrders.length ? <DataTable compact={compactRows}><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><StatusPill status={order.status} /></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
+          {accountOrders.length ? <DataTable compact={compactRows}><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Products</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3"><OrderItemsPreview items={order.items} /></td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className="inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize text-color_5">{order.status}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
         </div>
       )}
       {activeTab === "account-addresses" && (
@@ -420,7 +426,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   );
 
   const titleMap: Record<DashboardTab, string> = {
-    overview: "Store overview", products: "Products", reviews: "Customer reviews", analytics: "Analytics",
+    overview: "Store overview", products: "Products", "store-orders": "Orders", reviews: "Customer reviews", analytics: "Analytics",
     "account-profile": "Profile", "account-orders": "My Orders",
     "account-addresses": "Addresses", "account-settings": "Settings",
     "developer-shell": "Shell", "developer-components": "Components",
@@ -452,6 +458,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     >
       {activeTab === "overview" && overview}
       {activeTab === "products" && productsView}
+      {activeTab === "store-orders" && storeOrdersView}
       {activeTab === "reviews" && reviewsView}
       {activeTab === "analytics" && analyticsView}
       {activeTab.startsWith("account-") && accountView}
