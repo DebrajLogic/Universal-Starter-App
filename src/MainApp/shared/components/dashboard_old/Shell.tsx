@@ -12,7 +12,8 @@ import { Banner } from "./Banner";
 import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
 import type { EnabledFeatures, ShellProps } from "./types";
-import { ComponentLabelsOverlay, ComponentLabelsToggle, useComponentLabels } from "../ComponentLabels";
+import { ComponentLabelsOverlay, useComponentLabels } from "../ComponentLabels";
+import { DeveloperShell } from "../DeveloperShell";
 
 // ============================================================================
 // DEFAULT FEATURES
@@ -100,7 +101,7 @@ export function Shell({
           groups={navGroups} activeItemId={activeItemId} onNavigate={onNavigate}
           canAccessItem={canAccessNavigationItem} top={sidebarTop}
           content={sidebarSlot} status={sidebarStatus} footer={sidebarFooter}
-          developerToolsSlot={componentLabels.isSuperAdmin ? <ComponentLabelsToggle enabled={componentLabels.enabled} onToggle={componentLabels.toggle} /> : undefined}
+          developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
           features={enabled} mobileDrawer={showMobileDrawer} mobileOpen={mobileNavOpen}
           onMobileOpenChange={setMobileNavOpen} collapsed={collapsed} onCollapsedChange={setCollapsed}
         />}
