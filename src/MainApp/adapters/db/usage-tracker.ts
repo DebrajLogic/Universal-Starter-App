@@ -33,6 +33,7 @@ type UsageData = {
   sizes: Partial<Record<UsageProvider, DatabaseSize>>;
 };
 
+// Keep tracker data outside the measured providers so the tracker never counts itself.
 const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "database-usage.json");
 const EMPTY: UsageData = { autoCalculate: true, events: [], sizes: {} };
 
