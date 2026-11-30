@@ -78,14 +78,9 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
     ];
     case "analytics": return [make("analytics-main", "Analytics", "analytics-main")];
     case "account-overview": return [make("account-overview-main", "Overview", "account-overview-main")];
-    case "account-orders": return [make("orders-all", "All orders", "orders-all"), make("orders-active", "In progress", "orders-active"), make("orders-completed", "Completed", "orders-completed")];
-    case "account-notifications": return [make("notifications-all", "All notifications", "notifications-all"), make("notifications-unread", "Unread", "notifications-unread")];
-    case "account-settings": return [
-      make("settings-general", "General", "settings-general"),
-      make("settings-appearance", "Appearance", "settings-appearance"),
-      make("settings-security", "Security", "settings-security"),
-      make("settings-notifications", "Notifications", "settings-notifications"),
-    ];
+    case "account-orders": return [make("orders-all", "My Orders", "orders-all")];
+    case "account-notifications": return [make("notifications-all", "Notifications", "notifications-all")];
+    case "account-settings": return [make("settings-main", "Settings", "settings-main")];
     case "developer-shell": return [make("shell-main", "Shell Playground", "shell-main")];
     case "developer-components": return [make("components-ui", "UI Elements", "components-ui"), make("components-feedback", "Feedback", "components-feedback"), make("components-data", "Data Display", "components-data")];
     case "developer-navigation": return [make("navigation-sidebar", "Sidebar", "navigation-sidebar"), make("navigation-tabs", "Sub-tabs", "navigation-tabs"), make("navigation-routes", "Routes", "navigation-routes")];
