@@ -7,6 +7,7 @@ import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 import { ThemeStudio } from "@/shared/themes/ThemeStudio";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
 import { CustomerNotificationList } from "@/mini-apps/ecommerce/features/customer/components/CustomerNotificationList";
+import { StatusPill } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 import { money, dateLabel, EmptyState, ProductThumb } from "../store/parts";
 
 export type AccountViewProps = {
@@ -22,9 +23,9 @@ export type AccountViewProps = {
   setExpandedOrderId: Dispatch<SetStateAction<string | null>>;
   compactRows: boolean;
   emailUpdates: boolean;
-  setEmailUpdates: Dispatch<SetStateAction<boolean>>;
+  setEmailUpdates: (enabled: boolean) => void;
   orderAlerts: boolean;
-  setOrderAlerts: Dispatch<SetStateAction<boolean>>;
+  setOrderAlerts: (enabled: boolean) => void;
   markAccountNotificationRead: (id: string) => Promise<void>;
   removeAccountNotification: (id: string) => Promise<void>;
 };
@@ -97,7 +98,7 @@ export function Account(props: AccountViewProps) {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="text-right"><p className="text-sm font-bold">{money(order.total)}</p><span className="mt-1 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize text-color_5">{order.status}</span></div>
+                    <div className="text-right"><p className="text-sm font-bold">{money(order.total)}</p><span className="mt-1 inline-flex"><StatusPill status={order.status} /></span></div>
                     <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
                   </div>
                 </button>
@@ -154,10 +155,10 @@ export function Account(props: AccountViewProps) {
       )}
       {activeTab === "account-settings" && activeSubTab === "settings-notifications" && (
         <div data-component-id="SA-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Preview these notification preferences. They do not change server notification delivery yet.</p>
+          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Choose which store alerts appear in this account. Changes save as soon as you switch an option.</p>
           <div className="mt-4 divide-y divide-color_3">
-            <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
-            <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">Changes to your orders.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => setOrderAlerts(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-4 transition hover:bg-color_1"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-4 transition hover:bg-color_1"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">A notification when an order status changes.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => setOrderAlerts(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
           </div>
         </div>
       )}
