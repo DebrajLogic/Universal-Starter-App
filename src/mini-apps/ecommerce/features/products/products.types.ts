@@ -60,6 +60,7 @@ function rejectBlankNumber(value: unknown): unknown {
 
 const productFields = {
   name: z.string().trim().min(2, "Product name must have at least 2 characters."),
+  slug: z.string().trim().min(1).optional(),
   description: z.string().trim().default(""),
   category: z.string().trim().min(1).default("General"),
   price: z.preprocess(rejectBlankNumber, z.coerce.number().finite("Enter a valid product price.").nonnegative("Price cannot be negative.")),
