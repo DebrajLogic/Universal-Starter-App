@@ -47,7 +47,7 @@ export function AdminOrdersClient({ initialOrders }: { initialOrders: OrderRecor
     finally { setBusyId(null); }
   }
 
-  return <section className="space-y-4">
+  return <section data-component-id="SA-ORDERS-LIST" className="space-y-4">
     <div>
       <h2 className="font-serif text-3xl">Orders</h2>
       <p className="mt-1 text-sm text-color_5">{orders.length} total orders</p>
