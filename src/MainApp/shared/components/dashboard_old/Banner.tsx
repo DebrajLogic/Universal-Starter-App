@@ -10,5 +10,5 @@ export type BannerProps = {
 // A simple place for a page alert, announcement, or other banner content.
 // ============================================================================
 export function Banner({ children, className = "" }: BannerProps) {
-  return <div data-inspector-name="Dashboard Banner" data-component="Banner" className={"shrink-0 px-4 pt-4 sm:px-6 lg:px-8 " + className}>{children}</div>;
+  return <div data-component-id="SA-BANNER" data-inspector-name="Dashboard Banner" data-component="Banner" className={"shrink-0 px-4 pt-4 sm:px-6 lg:px-8 " + className}>{children}</div>;
 }
