@@ -9,7 +9,7 @@ import { DATABASE_PROVIDERS } from "@/shared/control-center/provider_registry";
 import { StateLabel } from "./StateLabel";
 import type { MainAppDashboardViewProps, DatabaseProvider } from "./types";
 
-function DatabaseView({ databaseUsage, setDatabaseUsage, activeDatabase, databaseChecks, testDatabase, activateDatabase, providerBusy, providerMessage }: MainAppDashboardViewProps) {
+export function DatabaseView({ databaseUsage, setDatabaseUsage, activeDatabase, databaseChecks, testDatabase, activateDatabase, providerBusy, providerMessage }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-DATABASE-VIEW" className="space-y-3">
             <section className="rounded-xl border border-color_3 bg-color_2/50 p-4">
