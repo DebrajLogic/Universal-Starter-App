@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
 import { updateReview, setReviewVisibility, deleteReview } from "@/mini-apps/ecommerce/features/reviews/reviews.actions";
@@ -105,7 +105,7 @@ export function DashboardLabReviewsManager({ initialReviews }: { initialReviews:
               <th className="px-3 py-3">Product</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Rating</th><th className="px-3 py-3">Review</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Actions</th>
             </tr></thead>
             <tbody>{reviews.map((review) => (
-              <>
+              <Fragment key={review.id}>
                 <tr key={review.id} className="border-t border-color_3">
                   <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{review.productImage ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}</div><span>{review.productName}</span></div></td>
                   <td className="px-3 py-3 text-color_5">{review.customerName}</td>
@@ -122,7 +122,7 @@ export function DashboardLabReviewsManager({ initialReviews }: { initialReviews:
                     <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingId(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Cancel</button><button type="submit" disabled={!!busyId} className="rounded-lg bg-color_6 px-4 py-2 text-xs font-semibold text-white">{busyId === review.id ? "Saving…" : "Save review"}</button></div>
                   </form>
                 </td></tr>}
-              </>
+              </Fragment>
             ))}</tbody>
           </table>
         </div>
