@@ -171,6 +171,12 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
     if (typeof property !== "string") return undefined;
     if (property === "getAll") return <T extends BaseRecord>(collection: string): Promise<T[]> =>
       runDatabaseOperation(collection, "read", (active) => active.getAll<T>(providerCollectionId(collection)));
+    if (property === "getPage") return <T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> =>
+      runDatabaseOperation(collection, "read", async (active) => {
+        if (active.getPage) return active.getPage<T>(providerCollectionId(collection), offset, limit);
+        const rows = await active.getAll<T>(providerCollectionId(collection));
+        return rows.slice(Math.max(0, offset), Math.max(0, offset) + Math.max(1, limit));
+      });
     if (property === "getById") return <T extends BaseRecord>(collection: string, id: string): Promise<T | null> =>
       runDatabaseOperation(collection, "read", (active) => active.getById<T>(providerCollectionId(collection), id));
     if (property === "insert") return <T extends object>(collection: string, data: T) =>
