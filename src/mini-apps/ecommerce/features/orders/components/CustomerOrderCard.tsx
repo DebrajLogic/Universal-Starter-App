@@ -8,7 +8,7 @@ import type { Review } from "../../../shared/types";
 import type { OrderRecord, OrderItem } from "../orders.types";
 import { money } from "../../../shared/lib/formatters";
 import { ProductArt } from "../../catalog/components/ProductArt";
-import { StatusPill } from "./OrderStatus";
+import { OrderProgress, StatusPill } from "./OrderStatus";
 
 export function CustomerOrderCard({
   order,
@@ -141,6 +141,10 @@ export function CustomerOrderCard({
           <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
         </div>
       </button>
+
+      <div className={compactRows ? "px-3 pb-3" : "px-4 pb-4 sm:px-5"}>
+        <OrderProgress status={order.status} />
+      </div>
 
       {expanded && (
         <div className="border-t border-color_3 px-4 py-4 sm:px-5">
