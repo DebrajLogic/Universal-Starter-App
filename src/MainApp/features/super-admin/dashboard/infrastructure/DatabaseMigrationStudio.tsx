@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert } from "lucide-react";
@@ -123,7 +123,6 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     }
   }
 
-  const targetSummary = useMemo(() => targets.map((key) => LABELS[key]).join(" + "), [targets]);
   const shellClass = embedded ? "space-y-5 text-color_4" : "min-h-screen bg-color_1 px-4 py-8 text-color_4 sm:px-6";
 
   return (
