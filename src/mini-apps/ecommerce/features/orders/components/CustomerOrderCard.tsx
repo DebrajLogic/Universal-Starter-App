@@ -101,11 +101,14 @@ export function CustomerOrderCard({
       >
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Order #{order.id.slice(0, 8)}</p>
-          <p className="mt-1 text-xs text-color_5">
-            {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
-            {" · "}
-            {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <p className="text-xs text-color_5">
+              {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
+              {" · "}
+              {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
+            </p>
+            <StatusPill status={order.status} />
+          </div>
           <div className="mt-3 flex items-center gap-2">
             {order.items.slice(0, 3).map((item, index) => (
               <div
@@ -136,7 +139,6 @@ export function CustomerOrderCard({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <StatusPill status={order.status} />
           <strong>{money(order.total)}</strong>
           <ChevronDown size={17} className={"transition-transform " + (expanded ? "rotate-180" : "")} />
         </div>
