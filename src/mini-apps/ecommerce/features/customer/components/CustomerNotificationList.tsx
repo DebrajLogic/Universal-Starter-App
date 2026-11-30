@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Bell, CheckCheck, Trash2 } from "lucide-react";
-import { EmptyState } from "../../../shared/components/EmptyState";
 
 export type CustomerNotification = {
   id: string;
