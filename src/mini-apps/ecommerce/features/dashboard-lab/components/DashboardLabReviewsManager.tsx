@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Star } from "lucide-react";
 import { updateReview, setReviewVisibility, deleteReview } from "@/mini-apps/ecommerce/features/reviews/reviews.actions";
@@ -96,36 +96,60 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
     <section className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">{visibilityFilter === "visible" ? "Visible reviews" : visibilityFilter === "hidden" ? "Hidden reviews" : "Customer reviews"}</h2>
-        <p className="mt-1 text-sm text-color_5">The same clean product-row layout, with review controls on each row.</p>
+        <p className="mt-1 text-sm text-color_5">Manage customer feedback from your store.</p>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
       {filteredReviews.length ? (
-        <div className="overflow-x-auto rounded-xl border border-color_3">
-          <table className="w-full min-w-[980px] text-left text-xs">
-            <thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr>
-              <th className="px-3 py-3">Product</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Rating</th><th className="px-3 py-3">Review</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Actions</th>
-            </tr></thead>
-            <tbody>{filteredReviews.map((review) => (
-              <Fragment key={review.id}>
-                <tr key={review.id} className="border-t border-color_3">
-                  <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{review.productImage ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}</div><span>{review.productName}</span></div></td>
-                  <td className="px-3 py-3 text-color_5">{review.customerName}</td>
-                  <td className="px-3 py-3"><span className="inline-flex items-center gap-1 font-semibold text-amber-500"><Star size={12} fill="currentColor" />{review.rating}/5</span></td>
-                  <td className="max-w-[280px] px-3 py-3 text-color_5"><p className="line-clamp-2">{review.body}</p></td>
-                  <td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span></td>
-                  <td className="px-3 py-3 whitespace-nowrap text-color_5">{dateLabel(review.createdAt)}</td>
-                  <td className="px-3 py-3"><div className="flex items-center gap-2"><button type="button" onClick={() => startEdit(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button><button type="button" onClick={() => void toggleVisibility(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{busyId === review.id ? "Saving…" : review.visible ? "Hide" : "Show"}</button><button type="button" onClick={() => void remove(review)} disabled={!!busyId} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600">{busyId === review.id ? "Working…" : "Delete"}</button></div></td>
-                </tr>
-                {editingId === review.id && <tr key={review.id + "-edit"} className="border-t border-color_3 bg-color_1"><td colSpan={7} className="p-4">
-                  <form onSubmit={saveEdit} className="grid gap-3 sm:grid-cols-[140px_minmax(0,1fr)_auto] sm:items-end">
-                    <label className="block text-xs font-semibold">Rating<select value={rating} onChange={(event) => setRating(event.target.value)} className="mt-1 block w-full rounded-lg border border-color_3 bg-color_2 px-3 py-2 text-sm">{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} / 5</option>)}</select></label>
-                    <label className="block text-xs font-semibold">Review<textarea rows={2} maxLength={1000} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1 w-full rounded-lg border border-color_3 bg-color_2 px-3 py-2 text-sm font-normal" /></label>
-                    <div className="flex justify-end gap-2"><button type="button" onClick={() => setEditingId(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Cancel</button><button type="submit" disabled={!!busyId} className="rounded-lg bg-color_6 px-4 py-2 text-xs font-semibold text-white">{busyId === review.id ? "Saving…" : "Save review"}</button></div>
-                  </form>
-                </td></tr>}
-              </Fragment>
-            ))}</tbody>
-          </table>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {filteredReviews.map((review) => (
+            <article key={review.id} className="rounded-xl border border-color_3 bg-color_2 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">
+                    {review.productImage
+                      ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" />
+                      : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{review.customerName}</p>
+                    <p className="mt-1 truncate text-xs text-color_5">{review.productName}</p>
+                  </div>
+                </div>
+                <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span>
+              </div>
+              <div className="mt-3 flex items-center gap-1 text-amber-500">
+                <Star size={13} fill="currentColor" />
+                <span className="text-xs font-bold">{review.rating}/5</span>
+              </div>
+              <p className="mt-2 text-sm leading-6 text-color_5">{review.body}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] text-color_5">{dateLabel(review.createdAt)}</p>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => startEdit(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button>
+                  <button type="button" onClick={() => void toggleVisibility(review)} disabled={!!busyId} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{busyId === review.id ? "Saving…" : review.visible ? "Hide" : "Show"}</button>
+                  <button type="button" onClick={() => void remove(review)} disabled={!!busyId} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600">{busyId === review.id ? "Working…" : "Delete"}</button>
+                </div>
+              </div>
+              {editingId === review.id && (
+                <form onSubmit={saveEdit} className="mt-4 space-y-3 border-t border-color_3 pt-4">
+                  <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
+                    <label className="block text-xs font-semibold">Rating
+                      <select value={rating} onChange={(event) => setRating(event.target.value)} className="mt-1 block w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm">
+                        {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value} / 5</option>)}
+                      </select>
+                    </label>
+                    <label className="block text-xs font-semibold">Review
+                      <textarea rows={3} maxLength={1000} value={body} onChange={(event) => setBody(event.target.value)} className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-sm font-normal" />
+                    </label>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setEditingId(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Cancel</button>
+                    <button type="submit" disabled={!!busyId} className="rounded-lg bg-color_6 px-4 py-2 text-xs font-semibold text-white">{busyId === review.id ? "Saving…" : "Save review"}</button>
+                  </div>
+                </form>
+              )}
+            </article>
+          ))}
         </div>
       ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No customer reviews found.</div>}
     </section>
