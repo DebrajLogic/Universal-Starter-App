@@ -144,7 +144,9 @@ export function DatabaseManager({ activeTab }: Props) {
     }
   }, []);
 
-  useEffect(() => { void refreshCore(); }, [refreshCore]);
+  useEffect(() => {
+    if (activeTab === "databases" || activeTab === "app-databases") void refreshCore();
+  }, [activeTab, refreshCore]);
   useEffect(() => {
     if (activeTab === "usage") void refreshUsage();
   }, [activeTab, refreshUsage]);
