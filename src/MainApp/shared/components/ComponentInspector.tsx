@@ -153,7 +153,6 @@ export function ComponentInspector({ enabled }: { enabled: boolean }) {
       document.removeEventListener("click", handleKeyCopy, true);
       if (frame.current !== null) window.cancelAnimationFrame(frame.current);
       frame.current = null;
-      latestTarget.current = null;
     };
   }, [enabled]);
 
