@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowUpRight, Bell, Check, CheckCheck, Trash2 } from "lucide-react";
+import { Bell, CheckCheck, Trash2 } from "lucide-react";
 import { EmptyState } from "../../../shared/components/EmptyState";
 
 export type CustomerNotification = {
