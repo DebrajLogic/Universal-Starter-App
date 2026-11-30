@@ -1,22 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   ArrowRight,
-  Check,
-  CheckCircle2,
-  ChevronDown,
   CircleAlert,
-  Clock3,
   Copy,
   Database,
-  LoaderCircle,
   RefreshCw,
   Trash2,
-  XCircle,
-  X,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -24,6 +18,7 @@ import {
   type DatabaseInventoryItem,
   type DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
+import DatabaseMigrationMonitor from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/DatabaseMigrationMonitor";
 import {
   runManagedDatabaseOperation,
   type ManagedDatabaseOperationResult,
@@ -54,9 +49,12 @@ function formatCount(value: number) {
   return new Intl.NumberFormat().format(value);
 }
 
-type Props = { embedded?: boolean };
+type Props = {
+  embedded?: boolean;
+  onMonitorChange?: (monitor: ReactNode | null) => void;
+};
 
-export default function DatabaseMigrationStudio({ embedded = false }: Props) {
+export default function DatabaseMigrationStudio({ embedded = false, onMonitorChange }: Props) {
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
@@ -72,7 +70,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
   const [dragPercent, setDragPercent] = useState(0);
   const [trackWidth, setTrackWidth] = useState(0);
-  const [showMobileMonitor, setShowMobileMonitor] = useState(false);
+  const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
+  const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -125,7 +124,6 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     setError("");
     setResult(null);
     setBusy(true);
-    setShowMobileMonitor(true);
     setDragPercent(0);
     try {
       const response = await runManagedDatabaseOperation({
@@ -178,6 +176,36 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     : resultScope?.type === "app"
       ? (MINI_APP_SWITCHES[resultScope.appId]?.name ?? resultScope.appId)
       : scopeType === "all" ? "Full database" : (MINI_APP_SWITCHES[appId]?.name ?? appId);
+
+  const dismissResult = useCallback(() => {
+    setResult(null);
+    setError("");
+  }, []);
+
+  const monitor = useMemo(
+    () => (
+      <DatabaseMigrationMonitor
+        busy={busy}
+        error={error}
+        result={result}
+        mode={mode}
+        source={source}
+        targets={targets}
+        scopeLabel={scopeLabel}
+        onDismiss={dismissResult}
+      />
+    ),
+    [busy, error, result, mode, source, targets, scopeLabel, dismissResult]
+  );
+
+  useEffect(() => {
+    onMonitorChange?.(monitor);
+  }, [monitor, onMonitorChange]);
+
+  useEffect(() => () => {
+    onMonitorChange?.(null);
+  }, [onMonitorChange]);
+
   const resultMessage = result?.ok
     ? mode === "delete"
       ? "The selected source data has been deleted and verified."
@@ -192,102 +220,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
         : "The operation stopped. Some earlier collections may already have changed."
       : error;
 
-  const monitor = (
-    <aside className="min-w-0 bg-color_1 p-4 sm:p-5 lg:h-full lg:min-h-[620px] lg:border-l lg:border-color_3 lg:p-6" aria-live="polite">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p>
-          <h2 className="mt-1 text-base font-semibold text-color_4">Migration monitor</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {busy
-            ? <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">Running</span>
-            : result?.ok
-              ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Completed</span>
-              : result || error
-                ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-600 dark:text-red-400">Needs attention</span>
-                : <span className="rounded-full bg-color_3 px-2.5 py-1 text-[11px] font-medium text-color_5">Ready</span>}
-          {!busy && (result || error) && <button type="button" onClick={() => { setResult(null); setError(""); }} aria-label="Dismiss migration result" title="Dismiss result" className="rounded-lg p-1.5 text-color_5 transition hover:bg-color_3 hover:text-color_4"><X size={15}/></button>}
-        </div>
-      </div>
-
-      <div className="my-5 border-t border-color_3" />
-
-      <div className="flex flex-col items-center gap-2 py-5 text-center">
-        {busy ? (
-          <LoaderCircle size={52} strokeWidth={1.6} className="animate-spin text-blue-500" />
-        ) : result?.ok ? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Check size={34}/></div>
-        ) : result || error ? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-600"><XCircle size={36}/></div>
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-color_3 text-color_5"><Database size={28}/></div>
-        )}
-        <h3 className="text-base font-semibold text-color_4">
-          {busy ? "Copying data" : result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : result || error ? "Operation needs attention" : "Ready when you are"}
-        </h3>
-        <p className="max-w-xs text-xs leading-5 text-color_5">
-          {busy
-            ? "Please wait while the database operation finishes. The final result appears here."
-            : resultMessage || "Set up your migration and slide to confirm. The operation status appears here."}
-        </p>
-      </div>
-
-      {busy && (
-        <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-500/5 px-3 py-2.5 text-xs text-blue-600 dark:text-blue-400">
-          <LoaderCircle size={14} className="animate-spin shrink-0"/> Operation is running. Waiting for the database to finish…
-        </div>
-      )}
-
-      {(busy || result || error) && (
-        <>
-          <div className="border-t border-color_3 pt-4">
-            <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">Operation details</p>
-            {[
-              ["Action", ACTIONS.find((item) => item.id === (result?.mode ?? mode))?.label ?? selectedAction.label],
-              ["Source", LABELS[result?.sourceKey ?? source as DatabaseKey] ?? "Not selected"],
-              ["Destination", (result?.targetKeys ?? targets).map((key) => LABELS[key]).join(", ") || "Not required"],
-              ["Data scope", scopeLabel],
-            ].map(([label, value]) => (
-              <div key={label} className="flex items-start justify-between gap-3 py-2 text-xs">
-                <span className="text-color_5">{label}</span><span className="text-right font-medium text-color_4">{value}</span>
-              </div>
-            ))}
-          </div>
-          {result && (
-            <div className="mt-3 border-t border-color_3 pt-4">
-              <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">Record summary</p>
-              <div className="flex items-center justify-between py-1.5 text-xs"><span className="text-color_5">Records processed</span><strong className="text-color_4">{formatCount(completedCount)}</strong></div>
-              <div className="flex items-center justify-between py-1.5 text-xs"><span className="text-color_5">Collections completed</span><strong className="text-color_4">{formatCount(completedCollections.length)}</strong></div>
-              <div className="flex items-center justify-between py-1.5 text-xs"><span className="text-color_5">Collections failed</span><strong className={failedCollections.length ? "text-red-600" : "text-color_4"}>{formatCount(failedCollections.length)}</strong></div>
-              <div className="mt-3 space-y-2">
-                {result.results.map((item) => (
-                  <div key={item.collection} className="rounded-lg border border-color_3 p-2.5">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="min-w-0 truncate font-medium text-color_4">{item.collection}</span>
-                      <span className={item.status === "failed" ? "shrink-0 text-red-600" : "shrink-0 text-emerald-600"}>{item.status === "failed" ? "Failed" : "Done"}</span>
-                    </div>
-                    <p className="mt-1 text-[11px] text-color_5">{formatCount(item.transferredCount)} records{item.message ? " · " + item.message : ""}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {error && (
-            <div role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-300">
-              <div className="mb-1 flex items-center gap-2 font-semibold"><CircleAlert size={14}/> Error details</div>{error}
-            </div>
-          )}
-        </>
-      )}
-
-      {!busy && (result || error) && (
-        <div className="mt-4 flex items-center gap-2 text-[11px] text-color_5"><Clock3 size={13}/> Result stays here until you dismiss it or start another operation.</div>
-      )}
-    </aside>
-  );
   return (
-    <main className={embedded ? "w-full text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
+    <main className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
       <style jsx>{`
         @keyframes migration-liquid-settle {
           0% { transform: scaleX(.94); }
@@ -317,7 +251,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
           {error && !result && <div role="alert" className="mx-5 mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300 sm:mx-7"><CircleAlert size={17} className="mt-0.5 shrink-0"/>{error}</div>}
 
-          <div className="grid min-w-0 grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(300px,.9fr)]">
+          <div className="grid min-w-0 grid-cols-1">
             <section className="min-w-0 space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:px-7 lg:py-7">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1/60 p-4">
@@ -325,26 +259,43 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">From · Source</span>
                     {sourceInfo && <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (sourceInfo.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-red-500/10 text-red-600")}>{sourceInfo.connected ? "Connected" : "Unavailable"}</span>}
                   </div>
-                  <div className="mb-3 flex min-h-7 items-center gap-2">
-                    <Database size={18} className="shrink-0 text-color_5"/>
-                    <span className="truncate text-sm font-semibold text-color_4">{sourceInfo?.name ?? "Choose a source"}</span>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      aria-expanded={sourcePickerOpen}
+                      onClick={() => setSourcePickerOpen((open) => !open)}
+                      disabled={loading || busy}
+                      className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
+                    >
+                      <Database size={15} className="shrink-0 text-color_5"/>
+                      <span className="max-w-[170px] truncate">{sourceInfo?.name ?? "Select source database"}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-color_5">
+                        <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
+                        {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Choose"}
+                      </span>
+                    </button>
+                    {sourcePickerOpen && (
+                      <div role="listbox" aria-label="Choose source database" className="absolute left-0 top-full z-40 mt-2 max-h-56 w-full min-w-[220px] overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-1.5 shadow-xl">
+                        {inventory.map((item) => {
+                          const disabled = loading || busy || !item.connected;
+                          return (
+                            <button
+                              key={item.key}
+                              type="button"
+                              role="option"
+                              aria-selected={source === item.key}
+                              disabled={disabled}
+                              onClick={() => { chooseSource(item.key); setSourcePickerOpen(false); }}
+                              className={"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition " + (source === item.key ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}
+                            >
+                              <span>{item.name}</span>
+                              <span className="text-[10px]">{item.connected ? (source === item.key ? "Selected" : "Connected") : "Unavailable"}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                  <details className="group relative">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3 py-2.5 text-xs text-color_4 transition hover:border-color_5 [&::-webkit-details-marker]:hidden">
-                      <span>{source ? "Change source database" : "Select source database"}</span>
-                      <ChevronDown size={14} className="shrink-0 text-color_5 transition group-open:rotate-180"/>
-                    </summary>
-                    <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-1.5 shadow-xl">
-                      {inventory.map((item) => {
-                        const disabled = loading || busy || !item.connected;
-                        return (
-                          <button key={item.key} type="button" disabled={disabled} onClick={(event) => { chooseSource(item.key); const details = event.currentTarget.closest("details"); details?.removeAttribute("open"); }} className={"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition " + (source === item.key ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
-                            <span>{item.name}</span><span className="text-[10px]">{item.connected ? (source === item.key ? "Selected" : "Connected") : "Unavailable"}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </details>
                   {sourceInfo && <p className="mt-2.5 text-[10px] text-color_5">{formatCount(sourceInfo.collectionCount)} collections <span className="px-1">·</span> {formatCount(sourceInfo.recordCount)} records</p>}
                 </div>
 
@@ -353,35 +304,50 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">To · Destination</span>
                     {mode !== "delete" && targets.length > 0 && <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{targets.length} selected</span>}
                   </div>
-                  <div className="mb-3 flex min-h-7 items-center gap-2">
-                    <Database size={18} className="shrink-0 text-color_5"/>
-                    <span className="truncate text-sm font-semibold text-color_4">{mode === "delete" ? "Source only" : targets.length ? targets.map((key) => LABELS[key]).join(" + ") : "Choose destination"}</span>
-                  </div>
                   {mode === "delete" ? (
                     <div className="rounded-xl border border-dashed border-color_3 px-3 py-2.5 text-xs text-color_5">Delete runs on the source database only.</div>
                   ) : (
-                    <details className="group relative">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3 py-2.5 text-xs text-color_4 transition hover:border-color_5 [&::-webkit-details-marker]:hidden">
-                        <span>{targets.length ? "Edit destination selection" : "Select destination database"}</span>
-                        <ChevronDown size={14} className="shrink-0 text-color_5 transition group-open:rotate-180"/>
-                      </summary>
-                      <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
-                        {inventory.map((item) => {
-                          const checked = targets.includes(item.key);
-                          const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
-                          return (
-                            <label key={item.key} className={"flex items-center gap-2 rounded-lg px-2.5 py-2.5 text-xs " + (disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer hover:bg-color_1")}>
-                              <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => toggleTarget(item.key, event.target.checked)} className="h-3.5 w-3.5 accent-current"/>
-                              <span className="min-w-0 flex-1 text-color_4">{item.name}</span>
-                              <span className="text-[10px] text-color_5">{item.connected ? (checked ? "Selected" : "Connected") : "Unavailable"}</span>
-                            </label>
-                          );
-                        })}
-                        <p className="px-2.5 pb-1 pt-2 text-[10px] text-color_5">Choose up to two connected destinations.</p>
-                      </div>
-                    </details>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-expanded={destinationPickerOpen}
+                        onClick={() => setDestinationPickerOpen((open) => !open)}
+                        disabled={loading || busy}
+                        className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
+                      >
+                        <Database size={15} className="shrink-0 text-color_5"/>
+                        <span className="max-w-[170px] truncate">{targets.length ? targets.map((key) => LABELS[key]).join(" + ") : "Select destination database"}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-color_5">
+                          <span className={"h-1.5 w-1.5 rounded-full " + (targets.length ? "bg-emerald-500" : "bg-color_5")}/>
+                          {targets.length ? targets.length + " connected" : "Choose"}
+                        </span>
+                      </button>
+                      {destinationPickerOpen && (
+                        <div role="listbox" aria-label="Choose destination databases" className="absolute left-0 top-full z-40 mt-2 max-h-60 w-full min-w-[240px] overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+                          {inventory.map((item) => {
+                            const checked = targets.includes(item.key);
+                            const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
+                            return (
+                              <button
+                                key={item.key}
+                                type="button"
+                                role="option"
+                                aria-selected={checked}
+                                disabled={disabled}
+                                onClick={() => { toggleTarget(item.key, !checked); setDestinationPickerOpen(false); }}
+                                className={"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}
+                              >
+                                <span>{item.name}</span>
+                                <span className="text-[10px]">{item.connected ? (checked ? "Selected" : "Connected") : "Unavailable"}</span>
+                              </button>
+                            );
+                          })}
+                          <p className="px-2.5 pb-1 pt-2 text-[10px] text-color_5">Choose up to two connected destinations. Reopen this pill to add another.</p>
+                        </div>
+                      )}
+                    </div>
                   )}
-                  {mode !== "delete" && targets.length > 0 && <p className="mt-2.5 text-[10px] text-color_5">Destination data is checked before the operation runs.</p>}
+
                 </div>
               </div>
 
@@ -474,16 +440,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
               </div>
             </section>
 
-            <div className="min-w-0 border-t border-color_3 bg-color_1/40 lg:border-l-0 lg:border-t-0">
-              <div className="border-b border-color_3 px-5 py-3 sm:px-7 lg:hidden">
-                <button type="button" onClick={() => setShowMobileMonitor((value) => !value)} className="flex w-full items-center justify-between text-sm font-semibold text-color_4">
-                  <span className="flex items-center gap-2"><span className={"h-2 w-2 rounded-full " + (busy ? "animate-pulse bg-blue-500" : result?.ok ? "bg-emerald-500" : result || error ? "bg-red-500" : "bg-color_5")}/> Migration monitor</span>
-                  <ChevronDown size={16} className={showMobileMonitor ? "rotate-180 transition" : "transition"}/>
-                </button>
-              </div>
-              <div className={showMobileMonitor || busy || result || error ? "block" : "hidden lg:block"}>{monitor}</div>
-            </div>
           </div>
+          <div className="border-t border-color_3 bg-color_1/40 xl:hidden">{monitor}</div>
         </div>
       </div>
     </main>
