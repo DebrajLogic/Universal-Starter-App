@@ -34,14 +34,6 @@ const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashb
   { id: "inspector", label: "Component Inspector", group: "Developer", icon: Component },
 ];
 
-function StateLabel({ state }: { state: CheckState }) {
-  const label = state === "online" ? "Online" : state === "checking" ? "Checking" : state === "offline" ? "Offline" : "Not tested";
-  return <span className={"inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold " + (state === "online" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600" : state === "checking" ? "border-blue-500/30 bg-blue-500/10 text-blue-600" : "border-color_3 bg-color_2 text-color_5")}>
-    {state === "online" ? <CheckCircle2 size={12}/> : state === "checking" ? <RefreshCw size={12} className="animate-spin"/> : <Activity size={12}/>}
-    {label}
-  </span>;
-}
-
 export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
   initialSettings: Record<string, MiniAppSetting>;
   isSuperAdmin?: boolean;
@@ -115,7 +107,6 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
 
   const entries = Object.entries(MINI_APP_SWITCHES);
   const enabledCount = entries.filter(([id]) => settings[id]?.enabled ?? false).length;
-  const pausedCount = entries.length - enabledCount;
   const activeDbName = DATABASE_PROVIDERS.find((item) => item.id === activeDatabase)?.name ?? activeDatabase;
   const activeAuthName = AUTH_PROVIDERS.find((item) => item.id === activeAuth)?.name ?? activeAuth;
   const groupedNav = useMemo(() => ["Workspace", "Platform", "Personalize", "Developer"].map((group) => ({
