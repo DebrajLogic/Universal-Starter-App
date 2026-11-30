@@ -142,6 +142,15 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     categorySales: [...categoryTotals.entries()]
       .map(([name, revenue]) => ({ name, revenue }))
       .sort((a, b) => b.revenue - a.revenue),
+    currentUser: { id: user.id, name: user.name, email: user.email, role: user.role },
+    accountOrders: orders.filter((order) => order.user_id === user.id).map((order) => ({
+      id: order.id,
+      status: order.status,
+      total: order.total,
+      createdAt: order.created_at || "",
+      itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      address: order.address,
+    })),
     recentOrders: orders.slice(0, 8).map((order) => ({
       id: order.id,
       customerName: order.customer_name || "Customer",
