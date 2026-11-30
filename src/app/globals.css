@@ -114,3 +114,16 @@ html.theme-pure-black-glass a:focus-visible {
   outline-offset: 3px;
 }
 
+
+
+/* Keep the expected pointer cursor on every enabled interactive control. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
