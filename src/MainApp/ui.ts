@@ -44,6 +44,7 @@ export {
   RightDrawer,
   Footer,
   Shell as DashboardShell,
+  Shell as DashboardWorkspaceShell,
   Sidebar as DashboardSidebar,
   MobileDrawer as DashboardMobileDrawer,
   Header as DashboardHeader,
