@@ -86,8 +86,39 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
     remove: (collection: string, id: string) =>
       run(collection, "delete", () => raw.remove(collection, id), id),
     upsert: raw.upsert
-      ? <T extends BaseRecord>(collection: string, record: T) =>
-          run(collection, "update", () => raw.upsert!(collection, record), record.id)
+      ? async <T extends BaseRecord>(collection: string, record: T): Promise<T> => {
+          const startedAt = Date.now();
+          let before: BaseRecord | null = null;
+          let measured = true;
+          try { before = await raw.getById(collection, record.id); }
+          catch { measured = false; }
+
+          try {
+            const saved = await raw.upsert!(collection, record);
+            const operation: UsageOperation = before ? "update" : "create";
+            if (measured) {
+              await trackSize(
+                key as UsageProvider,
+                bytes(saved) - (before ? bytes(before) : 0),
+                before ? 0 : 1
+              ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
+            } else {
+              await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
+            }
+            void trackRequest({
+              timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+              collection, operation, ok: true, durationMs: Date.now() - startedAt,
+            }).catch((error) => console.error("[MainApp] Could not save database usage event.", error));
+            return saved;
+          } catch (error) {
+            void trackRequest({
+              timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+              collection, operation: before ? "update" : "create", ok: false,
+              durationMs: Date.now() - startedAt,
+            }).catch((trackingError) => console.error("[MainApp] Could not save database usage event.", trackingError));
+            throw error;
+          }
+        }
       : undefined,
   };
 }
