@@ -102,7 +102,7 @@ export async function GET() {
       };
     } catch (error) {
       usage[key] = {
-        configured: true, enabled: true, bytes: null, estimatedBytes: null,
+        configured: true, enabled, bytes: null, estimatedBytes: null,
         records: 0, collections: 0,
         note: error instanceof Error ? error.message : "Could not measure database usage.",
       };
