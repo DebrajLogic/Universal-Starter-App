@@ -12,7 +12,7 @@ async function requireAdmin() {
 }
 
 export async function updateOrderStatus(id: string, status: unknown) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const parsedStatus = OrderStatusSchema.safeParse(status);
   if (!id || !parsedStatus.success) throw new Error("Choose a valid order status.");
   const existingRow = await db.getById<unknown>("ecom_orders", id);
@@ -25,7 +25,7 @@ export async function updateOrderStatus(id: string, status: unknown) {
     const preferences = await getNotificationPreferences();
     if (preferences.orderAlerts) {
       await createNotificationRecord({
-        user_id: (await auth.getCurrentUser())!.id,
+        user_id: admin.id,
         title: "Order status changed",
         message: "Order #" + id.slice(0, 8) + " is now " + parsedStatus.data + ".",
         order_id: id,
