@@ -212,8 +212,8 @@ export function Shell({
           {enabled.footer && footerSlot && <Footer>{footerSlot}</Footer>}
         </div>
       </div>
-      {componentLabels.isSuperAdmin && !enabled.sidebar && (
-        <div className="fixed bottom-4 left-4 z-[90]">
+      {componentLabels.isSuperAdmin && (!enabled.sidebar || !enabled.header || !enabled.mobileDrawer) && (
+        <div className={"fixed bottom-4 left-4 z-[90] " + (enabled.sidebar ? "lg:hidden" : "")}>
           {developerControlsOpen ? (
             <div className="max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-color_3 bg-color_2 p-3 shadow-2xl">
               <button type="button" onClick={() => setDeveloperControlsOpen(false)} className="mb-2 w-full rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close developer controls</button>
