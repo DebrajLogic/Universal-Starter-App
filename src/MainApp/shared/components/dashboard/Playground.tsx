@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -10,7 +10,8 @@ import {
   Package, Search, Settings2, ShoppingBag, Star, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Shell } from "./Shell";
+import { Shell, type DashboardFeatures } from "./Shell";
+import { AppChromeSwitches } from "../AppChromeSwitches";
 import type { DashboardLabData, DashboardLabOrderStatus } from "./types";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabProductsManager";
@@ -98,6 +99,22 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
     case "developer-navigation": return [make("navigation-sidebar", "Sidebar", "navigation-sidebar"), make("navigation-tabs", "Sub-tabs", "navigation-tabs"), make("navigation-routes", "Routes", "navigation-routes")];
   }
 }
+
+const testCases: Array<{ key: keyof DashboardFeatures; label: string }> = [
+  { key: "sidebar", label: "Sidebar" },
+  { key: "navigation", label: "Navigation" },
+  { key: "header", label: "Header" },
+  { key: "subTabs", label: "Sub-tabs" },
+  { key: "rightDrawer", label: "Right drawer" },
+  { key: "footer", label: "Footer" },
+  { key: "mobileDrawer", label: "Mobile drawer" },
+  { key: "collapsibleSidebar", label: "Collapsible sidebar" },
+  { key: "search", label: "Search slot" },
+  { key: "headerActions", label: "Header actions" },
+  { key: "sidebarTop", label: "Sidebar top slot" },
+  { key: "sidebarFooter", label: "Sidebar footer slot" },
+  { key: "banner", label: "Banner slot" },
+];
 
 const money = (amount: number) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
@@ -476,6 +493,9 @@ function DeveloperView(props: DeveloperViewProps) {
 // Renders one focused workspace inside the dashboard main viewport.
 // ============================================================================
 type ShellPlaygroundViewProps = {
+  features: DashboardFeatures;
+  enabledCount: number;
+  toggleFeature: (key: keyof DashboardFeatures) => void;
   setAccent: Dispatch<SetStateAction<string>>;
   showBanner: boolean;
   setShowBanner: Dispatch<SetStateAction<boolean>>;
@@ -485,31 +505,16 @@ type ShellPlaygroundViewProps = {
   setShowSearch: Dispatch<SetStateAction<boolean>>;
 };
 function ShellPlaygroundView(props: ShellPlaygroundViewProps) {
-  const { setAccent, showBanner, setShowBanner, showSidebarTop, setShowSidebarTop, showSearch, setShowSearch } = props;
+  const { features, enabledCount, toggleFeature, setAccent, showBanner, setShowBanner, showSidebarTop, setShowSidebarTop, showSearch, setShowSearch } = props;
   return (
     <section data-component-id="SA-SHELL-PLAYGROUND" className="space-y-5">
-      <div>
-        <h2 className="text-lg font-bold">Shell props playground</h2>
-        <p className="mt-1 text-sm text-color_5">Use the Developer controls in the sidebar to switch dashboard and app features on or off.</p>
+      <div><h2 className="text-lg font-bold">Shell props playground</h2><p className="mt-1 text-sm text-color_5">Switch shared shell features on and off. The store data stays loaded.</p></div>
+      <div data-component-id="SA-SHELL-FEATURES-PANEL" className="rounded-2xl border border-color_3 bg-color_2 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Optional features</h3><p className="mt-1 text-xs text-color_5">Test each region without changing the dashboard code.</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-bold">{enabledCount} enabled</span></div>
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{testCases.map((item) => <button key={item.key} type="button" aria-pressed={!!features[item.key]} onClick={() => toggleFeature(item.key)} className={"flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition " + (features[item.key] ? "border-color_6 bg-color_1" : "border-color_3 bg-color_1/40 text-color_5")}>{item.label}<span className={"h-2 w-2 rounded-full " + (features[item.key] ? "bg-emerald-500" : "bg-color_3")} /></button>)}<AppChromeSwitches /></div>
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-color_3 pt-4"><span className="text-xs font-semibold">Brand accent</span>{["var(--color-color_6)", "#2563eb", "#0f766e", "#c2410c", "#7c3aed"].map((color) => <button key={color} type="button" aria-label={"Set accent " + color} onClick={() => setAccent(color)} className="h-7 w-7 rounded-full border-2 border-color_3" style={{ backgroundColor: color }} />)}<button type="button" onClick={() => setShowBanner((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showBanner ? "Hide" : "Show"} banner slot</button><button type="button" onClick={() => setShowSidebarTop((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSidebarTop ? "Hide" : "Show"} sidebar top</button><button type="button" onClick={() => setShowSearch((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSearch ? "Hide" : "Show"} search</button></div>
       </div>
-      <div data-component-id="SA-SHELL-PREVIEW-CONTROLS" className="rounded-2xl border border-color_3 bg-color_2 p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold">Brand accent</span>
-          {["var(--color-color_6)", "#2563eb", "#0f766e", "#c2410c", "#7c3aed"].map((color) => <button key={color} type="button" aria-label={"Set accent " + color} onClick={() => setAccent(color)} className="h-7 w-7 rounded-full border-2 border-color_3" style={{ backgroundColor: color }} />)}
-          <button type="button" onClick={() => setShowBanner((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showBanner ? "Hide" : "Show"} banner slot</button>
-          <button type="button" onClick={() => setShowSidebarTop((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSidebarTop ? "Hide" : "Show"} sidebar top</button>
-          <button type="button" onClick={() => setShowSearch((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSearch ? "Hide" : "Show"} search</button>
-        </div>
-      </div>
-      <div data-component-id="SA-SHELL-DATA-SOURCE" className="rounded-xl border border-dashed border-color_3 p-5">
-        <div className="flex items-start gap-3">
-          <CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" />
-          <div>
-            <h3 className="text-sm font-bold">Data source</h3>
-            <p className="mt-1 text-xs leading-5 text-color_5">The dashboard reads Ecommerce products, orders, and reviews. Product edits and order status changes save to the live collections. Shell feature switches only change this browser view.</p>
-          </div>
-        </div>
-      </div>
+      <div data-component-id="SA-SHELL-DATA-SOURCE" className="rounded-xl border border-dashed border-color_3 p-5"><div className="flex items-start gap-3"><CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" /><div><h3 className="text-sm font-bold">Data source</h3><p className="mt-1 text-xs leading-5 text-color_5">The dashboard reads Ecommerce products, orders, and reviews. Product edits and order status changes save to the live collections. Shell feature switches only change this browser view.</p></div></div></div>
     </section>
   );
 }
@@ -529,6 +534,11 @@ export function Playground({ data }: PlaygroundProps) {
   const activeSubTab = subTabs.some((tab) => tab.value === requestedSubTab)
     ? requestedSubTab!
     : subTabs[0]?.value;
+  const [features, setFeatures] = useState<DashboardFeatures>({
+    sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
+    footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
+    headerActions: true, sidebarTop: true, sidebarFooter: true, banner: true,
+  });
   const [accent, setAccent] = useState("var(--color-color_6)");
   const [showBanner, setShowBanner] = useState(true);
   const [showSidebarTop, setShowSidebarTop] = useState(true);
@@ -539,6 +549,12 @@ export function Playground({ data }: PlaygroundProps) {
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
   const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
+  const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
+
+  function toggleFeature(key: keyof DashboardFeatures) {
+    setFeatures((current) => ({ ...current, [key]: !current[key] }));
+  }
+
   const rightDrawer = (
     <div className="space-y-6">
       <section>
@@ -634,7 +650,7 @@ export function Playground({ data }: PlaygroundProps) {
 
   const analyticsView = <AnalyticsView data={data} />;
 
-  const playgroundView = <ShellPlaygroundView setAccent={setAccent} showBanner={showBanner} setShowBanner={setShowBanner} showSidebarTop={showSidebarTop} setShowSidebarTop={setShowSidebarTop} showSearch={showSearch} setShowSearch={setShowSearch} />;
+  const playgroundView = <ShellPlaygroundView features={features} enabledCount={enabledCount} toggleFeature={toggleFeature} setAccent={setAccent} showBanner={showBanner} setShowBanner={setShowBanner} showSidebarTop={showSidebarTop} setShowSidebarTop={setShowSidebarTop} showSearch={showSearch} setShowSearch={setShowSearch} />;
 
   const titleMap: Record<DashboardTab, string> = {
     overview: "Store overview", products: "Products", "store-orders": "Orders", reviews: "Customer reviews", analytics: "Analytics",
@@ -673,6 +689,7 @@ export function Playground({ data }: PlaygroundProps) {
       bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This dashboard works with live Ecommerce data. Product and order changes save to your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
       rightDrawerSlot={activeTab === "overview" ? rightDrawer : undefined}
       footerSlot={<div className="flex items-center justify-between"><span>Dashboard · Live Ecommerce data</span><span>Live workspace · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
+      features={features}
     >
       {activeTab === "overview" && overview}
       {activeTab === "products" && productsView}
