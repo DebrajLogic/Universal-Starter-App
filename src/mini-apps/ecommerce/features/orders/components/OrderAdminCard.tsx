@@ -15,7 +15,7 @@ export function OrderAdminCard({
   onToggleExpanded: () => void;
   onDelete: () => void;
 }) {
-  return <article className="rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-5">
+  return <article className="rounded-2xl border border-color_3 bg-color_1 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-color_6/50 hover:shadow-md sm:p-5">
     <button type="button" onClick={onToggleExpanded} aria-expanded={expanded} className="flex w-full flex-wrap items-center justify-between gap-3 text-left">
       <div><p className="font-semibold">Order #{order.id.slice(0, 8)}</p><p className="mt-1 text-xs text-color_5">{order.customer_name} · {order.customer_email}</p></div>
       <div className="flex items-center gap-3"><StatusPill status={order.status} /><strong>{money(order.total)}</strong></div>
