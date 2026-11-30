@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   Activity,
@@ -8,7 +8,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   CircleAlert,
   Database,
   ExternalLink,
@@ -67,7 +66,7 @@ function formatBytes(value: number) {
   return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
 }
 
-function StatusPill({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "good" | "warning" | "neutral" }) {
+function StatusPill({ children, tone = "neutral" }: { children: ReactNode; tone?: "good" | "warning" | "neutral" }) {
   const classes = tone === "good"
     ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
     : tone === "warning"
@@ -202,9 +201,9 @@ export function MiniAppControlCenter() {
           detail: databaseResult.ok ? DATABASE_LABELS[setting.database] + " connection passed." : databaseResult.error || "Database connection test failed.",
         },
         {
-          label: "Authentication wiring",
+          label: "Authentication configuration",
           ok: setting.auth === "local_session",
-          detail: setting.auth === "local_session" ? "MainApp Auth is assigned to this mini-app." : "No supported authentication provider is assigned.",
+          detail: setting.auth === "local_session" ? "MainApp Auth is assigned. This does not test an individual user session." : "No supported authentication provider is assigned.",
         },
       ];
       const ok = checks.every((check) => check.ok);
@@ -298,7 +297,7 @@ export function MiniAppControlCenter() {
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-color_3 pt-4">
                   <button type="button" onClick={() => startApp(appId)} disabled={!setting.enabled || isBusy}
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-color_6 px-4 py-2.5 text-sm font-bold text-white shadow-[0_4px_0_rgba(0,0,0,0.18)] transition-all duration-100 hover:brightness-110 active:translate-y-[3px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-40">
-                    <Play size={16} fill="currentColor"/>{isBusy ? "Starting…" : "Start"}
+                    <Play size={16} fill="currentColor"/>Start
                   </button>
                   <div className="flex flex-col items-end gap-1">
                     <button type="button" role="switch" aria-checked={setting.enabled} aria-label={(setting.enabled ? "Disable " : "Enable ") + app.name}
