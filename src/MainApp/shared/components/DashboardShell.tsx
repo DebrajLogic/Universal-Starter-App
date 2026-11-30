@@ -233,6 +233,13 @@ export function DashboardSubTabs({ items }: { items: DashboardShellSubTab[] }) {
   return <nav aria-label="Dashboard sub-tabs" data-inspector-name="Dashboard Sub-tabs" className="flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 px-4 sm:px-6 lg:px-8">{items.map((item) => <Link key={item.id} href={item.href} aria-current={item.active ? "page" : undefined} className={"shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition " + (item.active ? "border-color_6 text-color_4" : "border-transparent text-color_5 hover:text-color_4")}>{item.label}</Link>)}</nav>;
 }
 
+// ===== MOBILE DRAWER BACKDROP =====
+// This dim layer closes the mobile navigation when the user taps outside it.
+export function DashboardMobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  if (!open) return null;
+  return <button type="button" aria-label="Close dashboard navigation" onClick={onClose} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />;
+}
+
 // ===== OPTIONAL SHELL SLOTS =====
 // These named pieces can be switched on/off without changing the page content.
 export function DashboardBannerSlot({ children }: { children: ReactNode }) {
@@ -290,7 +297,7 @@ export function DashboardShell({
 
   return (
     <section data-inspector-name="Dashboard Shell" data-source="src/MainApp/shared/components/DashboardShell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"} style={shellStyle}>
-      {showMobileDrawer && mobileNavOpen && <button type="button" aria-label="Close dashboard navigation" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />}
+      {showMobileDrawer && <DashboardMobileDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />}
       <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 " + sidebarColumnClass : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 " + sidebarColumnClass) : "grid-rows-1 grid-cols-1")}>
         {showSidebar && <DashboardSidebar
           brandName={brandName} brandSubtitle={brandSubtitle} BrandIcon={BrandIcon}
