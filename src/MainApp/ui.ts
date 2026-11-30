@@ -11,7 +11,6 @@
 export {
   Dashboard,
   Shell as WorkspaceShell,
-  Playground,
   Sidebar as WorkspaceSidebar,
   Header as WorkspaceHeader,
   MainContent as WorkspaceMainContent,
