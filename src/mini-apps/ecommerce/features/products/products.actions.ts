@@ -95,6 +95,24 @@ export async function createProductCategory(name: string) {
   return result;
 }
 
+export async function deleteProductCategory(name: string) {
+  await requireAdmin();
+  const cleanName = name.trim();
+  if (!cleanName) throw new Error("A category name is required.");
+  const [categories, products] = await Promise.all([
+    db.getAll<{ id: string; name: string }>("ecom_categories"),
+    db.getAll<{ id: string; category?: string }>("ecom_products"),
+  ]);
+  const category = categories.find(item => item.name.trim().toLowerCase() === cleanName.toLowerCase());
+  if (!category) throw new Error("This category no longer exists.");
+  const linkedCount = products.filter(item => (item.category || "").trim().toLowerCase() === cleanName.toLowerCase()).length;
+  if (linkedCount > 0) {
+    throw new Error("Move or rename the " + linkedCount + " product(s) in this category before deleting it.");
+  }
+  await db.remove("ecom_categories", category.id);
+  revalidateProductRoutes();
+}
+
 export async function renameProductCategory(oldName: string, newName: string) {
   await requireAdmin();
   const previous = oldName.trim();
