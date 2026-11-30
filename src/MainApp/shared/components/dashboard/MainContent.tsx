@@ -11,7 +11,7 @@ export type MainContentProps = {
 
 export function MainContent({ children, rightDrawer }: MainContentProps) {
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden">
+    <div data-component-id="SA-MAIN-VIEWPORT" className="flex min-h-0 flex-1 overflow-hidden">
       <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">{children}</main>
       {rightDrawer}
     </div>
