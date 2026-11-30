@@ -89,6 +89,12 @@ export async function runManagedDatabaseOperation(input: {
     if (input.switchActive && (mode === "delete" || targetKeys.length !== 1)) {
       throw new Error("Choose exactly one target database to switch the active MainApp database.");
     }
+    if (input.switchActive) {
+      const currentSettings = await providerSettings.get();
+      if (!currentSettings.availableDatabases.includes(targetKeys[0])) {
+        throw new Error("The target database is disabled. Enable it before making it the active MainApp database.");
+      }
+    }
 
     const source = await getDbAdapterByKey(sourceKey);
     const targetAdapters = await Promise.all(targetKeys.map(async (key) => {
@@ -199,13 +205,7 @@ export async function runManagedDatabaseOperation(input: {
       }
     }
 
-    if (input.switchActive) {
-      const settings = await providerSettings.get();
-      if (!settings.availableDatabases.includes(targetKeys[0])) {
-        throw new Error("The target database is disabled. Enable it before making it the active MainApp database.");
-      }
-      await providerSettings.setDatabase(targetKeys[0]);
-    }
+    if (input.switchActive) await providerSettings.setDatabase(targetKeys[0]);
 
     return { ok: true, sourceKey, targetKeys, mode, scope, results };
   } catch (error) {
