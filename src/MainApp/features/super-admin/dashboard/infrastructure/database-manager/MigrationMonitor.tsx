@@ -61,7 +61,6 @@ export default function MigrationMonitor({
   const completedCollections = result?.results.filter((item) => item.status !== "failed") ?? [];
   const hasPartialResult = Boolean(result && !result.ok && completedCollections.length > 0);
   const selectedAction = ACTIONS.find((item) => item.id === (result?.mode ?? mode)) ?? ACTIONS[0];
-  const runningLabel: Record<ManagedMigrationMode, string> = { copy: "Copying", move: "Moving", update: "Updating", delete: "Deleting" };
   const resultMessage = result?.ok
     ? (result.mode ?? mode) === "delete"
       ? "The selected source data has been deleted and verified."
@@ -102,7 +101,7 @@ export default function MigrationMonitor({
 
       <div className="my-5 border-t border-color_3" />
 
-      {displaySource && (
+      {busy && displaySource && (
         <div className="mb-1 rounded-2xl border border-color_3 bg-color_2/60 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
@@ -179,25 +178,24 @@ export default function MigrationMonitor({
         }
       `}</style>
 
-      <div className="flex flex-col items-center gap-2 py-5 text-center">
-        {busy ? (
-          <LoaderCircle size={52} strokeWidth={1.6} className="animate-spin text-blue-500" />
-        ) : result?.ok ? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Check size={34}/></div>
-        ) : result || error ? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-600"><XCircle size={36}/></div>
-        ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-color_3 text-color_5"><Database size={28}/></div>
-        )}
-        <h3 className="text-base font-semibold text-color_4">
-          {busy ? `${runningLabel[mode]} data` : result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : result || error ? "Operation needs attention" : "Ready when you are"}
-        </h3>
-        <p className="max-w-xs text-xs leading-5 text-color_5">
-          {busy
-            ? "Please wait while the database operation finishes. The final result appears here."
-            : resultMessage || "Set up your migration and slide to confirm. The operation status appears here."}
-        </p>
-      </div>
+      {!busy && (result || error) ? (
+        <div className={`mb-1 flex flex-col items-center gap-2 rounded-2xl border p-4 text-center ${result?.ok ? "border-emerald-500/20 bg-emerald-500/5" : "border-red-500/20 bg-red-500/5"}`}>
+          {result?.ok ? (
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Check size={28}/></div>
+          ) : (
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10 text-red-600"><XCircle size={30}/></div>
+          )}
+          <h3 className={`text-sm font-semibold ${result?.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
+            {result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : "Operation needs attention"}
+          </h3>
+          <p className="max-w-xs text-xs leading-5 text-color_5">{resultMessage || error}</p>
+        </div>
+      ) : !busy ? (
+        <div className="mb-1 rounded-2xl border border-color_3 bg-color_2/60 px-4 py-5 text-center">
+          <h3 className="text-sm font-semibold text-color_4">Ready when you are</h3>
+          <p className="mt-1 text-xs leading-5 text-color_5">Set up your migration and slide to confirm. The operation status appears here.</p>
+        </div>
+      ) : null}
 
       {busy && (
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-500/5 px-3 py-2.5 text-xs text-blue-600 dark:text-blue-400">
