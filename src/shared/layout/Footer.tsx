@@ -11,6 +11,7 @@ interface FooterProps {
 export function Footer({ appName = 'UniversalStarterApp', className }: FooterProps) {
   return (
     <footer
+      data-mini-app-footer="true"
       className={cn(
         'w-full border-t border-color_3 bg-color_2 px-6 py-6 text-center text-sm text-color_5',
         className
