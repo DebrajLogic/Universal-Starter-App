@@ -4,7 +4,13 @@ import { ReviewInputSchema, ReviewSchema, ReviewUpdateSchema } from "./reviews.t
 
 const reviewSchema: CollectionSchema = {
   collection: "ecom_reviews",
-  insert: ReviewInputSchema.extend({
+  insert: z.object({
+    product_id: z.string().trim().min(1),
+    user_id: z.string().trim().min(1),
+    order_id: z.string().trim().min(1),
+    customer_name: z.string().trim().min(1),
+    rating: z.coerce.number().int().min(1).max(5),
+    body: z.string().trim().min(1).max(1000),
     visible: z.boolean().default(true),
     verified_purchase: z.boolean().default(true),
   }),
