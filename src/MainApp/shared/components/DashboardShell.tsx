@@ -1,7 +1,6 @@
 // ============================================================================
-// LEGACY DASHBOARD COMPATIBILITY
-// TODO: Replace its consumers with the new Dashboard from "./dashboard",
-// then remove this compatibility file and the dashboard_old folder.
+// DASHBOARD COMPATIBILITY
+// Older import paths now resolve to the canonical shared dashboard.
 // ============================================================================
 export {
   Shell,
@@ -22,11 +21,11 @@ export {
   RightDrawer as DashboardRightDrawer,
   Footer,
   Footer as DashboardFooter,
-} from "./dashboard_old";
+} from "./dashboard";
 export type {
   NavigationItem as DashboardNavigationItem,
   NavigationGroup as DashboardNavigationGroup,
-  Features as DashboardShellFeatures,
+  DashboardFeatures as DashboardShellFeatures,
   SubTab as DashboardShellSubTab,
   ShellProps as DashboardShellProps,
-} from "./dashboard_old";
+} from "./dashboard";
