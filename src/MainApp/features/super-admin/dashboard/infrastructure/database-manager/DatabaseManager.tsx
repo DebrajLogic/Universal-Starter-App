@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, CheckCircle2, CircleAlert, Database, RefreshCw,
   ShieldCheck, ToggleLeft, ToggleRight,
@@ -18,7 +18,12 @@ import {
   type DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
 import DatabaseMigrationStudio from "./DatabaseMigrationStudio";
-import { getDatabaseUsageMetrics } from "./database-usage.actions";
+import {
+  calculateDatabaseSize,
+  getDatabaseUsageMetrics,
+  getUsagePreference,
+  updateUsagePreference,
+} from "./database-usage.actions";
 
 export const DATABASE_TABS = [
   { id: "database-list", label: "Databases", value: "databases" },
@@ -42,6 +47,7 @@ type UsageResponse = {
   }>;
   byApp?: Array<{ database: DatabaseKey; appId: string; bytes: number; records: number }>;
   note?: string;
+  autoCalculate?: boolean;
   error?: string;
 };
 type RequestMetrics = {
@@ -102,6 +108,9 @@ export function DatabaseManager({ activeTab }: Props) {
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [requestMetrics, setRequestMetrics] = useState<RequestMetrics | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
+  const [autoCalculate, setAutoCalculate] = useState(true);
+  const [calculating, setCalculating] = useState(false);
+  const autoStartedRef = useRef(false);
 
   const refreshCore = useCallback(async () => {
     setLoading(true);
@@ -135,6 +144,7 @@ export function DatabaseManager({ activeTab }: Props) {
       ]);
       if (!usageResponse.ok) throw new Error(usageResponse.error || "Could not load storage estimates.");
       setUsage(usageResponse);
+      if (typeof usageResponse.autoCalculate === "boolean") setAutoCalculate(usageResponse.autoCalculate);
       if (metricsResponse.ok) setRequestMetrics(metricsResponse as unknown as RequestMetrics);
       else setError(metricsResponse.error || "Could not load request analytics.");
     } catch (cause) {
@@ -147,9 +157,44 @@ export function DatabaseManager({ activeTab }: Props) {
   useEffect(() => {
     if (activeTab === "databases" || activeTab === "app-databases") void refreshCore();
   }, [activeTab, refreshCore]);
+
+  // Start one background scan when Database Manager first opens. Saved totals
+  // are used on later visits; write operations keep those totals up to date.
+  useEffect(() => {
+    if (activeTab !== "databases" || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    void (async () => {
+      const preference = await getUsagePreference();
+      if (!preference.ok || !preference.autoCalculate) return;
+      setAutoCalculate(true);
+      setCalculating(true);
+      const result = await calculateDatabaseSize();
+      setCalculating(false);
+      if (!result.ok) setError(result.error);
+      else await refreshUsage();
+    })();
+  }, [activeTab, refreshUsage]);
   useEffect(() => {
     if (activeTab === "usage") void refreshUsage();
   }, [activeTab, refreshUsage]);
+
+  async function changeAutoCalculate(enabled: boolean) {
+    const result = await updateUsagePreference(enabled);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setAutoCalculate(enabled);
+  }
+
+  async function runManualCalculation() {
+    setCalculating(true);
+    setError("");
+    const result = await calculateDatabaseSize();
+    setCalculating(false);
+    if (!result.ok) setError(result.error);
+    else await refreshUsage();
+  }
 
   async function toggleDatabase(key: DatabaseKey) {
     const enabling = !available.includes(key);
@@ -225,9 +270,28 @@ export function DatabaseManager({ activeTab }: Props) {
         </div>
         {error && <Notice danger>{error}</Notice>}
 
+        <Panel>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="font-semibold text-color_4">Automatic size calculation</h3>
+              <p className="mt-1 text-xs text-color_5">Scan connected databases when Database Manager opens. Saved totals update after writes.</p>
+            </div>
+            <button type="button" role="switch" aria-checked={autoCalculate} onClick={() => void changeAutoCalculate(!autoCalculate)}
+              className={"inline-flex min-w-24 items-center justify-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition " + (autoCalculate ? "bg-emerald-600 text-white" : "bg-color_2 text-color_5 border border-color_3")}>
+              {autoCalculate ? <ToggleRight size={16}/> : <ToggleLeft size={16}/>}{autoCalculate ? "ON" : "OFF"}
+            </button>
+          </div>
+          {calculating ? <p role="status" className="mt-3 flex items-center gap-2 text-xs text-color_5"><RefreshCw size={14} className="animate-spin"/>Scanning connected databases… You can keep using the other tabs.</p> : !autoCalculate ? (
+            <button type="button" onClick={() => void runManualCalculation()} disabled={calculating}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-color_6 bg-color_6 px-4 py-3 text-sm font-semibold text-white shadow-[0_5px_0_rgba(0,0,0,0.22)] transition-all duration-150 hover:brightness-110 active:translate-y-1 active:shadow-[0_1px_0_rgba(0,0,0,0.22)] disabled:cursor-not-allowed disabled:opacity-60">
+              <Database size={17}/> Calculate database size
+            </button>
+          ) : <p className="mt-3 text-xs text-color_5">Automatic calculation is enabled.</p>}
+        </Panel>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
-            { label: "Requests · 24 hours", value: formatCount(requestMetrics?.total ?? 0), detail: "Tracked by this server process" },
+            { label: "Requests · 24 hours", value: formatCount(requestMetrics?.total ?? 0), detail: "Saved shared-adapter operations" },
             { label: "Successful requests", value: formatCount(requestMetrics?.successful ?? 0), detail: "Database calls completed" },
             { label: "Failed requests", value: formatCount(requestMetrics?.failed ?? 0), detail: "Database calls that failed" },
             { label: "Average response", value: (requestMetrics?.averageMs ?? 0) + " ms", detail: "Average database call time" },
@@ -254,8 +318,8 @@ export function DatabaseManager({ activeTab }: Props) {
               </div>
               <div className="mt-2 flex justify-between text-[10px] text-color_5"><span>{series[0]?.hour}</span><span>{series[6]?.hour}</span><span>{series[12]?.hour}</span><span>{series[18]?.hour}</span><span>{series[23]?.hour}</span></div>
             </div>
-          ) : <div className="mt-5 rounded-lg border border-dashed border-color_3 p-8 text-center text-sm text-color_5"><Activity className="mx-auto mb-2" size={22}/>No database requests have been recorded in this server process yet.</div>}
-          <p className="mt-3 text-[11px] text-color_5">{requestMetrics?.note ?? "Request counts reset when the server process restarts."}</p>
+          ) : <div className="mt-5 rounded-lg border border-dashed border-color_3 p-8 text-center text-sm text-color_5"><Activity className="mx-auto mb-2" size={22}/>No database requests have been recorded in the last 24 hours.</div>}
+          <p className="mt-3 text-[11px] text-color_5">{requestMetrics?.note ?? "Request history is saved by the shared server adapter."}</p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[440px] text-left text-xs">
               <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Database</th><th className="py-2 pr-3">Requests</th><th className="py-2 pr-3">Failed</th><th className="py-2">Avg. time</th></tr></thead>
@@ -269,13 +333,12 @@ export function DatabaseManager({ activeTab }: Props) {
 
         <Panel>
           <h3 className="font-semibold text-color_4">Storage by database</h3>
-          <p className="mt-1 text-xs text-color_5">Physical size is shown when the provider reports it. Logical estimates count the stored record data.</p>
+          <p className="mt-1 text-xs text-color_5">Estimated size of record data across every collection the connected adapter can read.</p>
           <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
             {usageRows.map(([key, item]) => (
               <div key={key} className="rounded-lg border border-color_3 p-3">
                 <div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-color_4">{DATABASE_LABELS[key]}</span><StatusPill good={item.enabled && item.configured}>{!item.configured ? "Not configured" : item.enabled ? "Enabled" : "Disabled"}</StatusPill></div>
-                <p className="mt-3 text-xs text-color_5">Provider storage</p><p className="text-xl font-semibold text-color_4">{formatBytes(item.bytes)}</p>
-                <p className="mt-2 text-xs text-color_5">Record data estimate</p><p className="text-lg font-semibold text-color_4">{formatBytes(item.estimatedBytes)}</p>
+                <p className="mt-3 text-xs text-color_5">Estimated database data size</p><p className="text-xl font-semibold text-color_4">{formatBytes(item.estimatedBytes)}</p>
                 <p className="mt-2 text-[11px] text-color_5">{formatCount(item.records)} records · {formatCount(item.collections)} collections</p>
                 <p className="mt-2 text-[11px] leading-5 text-color_5">{item.note}</p>
               </div>
