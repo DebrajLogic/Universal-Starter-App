@@ -72,11 +72,10 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
     }
   }
 
-  const firstName = user.name?.split(" ")[0] || "there";
   const page = {
-    overview: { title: `Hello, ${firstName}.`, description: "Your orders and account details, all in one place." },
-    orders: { title: "Your orders", description: "Track purchases, review past orders, and manage your account." },
-    notifications: { title: "Notifications", description: "Order updates and account messages." },
+    overview: { title: "Overview", description: "Your account details and store activity, all in one place." },
+    orders: { title: "My Orders", description: "Your order history and delivery details." },
+    notifications: { title: "Notifications", description: "Your account notifications and updates." },
     settings: { title: "Settings", description: "Manage your account preferences and security." },
   }[activeTab];
 
@@ -124,7 +123,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
       }
       footerSlot={<div className="flex items-center justify-between"><span>ShopCraft · My Account</span><span>Orders and account settings</span></div>}
     >
-      <section data-component-id="SA-MY-ACCOUNT" className="space-y-5 rounded-2xl bg-color_2 p-5 sm:p-6">
+      <section data-component-id="SA-MY-ACCOUNT" className="space-y-5">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
           <h2 className="mt-1 text-lg font-bold">{page.title}</h2>
@@ -181,7 +180,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
               </div>
             )}
             {settingsTab === "appearance" && <div data-component-id="SA-APPEARANCE-SETTINGS"><Appearance /></div>}
-            {settingsTab === "security" && <div data-component-id="SA-ACCOUNT-SECURITY"><Security redirectTo="/ecommerce" onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)} /></div>}
+            {settingsTab === "security" && <div data-component-id="SA-ACCOUNT-SECURITY"><Security redirectTo="/login" onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)} /></div>}
             {settingsTab === "notifications" && (
               <div data-component-id="SA-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
                 <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Choose which store alerts appear in this account. Changes save as soon as you switch an option.</p>
