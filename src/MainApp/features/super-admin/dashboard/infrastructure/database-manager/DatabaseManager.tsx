@@ -58,6 +58,7 @@ type RequestMetrics = {
   averageMs: number;
   series: Array<{ hour: string; total: number; counts: Record<DatabaseKey, number> }>;
   byDatabase: Record<DatabaseKey, { total: number; successful: number; failed: number; averageMs: number }>;
+  byOperation: Record<"read" | "create" | "update" | "delete", number>;
   byApp: Array<{ appId: string; total: number }>;
   note: string;
 };
@@ -339,6 +340,14 @@ export function DatabaseManager({ activeTab }: Props) {
                 return <tr key={key} className="border-b border-color_3 last:border-0"><td className="py-2 pr-3">{DATABASE_LABELS[key]}</td><td className="py-2 pr-3">{formatCount(item?.total ?? 0)}</td><td className="py-2 pr-3">{formatCount(item?.failed ?? 0)}</td><td className="py-2">{item?.averageMs ?? 0} ms</td></tr>;
               })}</tbody>
             </table>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(["read", "create", "update", "delete"] as const).map((operation) => (
+              <div key={operation} className="rounded-lg bg-color_2 p-3">
+                <p className="text-[11px] capitalize text-color_5">{operation} operations</p>
+                <p className="mt-1 text-lg font-semibold text-color_4">{formatCount(requestMetrics?.byOperation?.[operation] ?? 0)}</p>
+              </div>
+            ))}
           </div>
         </Panel>
 
