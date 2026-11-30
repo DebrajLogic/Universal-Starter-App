@@ -40,3 +40,10 @@ The registry generator finds the file and adds it to the generated validation re
 - `record` checks migration and ID-preserving upsert records.
 
 Collections without a registered schema reject writes. Reads and deletes do not need a record schema.
+
+
+## Collections without an app schema
+
+Imported tables, temporary test tables, and collections with generated IDs use a shared fallback Zod schema. It checks that values are valid JSON data and that saved records have a non-empty string `id`.
+
+This fallback keeps unknown collections migratable. It does not replace an app-owned schema: add a `*.schema.ts` file when a mini-app needs field-level rules such as required names, valid email addresses, or allowed statuses.
