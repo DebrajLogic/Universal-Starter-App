@@ -166,7 +166,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     })),
     products: productsForDashboard,
     lowStockItems,
-    reviews: reviews.slice(0, 10).map((review) => ({
+    reviews: reviews.map((review) => ({
       id: review.id,
       customerName: review.customer_name,
       productName: productById.get(review.product_id)?.name || "Product",
