@@ -5,6 +5,7 @@ import type { DashboardLabData, DashboardLabOrderStatus } from "@/MainApp/shared
 import { ProductSchema } from "../products/products.types";
 import { OrderSchema } from "../orders/orders.types";
 import { ReviewSchema } from "../reviews/reviews.types";
+import { notifications } from "@/shared/notifications";
 
 const ORDER_STATUSES: DashboardLabOrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 
@@ -22,11 +23,12 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
 
   // Read each collection once. The Playground uses these records for its live
   // dashboard views and admin controls, with the existing Ecommerce schemas.
-  const [rawProducts, rawOrders, rawReviews, rawCategories] = await Promise.all([
+  const [rawProducts, rawOrders, rawReviews, rawCategories, accountNotifications] = await Promise.all([
     db.getAll<unknown>("ecom_products"),
     db.getAll<unknown>("ecom_orders"),
     db.getAll<unknown>("ecom_reviews"),
     db.getAll<{ name?: string }>("ecom_categories"),
+    notifications.getForUser(user.id),
   ]);
 
   const products = rawProducts.flatMap((row) => {
@@ -150,11 +152,19 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       id: order.id,
       status: order.status,
       total: order.total,
+      subtotal: order.subtotal,
+      shipping: order.shipping,
       createdAt: order.created_at || "",
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
       address: order.address,
-      items: order.items.map(item => ({ name: item.name, image: item.image || productById.get(item.product_id)?.images?.[0] || productById.get(item.product_id)?.image || "", quantity: item.quantity })),
+      items: order.items.map(item => ({
+        name: item.name,
+        image: item.image || productById.get(item.product_id)?.images?.[0] || productById.get(item.product_id)?.image || "",
+        quantity: item.quantity,
+        price: item.price,
+      })),
     })),
+    accountNotifications,
     recentOrders: orders.map((order) => ({
       id: order.id,
       customerName: order.customer_name || "Customer",
