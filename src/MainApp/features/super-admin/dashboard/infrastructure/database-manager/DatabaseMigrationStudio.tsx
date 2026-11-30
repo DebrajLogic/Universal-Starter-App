@@ -239,13 +239,12 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
                 <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1/60 p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">From · Source</span>
-                    {sourceInfo && <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (sourceInfo.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-red-500/10 text-red-600")}>{sourceInfo.connected ? "Connected" : "Unavailable"}</span>}
                   </div>
                   <div className="relative">
                     <button
                       type="button"
                       aria-expanded={sourcePickerOpen}
-                      onClick={() => setSourcePickerOpen((open) => !open)}
+                      onClick={() => { setSourcePickerOpen((open) => !open); setDestinationPickerOpen(false); }}
                       disabled={loading || busy}
                       className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
                     >
@@ -284,7 +283,6 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
                 <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1/60 p-4">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">To · Destination</span>
-                    {mode !== "delete" && targets.length > 0 && <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">{targets.length} selected</span>}
                   </div>
                   {mode === "delete" ? (
                     <div className="rounded-xl border border-dashed border-color_3 px-3 py-2.5 text-xs text-color_5">Delete runs on the source database only.</div>
@@ -293,7 +291,7 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
                       <button
                         type="button"
                         aria-expanded={destinationPickerOpen}
-                        onClick={() => setDestinationPickerOpen((open) => !open)}
+                        onClick={() => { setDestinationPickerOpen((open) => !open); setSourcePickerOpen(false); }}
                         disabled={loading || busy}
                         className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
                       >
