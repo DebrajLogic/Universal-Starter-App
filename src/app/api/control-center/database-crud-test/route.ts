@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     const client = new Client().setEndpoint(endpoint!).setProject(projectId!).setKey(apiKey!);
     tablesDB = new TablesDB(client);
-    tableId = ID.unique();
+    tableId = "diag_" + ID.unique();
   }
 
   try {
