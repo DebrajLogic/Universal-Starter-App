@@ -89,6 +89,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
           className="w-full rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-red-600 hover:bg-red-50"
         />
       }
+      footerSlot={<div className="flex items-center justify-between"><span>ShopCraft · Customer account</span><span>Orders and account settings</span></div>}
     >
       <div className="rounded-2xl bg-color_2 p-5 sm:p-6">
         {activeTab === "notifications" ? (
