@@ -234,7 +234,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
         </div>
       )}
       {initialMode !== "add" && (
-      {products.length ? (
+      products.length ? (
         <div className="overflow-x-auto rounded-xl border border-color_3">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr>
@@ -252,7 +252,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
             ))}</tbody>
           </table>
         </div>
-      ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No products found. Add your first product.</div>}
+      ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No products found. Add your first product.</div>
       )}
     </section>
   );
