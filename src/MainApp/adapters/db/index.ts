@@ -4,6 +4,8 @@ import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { db_appwrite, listAppwriteCollections, countAppwriteRecords, canStoreAppwriteRecordId } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb, listMongoCollections, countMongoRecords, canStoreMongoRecordId } from "@/DB/db/db_services/db_mongodb";
 import { localJsonDb, listLocalJsonCollections, getLocalJsonCollectionStats } from "@/MainApp/data/local-db";
+import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageOperation, type UsageProvider } from "./usage-tracker";
+import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
 export type DatabaseAdapterKey = "local-json" | "appwrite" | "mongodb";
 export type MainAppDatabaseAdapter = {
@@ -16,6 +18,76 @@ export type MainAppDatabaseAdapter = {
   upsert<T extends BaseRecord>(collection: string, record: T): Promise<void>;
 };
 
+/**
+ * Wrap direct adapter access used by migrations and admin tools.
+ * Normal app features use MainApp/server.ts; this wrapper keeps trusted
+ * migration reads and writes in the same usage and size tracking system.
+ */
+function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
+  const appFor = (collection: string) => Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
+    (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
+  )?.[0] ?? "main-app";
+  const bytes = (record: unknown) => Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
+
+  async function run<T>(
+    collection: string,
+    operation: UsageOperation,
+    work: () => Promise<T>,
+    recordId?: string
+  ): Promise<T> {
+    const startedAt = Date.now();
+    let before: BaseRecord | null = null;
+    let measured = true;
+    try {
+      if ((operation === "update" || operation === "delete") && recordId) {
+        try { before = await raw.getById(collection, recordId); }
+        catch { measured = false; }
+      }
+      const result = await work();
+      if (operation !== "read") {
+        const after = operation === "create" || operation === "update" ? result as BaseRecord : null;
+        if (operation === "create" || (measured && before)) {
+          await trackSize(
+            key as UsageProvider,
+            (after ? bytes(after) : 0) - (before ? bytes(before) : 0),
+            (after ? 1 : 0) - (before ? 1 : 0)
+          ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
+        } else if (!measured) {
+          await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
+        }
+      }
+      await trackRequest({
+        timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+        collection, operation, ok: true, durationMs: Date.now() - startedAt,
+      }).catch((error) => console.error("[MainApp] Could not save database usage event.", error));
+      return result;
+    } catch (error) {
+      await trackRequest({
+        timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+        collection, operation, ok: false, durationMs: Date.now() - startedAt,
+      }).catch((trackingError) => console.error("[MainApp] Could not save database usage event.", trackingError));
+      throw error;
+    }
+  }
+
+  return {
+    getAll: <T extends BaseRecord>(collection: string) =>
+      run(collection, "read", () => raw.getAll<T>(collection)),
+    getById: <T extends BaseRecord>(collection: string, id: string) =>
+      run(collection, "read", () => raw.getById<T>(collection, id)),
+    insert: <T extends object>(collection: string, data: T) =>
+      run(collection, "create", () => raw.insert<T>(collection, data)),
+    update: <T extends object>(collection: string, id: string, data: T) =>
+      run(collection, "update", () => raw.update<T>(collection, id, data), id),
+    remove: (collection: string, id: string) =>
+      run(collection, "delete", () => raw.remove(collection, id), id),
+    upsert: raw.upsert
+      ? <T extends BaseRecord>(collection: string, record: T) =>
+          run(collection, "update", () => raw.upsert!(collection, record), record.id)
+      : undefined,
+  };
+}
+
 export function isDatabaseAdapterConfigured(key: DatabaseAdapterKey): boolean {
   if (key === "local-json") return true;
   if (key === "appwrite") {
@@ -27,22 +99,27 @@ export function isDatabaseAdapterConfigured(key: DatabaseAdapterKey): boolean {
 
 /** Build a server-side adapter on demand. No active-provider switch is changed. */
 export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAppDatabaseAdapter> {
-  if (key === "local-json") return {
+  if (key === "local-json") {
+    const trackedDb = trackAdapter(key, localJsonDb as unknown as DbContract);
+    return {
     key,
-    db: localJsonDb as unknown as DbContract,
+    db: trackedDb,
     listCollections: listLocalJsonCollections,
     getCollectionStats: getLocalJsonCollectionStats,
     canStoreId: (id) => typeof id === "string" && id.trim().length > 0,
     canStoreCollection: (collection) => /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(collection),
     upsert: async (collection, record) => {
-      if (!localJsonDb.upsert) throw new Error("Local JSON does not support migration upserts.");
-      await localJsonDb.upsert(collection, record);
+      if (!trackedDb.upsert) throw new Error("Local JSON does not support migration upserts.");
+      await trackedDb.upsert(collection, record);
     },
   };
+  }
 
-  if (key === "appwrite") return {
+  if (key === "appwrite") {
+    const trackedDb = trackAdapter(key, db_appwrite);
+    return {
     key,
-    db: db_appwrite,
+    db: trackedDb,
     listCollections: listAppwriteCollections,
     getCollectionStats: async () => {
       const names = await listAppwriteCollections();
@@ -51,14 +128,17 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     canStoreId: canStoreAppwriteRecordId,
     canStoreCollection: (collection) => /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(collection),
     upsert: async (collection, record) => {
-      if (!db_appwrite.upsert) throw new Error("Appwrite does not support migration upserts.");
-      await db_appwrite.upsert(collection, record);
+      if (!trackedDb.upsert) throw new Error("Appwrite does not support migration upserts.");
+      await trackedDb.upsert(collection, record);
     },
   };
+  }
 
-  if (key === "mongodb") return {
+  if (key === "mongodb") {
+    const trackedDb = trackAdapter(key, db_mongodb);
+    return {
     key,
-    db: db_mongodb,
+    db: trackedDb,
     listCollections: listMongoCollections,
     getCollectionStats: async () => {
       const names = await listMongoCollections();
@@ -67,10 +147,11 @@ export async function getDbAdapterByKey(key: DatabaseAdapterKey): Promise<MainAp
     canStoreId: canStoreMongoRecordId,
     canStoreCollection: (collection) => /^[a-zA-Z0-9_-]+$/.test(collection),
     upsert: async (collection, record) => {
-      if (!db_mongodb.upsert) throw new Error("MongoDB does not support migration upserts.");
-      await db_mongodb.upsert(collection, record);
+      if (!trackedDb.upsert) throw new Error("MongoDB does not support migration upserts.");
+      await trackedDb.upsert(collection, record);
     },
   };
+  }
 
   throw new Error("Unknown database adapter: " + String(key));
 }
