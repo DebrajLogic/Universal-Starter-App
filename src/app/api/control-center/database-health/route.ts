@@ -115,7 +115,8 @@ export async function GET(request: NextRequest) {
 
       // STEP B: Check the table and read permission without loading all its rows.
       try {
-        await tablesDB.listRows({ databaseId: databaseId!, tableId, queries: [], total: false });
+        const adapter = await getDbAdapterByKey("appwrite");
+        await adapter.db.getPage?.(tableId, 0, 1);
       } catch (error) {
         const details = getErrorDetails(error);
         return NextResponse.json(
