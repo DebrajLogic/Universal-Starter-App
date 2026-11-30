@@ -1,7 +1,7 @@
 /**
  * Client-safe dashboard UI exports.
  * The canonical Dashboard is the new workspace shell.
- * Legacy MainApp dashboard parts remain available from dashboard_old temporarily.
+ * Legacy component names now point to the new shared dashboard.
  */
 
 // ============================================================================
