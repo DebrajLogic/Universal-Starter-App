@@ -30,8 +30,8 @@ const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string
 
 const navGroups = [
   { label: "Store", items: [{ id: "store", label: "Store workspace", href: tabs[0].href, icon: ShoppingBag }] },
-  { label: "My Account", items: [{ id: "account", label: "Account overview", href: tabs[6].href, icon: Users }] },
-  { label: "Developer Shell", items: [{ id: "playground", label: "Shell tests", href: tabs[7].href, icon: Settings2 }] },
+  { label: "My Account", items: [{ id: "account", label: "Account overview", href: tabs[5].href, icon: Users }] },
+  { label: "Developer Shell", items: [{ id: "playground", label: "Shell tests", href: tabs[6].href, icon: Settings2 }] },
 ];
 
 const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
@@ -240,7 +240,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       subTabs={tabs}
       tabParam="tab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href={tabs[0].href} className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={tabs[6].href} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
+      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href={tabs[0].href} className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={tabs[5].href} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
       headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
