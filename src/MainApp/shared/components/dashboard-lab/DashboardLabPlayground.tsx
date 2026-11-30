@@ -151,13 +151,10 @@ function OrderItemsPreview({ items }: { items: Array<{ name: string; image: stri
   return <div className="flex items-center gap-1.5">{visible.map((item, index) => <div key={item.name + index} className="h-8 w-8 overflow-hidden rounded-md border border-color_3 bg-color_1" title={item.name + " × " + item.quantity}>{item.image ? <img src={item.image} alt={item.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold text-color_5">{item.name.slice(0,1)}</span>}</div>)}{items.length > 3 && <span className="text-[10px] font-semibold text-color_5">+{items.length - 3}</span>}{!items.length && <span className="text-xs text-color_5">No items</span>}</div>;
 }
 
-function ProductThumb({ name, image, images = [], size = "h-10 w-10" }: { name: string; image?: string; images?: string[]; size?: string }) {
-  const thumbnails = (images.length ? images : image ? [image] : []).filter(Boolean);
-  return <div className="flex shrink-0 items-center -space-x-2">
-    {thumbnails.slice(0, 3).map((src, index) => <div key={src + index} className={size + " overflow-hidden rounded-lg border-2 border-color_2 bg-color_3"}><img src={src} alt={name + " image " + (index + 1)} className="h-full w-full object-cover" /></div>)}
-    {thumbnails.length > 3 && <span className="ml-2 text-[10px] font-semibold text-color_5">+{thumbnails.length - 3}</span>}
-    {!thumbnails.length && <div className={size + " flex shrink-0 items-center justify-center rounded-lg border border-color_3 bg-color_3 text-xs font-bold text-color_5"}>{name.slice(0, 1).toUpperCase()}</div>}
-  </div>;
+function ProductThumb({ name, image, size = "h-10 w-10" }: { name: string; image?: string; size?: string }) {
+  return image
+    ? <div className={size + " shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3"}><img src={image} alt={name} className="h-full w-full object-cover" /></div>
+    : <div className={size + " flex shrink-0 items-center justify-center rounded-lg border border-color_3 bg-color_3 text-xs font-bold text-color_5"}>{name.slice(0, 1).toUpperCase()}</div>;
 }
 
 function DataTable({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
@@ -202,7 +199,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
         <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Inventory watch</p>
         <div className="mt-3 flex items-end justify-between"><h3 className="text-sm font-bold">Low stock</h3><span className="text-lg font-bold">{data.metrics.lowStockProducts + data.metrics.outOfStockProducts}</span></div>
         <p className="mt-1 text-[11px] text-color_5">Active products with 5 or fewer units.</p>
-        {data.lowStockItems.length ? <div className="mt-3 space-y-3">{data.lowStockItems.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={item.name} image={item.image} images={item.images} size="h-9 w-9" /><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.name}</p><p className="text-[10px] text-color_5">{item.category}</p></div></div><span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-600">{item.stock} left</span></div>)}</div> : <p className="mt-3 text-xs text-color_5">No low-stock products.</p>}
+        {data.lowStockItems.length ? <div className="mt-3 space-y-3">{data.lowStockItems.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.name}</p><p className="text-[10px] text-color_5">{item.category}</p></div></div><span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-600">{item.stock} left</span></div>)}</div> : <p className="mt-3 text-xs text-color_5">No low-stock products.</p>}
       </section>
       <section className="border-t border-color_3 pt-5">
         <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Sales leaders</p>
@@ -270,7 +267,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   ) : (
     <section className="space-y-4">
       <div><h2 className="text-lg font-bold">Inventory</h2><p className="mt-1 text-sm text-color_5">Stock levels across your product catalog.</p></div>
-      {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Stock status</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{[...data.products].sort((a,b)=>a.stock-b.stock).map(product=><tr key={product.id} className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2"><ProductThumb name={product.name} image={product.image} images={product.images}/><span className="font-semibold">{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3 font-semibold">{product.stock}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(product.stock===0?"bg-red-500/10 text-red-600":product.stock<=5?"bg-amber-500/10 text-amber-600":"bg-emerald-500/10 text-emerald-600")}>{product.stock===0?"Out of stock":product.stock<=5?"Low stock":"In stock"}</span></td><td className="px-3 py-3 text-color_5">{product.active?"Active":"Hidden"}</td></tr>)}</tbody></DataTable> : <EmptyState label="No products found in the catalog." />}
+      {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Stock status</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{[...data.products].sort((a,b)=>a.stock-b.stock).map(product=><tr key={product.id} className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2"><ProductThumb name={product.name} image={product.image}/><span className="font-semibold">{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3 font-semibold">{product.stock}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold "+(product.stock===0?"bg-red-500/10 text-red-600":product.stock<=5?"bg-amber-500/10 text-amber-600":"bg-emerald-500/10 text-emerald-600")}>{product.stock===0?"Out of stock":product.stock<=5?"Low stock":"In stock"}</span></td><td className="px-3 py-3 text-color_5">{product.active?"Active":"Hidden"}</td></tr>)}</tbody></DataTable> : <EmptyState label="No products found in the catalog." />}
     </section>
   );
 
