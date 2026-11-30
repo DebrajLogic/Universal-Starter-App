@@ -80,7 +80,7 @@ export function DashboardLabBulkProducts() {
         <h2 className="mt-1 text-xl font-bold">Add products in bulk</h2>
         <p className="mt-1 text-sm text-color_5">Paste your product JSON once. The importer checks each product and reports any errors.</p>
       </div>
-      <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
+      <div data-component-id="SA-PRODUCT-BULK-FORM" className="rounded-2xl border border-color_3 bg-color_2 p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold">Product JSON</h3>
           <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { void navigator.clipboard.writeText(AI_PROMPT).then(() => notify.success("AI prompt copied."), () => notify.error("Could not copy the prompt.")); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Add with AI · Copy prompt</button>
