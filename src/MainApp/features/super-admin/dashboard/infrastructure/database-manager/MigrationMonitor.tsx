@@ -76,10 +76,7 @@ export default function MigrationMonitor({
   return (
     <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-0" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p>
-          <h2 className="mt-1 text-base font-semibold text-color_4">Migration monitor</h2>
-        </div>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p>
         <div className="flex items-center gap-2">
           {busy
             ? <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-600 dark:text-blue-400">Running</span>
