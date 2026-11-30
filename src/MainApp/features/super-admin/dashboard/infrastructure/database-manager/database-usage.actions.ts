@@ -3,7 +3,6 @@
 import { auth } from "@/MainApp/server";
 import { getUsageData, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
-import { providerSettings } from "@/MainApp/data/provider-settings";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
 export async function getDatabaseUsageMetrics() {
