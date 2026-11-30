@@ -121,3 +121,15 @@ export async function setAutoCalculate(enabled: boolean): Promise<void> {
     await writeData(data);
   });
 }
+
+
+/** Mark a saved total as uncertain when an incremental change could not be measured. */
+export async function markSizeNeedsRecalculation(provider: UsageProvider): Promise<void> {
+  await locked(async () => {
+    const data = await readData();
+    const current = data.sizes[provider];
+    if (!current) return;
+    current.status = "needs-recalculation";
+    await writeData(data);
+  });
+}
