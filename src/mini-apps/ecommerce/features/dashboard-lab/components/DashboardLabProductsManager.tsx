@@ -175,26 +175,22 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
       )}
 
       {products.length ? (
-        <div className="overflow-hidden rounded-xl border border-color_3">
-          {products.map((product) => (
-            <article key={product.id} className="flex flex-wrap items-center gap-3 border-b border-color_3 bg-color_2 p-4 last:border-0">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">
-                {product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-sm font-bold text-color_5">{product.name.slice(0, 1)}</span>}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold">{product.name}</h3>
-                  <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span>
-                </div>
-                <p className="mt-1 text-xs text-color_5">{product.category} · {product.stock} in stock</p>
-                <p className="mt-1 text-xs font-semibold">{money(product.price)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button type="button" onClick={() => startEdit(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button>
-                <button type="button" onClick={() => void remove(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{busyId === product.id ? "Deleting…" : "Delete"}</button>
-              </div>
-            </article>
-          ))}
+        <div className="overflow-x-auto rounded-xl border border-color_3">
+          <table className="w-full min-w-[760px] text-left text-xs">
+            <thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr>
+              <th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Price</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Visibility</th><th className="px-3 py-3">Actions</th>
+            </tr></thead>
+            <tbody>{products.map((product) => (
+              <tr key={product.id} className="border-t border-color_3">
+                <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{product.name.slice(0, 1)}</span>}</div><span>{product.name}</span></div></td>
+                <td className="px-3 py-3 text-color_5">{product.category}</td>
+                <td className="px-3 py-3">{money(product.price)}</td>
+                <td className="px-3 py-3"><span className={product.stock <= 5 ? "font-semibold text-amber-600" : ""}>{product.stock}</span></td>
+                <td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span></td>
+                <td className="px-3 py-3"><div className="flex items-center gap-2"><button type="button" onClick={() => startEdit(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button><button type="button" onClick={() => void remove(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{busyId === product.id ? "Deleting…" : "Delete"}</button></div></td>
+              </tr>
+            ))}</tbody>
+          </table>
         </div>
       ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No products found. Add your first product.</div>}
     </section>
