@@ -6,7 +6,7 @@ import { db_mongodb, listMongoCollections, countMongoRecords, canStoreMongoRecor
 import { localJsonDb, listLocalJsonCollections, getLocalJsonCollectionStats } from "@/MainApp/data/local-db";
 import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageOperation, type UsageProvider } from "./usage-tracker";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
-import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
+import { validateInsert, validateUpdate } from "@/DB/validation";
 
 export type DatabaseAdapterKey = "local-json" | "appwrite" | "mongodb";
 export type MainAppDatabaseAdapter = {
@@ -95,8 +95,9 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
           catch { measured = false; }
 
           try {
-            const validated = validateRecord(collection, record) as T;
-            const saved = await raw.upsert!(collection, validated);
+            // Migration upserts preserve existing source records as-is.
+            // Domain validation belongs to normal app writes, not data transfer.
+            const saved = await raw.upsert!(collection, record);
             const operation: UsageOperation = before ? "update" : "create";
             if (measured) {
               await trackSize(
