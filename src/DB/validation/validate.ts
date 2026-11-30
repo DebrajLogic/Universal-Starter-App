@@ -68,11 +68,11 @@ export function validateUpdate(
   const merged = { ...existing, ...patch.data };
   const record = schema.record.safeParse(merged);
   if (!record.success) throw formatError(collection, record.error, typeof existing.id === "string" ? existing.id : undefined);
-  return record.data as Record<string, unknown>;
+  return merged;
 }
 
 export function validateRecord(collection: string, data: unknown): Record<string, unknown> {
   const result = getSchema(collection).record.safeParse(data);
   if (!result.success) throw formatError(collection, result.error, typeof (data as { id?: unknown })?.id === "string" ? (data as { id: string }).id : undefined);
-  return result.data as Record<string, unknown>;
+  return data as Record<string, unknown>;
 }
