@@ -7,7 +7,7 @@
 import DataManagerClient from "@/app/control-center/data-manager/DataManagerClient";
 import type { MainAppDashboardViewProps } from "./types";
 
-function DataManagerView(_props: MainAppDashboardViewProps) {
+export function DataManagerView(_props: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-DATA-MANAGER-VIEW"><DataManagerClient/></div>
   );
