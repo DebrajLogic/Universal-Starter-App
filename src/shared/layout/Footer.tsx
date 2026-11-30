@@ -8,9 +8,10 @@ interface FooterProps {
   appName?: string;
   className?: string;
   children?: ReactNode;
+  message?: ReactNode;
 }
 
-export function Footer({ appName = 'UniversalStarterApp', className, children }: FooterProps) {
+export function Footer({ appName = 'UniversalStarterApp', className, children, message }: FooterProps) {
   return (
     <footer
       data-mini-app-footer="true"
@@ -24,7 +25,7 @@ export function Footer({ appName = 'UniversalStarterApp', className, children }:
         : "text-center"
       }>
         <p>
-          {appName} &copy; {new Date().getFullYear()} — Directed with ❤️, Built with AI on the Universal Modular Engine
+          {message ?? <>{appName} &copy; {new Date().getFullYear()} — Directed with ❤️, Built with AI on the Universal Modular Engine</>}
         </p>
         {children}
       </div>
