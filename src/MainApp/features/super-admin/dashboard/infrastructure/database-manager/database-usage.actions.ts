@@ -43,6 +43,11 @@ export async function getDatabaseUsageMetrics() {
     }];
   }));
 
+  const byOperation = Object.fromEntries((["read", "create", "update", "delete"] as const).map((operation) => [
+    operation,
+    events.filter((event) => event.operation === operation).length,
+  ]));
+
   const byApp = Object.entries(
     events.reduce<Record<string, number>>((totals, event) => {
       totals[event.appId] = (totals[event.appId] ?? 0) + 1;
@@ -60,8 +65,9 @@ export async function getDatabaseUsageMetrics() {
       : 0,
     series,
     byDatabase,
+    byOperation,
     byApp,
-    note: "Saved request history. The dashboard shows the latest 24 hours of tracked operations.",
+    note: "Saved request history. Shows the latest 24 hours, with up to 10,000 recent operations retained.",
   };
 }
 
