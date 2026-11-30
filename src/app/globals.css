@@ -130,9 +130,9 @@ button:disabled,
 
 
 /* ============================================================================
-   MINI-APP CHROME VISIBILITY
+   APP CHROME VISIBILITY
    Super Admin DeveloperShell switches hide the shared app header/footer without
-   changing the mini-app's layout tree or affecting other mini-apps.
+   changing the app layout tree or affecting other apps.
    ============================================================================ */
 [data-mini-app-chrome-root][data-show-header="false"] [data-mini-app-header],
 [data-mini-app-chrome-root][data-show-footer="false"] [data-mini-app-footer] {
