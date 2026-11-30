@@ -64,13 +64,16 @@ function findFiber(element: HTMLElement): { name: string; source?: string } | nu
 }
 
 function resolveTarget(node: EventTarget | null): InspectorTarget | null {
-  if (!(node instanceof HTMLElement)) return null;
-  const explicit = node.closest<HTMLElement>("[data-component]");
-  const host = explicit || node;
+  let hovered: Element | null = node instanceof Element ? node : null;
+  while (hovered && !(hovered instanceof HTMLElement)) hovered = hovered.parentElement;
+  if (!(hovered instanceof HTMLElement)) return null;
+
+  const explicit = hovered.closest<HTMLElement>("[data-component]");
+  const host = explicit || hovered;
   if (host.closest("[data-inspector-overlay]")) return null;
 
   const explicitName = explicit?.dataset.component;
-  const detected = explicitName ? null : findFiber(node);
+  const detected = explicitName ? null : findFiber(hovered);
   const name = explicitName || detected?.name;
   if (!name) return null;
 
