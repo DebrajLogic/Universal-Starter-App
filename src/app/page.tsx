@@ -6,6 +6,7 @@ import { providerSettings } from '@/MainApp/data/provider-settings';
 import { localJsonAuth } from '@/MainApp/data/local-auth';
 import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
+import { MiniAppChromeProvider } from '@/MainApp/shared/components/MiniAppChromeProvider';
 
 export default async function HomePage() {
   await connection();
@@ -19,6 +20,7 @@ export default async function HomePage() {
   const activeApps = Object.entries(MINI_APP_SWITCHES).filter(([id]) => miniApps[id]?.enabled);
 
   return (
+    <MiniAppChromeProvider appId="mainapp">
     <div className={isAdmin ? "flex h-dvh flex-col overflow-hidden bg-color_1 text-color_4" : "flex min-h-screen flex-col bg-color_1 text-color_4"}>
       <Header brandName="Universal Starter App" />
       <main className={isAdmin ? "mx-auto min-h-0 w-full max-w-screen-2xl flex-1 overflow-hidden px-4 py-4 sm:px-6 lg:px-8" : "mx-auto w-full max-w-screen-2xl flex-1 px-4 py-8 sm:px-6 lg:px-8"}>
@@ -38,5 +40,6 @@ export default async function HomePage() {
       </main>
       <Footer />
     </div>
+    </MiniAppChromeProvider>
   );
 }
