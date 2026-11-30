@@ -8,10 +8,16 @@ export type MiniAppProviderSettings = { enabled: boolean; database: DatabaseProv
 export type ActiveProviderSettings = {
   database: DatabaseProvider;
   auth: "local_session";
+  availableDatabases: DatabaseProvider[];
   miniApps: Record<string, MiniAppProviderSettings>;
 };
 const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "provider-settings.json");
-const DEFAULTS: ActiveProviderSettings = { database: "local-json", auth: "local_session", miniApps: {} };
+const DEFAULTS: ActiveProviderSettings = {
+  database: "local-json",
+  auth: "local_session",
+  availableDatabases: ["local-json", "appwrite", "mongodb"],
+  miniApps: {},
+};
 const globalSettings = globalThis as typeof globalThis & { __mainAppProviderSettingsQueue?: Promise<void> };
 let queue = globalSettings.__mainAppProviderSettingsQueue ?? Promise.resolve();
 
@@ -41,7 +47,15 @@ async function readSettings(): Promise<ActiveProviderSettings> {
         }
       }
     }
-    return { database: value.database as DatabaseProvider, auth: "local_session", miniApps };
+    const allowed = Array.isArray(value.availableDatabases)
+      ? value.availableDatabases.filter((item): item is DatabaseProvider =>
+          item === "local-json" || item === "appwrite" || item === "mongodb")
+      : DEFAULTS.availableDatabases;
+    const availableDatabases = allowed.length ? Array.from(new Set(allowed)) : ["local-json"];
+    if (!availableDatabases.includes(value.database as DatabaseProvider)) {
+      availableDatabases.push(value.database as DatabaseProvider);
+    }
+    return { database: value.database as DatabaseProvider, auth: "local_session", availableDatabases, miniApps };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     await writeSettings(DEFAULTS);
@@ -63,6 +77,16 @@ async function writeSettings(value: ActiveProviderSettings): Promise<void> {
 
 export const providerSettings = {
   get: () => locked(readSettings),
+  setDatabaseAvailability: (database: DatabaseProvider, enabled: boolean) => locked(async () => {
+    const current = await readSettings();
+    const availableDatabases = enabled
+      ? Array.from(new Set([...current.availableDatabases, database]))
+      : current.availableDatabases.filter((item) => item !== database);
+    if (!availableDatabases.length) throw new Error("At least one database provider must remain available.");
+    const next = { ...current, availableDatabases };
+    await writeSettings(next);
+    return next;
+  }),
   setDatabase: (database: DatabaseProvider) => locked(async () => {
     const current = await readSettings();
     const next = { ...current, database };
