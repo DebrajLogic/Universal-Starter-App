@@ -223,6 +223,17 @@ export const db_mongodb: DbContract = {
     });
   },
 
+  // Read a small slice for scans and reports instead of loading a full collection.
+  async getPage<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
+    const col = await getCollection(collection);
+    const safeOffset = Math.max(0, Math.floor(offset));
+    const safeLimit = Math.min(500, Math.max(1, Math.floor(limit)));
+    const documents = await col.find({}).skip(safeOffset).limit(safeLimit).toArray();
+    return documents.map((document) =>
+      normalizeRecord(document as unknown as Record<string, unknown>) as T
+    );
+  },
+
   // ----------------------------------------------
   // Get Record By ID
   // ----------------------------------------------
