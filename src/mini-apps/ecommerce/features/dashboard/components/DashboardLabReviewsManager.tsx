@@ -115,7 +115,7 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
       {filteredReviews.length ? (
         <div className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">
           {filteredReviews.map((review) => (
-            <article key={review.id} className="border-b border-color_3 p-4 last:border-b-0 sm:p-5">
+            <article key={review.id} data-component-id="SA-REVIEW-CARD" className="border-b border-color_3 p-4 last:border-b-0 sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{review.productImage ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}</div>
