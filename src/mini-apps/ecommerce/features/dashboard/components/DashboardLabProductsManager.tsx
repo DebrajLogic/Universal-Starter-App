@@ -143,10 +143,10 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
     <section data-component-id={initialMode === "add" ? "SA-PRODUCT-ADD-VIEW" : "SA-PRODUCTS-LIST"} className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">Products</h2>
-          <p className="mt-1 text-sm text-color_5">Manage your live catalog and stock levels.</p>
+          <h2 className="text-lg font-bold">{initialMode === "add" ? "Add a product" : "Products"}</h2>
+          <p className="mt-1 text-sm text-color_5">{initialMode === "add" ? "Create a new product for your store." : "Manage your live catalog and stock levels."}</p>
         </div>
-        <button type="button" onClick={startCreate} className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Add product</button>
+        {(initialMode !== "add" || !open) && <button type="button" onClick={startCreate} className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">{initialMode === "add" ? "Open form" : "Add product"}</button>}
       </div>
 
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
@@ -233,6 +233,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
           </section>
         </div>
       )}
+      {initialMode !== "add" && (
       {products.length ? (
         <div className="overflow-x-auto rounded-xl border border-color_3">
           <table className="w-full min-w-[760px] text-left text-xs">
@@ -252,6 +253,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
           </table>
         </div>
       ) : <div className="rounded-xl border border-dashed border-color_3 px-5 py-10 text-center text-sm text-color_5">No products found. Add your first product.</div>}
+      )}
     </section>
   );
 }
