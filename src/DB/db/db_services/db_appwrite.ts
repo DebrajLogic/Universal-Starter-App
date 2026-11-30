@@ -403,7 +403,10 @@ async function getRequiredColumns(databaseId: string, tableId: string): Promise<
     const body = await response.json() as {
       columns?: Array<{ key?: string; required?: boolean }>;
     };
-    return (body.columns ?? [])
+    if (!Array.isArray(body.columns)) {
+      throw new Error('Appwrite returned an invalid column list for table "' + tableId + '".');
+    }
+    return body.columns
       .filter((column) => column.required === true && typeof column.key === "string")
       .map((column) => column.key!)
       .filter((key) => key !== "payload");
