@@ -95,6 +95,29 @@ export async function createProductCategory(name: string) {
   return result;
 }
 
+export async function renameProductCategory(oldName: string, newName: string) {
+  await requireAdmin();
+  const previous = oldName.trim();
+  const next = newName.trim().replace(/\s+/g, " ");
+  if (!previous || !next) throw new Error("Enter a category name.");
+  if (previous.toLowerCase() === next.toLowerCase()) return;
+  const [categories, products] = await Promise.all([
+    db.getAll<{ id: string; name: string }>("ecom_categories"),
+    db.getAll<{ id: string; category?: string }>("ecom_products"),
+  ]);
+  if (categories.some(item => item.name.toLowerCase() === next.toLowerCase())) {
+    throw new Error("That category already exists.");
+  }
+  const matchingCategory = categories.find(item => item.name.toLowerCase() === previous.toLowerCase());
+  if (matchingCategory) await db.update("ecom_categories", matchingCategory.id, { name: next });
+  else await db.insert("ecom_categories", { name: next });
+  const matchingProducts = products.filter(item => (item.category || "").trim().toLowerCase() === previous.toLowerCase());
+  for (const product of matchingProducts) {
+    await db.update("ecom_products", product.id, { category: next });
+  }
+  revalidateProductRoutes();
+}
+
 export async function createEcommercePrompt(data: { name: string; body: string }) {
   await requireAdmin();
   const name = data.name.trim(), body = data.body.trim();
