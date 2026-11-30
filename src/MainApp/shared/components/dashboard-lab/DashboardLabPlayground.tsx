@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
   CircleHelp, Command, FileText, LayoutDashboard, Package,
-  Search, Settings2, ShoppingBag, Star, Users,
+  Search, Settings2, ShoppingBag, Star, Users, UserRound, ClipboardList,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShell";
@@ -14,30 +15,13 @@ import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTy
 
 type DashboardTab = "overview" | "orders" | "products" | "reviews" | "analytics" | "playground";
 
-const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string }> = [
-  { id: "overview", label: "Overview", value: "overview", href: "/ecommerce/admin/lab?tab=overview" },
-  { id: "orders", label: "Orders", value: "orders", href: "/ecommerce/admin/lab?tab=orders" },
-  { id: "products", label: "Products", value: "products", href: "/ecommerce/admin/lab?tab=products" },
-  { id: "reviews", label: "Reviews", value: "reviews", href: "/ecommerce/admin/lab?tab=reviews" },
-  { id: "analytics", label: "Analytics", value: "analytics", href: "/ecommerce/admin/lab?tab=analytics" },
-  { id: "playground", label: "Shell tests", value: "playground", href: "/ecommerce/admin/lab?tab=playground" },
-];
-
-const navGroups = [
-  {
-    label: "Store",
-    items: [
-      { id: "overview", label: "Overview", href: tabs[0].href, icon: LayoutDashboard },
-      { id: "orders", label: "Orders", href: tabs[1].href, icon: ShoppingBag },
-      { id: "products", label: "Products", href: tabs[2].href, icon: Package },
-      { id: "reviews", label: "Reviews", href: tabs[3].href, icon: Star },
-      { id: "analytics", label: "Analytics", href: tabs[4].href, icon: BarChart3 },
-    ],
-  },
-  {
-    label: "Developer",
-    items: [{ id: "playground", label: "Shell tests", href: tabs[5].href, icon: Settings2 }],
-  },
+const tabDefinitions: Array<{ id: DashboardTab; label: string; value: string }> = [
+  { id: "overview", label: "Overview", value: "overview" },
+  { id: "orders", label: "Orders", value: "orders" },
+  { id: "products", label: "Products", value: "products" },
+  { id: "reviews", label: "Reviews", value: "reviews" },
+  { id: "analytics", label: "Analytics", value: "analytics" },
+  { id: "playground", label: "Shell playground", value: "playground" },
 ];
 
 const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
@@ -114,10 +98,50 @@ function DataTable({ children }: { children: ReactNode }) {
   return <div className="overflow-x-auto rounded-xl border border-color_3"><table className="w-full min-w-[620px] text-left text-xs">{children}</table></div>;
 }
 
-export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
+export function DashboardLabPlayground({
+  data,
+  ordersContent,
+  productsContent,
+  reviewsContent,
+  isSuperAdmin = false,
+  basePath = "/ecommerce/admin/lab",
+}: {
+  data: DashboardLabData;
+  ordersContent?: ReactNode;
+  productsContent?: ReactNode;
+  reviewsContent?: ReactNode;
+  isSuperAdmin?: boolean;
+  basePath?: string;
+}) {
+  const tabs = tabDefinitions.map((tab) => ({ ...tab, href: basePath + "?tab=" + tab.value }));
+  const storeTabs = tabs.filter((tab) => tab.value !== "playground");
+  const navGroups = [
+    {
+      label: "Store",
+      items: storeTabs.map((tab) => ({
+        ...tab,
+        icon: tab.value === "overview" ? LayoutDashboard
+          : tab.value === "orders" ? ShoppingBag
+          : tab.value === "products" ? Package
+          : tab.value === "reviews" ? Star : BarChart3,
+      })),
+    },
+    {
+      label: "My Account",
+      items: [
+        { id: "account", label: "Account overview", href: "/ecommerce/dashboard", icon: UserRound },
+        { id: "account-orders", label: "My orders", href: "/ecommerce/orders", icon: ClipboardList },
+        { id: "account-settings", label: "Account settings", href: "/ecommerce/dashboard/settings", icon: Settings2 },
+      ],
+    },
+    ...(isSuperAdmin ? [{
+      label: "Developer Shell",
+      items: [{ id: "playground", label: "Shell playground", href: "/ecommerce/admin/lab?tab=playground", icon: Settings2 }],
+    }] : []),
+  ];
   const searchParams = useSearchParams();
   const requestedTab = searchParams.get("tab") as DashboardTab | null;
-  const activeTab: DashboardTab = tabs.some((tab) => tab.value === requestedTab) ? requestedTab! : "overview";
+  const activeTab: DashboardTab = tabDefinitions.some((tab) => tab.value === requestedTab && (tab.value !== "playground" || isSuperAdmin)) ? requestedTab! : "overview";
   const [features, setFeatures] = useState<DashboardLabFeatures>({
     sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
     footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
@@ -240,7 +264,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
 
   const titleMap: Record<DashboardTab, string> = {
     overview: "Store overview", orders: "Orders", products: "Products",
-    reviews: "Customer reviews", analytics: "Analytics", playground: "Shell tests",
+    reviews: "Customer reviews", analytics: "Analytics", playground: "Developer Shell",
   };
 
   return (
@@ -252,23 +276,23 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       eyebrow="Private experimental workspace"
       description="A new shared dashboard, now connected to your live store data."
       navGroups={navGroups}
-      subTabs={tabs}
+      subTabs={storeTabs}
       tabParam="tab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><span>Ecommerce</span><span>/</span><span>Admin</span><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
+      breadcrumbs={<div className="flex flex-wrap items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Storefront</Link><span>/</span><Link href="/ecommerce/dashboard" className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Store Admin</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
-      headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Read only</span>}
+      headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live store data</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
-      sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">SA</span><div><p className="text-xs font-semibold">Super admin</p><p className="text-[10px] text-color_5">Read-only preview</p></div></div>}
-      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This lab reads live Ecommerce data. It does not create, edit, or delete store records.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
+      sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">{isSuperAdmin ? "SA" : "AD"}</span><div><p className="text-xs font-semibold">{isSuperAdmin ? "Super admin" : "Store admin"}</p><p className="text-[10px] text-color_5">ShopCraft workspace</p></div></div>}
+      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">Live store data is connected. Use Products, Orders, and Reviews to manage your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
       rightDrawerSlot={rightDrawer}
-      footerSlot={<div className="flex items-center justify-between"><span>Dashboard Lab · Live Ecommerce data</span><span>Read-only · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
+      footerSlot={<div className="flex items-center justify-between"><span>ShopCraft · Store workspace</span><span>Updated {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
       features={features}
     >
       {activeTab === "overview" && overview}
-      {activeTab === "orders" && ordersView}
-      {activeTab === "products" && productsView}
-      {activeTab === "reviews" && reviewsView}
+      {activeTab === "orders" && (ordersContent ?? ordersView)}
+      {activeTab === "products" && (productsContent ?? productsView)}
+      {activeTab === "reviews" && (reviewsContent ?? reviewsView)}
       {activeTab === "analytics" && analyticsView}
       {activeTab === "playground" && playgroundView}
     </DashboardLabShell>
