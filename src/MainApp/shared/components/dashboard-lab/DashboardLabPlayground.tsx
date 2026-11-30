@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
@@ -11,6 +12,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShell";
 import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTypes";
+import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
+import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 
 type DashboardTab = "overview" | "orders" | "products" | "reviews" | "analytics" | "playground";
 
@@ -27,6 +30,7 @@ const navGroups = [
   {
     label: "Store",
     items: [
+      { id: "storefront", label: "Storefront", href: "/ecommerce", icon: ShoppingBag },
       { id: "overview", label: "Overview", href: tabs[0].href, icon: LayoutDashboard },
       { id: "orders", label: "Orders", href: tabs[1].href, icon: ShoppingBag },
       { id: "products", label: "Products", href: tabs[2].href, icon: Package },
@@ -35,7 +39,15 @@ const navGroups = [
     ],
   },
   {
-    label: "Developer",
+    label: "My Account",
+    items: [
+      { id: "account", label: "Account overview", href: "/ecommerce/dashboard", icon: Users },
+      { id: "my-orders", label: "My orders", href: "/ecommerce/orders", icon: FileText },
+      { id: "account-settings", label: "Account settings", href: "/ecommerce/dashboard/settings", icon: Search },
+    ],
+  },
+  {
+    label: "Developer Shell",
     items: [{ id: "playground", label: "Shell tests", href: tabs[5].href, icon: Settings2 }],
   },
 ];
@@ -189,7 +201,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       </section>
       <section className="rounded-2xl border border-color_3 bg-color_2 p-5">
         <div className="mb-4 flex items-center justify-between"><div><h3 className="text-sm font-bold">Recent orders</h3><p className="mt-1 text-xs text-color_5">Latest orders from your store.</p></div><span className="text-xs text-color_5">{data.recentOrders.length} shown</span></div>
-        {data.recentOrders.length ? <DataTable><thead className="bg-color_1 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Date</th></tr></thead><tbody>{data.recentOrders.slice(0, 6).map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0, 8)}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize " + statusClass(order.status)}>{order.status}</span></td><td className="px-3 py-3 text-color_5">{relativeLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found in the store yet." />}
+        {data.recentOrders.length ? <DataTable><thead className="bg-color_1 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Date</th></tr></thead><tbody>{data.recentOrders.slice(0, 6).map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0, 8)}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><EditableOrderStatus id={order.id} initialStatus={order.status} /></td><td className="px-3 py-3 text-color_5">{relativeLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found in the store yet." />}
       </section>
     </div>
   );
@@ -197,21 +209,38 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const ordersView = (
     <section className="space-y-4">
       <div><h2 className="text-lg font-bold">Orders</h2><p className="mt-1 text-sm text-color_5">A read-only view of your latest orders.</p></div>
-      {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order ID</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Created</th></tr></thead><tbody>{data.recentOrders.map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize " + statusClass(order.status)}>{order.status}</span></td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found." />}
+      {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order ID</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Created</th></tr></thead><tbody>{data.recentOrders.map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><EditableOrderStatus id={order.id} initialStatus={order.status} /></td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found." />}
     </section>
   );
 
   const productsView = (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-bold">Products</h2><p className="mt-1 text-sm text-color_5">Live catalog and stock levels. No edit actions in this lab.</p></div><span className="text-xs text-color_5">{data.products.length} products</span></div>
-      {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Price</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{data.products.map((product) => <tr key={product.id} className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><ProductThumb name={product.name} image={product.image} size="h-9 w-9" /><span>{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3">{money(product.price)}</td><td className="px-3 py-3"><span className={product.stock <= 5 ? "font-semibold text-amber-600" : ""}>{product.stock}</span></td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No products found." />}
-    </section>
+    <DashboardLabProductsManager initialProducts={data.products} />
   );
 
   const reviewsView = (
     <section className="space-y-4">
-      <div><h2 className="text-lg font-bold">Customer reviews</h2><p className="mt-1 text-sm text-color_5">Latest reviews, including hidden reviews for admin context.</p></div>
-      {data.reviews.length ? <div className="grid gap-3 lg:grid-cols-2">{data.reviews.map((review) => <article key={review.id} className="rounded-xl border border-color_3 bg-color_2 p-4"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={review.productName} image={review.productImage} size="h-9 w-9" /><div className="min-w-0"><p className="text-sm font-semibold">{review.customerName}</p><p className="mt-1 truncate text-xs text-color_5">{review.productName}</p></div></div><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span></div><div className="mt-3 flex items-center gap-1 text-amber-500"><Star size={13} fill="currentColor" /><span className="text-xs font-bold">{review.rating}/5</span></div><p className="mt-2 text-sm leading-6 text-color_5">{review.body}</p><p className="mt-3 text-[10px] text-color_5">{dateLabel(review.createdAt)}</p></article>)}</div> : <EmptyState label="No customer reviews found." />}
+      <div>
+        <h2 className="text-lg font-bold">Customer reviews</h2>
+        <p className="mt-1 text-sm text-color_5">Reviews appear in one list, with the same product-first layout used in the catalog.</p>
+      </div>
+      {data.reviews.length ? (
+        <div className="overflow-hidden rounded-xl border border-color_3">
+          {data.reviews.map((review) => (
+            <article key={review.id} className="flex flex-wrap items-start gap-3 border-b border-color_3 bg-color_2 p-4 last:border-0 sm:gap-4">
+              <ProductThumb name={review.productName} image={review.productImage} size="h-14 w-14" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-sm font-semibold">{review.productName}</h3>
+                  <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span>
+                </div>
+                <p className="mt-1 text-xs text-color_5">{review.customerName} · {dateLabel(review.createdAt)}</p>
+                <div className="mt-2 flex items-center gap-1 text-amber-500"><Star size={13} fill="currentColor" /><span className="text-xs font-bold">{review.rating}/5</span></div>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-color_5">{review.body}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : <EmptyState label="No customer reviews found." />}
     </section>
   );
 
@@ -250,19 +279,19 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       brandIcon={LayoutDashboard}
       title={titleMap[activeTab]}
       eyebrow="Private experimental workspace"
-      description="A new shared dashboard, now connected to your live store data."
+      description="A shared workspace for your store, account, and developer tools."
       navGroups={navGroups}
       subTabs={tabs}
       tabParam="tab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><span>Ecommerce</span><span>/</span><span>Admin</span><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
+      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href="/ecommerce/dashboard" className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
-      headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Read only</span>}
+      headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
-      sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">SA</span><div><p className="text-xs font-semibold">Super admin</p><p className="text-[10px] text-color_5">Read-only preview</p></div></div>}
-      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This lab reads live Ecommerce data. It does not create, edit, or delete store records.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
+      sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">SA</span><div><p className="text-xs font-semibold">Super admin</p><p className="text-[10px] text-color_5">Super admin</p></div></div>}
+      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This lab works with live Ecommerce data. Product and order changes save to your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
       rightDrawerSlot={rightDrawer}
-      footerSlot={<div className="flex items-center justify-between"><span>Dashboard Lab · Live Ecommerce data</span><span>Read-only · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
+      footerSlot={<div className="flex items-center justify-between"><span>Dashboard Lab · Live Ecommerce data</span><span>Live workspace · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
       features={features}
     >
       {activeTab === "overview" && overview}
