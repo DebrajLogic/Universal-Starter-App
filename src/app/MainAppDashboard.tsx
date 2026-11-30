@@ -58,7 +58,8 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
   const [authCheck, setAuthCheck] = useState<CheckState>("unknown");
   const [providerMessage, setProviderMessage] = useState("");
   const [providerBusy, setProviderBusy] = useState("");
-  const [databaseUsage, setDatabaseUsage] = useState<Record<string, { bytes: number | null; note: string }> | null>(null);\n  const [componentInspectorEnabled, setComponentInspectorEnabled] = useState(false);
+  const [databaseUsage, setDatabaseUsage] = useState<Record<string, { bytes: number | null; note: string }> | null>(null);
+  const [componentInspectorEnabled, setComponentInspectorEnabled] = useState(false);
   const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
 
   useEffect(() => { setSettings(initialSettings); }, [initialSettings]);
@@ -113,8 +114,8 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
   const pausedCount = entries.length - enabledCount;
   const activeDbName = DATABASE_PROVIDERS.find((item) => item.id === activeDatabase)?.name ?? activeDatabase;
   const activeAuthName = AUTH_PROVIDERS.find((item) => item.id === activeAuth)?.name ?? activeAuth;
-  const groupedNav = useMemo(() => ["Workspace", "Platform", "Personalize"].map((group) => ({
-    group, items: NAV.filter((item) => item.group === group && (item.id !== "migration" || isSuperAdmin)),
+  const groupedNav = useMemo(() => ["Workspace", "Platform", "Personalize", "Developer"].map((group) => ({
+    group, items: NAV.filter((item) => item.group === group && (item.id !== "migration" || isSuperAdmin) && (item.id !== "inspector" || isSuperAdmin)),
   })), [isSuperAdmin]);
 
   function announceSettingsChange() {
@@ -215,7 +216,8 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
     auth: { title: "Authentication", description: "Check the sign-in provider used across your platform." },
     data: { title: "Data manager", description: "Review browser data and move selected records into a server database." },
     migration: { title: "Database migration", description: "Move or copy records between supported database adapters." },
-    appearance: { title: "Appearance", description: "Set the theme and color mode for your workspace." },\n    inspector: { title: "Component Inspector", description: "Point at any part of the app to reveal its React component name." },
+    appearance: { title: "Appearance", description: "Set the theme and color mode for your workspace." },
+    inspector: { title: "Component Inspector", description: "Point at any part of the app to reveal its React component name." },
   };
 
   return (
