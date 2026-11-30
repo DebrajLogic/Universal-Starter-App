@@ -207,7 +207,7 @@ export function DashboardClient({ data }: DashboardClientProps) {
   const developerView = <Developer activeTab={activeTab} activeSubTab={activeSubTab} accountLabels={accountLabels} data={data} navGroups={navGroups} subTabs={subTabs} />;
 
 
-  const analyticsView = <AnalyticsView data={data} />;
+  const analyticsView = <Analytics data={data} />;
 
   const playgroundView = <ShellPlayground features={features} enabledCount={enabledCount} toggleFeature={toggleFeature} setAccent={setAccent} showBanner={showBanner} setShowBanner={setShowBanner} showSidebarTop={showSidebarTop} setShowSidebarTop={setShowSidebarTop} showSearch={showSearch} setShowSearch={setShowSearch} />;
 
