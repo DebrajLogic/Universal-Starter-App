@@ -37,6 +37,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
   const [products, setProducts] = useState(initialProducts);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<LabProduct | null>(null);
   const [open, setOpen] = useState(initialMode === "add");
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -175,6 +176,30 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
         </form>
       )}
 
+      {selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onClick={() => setSelectedProduct(null)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="lab-product-detail-title" className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-color_3 bg-color_1 p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-4">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">Product details</p><h3 id="lab-product-detail-title" className="mt-1 text-xl font-bold">{selectedProduct.name}</h3></div>
+              <button type="button" onClick={() => setSelectedProduct(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close</button>
+            </div>
+            <div className="mt-5 grid gap-5 md:grid-cols-2">
+              <div className="space-y-2">
+                <div className="aspect-square overflow-hidden rounded-xl border border-color_3 bg-color_2">{selectedProduct.image ? <img src={selectedProduct.image} alt={selectedProduct.name} className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-sm text-color_5">No product image</div>}</div>
+                {selectedProduct.images.length > 1 && <div className="grid grid-cols-4 gap-2">{selectedProduct.images.map((image,index)=><div key={image+index} className="aspect-square overflow-hidden rounded-lg border border-color_3"><img src={image} alt={selectedProduct.name+" image "+(index+1)} className="h-full w-full object-cover"/></div>)}</div>}
+              </div>
+              <div className="space-y-4">
+                <div><p className="text-xs text-color_5">Category</p><p className="mt-1 text-sm font-semibold">{selectedProduct.category}</p></div>
+                <div><p className="text-xs text-color_5">Price</p><p className="mt-1 text-xl font-bold">{money(selectedProduct.price)}</p></div>
+                <div><p className="text-xs text-color_5">Stock</p><p className="mt-1 text-sm font-semibold">{selectedProduct.stock} units</p></div>
+                <div><p className="text-xs text-color_5">Visibility</p><p className="mt-1 text-sm font-semibold">{selectedProduct.active ? "Active" : "Hidden"}</p></div>
+                <div><p className="text-xs text-color_5">Description</p><p className="mt-1 whitespace-pre-line text-sm leading-6">{selectedProduct.description || "No description added."}</p></div>
+                <button type="button" onClick={() => { startEdit(selectedProduct); setSelectedProduct(null); }} className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Edit product</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
       {products.length ? (
         <div className="overflow-x-auto rounded-xl border border-color_3">
           <table className="w-full min-w-[760px] text-left text-xs">
@@ -183,7 +208,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
             </tr></thead>
             <tbody>{products.map((product) => (
               <tr key={product.id} className="border-t border-color_3">
-                <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{product.name.slice(0, 1)}</span>}</div><span>{product.name}</span></div></td>
+                <td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-color_3 bg-color_3">{product.image ? <img src={product.image} alt={product.name} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{product.name.slice(0, 1)}</span>}</div><button type="button" onClick={() => setSelectedProduct(product)} className="text-left font-semibold hover:text-color_6 hover:underline">{product.name}</button></div></td>
                 <td className="px-3 py-3 text-color_5">{product.category}</td>
                 <td className="px-3 py-3">{money(product.price)}</td>
                 <td className="px-3 py-3"><span className={product.stock <= 5 ? "font-semibold text-amber-600" : ""}>{product.stock}</span></td>
