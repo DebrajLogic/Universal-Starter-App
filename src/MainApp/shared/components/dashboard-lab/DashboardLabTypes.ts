@@ -3,7 +3,7 @@ export type DashboardLabOrderStatus = "placed" | "processing" | "shipped" | "del
 export type DashboardLabData = {
   generatedAt: string;
   currentUser: { id: string; name: string; email: string; role: "user" | "admin" | "super_admin" };
-  accountOrders: Array<{ id: string; status: DashboardLabOrderStatus; total: number; createdAt: string; itemCount: number; address: string }>;
+  accountOrders: Array<{ id: string; status: DashboardLabOrderStatus; total: number; createdAt: string; itemCount: number; address: string; items: Array<{ name: string; image: string; quantity: number }> }>;
   metrics: {
     totalOrders: number;
     deliveredOrders: number;
@@ -21,6 +21,7 @@ export type DashboardLabData = {
   dailySales: Array<{ label: string; revenue: number; orders: number }>;
   topProducts: Array<{ id: string; name: string; category: string; image: string; units: number; revenue: number }>;
   categorySales: Array<{ name: string; revenue: number }>;
+  categories: string[];
   recentOrders: Array<{
     id: string;
     customerName: string;
@@ -28,6 +29,7 @@ export type DashboardLabData = {
     total: number;
     createdAt: string;
     itemCount: number;
+    items: Array<{ name: string; image: string; quantity: number }>;
   }>;
   products: Array<{
     id: string;
