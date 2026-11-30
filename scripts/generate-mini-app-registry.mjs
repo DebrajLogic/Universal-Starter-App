@@ -1,7 +1,7 @@
 // ============================================================================
 /* MINI-APP REGISTRY GENERATOR
- * Finds mini-app folders and writes a compile-safe import manifest.
- * A deleted mini-app disappears from the manifest before Next.js compiles.
+ * Finds mini-app folders and writes compile-safe import manifests.
+ * Also registers every *.schema.ts file without hand-editing shared code.
  */
 // ============================================================================
 
@@ -28,7 +28,7 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
       return {
         name: entry.name,
         routeNames: [...new Set([entry.name, entry.name.replace(/-/g, '_')])],
-        file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\.tsx$/, ''),
+        file: './' + relative(miniAppsRoot, indexFile).split(sep).join('/').replace(/\\.tsx$/, ''),
       };
     }
 
@@ -36,7 +36,7 @@ const entries = readdirSync(miniAppsRoot, { withFileTypes: true })
       return {
         name: entry.name,
         routeNames: [entry.name],
-        file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\.tsx$/, ''),
+        file: './' + relative(miniAppsRoot, legacyAppFile).split(sep).join('/').replace(/\\.tsx$/, ''),
       };
     }
 
@@ -68,7 +68,38 @@ const source = [
   ...registryEntries,
   '};',
   '',
-].join('\n');
+].join('\\n');
 
 writeFileSync(outputFile, source);
-console.log(`Mini-app registry generated: ${entries.length} app folder(s).`);
+
+function findSchemaFiles(folder) {
+  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = join(folder, entry.name);
+    if (entry.isDirectory()) return findSchemaFiles(fullPath);
+    return entry.isFile() && entry.name.endsWith('.schema.ts') ? [fullPath] : [];
+  });
+}
+
+const schemaFiles = entries.flatMap((entry) =>
+  findSchemaFiles(join(miniAppsRoot, entry.name))
+).sort();
+
+const schemaImports = schemaFiles.map((file, index) => {
+  const identifier = `MiniAppSchema_${index}`;
+  const importPath = './' + relative(miniAppsRoot, file).split(sep).join('/').replace(/\\.ts$/, '');
+  return { identifier, statement: `import ${identifier} from '${importPath}';` };
+});
+
+const validationSource = [
+  '// AUTO-GENERATED FILE. DO NOT EDIT BY HAND.',
+  '// Add a *.schema.ts file inside a mini-app to register it automatically.',
+  ...schemaImports.map((item) => item.statement),
+  '',
+  'export const MINI_APP_VALIDATION_SCHEMAS = [',
+  ...schemaImports.map((item) => `  ${item.identifier},`),
+  '] as const;',
+  '',
+].join('\\n');
+
+writeFileSync(join(miniAppsRoot, 'validation.generated.ts'), validationSource);
+console.log(`Mini-app registry generated: ${entries.length} app folder(s), ${schemaFiles.length} validation schema(s).`);
