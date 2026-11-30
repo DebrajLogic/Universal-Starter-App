@@ -29,18 +29,17 @@ const usageGlobal = globalThis as typeof globalThis & {
   __mainAppDatabaseUsageEvents?: DatabaseUsageEvent[];
 };
 
-async function recordDatabaseUsage(event: DatabaseUsageEvent & { collection: string }) {
+function recordDatabaseUsage(event: DatabaseUsageEvent & { collection: string }) {
   // Keep the old in-memory view while saving durable request history.
   const events = usageGlobal.__mainAppDatabaseUsageEvents ?? [];
   events.push(event);
   if (events.length > 10000) events.splice(0, events.length - 10000);
   usageGlobal.__mainAppDatabaseUsageEvents = events;
-  try {
-    await trackRequest(event as UsageEvent);
-  } catch (error) {
-    // Tracking must never turn a successful product save into a failed save.
+  // Save metrics in the background so request logging does not slow page data.
+  // The tracker serializes writes and logs failures without affecting the app.
+  void trackRequest(event as UsageEvent).catch((error) => {
     console.error("[MainApp] Could not save database usage event.", error);
-  }
+  });
 }
 
 function recordBytes(record: unknown): number {
@@ -152,7 +151,7 @@ async function runDatabaseOperation<T>(
       await markSizeNeedsRecalculation(provider).catch(() => undefined);
     }
 
-    await recordDatabaseUsage({
+    recordDatabaseUsage({
       timestamp: Date.now(), provider, appId, collection, operation, ok: true,
       durationMs: Date.now() - startedAt,
     });
