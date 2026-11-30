@@ -211,7 +211,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
 
       {selectedProduct && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onClick={() => setSelectedProduct(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="lab-product-detail-title" className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-color_3 bg-color_1 p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
+          <section data-component-id="SA-PRODUCT-DETAIL-MODAL" role="dialog" aria-modal="true" aria-labelledby="lab-product-detail-title" className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-color_3 bg-color_1 p-5 shadow-2xl" onClick={event => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">Product details</p><h3 id="lab-product-detail-title" className="mt-1 text-xl font-bold">{selectedProduct.name}</h3></div>
               <button type="button" onClick={() => setSelectedProduct(null)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close</button>
