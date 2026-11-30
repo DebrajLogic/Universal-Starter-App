@@ -9,7 +9,7 @@ import * as Icons from "lucide-react";
 import { DashboardStatCard } from "@/MainApp/ui";
 import type { MainAppDashboardViewProps } from "./types";
 
-export export function OverviewView({ entries, settings, enabledCount, activeDbName, activeAuthName, pausedCount, launchHref, setSection }: MainAppDashboardViewProps) {
+export function OverviewView({ entries, settings, enabledCount, activeDbName, activeAuthName, pausedCount, launchHref, setSection }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-OVERVIEW-VIEW">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
