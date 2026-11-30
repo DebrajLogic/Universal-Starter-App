@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Pencil, Trash2 } from "lucide-react";
 import { createProduct, updateProduct, deleteProduct } from "@/mini-apps/ecommerce/features/products/products.actions";
 
 type LabProduct = {
@@ -187,7 +188,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
                 <td className="px-3 py-3">{money(product.price)}</td>
                 <td className="px-3 py-3"><span className={product.stock <= 5 ? "font-semibold text-amber-600" : ""}>{product.stock}</span></td>
                 <td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span></td>
-                <td className="px-3 py-3"><div className="flex items-center gap-2"><button type="button" onClick={() => startEdit(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Edit</button><button type="button" onClick={() => void remove(product)} disabled={busy || busyId === product.id} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600 disabled:opacity-50">{busyId === product.id ? "Deleting…" : "Delete"}</button></div></td>
+                <td className="px-3 py-3"><div className="flex items-center justify-end gap-1.5"><button type="button" onClick={() => startEdit(product)} disabled={busy || busyId === product.id} aria-label={"Edit " + product.name} title="Edit product" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-color_3 bg-color_2 text-color_5 transition hover:border-color_6 hover:text-color_4 disabled:opacity-50"><Pencil size={15}/></button><button type="button" onClick={() => void remove(product)} disabled={busy || busyId === product.id} aria-label={"Delete " + product.name} title={busyId === product.id ? "Deleting product" : "Delete product"} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-red-500/20 bg-red-500/5 text-red-600 transition hover:bg-red-500/10 disabled:opacity-50">{busyId === product.id ? <span className="text-[10px]">…</span> : <Trash2 size={15}/>}</button></div></td>
               </tr>
             ))}</tbody>
           </table>
