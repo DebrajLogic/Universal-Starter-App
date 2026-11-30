@@ -47,18 +47,16 @@ export function MiniAppChromeProvider({ appId, children }: { appId: string; chil
   }, [appId]);
 
   const toggle = useCallback((part: ChromePart) => {
-    setSettings((current) => {
-      const next = { ...current, [part]: !current[part] };
-      try {
-        window.localStorage.setItem(storageKey(appId), JSON.stringify(next));
-        window.dispatchEvent(new Event(changeEvent));
-      } catch {
-        // Keep the current view unchanged when browser storage is blocked.
-        return current;
-      }
-      return next;
-    });
-  }, [appId]);
+    const next = { ...settings, [part]: !settings[part] };
+    try {
+      window.localStorage.setItem(storageKey(appId), JSON.stringify(next));
+    } catch {
+      // Keep the current view unchanged when browser storage is blocked.
+      return;
+    }
+    setSettings(next);
+    window.dispatchEvent(new Event(changeEvent));
+  }, [appId, settings]);
 
   const value = useMemo(() => ({ ...settings, available: true as const, appId, toggle }), [settings, appId, toggle]);
 
