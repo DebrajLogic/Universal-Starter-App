@@ -21,9 +21,9 @@ export default async function HomePage() {
 
   return (
     <MiniAppChromeProvider appId="mainapp">
-    <div className={isAdmin ? "flex h-dvh flex-col overflow-hidden bg-color_1 text-color_4" : "flex min-h-screen flex-col bg-color_1 text-color_4"}>
-      <Header brandName="Universal Starter App" />
-      <main className={isAdmin ? "mx-auto min-h-0 w-full max-w-screen-2xl flex-1 overflow-hidden px-4 py-4 sm:px-6 lg:px-8" : "mx-auto w-full max-w-screen-2xl flex-1 px-4 py-8 sm:px-6 lg:px-8"}>
+      <div className={isAdmin ? "flex h-dvh flex-col overflow-hidden bg-color_1 text-color_4" : "flex min-h-screen flex-col bg-color_1 text-color_4"}>
+        <Header brandName="Universal Starter App" />
+        <main className={isAdmin ? "mx-auto min-h-0 w-full max-w-screen-2xl flex-1 overflow-hidden px-4 py-4 sm:px-6 lg:px-8" : "mx-auto w-full max-w-screen-2xl flex-1 px-4 py-8 sm:px-6 lg:px-8"}>
         {isAdmin ? <MainAppDashboard initialSettings={miniApps} isSuperAdmin={isSuperAdmin} /> : <>
           <h1 className="text-3xl font-bold tracking-tight text-color_4">Active Mini-Apps</h1>
           <p className="mt-2 text-color_5">Select an enabled mini-app to open it.</p>
@@ -37,9 +37,9 @@ export default async function HomePage() {
             ))}
           </div>
         </>}
-      </main>
-      <Footer />
-    </div>
+        </main>
+        <Footer />
+      </div>
     </MiniAppChromeProvider>
   );
 }
