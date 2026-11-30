@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
-  CircleHelp, Command, FileText, LayoutDashboard, Package,
+  CircleHelp, Command, LayoutDashboard, Package,
   Search, Settings2, ShoppingBag, Star, Users, UserRound, ClipboardList,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -220,21 +220,21 @@ export function DashboardLabPlayground({
 
   const ordersView = (
     <section className="space-y-4">
-      <div><h2 className="text-lg font-bold">Orders</h2><p className="mt-1 text-sm text-color_5">A read-only view of your latest orders.</p></div>
+      <div><h2 className="text-lg font-bold">Orders</h2><p className="mt-1 text-sm text-color_5">Review orders and update each order status from its status pill.</p></div>
       {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order ID</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Created</th></tr></thead><tbody>{data.recentOrders.map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize " + statusClass(order.status)}>{order.status}</span></td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found." />}
     </section>
   );
 
   const productsView = (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-bold">Products</h2><p className="mt-1 text-sm text-color_5">Live catalog and stock levels. No edit actions in this lab.</p></div><span className="text-xs text-color_5">{data.products.length} products</span></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-bold">Products</h2><p className="mt-1 text-sm text-color_5">Manage your catalog, stock, visibility, and product details.</p></div><span className="text-xs text-color_5">{data.products.length} products</span></div>
       {data.products.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Product</th><th className="px-3 py-3">Category</th><th className="px-3 py-3">Price</th><th className="px-3 py-3">Stock</th><th className="px-3 py-3">Visibility</th></tr></thead><tbody>{data.products.map((product) => <tr key={product.id} className="border-t border-color_3"><td className="px-3 py-3"><div className="flex items-center gap-2 font-semibold"><ProductThumb name={product.name} image={product.image} size="h-9 w-9" /><span>{product.name}</span></div></td><td className="px-3 py-3 text-color_5">{product.category}</td><td className="px-3 py-3">{money(product.price)}</td><td className="px-3 py-3"><span className={product.stock <= 5 ? "font-semibold text-amber-600" : ""}>{product.stock}</span></td><td className="px-3 py-3"><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (product.active ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{product.active ? "Active" : "Hidden"}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No products found." />}
     </section>
   );
 
   const reviewsView = (
     <section className="space-y-4">
-      <div><h2 className="text-lg font-bold">Customer reviews</h2><p className="mt-1 text-sm text-color_5">Latest reviews, including hidden reviews for admin context.</p></div>
+      <div><h2 className="text-lg font-bold">Customer reviews</h2><p className="mt-1 text-sm text-color_5">Manage customer feedback and choose which reviews appear in your store.</p></div>
       {data.reviews.length ? <div className="grid gap-3 lg:grid-cols-2">{data.reviews.map((review) => <article key={review.id} className="rounded-xl border border-color_3 bg-color_2 p-4"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={review.productName} image={review.productImage} size="h-9 w-9" /><div className="min-w-0"><p className="text-sm font-semibold">{review.customerName}</p><p className="mt-1 truncate text-xs text-color_5">{review.productName}</p></div></div><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span></div><div className="mt-3 flex items-center gap-1 text-amber-500"><Star size={13} fill="currentColor" /><span className="text-xs font-bold">{review.rating}/5</span></div><p className="mt-2 text-sm leading-6 text-color_5">{review.body}</p><p className="mt-3 text-[10px] text-color_5">{dateLabel(review.createdAt)}</p></article>)}</div> : <EmptyState label="No customer reviews found." />}
     </section>
   );
@@ -258,7 +258,7 @@ export function DashboardLabPlayground({
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{testCases.map((item) => <button key={item.key} type="button" aria-pressed={!!features[item.key]} onClick={() => toggleFeature(item.key)} className={"flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition " + (features[item.key] ? "border-color_6 bg-color_1" : "border-color_3 bg-color_1/40 text-color_5")}>{item.label}<span className={"h-2 w-2 rounded-full " + (features[item.key] ? "bg-emerald-500" : "bg-color_3")} /></button>)}</div>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-color_3 pt-4"><span className="text-xs font-semibold">Brand accent</span>{["var(--color-color_6)", "#2563eb", "#0f766e", "#c2410c", "#7c3aed"].map((color) => <button key={color} type="button" aria-label={"Set accent " + color} onClick={() => setAccent(color)} className="h-7 w-7 rounded-full border-2 border-color_3" style={{ backgroundColor: color }} />)}<button type="button" onClick={() => setShowBanner((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showBanner ? "Hide" : "Show"} banner slot</button><button type="button" onClick={() => setShowSidebarTop((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSidebarTop ? "Hide" : "Show"} sidebar top</button><button type="button" onClick={() => setShowSearch((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSearch ? "Hide" : "Show"} search</button></div>
       </div>
-      <div className="rounded-xl border border-dashed border-color_3 p-5"><div className="flex items-start gap-3"><CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" /><div><h3 className="text-sm font-bold">Data source</h3><p className="mt-1 text-xs leading-5 text-color_5">The store data above is read from the Ecommerce products, orders, and reviews collections. This page does not write to those collections. Shell feature switches only change this browser view.</p></div></div></div>
+      <div className="rounded-xl border border-dashed border-color_3 p-5"><div className="flex items-start gap-3"><CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" /><div><h3 className="text-sm font-bold">Data source</h3><p className="mt-1 text-xs leading-5 text-color_5">Shell feature switches only change this browser view. Product, order, and review changes run through the Ecommerce server actions.</p></div></div></div>
     </section>
   );
 
