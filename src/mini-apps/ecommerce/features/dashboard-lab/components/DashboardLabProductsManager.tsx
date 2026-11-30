@@ -158,9 +158,23 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
             <label className="space-y-1 text-xs font-semibold">Stock
               <input required type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
             </label>
-            <label className="space-y-1 text-xs font-semibold sm:col-span-2">Image URLs (one per line)
-              <textarea rows={3} value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
-            </label>
+            <div className="space-y-3 sm:col-span-2">
+              <div>
+                <p className="text-xs font-semibold">Product images</p>
+                <p className="mt-1 text-[11px] text-color_5">Add image URLs, one per line. The first image becomes the main product image.</p>
+              </div>
+              <textarea rows={3} value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://example.com/main-image.jpg&#10;https://example.com/side-view.jpg" className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+              {form.image.split(/\r?\n/).map(value => value.trim()).filter(Boolean).length > 0 && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {form.image.split(/\r?\n/).map(value => value.trim()).filter(Boolean).map((image, index) => (
+                    <div key={image + index} className="overflow-hidden rounded-xl border border-color_3 bg-color_1">
+                      <div className="aspect-square"><img src={image} alt={"Product preview " + (index + 1)} className="h-full w-full object-cover" /></div>
+                      <p className="px-2 py-1.5 text-[10px] font-semibold text-color_5">{index === 0 ? "Main image" : "Image " + (index + 1)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             <label className="space-y-1 text-xs font-semibold sm:col-span-2">Description
               <textarea rows={4} maxLength={3000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
             </label>
