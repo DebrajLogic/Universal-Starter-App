@@ -152,9 +152,56 @@ async function runDatabaseOperation<T>(
   }
 }
 
+/** Save a record with its existing ID and update the size counter once. */
+async function runUpsertOperation<T extends BaseRecord>(collection: string, record: T): Promise<T> {
+  const startedAt = Date.now();
+  let provider: DatabaseUsageEvent["provider"] = "local-json";
+  let appId = "main-app";
+  let before: BaseRecord | null = null;
+  let measured = true;
+  let operation: DatabaseUsageEvent["operation"] = "create";
+
+  try {
+    const resolved = await resolveDatabaseForCollection(collection);
+    provider = resolved.provider;
+    appId = resolved.appId;
+    if (!resolved.enabled) throw new Error("The " + provider + " database is disabled.");
+
+    try { before = await resolved.db.getById(collection, record.id); }
+    catch (error) {
+      measured = false;
+      console.error("[MainApp] Could not read the old record before upsert.", error);
+    }
+    operation = before ? "update" : "create";
+
+    const saved = resolved.db.upsert
+      ? await resolved.db.upsert(collection, record)
+      : before
+        ? await resolved.db.update(collection, record.id, record)
+        : await resolved.db.insert(collection, record);
+
+    if (measured) await updateTrackedSize(provider, before, saved);
+    else await markSizeNeedsRecalculation(provider).catch(() => undefined);
+
+    recordDatabaseUsage({
+      timestamp: Date.now(), provider, appId, collection, operation, ok: true,
+      durationMs: Date.now() - startedAt,
+    });
+    return saved;
+  } catch (error) {
+    recordDatabaseUsage({
+      timestamp: Date.now(), provider, appId, collection, operation, ok: false,
+      durationMs: Date.now() - startedAt,
+    });
+    throw error;
+  }
+}
+
 export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>, {
   get(_target, property: string | symbol) {
     if (typeof property !== "string") return undefined;
+    if (property === "upsert") return <T extends BaseRecord>(collection: string, record: T): Promise<T> =>
+      runUpsertOperation(collection, record);
     if (property === "getAll") return <T extends BaseRecord>(collection: string): Promise<T[]> =>
       runDatabaseOperation(collection, "read", (active) => active.getAll<T>(providerCollectionId(collection)));
     if (property === "getPage") return <T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> =>
