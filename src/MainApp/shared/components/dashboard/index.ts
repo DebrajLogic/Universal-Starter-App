@@ -2,7 +2,7 @@
 // DASHBOARD PUBLIC API
 // Import the shell or any reusable part by its short, clear name.
 // ============================================================================
-export { Shell, Dashboard, DashboardShell, type ShellProps, type DashboardShellProps, type DashboardProps, type DashboardFeatures } from "./Shell";
+export { Shell, Dashboard, type ShellProps, type DashboardProps, type DashboardFeatures } from "./Shell";
 export { Playground, type PlaygroundProps } from "./Playground";
 export { Sidebar, type SidebarProps } from "./Sidebar";
 export { Header, type HeaderProps } from "./Header";
