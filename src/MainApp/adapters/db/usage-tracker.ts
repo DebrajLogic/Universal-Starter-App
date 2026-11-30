@@ -22,6 +22,7 @@ export type DatabaseSize = {
   records: number;
   collections: number;
   calculatedAt: number;
+  updatedAt: number;
   status: "ready" | "needs-recalculation";
   byApp?: Array<{ appId: string; bytes: number; records: number }>;
 };
@@ -95,7 +96,7 @@ export async function trackSize(provider: UsageProvider, byteChange: number, rec
     if (!current || current.status !== "ready") return;
     current.bytes = Math.max(0, current.bytes + byteChange);
     current.records = Math.max(0, current.records + recordChange);
-    current.calculatedAt = Date.now();
+    current.updatedAt = Date.now();
     await writeData(data);
   });
 }
@@ -104,7 +105,8 @@ export async function trackSize(provider: UsageProvider, byteChange: number, rec
 export async function saveDatabaseSize(provider: UsageProvider, size: Omit<DatabaseSize, "calculatedAt" | "status">): Promise<void> {
   await locked(async () => {
     const data = await readData();
-    data.sizes[provider] = { ...size, calculatedAt: Date.now(), status: "ready" };
+    const now = Date.now();
+    data.sizes[provider] = { ...size, calculatedAt: now, updatedAt: now, status: "ready" };
     await writeData(data);
   });
 }
