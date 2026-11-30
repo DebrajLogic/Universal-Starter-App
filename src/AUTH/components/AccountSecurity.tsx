@@ -10,9 +10,11 @@ type NoticeType = 'success' | 'error';
 interface AccountSecurityProps {
   redirectTo?: string;
   onNotice?: (type: NoticeType, message: string) => void;
+  /** Render the full settings UI in a playground without changing account credentials or deleting the signed-in account. */
+  previewOnly?: boolean;
 }
 
-export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityProps) {
+export function AccountSecurity({ redirectTo = '/', onNotice, previewOnly = false }: AccountSecurityProps) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -27,6 +29,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
 
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (previewOnly) return;
     setPasswordError('');
     if (newPassword !== confirmPassword) {
       setPasswordError('Your new passwords do not match.');
@@ -50,7 +53,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
   }
 
   async function deleteAccount() {
-    if (deleteConfirmation !== 'DELETE') return;
+    if (previewOnly || deleteConfirmation !== 'DELETE') return;
     setDeleteBusy(true);
     try {
       const result = await deleteMainAppAccount();
@@ -69,6 +72,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
 
   return (
     <>
+      {previewOnly && <p className="mb-4 rounded-xl border border-blue-500/20 bg-blue-500/5 px-4 py-3 text-xs text-color_5">Preview mode: explore the full account-security layout. Password changes and account deletion are disabled here.</p>}
       <section className="mt-6 overflow-hidden rounded-2xl border border-color_3 bg-color_2 shadow-sm">
         <div className="border-b border-color_3 px-6 py-5">
           <div className="flex items-center gap-3">
@@ -99,7 +103,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
           {passwordError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 sm:col-span-2">{passwordError}</p>}
           <div className="flex items-center justify-between gap-3 sm:col-span-2">
             <p className="text-[11px] text-color_5">Passwords stay hidden unless you choose to reveal them.</p>
-            <ActionButton type="submit" isLoading={passwordBusy} loadingText="Updating…" disabled={!currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Update password</ActionButton>
+            <ActionButton type="submit" isLoading={passwordBusy} disabled={previewOnly || !currentPassword || !newPassword || !confirmPassword} loadingText="Updating…" disabled={!currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Update password</ActionButton>
           </div>
         </form>
       </section>
@@ -118,7 +122,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice }: AccountSecurityP
             </label>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteConfirmOpen(false)} disabled={deleteBusy} className="rounded-full border border-color_3 px-4 py-2.5 text-sm">Cancel</button>
-              <ActionButton type="button" onClick={deleteAccount} isLoading={deleteBusy} loadingText="Deleting…" disabled={deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Delete account</ActionButton>
+              <ActionButton type="button" onClick={deleteAccount} isLoading={deleteBusy} disabled={previewOnly || deleteConfirmation !== 'DELETE'} loadingText="Deleting…" disabled={previewOnly || deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Delete account</ActionButton>
             </div>
           </section>
         </div>
