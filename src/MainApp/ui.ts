@@ -5,6 +5,7 @@
 export {
   DashboardShell,
   DashboardSidebar,
+  DashboardMobileDrawer,
   DashboardHeader,
   DashboardMainContentViewport,
   DashboardSubTabs,
