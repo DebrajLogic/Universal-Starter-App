@@ -15,6 +15,7 @@ import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTy
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
+import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 
 type DashboardTab =
   | "overview" | "products" | "reviews" | "analytics"
@@ -323,10 +324,10 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
         </div>
       )}
       {activeTab === "account-profile" && activeSubTab === "profile-security" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Sign-in details</h3><p className="mt-2 text-sm leading-6 text-color_5">Your account uses the shared app sign-in service. Your email address identifies this account.</p><div className="mt-4 rounded-xl bg-color_1 p-3"><p className="text-[10px] font-bold uppercase text-color_5">Signed in as</p><p className="mt-1 break-all text-sm font-semibold">{data.currentUser.email}</p></div></article>
-          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Account access</h3><p className="mt-2 text-sm leading-6 text-color_5">Your current access level is <strong className="capitalize text-color_4">{data.currentUser.role.replace("_", " ")}</strong>. Admin tools are shown based on this role.</p><span className="mt-4 inline-flex rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">Account active</span></article>
-        </div>
+        <AccountSecurity
+          previewOnly
+          redirectTo="/login"
+        />
       )}
       {activeTab === "account-orders" && (
         <div className="space-y-3">
