@@ -9,15 +9,15 @@ import * as Icons from "lucide-react";
 import { DashboardStatCard } from "@/MainApp/ui";
 import type { MainAppDashboardViewProps } from "./types";
 
-function OverviewView({ entries, settings, enabledCount, activeDbName, activeAuthName, launchHref, setSection }: MainAppDashboardViewProps) {
+export export function OverviewView({ entries, settings, enabledCount, activeDbName, activeAuthName, pausedCount, launchHref, setSection }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-OVERVIEW-VIEW">
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {[
-                { label: "Installed apps", value: entries.length, icon: Boxes },
-                { label: "Enabled apps", value: enabledCount, icon: CheckCircle2 },
-                { label: "Paused apps", value: pausedCount, icon: CirclePause },
-                { label: "Active database", value: activeDbName, icon: Database },
+                { label: "Installed apps", value: entries.length, icon: Icons.Boxes },
+                { label: "Enabled apps", value: enabledCount, icon: Icons.CheckCircle2 },
+                { label: "Paused apps", value: pausedCount, icon: Icons.CirclePause },
+                { label: "Active database", value: activeDbName, icon: Icons.Database },
               ].map((item) => <DashboardStatCard key={item.label} {...item} />)}
             </div>
             <div className="mt-6 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
