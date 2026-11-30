@@ -53,6 +53,7 @@ export async function updateReview(id: string, data: Partial<Review>) {
   const result = await db.update("ecom_reviews", id, parsed.data);
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/lab");
   return result;
 }
 
