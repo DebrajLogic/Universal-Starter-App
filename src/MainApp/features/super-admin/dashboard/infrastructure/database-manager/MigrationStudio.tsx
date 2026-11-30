@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
   ArrowRight,
+  Check,
+  ChevronDown,
   CircleAlert,
   Copy,
   Database,
@@ -58,6 +60,8 @@ type Props = {
 export default function MigrationStudio({ embedded = false, onMonitorChange }: Props) {
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
+  const sourceCardRef = useRef<HTMLDivElement>(null);
+  const destinationCardRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [source, setSource] = useState<DatabaseKey | "">("");
   const [targets, setTargets] = useState<DatabaseKey[]>([]);
@@ -73,6 +77,8 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [trackWidth, setTrackWidth] = useState(0);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
+  const [appPickerOpen, setAppPickerOpen] = useState(false);
+  const [missingSelection, setMissingSelection] = useState<"source" | "destination" | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -157,8 +163,34 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setDragPercent(next);
   }
 
+  function validateSelections() {
+    const missing = !source || !sourceInfo?.connected
+      ? "source"
+      : mode !== "delete" && (
+          targets.length === 0 ||
+          targetInfos.length !== targets.length ||
+          !targetInfos.every((item) => item.connected)
+        )
+        ? "destination"
+        : null;
+
+    if (!missing) return false;
+
+    setMissingSelection(missing);
+    window.setTimeout(() => setMissingSelection((current) => current === missing ? null : current), 1800);
+    const card = missing === "source" ? sourceCardRef.current : destinationCardRef.current;
+    card?.scrollIntoView({ behavior: "smooth", block: "center" });
+    card?.focus({ preventScroll: true });
+    return true;
+  }
+
   function finishDrag() {
-    if (dragPercent >= 92 && canRun) {
+    if (dragPercent >= 92) {
+      if (!canRun) {
+        if (!loading && !busy) validateSelections();
+        setDragPercent(0);
+        return;
+      }
       setDragPercent(100);
       void activateTransfer();
     } else {
@@ -214,7 +246,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         }
         .migration-liquid { animation: migration-liquid-settle 520ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
         .migration-liquid-track { transition: left 520ms cubic-bezier(.22,1,.36,1); }
-        @media (prefers-reduced-motion: reduce) { .migration-liquid, .migration-liquid-track { animation: none; transition: none; } }
+        @keyframes migration-missing-pulse {
+          0%, 100% { box-shadow: 0 0 0 1px rgba(239,68,68,.18), 0 0 0 0 rgba(239,68,68,0); border-color: rgba(239,68,68,.45); }
+          35%, 70% { box-shadow: 0 0 0 3px rgba(239,68,68,.14), 0 0 0 7px rgba(239,68,68,.06); border-color: rgb(239,68,68); }
+        }
+        .migration-missing { animation: migration-missing-pulse 600ms ease-in-out 2; }
+        @media (prefers-reduced-motion: reduce) { .migration-liquid, .migration-liquid-track, .migration-missing { animation: none; transition: none; } }
       `}</style>
 
       <div className={embedded ? "w-full" : "mx-auto max-w-[1440px]"}>
@@ -225,7 +262,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
           <div className="grid min-w-0 grid-cols-1">
             <section className="min-w-0 space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:px-7 lg:py-7">
               <div className="grid min-w-0 gap-4 md:grid-cols-2">
-                <div className="relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:min-h-[198px] sm:p-5">
+                <div ref={sourceCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (sourceInfo?.connected ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "source" ? " migration-missing" : "")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">FROM</span>
                     <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (sourceInfo?.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
@@ -257,7 +294,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                   </div>
                 </div>
 
-                <div className="relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:min-h-[198px] sm:p-5">
+                <div ref={destinationCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (targets.length ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "destination" ? " migration-missing" : "")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">TO</span>
                     <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (targets.length ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
@@ -331,21 +368,30 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                     <p className="mt-1 text-xs leading-5 text-color_5">Choose the full database or limit the transfer to one mini-app.</p>
                   </div>
                   <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[260px]">
-                    <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
+                    <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setAppPickerOpen(false); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
                       <span className="block">Full database</span><span className="mt-1 block text-[10px] font-normal opacity-75">All collections</span>
                     </button>
-                    <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
+                    <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setAppPickerOpen(false); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
                       <span className="block">One mini-app</span><span className="mt-1 block text-[10px] font-normal opacity-75">Selected app only</span>
                     </button>
                   </div>
                 </div>
                 {scopeType === "app" && <div className="mt-4 border-t border-color_3 pt-4">
-                  <label htmlFor="migration-mini-app" className="mb-2 block text-[11px] font-semibold text-color_5">SELECT MINI-APP</label>
+                  <label className="mb-2 block text-[11px] font-semibold tracking-wide text-color_5">SELECT MINI-APP</label>
                   <div className="relative">
-                    <select id="migration-mini-app" value={appId} onChange={(event) => { setAppId(event.target.value); setResult(null); }} disabled={busy} className="w-full appearance-none rounded-xl border border-color_3 bg-color_2 px-4 py-3 pr-10 text-sm font-semibold text-color_4 shadow-sm outline-none transition focus:border-color_6 focus:ring-2 focus:ring-color_6/15 disabled:opacity-60">
-                      {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => <option key={id} value={id}>{app.name}</option>)}
-                    </select>
-                    <ArrowRight size={15} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-color_5"/>
+                    <button type="button" aria-haspopup="listbox" aria-expanded={appPickerOpen} disabled={busy} onClick={() => setAppPickerOpen((open) => !open)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-left text-sm font-semibold text-color_4 shadow-sm transition hover:border-color_5 focus:outline-none focus:ring-2 focus:ring-color_6/20 disabled:opacity-60">
+                      <span className="flex min-w-0 items-center gap-2.5"><Layers size={16} className="shrink-0 text-color_5"/><span className="truncate">{MINI_APP_SWITCHES[appId]?.name ?? "Choose a mini-app"}</span></span>
+                      <ChevronDown size={16} className={"shrink-0 text-color_5 transition-transform " + (appPickerOpen ? "rotate-180" : "")}/>
+                    </button>
+                    {appPickerOpen && <div role="listbox" aria-label="Choose mini-app" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+                      {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
+                        const selected = appId === id;
+                        return <button key={id} type="button" role="option" aria-selected={selected} onClick={() => { setAppId(id); setResult(null); setAppPickerOpen(false); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (selected ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4")}>
+                          <span className="flex min-w-0 items-center gap-2.5"><Layers size={15} className="shrink-0"/><span className="truncate">{app.name}</span></span>
+                          <span className={"shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (selected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_3 text-color_5")}>{selected ? <><Check size={11} className="mr-1 inline"/>Selected</> : "Available"}</span>
+                        </button>;
+                      })}
+                    </div>}
                   </div>
                   <p className="mt-2 text-[10px] text-color_5">Only the collections linked to this mini-app are included.</p>
                 </div>}
@@ -368,31 +414,31 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                   aria-valuemax={100}
                   aria-valuenow={Math.round(dragPercent)}
                   aria-disabled={!canRun}
-                  tabIndex={canRun ? 0 : -1}
-                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && canRun) updateDragFromPointer(event.clientX); }}
+                  tabIndex={!busy && !loading ? 0 : -1}
+                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && !busy && !loading) updateDragFromPointer(event.clientX); }}
                   onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); finishDrag(); }}
                   onPointerCancel={() => setDragPercent(0)}
                   onKeyDown={(event) => {
-                    if (!canRun) return;
+                    if (busy || loading) return;
                     if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
                     if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
                     if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
                     if (event.key === "Home") setDragPercent(0);
                     if (event.key === "End") setDragPercent(100);
-                    if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); void activateTransfer(); }
+                    if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); finishDrag(); }
                   }}
-                  className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (canRun ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-50")}
+                  className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (busy || loading ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing")}
                   style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
                 >
                   <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }}/>
                   <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
                     {busy ? "Working…" : `Slide to ${operationLabel}`}
                   </div>
-                  <div onPointerDown={(event) => { if (!canRun) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
+                  <div onPointerDown={(event) => { if (busy || loading) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
                     <ArrowRight size={20}/>
                   </div>
                 </div>
-                <p className="mt-2 text-center text-[10px] text-color_5">{canRun ? "Drag the handle across to start. Release early and it returns to the start." : loading ? "Checking database connections…" : mode === "delete" ? "Choose a connected source database." : "Choose a connected source and at least one destination."}</p>
+                <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : "Complete the missing database selection, then slide to continue."}</p>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
                   <span>{mode === "delete" ? "Source only" : targets.length + " destination" + (targets.length === 1 ? "" : "s")}</span>
                   <span>Secure database operation</span>
