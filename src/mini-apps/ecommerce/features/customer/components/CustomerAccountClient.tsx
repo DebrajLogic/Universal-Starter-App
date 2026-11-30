@@ -15,6 +15,7 @@ import { getNotificationPreferences, saveNotificationPreferences } from "@/share
 
 type Tab = "overview" | "orders" | "notifications" | "settings";
 type SettingsTab = "general" | "appearance" | "security" | "notifications";
+type NotificationFilter = "all" | "unread";
 
 export function CustomerAccountClient({ user, orders, reviews, initialNotifications, tab }: {
   user: AuthUser;
@@ -26,10 +27,12 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
   const [items, setItems] = useState(initialNotifications);
   const [activeTab, setActiveTab] = useState<Tab>(tab);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [notificationFilter, setNotificationFilter] = useState<NotificationFilter>("all");
   const [compactRows, setCompactRows] = useState(false);
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [orderAlerts, setOrderAlerts] = useState(true);
   const unreadCount = items.filter(item => !item.read_at).length;
+  const visibleNotifications = items.filter(item => notificationFilter !== "unread" || !item.read_at);
   const savedAddresses = [...new Set(orders.map(order => order.address.trim()).filter(Boolean))];
   const activeOrders = orders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length;
 
@@ -163,8 +166,12 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
 
         {activeTab === "notifications" && (
           <div data-component-id="SA-NOTIFICATIONS-LIST" className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{items.length} shown</span></div>
-            <CustomerNotificationList notifications={items} onMarkRead={id => void markRead(id)} onDelete={id => void remove(id)} renderLink={href => <Link href={href} className="mt-2 inline-block text-xs font-semibold text-color_6 underline">Open</Link>} />
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span></div>
+            <div className="mb-4 flex gap-2 border-b border-color_3 pb-3">
+              <button type="button" onClick={() => setNotificationFilter("all")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "all" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>All notifications</button>
+              <button type="button" onClick={() => setNotificationFilter("unread")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "unread" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>Unread</button>
+            </div>
+            <CustomerNotificationList notifications={visibleNotifications} onMarkRead={id => void markRead(id)} onDelete={id => void remove(id)} renderLink={href => <Link href={href} className="mt-2 inline-block text-xs font-semibold text-color_6 underline">Open</Link>} />
           </div>
         )}
 
