@@ -5,7 +5,7 @@ import {
   Boxes, Component, Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw,
   ShieldCheck, SlidersHorizontal, HardDrive,
 } from "lucide-react";
-import { DashboardShell } from "@/MainApp/ui";
+import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
 import { MainAppDashboardViewport } from "./MainAppDashboardViewport";
 import type { DatabaseProvider, MiniAppSetting, Section, CheckState } from "@/MainApp/shared/components/dashboard/mainapp/types";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
