@@ -6,7 +6,7 @@ import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
-import { trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
+import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
 type CollectionFacade = {
   get<T extends BaseRecord>(): Promise<T[]>;
@@ -59,8 +59,9 @@ async function updateTrackedSize(
       (after ? 1 : 0) - (before ? 1 : 0)
     );
   } catch (error) {
-    // A counter issue must not undo or hide the real database operation.
+    // Keep the real database operation successful, but flag the total for a full repair scan.
     console.error("[MainApp] Could not update the saved database size.", error);
+    await markSizeNeedsRecalculation(provider).catch(() => undefined);
   }
 }
 
@@ -130,15 +131,26 @@ async function runDatabaseOperation<T>(
     // Updates and deletes need the old record so we can subtract its exact size.
     let before: BaseRecord | null = null;
     const recordId = (run as typeof run & { recordId?: string }).recordId;
+    let couldMeasureOldRecord = true;
     if ((operation === "update" || operation === "delete") && recordId) {
-      before = await resolved.db.getById(collection, recordId);
+      try {
+        before = await resolved.db.getById(collection, recordId);
+      } catch (error) {
+        // A failed measurement must not block the user's actual update/delete.
+        couldMeasureOldRecord = false;
+        console.error("[MainApp] Could not read the old record for size tracking.", error);
+      }
     }
 
     const result = await run(resolved.db);
     const after = operation === "create" || operation === "update"
       ? result as BaseRecord
       : null;
-    if (operation !== "read") await updateTrackedSize(provider, before, after);
+    if (operation === "create" || (operation !== "read" && couldMeasureOldRecord && before)) {
+      await updateTrackedSize(provider, before, after);
+    } else if ((operation === "update" || operation === "delete") && !couldMeasureOldRecord) {
+      await markSizeNeedsRecalculation(provider).catch(() => undefined);
+    }
 
     await recordDatabaseUsage({
       timestamp: Date.now(), provider, appId, collection, operation, ok: true,
