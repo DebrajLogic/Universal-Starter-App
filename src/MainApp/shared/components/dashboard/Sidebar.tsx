@@ -20,6 +20,7 @@ export type SidebarProps = {
   tabParam: string;
   topSlot?: ReactNode;
   footerSlot?: ReactNode;
+  developerToolsSlot?: ReactNode;
   showNavigation: boolean;
   showTop: boolean;
   showFooter: boolean;
@@ -33,7 +34,7 @@ export type SidebarProps = {
 
 export function Sidebar({
   brandName, brandSubtitle, brandIcon: BrandIcon, groups, pathname, activeTab,
-  tabParam, topSlot, footerSlot, showNavigation, showTop, showFooter,
+  tabParam, topSlot, footerSlot, developerToolsSlot, showNavigation, showTop, showFooter,
   mobileDrawer, mobileOpen, collapsed, collapsible, onClose, onToggleCollapsed,
 }: SidebarProps) {
   const compact = collapsed && collapsible;
@@ -80,8 +81,15 @@ export function Sidebar({
                   );
                 })}
               </div>
+              {group.label?.toLowerCase() === "developer" && developerToolsSlot}
             </div>
           ))}
+          {developerToolsSlot && !groups.some((group) => group.label?.toLowerCase() === "developer") && (
+            <div>
+              <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Developer</p>
+              {developerToolsSlot}
+            </div>
+          )}
         </nav>
       )}
 
