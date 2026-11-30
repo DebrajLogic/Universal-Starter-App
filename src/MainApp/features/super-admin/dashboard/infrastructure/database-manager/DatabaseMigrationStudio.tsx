@@ -1,10 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert } from "lucide-react";
-import { ActionButton } from "@/MainApp/ui/ActionButton";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  CircleAlert,
+  Clock3,
+  Copy,
+  Database,
+  LoaderCircle,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
   getDatabaseMigrationInventory,
@@ -17,10 +29,24 @@ import {
   type ManagedMigrationMode,
 } from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/database-migration.actions";
 
+const ACTIONS: Array<{
+  id: ManagedMigrationMode;
+  label: string;
+  color: string;
+  soft: string;
+  ink: string;
+  icon: typeof Copy;
+}> = [
+  { id: "copy", label: "Copy", color: "#16A34A", soft: "#DCFCE7", ink: "#166534", icon: Copy },
+  { id: "move", label: "Move", color: "#2563EB", soft: "#DBEAFE", ink: "#1E40AF", icon: ArrowLeftRight },
+  { id: "update", label: "Update", color: "#D97706", soft: "#FEF3C7", ink: "#92400E", icon: RefreshCw },
+  { id: "delete", label: "Delete", color: "#DC2626", soft: "#FEE2E2", ink: "#991B1B", icon: Trash2 },
+];
+
 const LABELS: Record<DatabaseKey, string> = {
   "local-json": "Local JSON",
-  appwrite: "Appwrite Cloud",
-  mongodb: "MongoDB Atlas",
+  appwrite: "Appwrite",
+  mongodb: "MongoDB",
 };
 
 function formatCount(value: number) {
@@ -31,6 +57,7 @@ type Props = { embedded?: boolean };
 
 export default function DatabaseMigrationStudio({ embedded = false }: Props) {
   const router = useRouter();
+  const trackRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [source, setSource] = useState<DatabaseKey | "">("");
   const [targets, setTargets] = useState<DatabaseKey[]>([]);
@@ -42,6 +69,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
+  const [dragPercent, setDragPercent] = useState(0);
+  const [showMobileMonitor, setShowMobileMonitor] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -59,6 +88,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
+  const selectedAction = ACTIONS.find((item) => item.id === mode) ?? ACTIONS[0];
+  const selectedIndex = ACTIONS.findIndex((item) => item.id === mode);
   const canRun = Boolean(
     source && sourceInfo?.connected &&
     (mode === "delete" || (
@@ -66,14 +97,14 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
       targetInfos.length === targets.length &&
       targetInfos.every((item) => item.connected)
     )) &&
-    (scopeType === "all" || appId) && !busy
+    (scopeType === "all" || appId) && !busy && !loading
   );
 
   function chooseSource(value: string) {
     const nextSource = value as DatabaseKey | "";
     setSource(nextSource);
     if (nextSource) setTargets((current) => current.filter((key) => key !== nextSource));
-    setSwitchActive(false);
+    setDragPercent(0);
     setResult(null);
   }
 
@@ -83,25 +114,17 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
       if (key === source || current.includes(key) || current.length >= 2) return current;
       return [...current, key];
     });
-    setSwitchActive(false);
+    setDragPercent(0);
     setResult(null);
   }
 
   async function activateTransfer() {
-    if (!source) return;
-    const scopeLabel = scopeType === "all" ? "the full database" : MINI_APP_SWITCHES[appId]?.name ?? appId;
-    const operationWarnings: Record<ManagedMigrationMode, string> = {
-      copy: "Copy writes every source record. Matching IDs are overwritten; destination-only records stay.",
-      update: "Update changes only matching IDs already at the destination. Missing source IDs are skipped; destination-only records stay.",
-      move: "Move transfers and verifies the data, then deletes it from the source. Pause app writes first.",
-      delete: "Delete permanently removes the selected data from the source database. This cannot be undone.",
-    };
-    if ((mode === "move" || mode === "delete" || mode === "update") &&
-      !window.confirm(mode.toUpperCase() + " " + scopeLabel + "? " + operationWarnings[mode] + " Continue?")) return;
-
+    if (!canRun || !source) return;
     setError("");
     setResult(null);
     setBusy(true);
+    setShowMobileMonitor(true);
+    setDragPercent(0);
     try {
       const response = await runManagedDatabaseOperation({
         sourceKey: source,
@@ -111,7 +134,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
         switchActive: switchActive && mode !== "delete" && targets.length === 1,
       });
       setResult(response);
-      if (!response.ok) setError(response.error || "The operation failed. Check each collection status below.");
+      if (!response.ok) setError(response.error || "The operation stopped. Review the collection results.");
       if (response.ok) {
         await refresh();
         router.refresh();
@@ -123,120 +146,315 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     }
   }
 
-  const shellClass = embedded ? "space-y-5 text-color_4" : "min-h-screen bg-color_1 px-4 py-8 text-color_4 sm:px-6";
+  function updateDragFromPointer(clientX: number) {
+    const bounds = trackRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const handleWidth = 48;
+    const usableWidth = Math.max(1, bounds.width - handleWidth);
+    const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2) / usableWidth) * 100));
+    setDragPercent(next);
+  }
 
-  return (
-    <main className={shellClass}>
-      <div className={embedded ? "w-full" : "mx-auto max-w-5xl"}>
-        {!embedded && <Link href="/" className="inline-flex items-center gap-2 text-sm text-color_5 hover:text-color_4"><ArrowLeft size={16}/> MainApp dashboard</Link>}
+  function finishDrag() {
+    if (dragPercent >= 92 && canRun) {
+      setDragPercent(100);
+      void activateTransfer();
+    } else {
+      setDragPercent(0);
+    }
+  }
 
-        <div className={embedded ? "mb-2" : "mt-6"}>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-color_6">Super Admin · Database Manager</p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">{embedded ? "Move data between databases" : "Database Migration Studio"}</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">Choose the source, choose the data scope, then select what happens to the records.</p>
+  const completedCount = result?.results.reduce((sum, item) => sum + item.transferredCount, 0) ?? 0;
+  const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
+  const operationLabel = mode === "delete" ? "delete" : mode;
+  const scopeLabel = scopeType === "all" ? "Full database" : (MINI_APP_SWITCHES[appId]?.name ?? appId);
+  const resultMessage = result?.ok
+    ? mode === "delete"
+      ? "The selected source data has been deleted and verified."
+      : mode === "move"
+        ? "The destination was verified and the source cleanup is complete."
+        : mode === "update"
+          ? "Matching destination records were updated. Destination-only records remain."
+          : "Your data has been copied. The original source data remains untouched."
+    : result
+      ? mode === "move"
+        ? "The move stopped before it could finish. Check each collection before retrying."
+        : "The operation stopped. Some earlier collections may already have changed."
+      : error;
+
+  const monitor = (
+    <aside className="min-w-0 rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5" aria-live="polite">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold text-color_4">Migration monitor</h2>
+        {busy
+          ? <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400">In progress</span>
+          : result?.ok
+            ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">Completed</span>
+            : result || error
+              ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-600 dark:text-red-400">Needs attention</span>
+              : <span className="rounded-full bg-color_3 px-2.5 py-1 text-xs text-color_5">Ready</span>}
+      </div>
+
+      <div className="my-5 border-t border-color_3" />
+
+      <div className="flex flex-col items-center gap-2 py-3 text-center">
+        {busy ? (
+          <LoaderCircle size={54} strokeWidth={1.6} className="animate-spin text-blue-500" />
+        ) : result?.ok ? (
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Check size={34}/></div>
+        ) : result || error ? (
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10 text-red-600"><XCircle size={38}/></div>
+        ) : (
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-color_3 text-color_5"><Database size={30}/></div>
+        )}
+        <h3 className="text-base font-semibold text-color_4">
+          {busy ? "Working on your data" : result?.ok ? "Operation successful" : result || error ? "Operation needs attention" : "Ready when you are"}
+        </h3>
+        <p className="max-w-xs text-xs leading-5 text-color_5">
+          {busy
+            ? "Your database operation is running. This panel will show the result when it finishes."
+            : resultMessage || "Start the operation from the slide control. Its live status and final result will appear here."}
+        </p>
+      </div>
+
+      {busy && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-500/5 px-3 py-2 text-xs text-blue-600 dark:text-blue-400">
+          <LoaderCircle size={14} className="animate-spin"/> Waiting for the database operation to finish…
         </div>
+      )}
 
-        <section className="grid gap-5 rounded-xl border border-color_3 bg-color_2 p-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-color_5">1. Source database</span>
-            <select value={source} onChange={(event) => chooseSource(event.target.value)} disabled={loading || busy}
-              className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4">
-              <option value="">Choose source</option>
-              {inventory.map((item) => <option key={item.key} value={item.key} disabled={!item.connected}>{item.name}{item.connected ? "" : " · unavailable"}</option>)}
-            </select>
-            {sourceInfo && <span className="mt-2 block text-xs text-color_5">{formatCount(sourceInfo.collectionCount)} collections · {formatCount(sourceInfo.recordCount)} records · {sourceInfo.detail}</span>}
-          </label>
-
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-color_5">2. Data scope</p>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setResult(null); }}
-                className={"rounded-lg border px-3 py-2 text-xs font-semibold " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5")}>Full database</button>
-              <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setResult(null); }}
-                className={"rounded-lg border px-3 py-2 text-xs font-semibold " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5")}>One mini-app</button>
-            </div>
-            {scopeType === "app" && (
-              <select value={appId} onChange={(event) => { setAppId(event.target.value); setResult(null); }} disabled={busy}
-                className="mt-2 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4">
-                {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => <option key={id} value={id}>{app.name}</option>)}
-              </select>
-            )}
-          </div>
-        </section>
-
-        <section className="mt-5 rounded-xl border border-color_3 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-color_5">3. Operation</p>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(["copy", "move", "update", "delete"] as const).map((item) => (
-              <button key={item} type="button" aria-pressed={mode === item} disabled={busy}
-                onClick={() => { setMode(item); setSwitchActive(false); setResult(null); }}
-                className={"rounded-lg border px-3 py-2.5 text-sm font-semibold capitalize transition " + (mode === item ? "border-color_6 bg-color_6 text-white" : "border-color_3 text-color_5 hover:bg-color_2")}>
-                {item}
-              </button>
+      {(busy || result || error) && (
+        <>
+          <div className="border-t border-color_3 pt-4">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-color_5">Operation details</p>
+            {[
+              ["Action", ACTIONS.find((item) => item.id === (result?.mode ?? mode))?.label ?? selectedAction.label],
+              ["Source", LABELS[result?.sourceKey ?? source as DatabaseKey] ?? "Not selected"],
+              ["Destination", (result?.targetKeys ?? targets).map((key) => LABELS[key]).join(", ") || "Not required"],
+              ["Data scope", scopeLabel],
+            ].map(([label, value]) => (
+              <div key={label} className="flex items-start justify-between gap-3 py-1.5 text-xs">
+                <span className="text-color_5">{label}</span><span className="text-right font-medium text-color_4">{value}</span>
+              </div>
             ))}
           </div>
-          <p className="mt-3 text-xs leading-5 text-color_5">
-            {mode === "copy" && "Copy every source record to the destination. Matching IDs are overwritten; destination-only records remain."}
-            {mode === "move" && "Verify the destination first, then clear the source. Pause app writes before moving."}
-            {mode === "update" && "Update only matching IDs already at the destination. Missing source IDs are skipped."}
-            {mode === "delete" && "Permanently delete the selected data from the source database. No destination is needed."}
-          </p>
+          {result && (
+            <div className="mt-3 border-t border-color_3 pt-4">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-color_5">Record summary</p>
+              <div className="flex items-center justify-between py-1 text-xs"><span className="text-color_5">Records processed</span><strong className="text-color_4">{formatCount(completedCount)}</strong></div>
+              <div className="flex items-center justify-between py-1 text-xs"><span className="text-color_5">Collections failed</span><strong className={failedCollections.length ? "text-red-600" : "text-color_4"}>{formatCount(failedCollections.length)}</strong></div>
+              <div className="mt-3 space-y-2">
+                {result.results.map((item) => (
+                  <div key={item.collection} className="rounded-lg border border-color_3 p-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0 truncate font-medium text-color_4">{item.collection}</span>
+                      <span className={item.status === "failed" ? "shrink-0 text-red-600" : "shrink-0 text-emerald-600"}>{item.status === "failed" ? "Failed" : "Done"}</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-color_5">{formatCount(item.transferredCount)} records{item.message ? " · " + item.message : ""}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {error && !result?.error && (
+            <div role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-300">
+              <div className="mb-1 flex items-center gap-2 font-semibold"><CircleAlert size={14}/> Error details</div>{error}
+            </div>
+          )}
+        </>
+      )}
 
-          {mode !== "delete" ? (
-            <div className="mt-5 border-t border-color_3 pt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-color_5">4. Destination database(s)</p>
-              <div className="flex flex-wrap gap-2">
-                {inventory.map((item) => {
-                  const checked = targets.includes(item.key);
-                  const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
+      {!busy && (result || error) && (
+        <div className="mt-4 flex items-center gap-2 text-[11px] text-color_5"><Clock3 size={13}/> Result stays here until you change the setup or start another operation.</div>
+      )}
+    </aside>
+  );
+
+  return (
+    <main className={embedded ? "w-full space-y-4 text-color_4" : "min-h-screen bg-color_1 px-4 py-8 text-color_4 sm:px-6"}>
+      <style jsx>{`
+        @keyframes migration-liquid-settle {
+          0% { transform: translateX(var(--liquid-x)) scaleX(.94); }
+          38% { transform: translateX(var(--liquid-x)) scaleX(1.12); }
+          72% { transform: translateX(var(--liquid-x)) scaleX(.97); }
+          100% { transform: translateX(var(--liquid-x)) scaleX(1); }
+        }
+        .migration-liquid { animation: migration-liquid-settle 520ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
+        @media (prefers-reduced-motion: reduce) { .migration-liquid { animation: none; } }
+      `}</style>
+
+      <div className={embedded ? "w-full" : "mx-auto max-w-7xl"}>
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_5">Super Admin · Database Manager</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-color_4">Data Migration</h1>
+            <p className="mt-1 text-sm text-color_5">Move data between connected databases.</p>
+          </div>
+          <button type="button" onClick={() => void refresh()} disabled={loading || busy} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 disabled:opacity-50">
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""}/> Refresh
+          </button>
+        </div>
+
+        {error && !result && <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300"><CircleAlert size={17} className="mt-0.5 shrink-0"/>{error}</div>}
+
+        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+          <section className="min-w-0 space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
+                <div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-wide text-color_5">From</span><span className="text-xs text-color_5">Source database</span></div>
+                <div className="mb-3 flex items-center gap-2"><Database size={19} className="text-color_5"/><span className="font-semibold text-color_4">{sourceInfo?.name ?? "Choose a source"}</span></div>
+                {sourceInfo && <span className={"mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium " + (sourceInfo.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-red-500/10 text-red-600")}>{sourceInfo.connected ? "Connected" : "Unavailable"}</span>}
+                <label className="block">
+                  <span className="sr-only">Select source database</span>
+                  <select value={source} onChange={(event) => chooseSource(event.target.value)} disabled={loading || busy} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4 outline-none focus:border-color_6">
+                    <option value="">Select source</option>
+                    {inventory.map((item) => <option key={item.key} value={item.key} disabled={!item.connected}>{item.name}{item.connected ? "" : " · unavailable"}</option>)}
+                  </select>
+                </label>
+                {sourceInfo && <p className="mt-2 text-[11px] text-color_5">{formatCount(sourceInfo.collectionCount)} collections · {formatCount(sourceInfo.recordCount)} records</p>}
+              </div>
+
+              <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
+                <div className="mb-3 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-wide text-color_5">To</span><span className="text-xs text-color_5">Destination database</span></div>
+                <div className="mb-3 flex min-h-7 items-center gap-2"><Database size={19} className="text-color_5"/><span className="font-semibold text-color_4">{mode === "delete" ? "Not required" : targets.length ? targets.map((key) => LABELS[key]).join(" + ") : "Choose destination"}</span></div>
+                {mode === "delete" ? (
+                  <span className="inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[11px] text-color_5">Delete uses the source only</span>
+                ) : (
+                  <div className="relative">
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4">
+                        <span>{targets.length ? targets.length + " destination" + (targets.length > 1 ? "s" : "") + " selected" : "Select destination"}</span>
+                        <ChevronDown size={15} className="text-color_5 transition group-open:rotate-180"/>
+                      </summary>
+                      <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+                        {inventory.map((item) => {
+                          const checked = targets.includes(item.key);
+                          const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
+                          return (
+                            <label key={item.key} className={"flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs " + (disabled ? "cursor-not-allowed opacity-45" : "cursor-pointer hover:bg-color_1")}>
+                              <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => toggleTarget(item.key, event.target.checked)} className="accent-current"/>
+                              <span className="flex-1 text-color_4">{item.name}</span>
+                              <span className="text-[10px] text-color_5">{item.connected ? "Connected" : "Unavailable"}</span>
+                            </label>
+                          );
+                        })}
+                        <p className="px-2.5 pb-1 pt-2 text-[10px] text-color_5">Choose up to two connected destinations.</p>
+                      </div>
+                    </details>
+                  </div>
+                )}
+                {mode !== "delete" && targets.length > 0 && <p className="mt-2 text-[11px] text-color_5">{targets.length} destination{targets.length > 1 ? "s" : ""} selected</p>}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div><h2 className="text-sm font-semibold text-color_4">Choose action</h2><p className="mt-1 text-xs text-color_5">Select an operation to prepare the transfer.</p></div>
+                <span className="text-[11px] text-color_5">Liquid selector</span>
+              </div>
+              <div className="relative grid grid-cols-4 gap-1 rounded-2xl bg-color_1 p-1.5" role="group" aria-label="Choose migration action">
+                <div key={mode} className="migration-liquid pointer-events-none absolute bottom-1.5 left-1.5 top-1.5 w-[calc(25%-6px)] rounded-xl shadow-sm" style={{ backgroundColor: selectedAction.color, ["--liquid-x" as string]: `calc(${selectedIndex} * (100% + 6px))`, transform: `translateX(calc(${selectedIndex} * (100% + 6px)))` }} />
+                {ACTIONS.map((item) => {
+                  const Icon = item.icon;
+                  const active = mode === item.id;
                   return (
-                    <label key={item.key} className={"inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs transition " + (checked ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5") + (disabled ? " cursor-not-allowed opacity-45" : " hover:border-color_6")}>
-                      <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => toggleTarget(item.key, event.target.checked)} />
-                      <span>{item.name}</span>
-                    </label>
+                    <button key={item.id} type="button" aria-pressed={active} disabled={busy} onClick={() => { setMode(item.id); setDragPercent(0); setResult(null); setError(""); }} className={"relative z-10 flex min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-3 text-xs font-semibold transition-colors duration-200 disabled:opacity-60 " + (active ? "text-white" : "text-color_5 hover:text-color_4")}>
+                      <Icon size={18} strokeWidth={1.8}/><span>{item.label}</span>
+                    </button>
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-color_5">{loading ? "Checking database connections…" : "Select up to two connected targets."}</p>
+              <p className="mt-3 text-xs leading-5 text-color_5">
+                {mode === "copy" && "Copy source records to each destination. Matching IDs are overwritten; destination-only records stay."}
+                {mode === "move" && "Verify each destination, then remove the transferred records from the source."}
+                {mode === "update" && "Update matching IDs at each destination. Records that do not exist there are skipped."}
+                {mode === "delete" && "Permanently remove the selected data from the source. No destination is needed."}
+              </p>
             </div>
-          ) : (
-            <div className="mt-5 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-300">
-              Delete works on the selected source database only. Choose Full database or One mini-app carefully.
+
+            <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-color_4">Data scope</h2>
+                <span className="text-xs text-color_5">{scopeLabel}</span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setResult(null); }} className={"rounded-lg border px-3 py-2 text-xs font-semibold transition " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5 hover:bg-color_1")}>Full database</button>
+                <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setResult(null); }} className={"rounded-lg border px-3 py-2 text-xs font-semibold transition " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5 hover:bg-color_1")}>One mini-app</button>
+                {scopeType === "app" && (
+                  <select value={appId} onChange={(event) => { setAppId(event.target.value); setResult(null); }} disabled={busy} className="min-w-0 flex-1 rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs text-color_4">
+                    {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => <option key={id} value={id}>{app.name}</option>)}
+                  </select>
+                )}
+              </div>
+              {mode !== "delete" && targets.length === 1 && (
+                <label className="mt-3 flex items-start gap-2 text-xs text-color_5">
+                  <input type="checkbox" checked={switchActive} onChange={(event) => setSwitchActive(event.target.checked)} disabled={busy} className="mt-0.5"/>
+                  Also make the destination the active MainApp database
+                </label>
+              )}
             </div>
-          )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-color_3 pt-4">
-            {mode !== "delete" ? (
-              <label className={"inline-flex items-start gap-2 text-xs text-color_5 " + (targets.length !== 1 ? "opacity-50" : "")}>
-                <input type="checkbox" checked={switchActive} onChange={(event) => setSwitchActive(event.target.checked)} disabled={targets.length !== 1 || busy} className="mt-0.5"/>
-                Also make the target the active MainApp database
-              </label>
-            ) : <span className="text-xs text-color_5">No automatic database switch.</span>}
-            <ActionButton type="button" onClick={activateTransfer} disabled={!canRun} isLoading={busy} loadingText="Working…"
-              icon={<ArrowRight size={16}/>} className="rounded-lg bg-color_6 px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
-              {mode === "delete" ? "Delete data" : mode === "update" ? "Update data" : mode === "move" ? "Move data" : "Copy data"}
-            </ActionButton>
+            <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-color_4">{canRun ? `Ready to ${operationLabel}?` : "Complete the setup to continue"}</h2>
+                <span className="rounded-full px-2.5 py-1 text-[11px] font-medium" style={{ color: selectedAction.ink, backgroundColor: selectedAction.soft }}>{selectedAction.label} selected</span>
+              </div>
+              <div
+                ref={trackRef}
+                role="slider"
+                aria-label={`Slide to ${operationLabel} data`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(dragPercent)}
+                aria-disabled={!canRun}
+                tabIndex={canRun ? 0 : -1}
+                onPointerDown={(event) => {
+                  if (!canRun) return;
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  updateDragFromPointer(event.clientX);
+                }}
+                onPointerMove={(event) => {
+                  if (event.currentTarget.hasPointerCapture(event.pointerId) && canRun) updateDragFromPointer(event.clientX);
+                }}
+                onPointerUp={(event) => {
+                  if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+                  finishDrag();
+                }}
+                onPointerCancel={() => setDragPercent(0)}
+                onKeyDown={(event) => {
+                  if (!canRun) return;
+                  if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
+                  if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
+                  if (event.key === "Home") setDragPercent(0);
+                  if (event.key === "End") setDragPercent(100);
+                  if (event.key === "Enter" && dragPercent >= 92) void activateTransfer();
+                }}
+                className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (canRun ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-50")}
+                style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y", ["--tw-ring-color" as string]: selectedAction.color }}
+              >
+                <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `calc((100% - 8px) * ${dragPercent / 100} + 48px)`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }} />
+                <div className="absolute inset-0 flex items-center justify-center px-14 text-sm font-semibold" style={{ color: selectedAction.ink }}>
+                  {busy ? "Working…" : `Slide to ${operationLabel}`}
+                </div>
+                <div className="absolute bottom-1 left-1 top-1 flex w-12 items-center justify-center rounded-full text-white shadow-md transition-transform duration-75" style={{ backgroundColor: selectedAction.color, transform: `translateX(calc((100cqw - 56px) * ${dragPercent / 100}))` }}>
+                  <ArrowRight size={21}/>
+                </div>
+              </div>
+              <p className="mt-2 text-center text-[11px] text-color_5">{canRun ? "Drag the handle all the way across to start. Release early and it returns to the start." : loading ? "Checking database connections…" : mode === "delete" ? "Choose a connected source database." : "Choose a connected source and at least one destination."}</p>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-color_3 pt-3 text-[11px] text-color_5">
+                <span>{mode === "delete" ? "Source only" : targets.length + " destination" + (targets.length === 1 ? "" : "s")}</span>
+                <span>Super Admin operation</span>
+              </div>
+            </div>
+          </section>
+
+          <div className="xl:sticky xl:top-4">
+            <button type="button" onClick={() => setShowMobileMonitor((value) => !value)} className="mb-2 flex w-full items-center justify-between rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm font-semibold text-color_4 xl:hidden">
+              <span>Migration monitor</span><ChevronDown size={16} className={showMobileMonitor ? "rotate-180 transition" : "transition"}/>
+            </button>
+            <div className={showMobileMonitor || busy || result || error ? "block" : "hidden xl:block"}>{monitor}</div>
           </div>
-          <p className="mt-3 text-[11px] leading-5 text-color_5">All operations require Super Admin access. Move and Delete ask for confirmation. Move verifies the target before clearing the source.</p>
-        </section>
-
-        {error && <div role="alert" className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/40 p-4 text-sm text-red-600"><CircleAlert size={18} className="mt-0.5 shrink-0"/><span>{error}</span></div>}
-
-        {result && <section className="mt-5 rounded-xl border border-color_3 p-5">
-          <div className="flex items-center gap-2"><CheckCircle2 size={18} className={result.ok ? "text-emerald-600" : "text-amber-600"}/><h2 className="text-lg font-semibold">{result.ok ? "Operation complete" : "Operation stopped"}</h2></div>
-          <p className="mt-1 text-xs text-color_5">{result.ok ? (result.mode === "delete" ? "Selected source records were deleted and verified." : result.mode === "move" ? "Targets were verified and source cleanup completed." : result.mode === "update" ? "Matching destination records were updated; source-only records were skipped." : "Source records were copied. Matching IDs were overwritten; destination-only records remain.") : (result.mode === "delete" ? "Delete may have completed for earlier collections before stopping. Check every collection status before retrying." : result.mode === "move" ? "A failed Move may have started source cleanup after target verification. Check every collection status before retrying." : "The source remains intact, but the destination may contain partial changes. Check every collection status before retrying.")}</p>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[480px] text-left text-xs">
-              <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Collection</th><th className="py-2 pr-3">Records</th><th className="py-2 pr-3">Status</th><th className="py-2">Targets</th></tr></thead>
-              <tbody>{result.results.map((item) => <tr key={item.collection} className="border-b border-color_3 last:border-0">
-                <td className="py-3 pr-3 font-medium">{item.collection}</td>
-                <td className="py-3 pr-3">{formatCount(item.transferredCount)}</td>
-                <td className="py-3 pr-3 capitalize">{item.status}</td>
-                <td className="py-3">{Object.entries(item.targetCounts).map(([key, count]) => LABELS[key as DatabaseKey] + ": " + formatCount(count)).join(" · ") || "—"}{item.message && <span className="mt-1 block text-[10px] text-amber-600">{item.message}</span>}</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
-        </section>}
+        </div>
       </div>
     </main>
   );
