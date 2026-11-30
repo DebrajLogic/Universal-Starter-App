@@ -219,6 +219,7 @@ export function DatabaseManager({ activeTab }: Props) {
           <div><h2 className="text-lg font-semibold text-color_4">Database usage</h2><p className="mt-1 text-sm text-color_5">See storage estimates and database requests.</p></div>
           <button type="button" onClick={refreshUsage} disabled={usageLoading} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_4 hover:bg-color_2 disabled:opacity-50"><RefreshCw size={14} className={usageLoading ? "animate-spin" : ""}/> Refresh</button>
         </div>
+        {error && <Notice danger>{error}</Notice>}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
@@ -251,6 +252,15 @@ export function DatabaseManager({ activeTab }: Props) {
             </div>
           ) : <div className="mt-5 rounded-lg border border-dashed border-color_3 p-8 text-center text-sm text-color_5"><Activity className="mx-auto mb-2" size={22}/>No database requests have been recorded in this server process yet.</div>}
           <p className="mt-3 text-[11px] text-color_5">{requestMetrics?.note ?? "Request counts reset when the server process restarts."}</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[440px] text-left text-xs">
+              <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Database</th><th className="py-2 pr-3">Requests</th><th className="py-2 pr-3">Failed</th><th className="py-2">Avg. time</th></tr></thead>
+              <tbody>{(["local-json", "appwrite", "mongodb"] as const).map((key) => {
+                const item = requestMetrics?.byDatabase[key];
+                return <tr key={key} className="border-b border-color_3 last:border-0"><td className="py-2 pr-3">{DATABASE_LABELS[key]}</td><td className="py-2 pr-3">{formatCount(item?.total ?? 0)}</td><td className="py-2 pr-3">{formatCount(item?.failed ?? 0)}</td><td className="py-2">{item?.averageMs ?? 0} ms</td></tr>;
+              })}</tbody>
+            </table>
+          </div>
         </Panel>
 
         <Panel>
