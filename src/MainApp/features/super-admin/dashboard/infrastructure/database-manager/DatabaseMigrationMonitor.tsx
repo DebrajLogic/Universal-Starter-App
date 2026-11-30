@@ -57,7 +57,8 @@ export default function DatabaseMigrationMonitor({
   const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
   const completedCollections = result?.results.filter((item) => item.status !== "failed") ?? [];
   const hasPartialResult = Boolean(result && !result.ok && completedCollections.length > 0);
-  const selectedAction = ACTIONS.find((item) => item.id === mode) ?? ACTIONS[0];
+  const selectedAction = ACTIONS.find((item) => item.id === (result?.mode ?? mode)) ?? ACTIONS[0];
+  const runningLabel: Record<ManagedMigrationMode, string> = { copy: "Copying", move: "Moving", update: "Updating", delete: "Deleting" };
   const resultMessage = result?.ok
     ? (result.mode ?? mode) === "delete"
       ? "The selected source data has been deleted and verified."
@@ -73,7 +74,7 @@ export default function DatabaseMigrationMonitor({
       : error;
 
   return (
-    <aside className="min-w-0 bg-color_1 p-4 sm:p-5 lg:h-full lg:min-h-[620px] lg:border-l lg:border-color_3 lg:p-6" aria-live="polite">
+    <aside className="min-w-0 bg-color_1 p-4 sm:p-5 lg:h-full lg:min-h-[620px] lg:p-6" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p>
@@ -104,7 +105,7 @@ export default function DatabaseMigrationMonitor({
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-color_3 text-color_5"><Database size={28}/></div>
         )}
         <h3 className="text-base font-semibold text-color_4">
-          {busy ? "Copying data" : result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : result || error ? "Operation needs attention" : "Ready when you are"}
+          {busy ? `${runningLabel[mode]} data` : result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : result || error ? "Operation needs attention" : "Ready when you are"}
         </h3>
         <p className="max-w-xs text-xs leading-5 text-color_5">
           {busy
