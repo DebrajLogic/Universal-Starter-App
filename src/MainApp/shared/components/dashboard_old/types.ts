@@ -94,4 +94,6 @@ export type ShellProps = {
   wrapperClassName?: string;
   /** viewport keeps the legacy sizing; parent fills a height-constrained parent. */
   heightMode?: "viewport" | "parent";
+  /** Set from a server-checked session when the page already knows the role. */
+  isSuperAdmin?: boolean;
 };
