@@ -8,7 +8,7 @@ import type { Review } from "../../../shared/types";
 import type { OrderRecord, OrderItem } from "../orders.types";
 import { money } from "../../../shared/lib/formatters";
 import { ProductArt } from "../../catalog/components/ProductArt";
-import { OrderProgress, StatusPill } from "./OrderStatus";
+import { StatusPill } from "./OrderStatus";
 
 export function CustomerOrderCard({
   order,
