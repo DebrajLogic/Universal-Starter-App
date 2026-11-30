@@ -13,5 +13,5 @@ export async function CustomerDashboardView({ tab = "overview", slug = [] }: { t
   const [orders, reviews, accountNotifications] = await Promise.all([
     getCustomerOrders(), getCustomerReviews(), notifications.getForUser(user.id),
   ]);
-  return <EcommerceShell slug={slug}><CustomerAccountClient user={user} orders={orders} reviews={reviews} initialNotifications={accountNotifications} tab={tab} /></EcommerceShell>;
+  return <EcommerceShell slug={slug} activeTitle="Customer dashboard" showDashboardFooter><CustomerAccountClient user={user} orders={orders} reviews={reviews} initialNotifications={accountNotifications} tab={tab} /></EcommerceShell>;
 }
