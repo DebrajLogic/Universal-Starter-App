@@ -65,10 +65,10 @@ function formatBytes(value: number | null | undefined) {
   if (value < 1024) return value + " B";
   const units = ["KB", "MB", "GB", "TB"];
   let size = value / 1024;
-  let unit = units[0];
+  let unit = "KB";
   for (let index = 1; size >= 1024 && index < units.length; index += 1) {
     size /= 1024;
-    unit = units[index];
+    unit = units[index] ?? unit;
   }
   return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
 }
