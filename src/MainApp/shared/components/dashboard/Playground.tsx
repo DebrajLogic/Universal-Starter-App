@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
+  Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2, ChevronDown,
   CircleHelp, ClipboardList, Code2, Command, Component, LayoutDashboard,
-  MapPin, Package, Search, Settings2, ShoppingBag, Star, UserRound, Users,
+  Package, Search, Settings2, ShoppingBag, Star, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Shell, type DashboardFeatures } from "./Shell";
@@ -18,10 +18,13 @@ import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashb
 import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabBulkProducts";
 import { DashboardLabCategoriesManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabCategoriesManager";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
+import { ThemeStudio } from "@/shared/themes/ThemeStudio";
+import { notifications, notify } from "@/MainApp";
+import { CustomerNotificationList } from "@/mini-apps/ecommerce/features/customer/components/CustomerNotificationList";
 
 type DashboardTab =
   | "overview" | "products" | "store-orders" | "reviews" | "analytics"
-  | "account-profile" | "account-orders" | "account-addresses" | "account-settings"
+  | "account-overview" | "account-orders" | "account-notifications" | "account-settings"
   | "developer-shell" | "developer-components" | "developer-navigation";
 
 type LabSubTab = { id: string; label: string; value: string; href: string };
@@ -43,10 +46,10 @@ const navGroups = [
   {
     label: "My Account",
     items: [
-      { id: "account-profile", label: "Profile", href: route("account-profile", "profile-main"), icon: UserRound },
-      { id: "account-orders", label: "My Orders", href: route("account-orders", "orders-main"), icon: ClipboardList },
-      { id: "account-addresses", label: "Addresses", href: route("account-addresses", "addresses-main"), icon: MapPin },
-      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-main"), icon: Settings2 },
+      { id: "account-overview", label: "Overview", href: route("account-overview", "account-overview-main"), icon: LayoutDashboard },
+      { id: "account-orders", label: "My Orders", href: route("account-orders", "orders-all"), icon: ClipboardList },
+      { id: "account-notifications", label: "Notifications", href: route("account-notifications", "notifications-all"), icon: Bell },
+      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-general"), icon: Settings2 },
     ],
   },
   {
@@ -80,10 +83,15 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
       make("reviews-hidden", "Hidden", "reviews-hidden"),
     ];
     case "analytics": return [make("analytics-main", "Analytics", "analytics-main")];
-    case "account-profile": return [make("profile-main", "Personal details", "profile-main"), make("profile-security", "Security", "profile-security")];
+    case "account-overview": return [make("account-overview-main", "Overview", "account-overview-main")];
     case "account-orders": return [make("orders-all", "All orders", "orders-all"), make("orders-active", "In progress", "orders-active"), make("orders-completed", "Completed", "orders-completed")];
-    case "account-addresses": return [make("addresses-saved", "Saved addresses", "addresses-saved"), make("addresses-recent", "Recent orders", "addresses-recent")];
-    case "account-settings": return [make("settings-general", "General", "settings-general"), make("settings-notifications", "Notifications", "settings-notifications")];
+    case "account-notifications": return [make("notifications-all", "All notifications", "notifications-all"), make("notifications-unread", "Unread", "notifications-unread")];
+    case "account-settings": return [
+      make("settings-general", "General", "settings-general"),
+      make("settings-appearance", "Appearance", "settings-appearance"),
+      make("settings-security", "Security", "settings-security"),
+      make("settings-notifications", "Notifications", "settings-notifications"),
+    ];
     case "developer-shell": return [make("shell-main", "Shell Playground", "shell-main")];
     case "developer-components": return [make("components-ui", "UI Elements", "components-ui"), make("components-feedback", "Feedback", "components-feedback"), make("components-data", "Data Display", "components-data")];
     case "developer-navigation": return [make("navigation-sidebar", "Sidebar", "navigation-sidebar"), make("navigation-tabs", "Sub-tabs", "navigation-tabs"), make("navigation-routes", "Routes", "navigation-routes")];
@@ -167,7 +175,7 @@ export function Playground({ data }: PlaygroundProps) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
     "overview", "products", "store-orders", "reviews", "analytics",
-    "account-profile", "account-orders", "account-addresses", "account-settings",
+    "account-overview", "account-orders", "account-notifications", "account-settings",
     "developer-shell", "developer-components", "developer-navigation",
   ];
   const requestedTab = searchParams.get("tab") as DashboardTab | null;
@@ -189,6 +197,9 @@ export function Playground({ data }: PlaygroundProps) {
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [orderAlerts, setOrderAlerts] = useState(true);
   const [compactRows, setCompactRows] = useState(false);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
+  const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
   const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
 
   function toggleFeature(key: keyof DashboardFeatures) {
@@ -293,8 +304,8 @@ export function Playground({ data }: PlaygroundProps) {
 
   const accountLabels: Record<DashboardTab, string> = {
     overview: "Overview", products: "Products", "store-orders": "Orders", reviews: "Reviews", analytics: "Analytics",
-    "account-profile": "Profile", "account-orders": "My Orders",
-    "account-addresses": "Addresses", "account-settings": "Settings",
+    "account-overview": "Overview", "account-orders": "My Orders",
+    "account-notifications": "Notifications", "account-settings": "Settings",
     "developer-shell": "Shell", "developer-components": "Components",
     "developer-navigation": "Navigation",
   };
@@ -303,7 +314,31 @@ export function Playground({ data }: PlaygroundProps) {
     if (activeSubTab === "orders-completed") return order.status === "delivered";
     return true;
   });
+  const visibleNotifications = accountNotifications.filter((item) =>
+    activeSubTab !== "notifications-unread" || !item.read_at
+  );
   const savedAddresses = [...new Set(data.accountOrders.map((order) => order.address.trim()).filter(Boolean))];
+
+  async function markAccountNotificationRead(id: string) {
+    try {
+      await notifications.markRead(id);
+      setAccountNotifications((current) => current.map((item) =>
+        item.id === id ? { ...item, read_at: new Date().toISOString() } : item
+      ));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Could not mark notification as read.");
+    }
+  }
+
+  async function removeAccountNotification(id: string) {
+    try {
+      await notifications.remove(id);
+      setAccountNotifications((current) => current.filter((item) => item.id !== id));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Could not delete notification.");
+    }
+  }
+
   const accountView = (
     <section className="space-y-5">
       <div>
@@ -311,12 +346,19 @@ export function Playground({ data }: PlaygroundProps) {
         <h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2>
         <p className="mt-1 text-sm text-color_5">Your account details and store activity, all in one place.</p>
       </div>
-      {activeTab === "account-profile" && activeSubTab === "profile-main" && (
+
+      {activeTab === "account-overview" && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(240px,0.8fr)]">
           <article className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
             <div className="flex items-center gap-4 border-b border-color_3 pb-5">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">{data.currentUser.name.split(/\s+/).map(part => part[0] || "").slice(0,2).join("").toUpperCase()}</span>
-              <div className="min-w-0"><h3 className="text-base font-bold">{data.currentUser.name}</h3><p className="mt-1 truncate text-sm text-color_5">{data.currentUser.email}</p><span className="mt-2 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">{data.currentUser.role.replace("_", " ")}</span></div>
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-color_6 text-lg font-bold text-white">
+                {data.currentUser.name.split(/\\s+/).map(part => part[0] || "").slice(0, 2).join("").toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold">{data.currentUser.name}</h3>
+                <p className="mt-1 truncate text-sm text-color_5">{data.currentUser.email}</p>
+                <span className="mt-2 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide">{data.currentUser.role.replace("_", " ")}</span>
+              </div>
             </div>
             <div className="grid gap-4 pt-5 sm:grid-cols-2">
               <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Full name</p><p className="mt-1 text-sm font-semibold">{data.currentUser.name}</p></div>
@@ -329,41 +371,92 @@ export function Playground({ data }: PlaygroundProps) {
             <h3 className="text-sm font-bold">Account snapshot</h3>
             <div className="mt-4 space-y-4">
               <div className="flex items-center justify-between"><span className="text-xs text-color_5">Total orders</span><strong className="text-lg">{data.accountOrders.length}</strong></div>
-              <div className="flex items-center justify-between"><span className="text-xs text-color_5">In progress</span><strong className="text-lg">{data.accountOrders.filter(order => ["placed","processing","shipped"].includes(order.status)).length}</strong></div>
+              <div className="flex items-center justify-between"><span className="text-xs text-color_5">In progress</span><strong className="text-lg">{data.accountOrders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length}</strong></div>
               <div className="flex items-center justify-between"><span className="text-xs text-color_5">Saved addresses</span><strong className="text-lg">{savedAddresses.length}</strong></div>
+              <div className="flex items-center justify-between"><span className="text-xs text-color_5">Unread notifications</span><strong className="text-lg">{unreadNotificationCount}</strong></div>
             </div>
           </article>
         </div>
       )}
-      {activeTab === "account-profile" && activeSubTab === "profile-security" && (
-        <AccountSecurity
-          previewOnly
-          redirectTo="/login"
-        />
-      )}
+
       {activeTab === "account-orders" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span></div>
-          {accountOrders.length ? <DataTable compact={compactRows}><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order</th><th className="px-3 py-3">Date</th><th className="px-3 py-3">Products</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th></tr></thead><tbody>{accountOrders.map(order => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id.slice(0,8)}</td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td><td className="px-3 py-3"><OrderItemsPreview items={order.items} /></td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><span className="inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize text-color_5">{order.status}</span></td></tr>)}</tbody></DataTable> : <EmptyState label="No orders match this view yet." />}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-color_5">{accountOrders.length} {accountOrders.length === 1 ? "order" : "orders"} in this view</p>
+            <span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{activeSubTab === "orders-active" ? "In progress" : activeSubTab === "orders-completed" ? "Completed" : "All orders"}</span>
+          </div>
+          {accountOrders.length ? accountOrders.map((order) => {
+            const expanded = expandedOrderId === order.id;
+            return (
+              <article key={order.id} className={"overflow-hidden rounded-2xl border transition " + (expanded ? "border-color_6/50 bg-color_2" : "border-color_3 bg-color_2/60")}>
+                <button type="button" onClick={() => setExpandedOrderId((current) => current === order.id ? null : order.id)} aria-expanded={expanded} className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left sm:p-5">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold">Order #{order.id.slice(0, 8)}</p>
+                    <p className="mt-1 text-xs text-color_5">{dateLabel(order.createdAt)} · {order.itemCount} {order.itemCount === 1 ? "item" : "items"}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      {order.items.slice(0, 3).map((item, index) => <ProductThumb key={item.name + index} name={item.name} image={item.image} size="h-10 w-10" />)}
+                      {order.items.length > 3 && <span className="text-xs text-color_5">+{order.items.length - 3} more</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right"><p className="text-sm font-bold">{money(order.total)}</p><span className="mt-1 inline-flex rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold capitalize text-color_5">{order.status}</span></div>
+                    <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
+                  </div>
+                </button>
+                {expanded && (
+                  <div className="border-t border-color_3 px-4 py-4 sm:px-5">
+                    <h3 className="text-xs font-bold uppercase tracking-wide text-color_5">Items in this order</h3>
+                    <div className="mt-3 divide-y divide-color_3">
+                      {order.items.map((item, index) => <div key={item.name + index} className="flex items-center gap-3 py-3">
+                        <ProductThumb name={item.name} image={item.image} size="h-12 w-12" />
+                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-color_5">{item.quantity} × {money(item.price)}</p></div>
+                        <strong className="text-sm">{money(item.quantity * item.price)}</strong>
+                      </div>)}
+                    </div>
+                    <div className="mt-3 space-y-2 border-t border-color_3 pt-3 text-sm">
+                      <div className="flex justify-between"><span className="text-color_5">Subtotal</span><span>{money(order.subtotal)}</span></div>
+                      <div className="flex justify-between"><span className="text-color_5">Shipping</span><span>{order.shipping ? money(order.shipping) : "Free"}</span></div>
+                      <div className="flex justify-between font-bold"><span>Total</span><span>{money(order.total)}</span></div>
+                    </div>
+                    {order.address && <div className="mt-4 border-t border-color_3 pt-3"><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Delivery address</p><p className="mt-2 whitespace-pre-line text-sm leading-6">{order.address}</p></div>}
+                  </div>
+                )}
+              </article>
+            );
+          }) : <EmptyState label="No orders match this view yet." />}
         </div>
       )}
-      {activeTab === "account-addresses" && (
-        <div className="space-y-4">
-          <div><h3 className="text-sm font-bold">{activeSubTab === "addresses-recent" ? "Addresses from recent orders" : "Addresses on your orders"}</h3><p className="mt-1 text-xs text-color_5">These addresses come from your saved order records.</p></div>
-          {savedAddresses.length ? <div className="grid gap-3 md:grid-cols-2">{savedAddresses.map((address,index) => <article key={address} className="rounded-2xl border border-color_3 bg-color_2 p-5"><div className="flex items-center justify-between"><span className="text-xs font-bold">Address {index+1}</span><span className="rounded-full bg-color_3 px-2 py-1 text-[10px] text-color_5">{data.accountOrders.filter(order => order.address.trim() === address).length} orders</span></div><p className="mt-3 whitespace-pre-line text-sm leading-6 text-color_5">{address}</p></article>)}</div> : <EmptyState label="No delivery address appears in your order history yet." />}
+
+      {activeTab === "account-notifications" && (
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadNotificationCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span></div>
+          <CustomerNotificationList
+            notifications={visibleNotifications}
+            onMarkRead={(id) => void markAccountNotificationRead(id)}
+            onDelete={(id) => void removeAccountNotification(id)}
+            renderLink={(href) => <Link href={href} className="mt-2 inline-block text-xs font-semibold text-color_6 underline">Open</Link>}
+          />
         </div>
       )}
+
       {activeTab === "account-settings" && activeSubTab === "settings-general" && (
         <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-          <h3 className="text-sm font-bold">Workspace preferences</h3><p className="mt-1 text-xs text-color_5">These switches change this dashboard view only.</p>
+          <h3 className="text-sm font-bold">General preferences</h3><p className="mt-1 text-xs text-color_5">Choose how information appears in your dashboard.</p>
           <div className="mt-4 divide-y divide-color_3">
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Compact data rows</strong><span className="mt-1 block text-xs text-color_5">Use tighter spacing in list views.</span></span><input type="checkbox" checked={compactRows} onChange={event => setCompactRows(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
           </div>
         </div>
       )}
+      {activeTab === "account-settings" && activeSubTab === "settings-appearance" && <ThemeStudio />}
+      {activeTab === "account-settings" && activeSubTab === "settings-security" && (
+        <AccountSecurity
+          redirectTo="/login"
+          onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)}
+        />
+      )}
       {activeTab === "account-settings" && activeSubTab === "settings-notifications" && (
         <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Preview controls for this dashboard. They do not change server notification settings yet.</p>
+          <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Choose which account updates you want to see.</p>
           <div className="mt-4 divide-y divide-color_3">
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">Changes to your orders.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => setOrderAlerts(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
@@ -428,8 +521,8 @@ export function Playground({ data }: PlaygroundProps) {
 
   const titleMap: Record<DashboardTab, string> = {
     overview: "Store overview", products: "Products", "store-orders": "Orders", reviews: "Customer reviews", analytics: "Analytics",
-    "account-profile": "Profile", "account-orders": "My Orders",
-    "account-addresses": "Addresses", "account-settings": "Settings",
+    "account-overview": "Overview", "account-orders": "My Orders",
+    "account-notifications": "Notifications", "account-settings": "Settings",
     "developer-shell": "Shell", "developer-components": "Components",
     "developer-navigation": "Navigation",
   };
@@ -447,7 +540,7 @@ export function Playground({ data }: PlaygroundProps) {
       tabParam="tab"
       subTabParam="subtab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={route("account-profile", "profile-main")} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard</strong></div>}
+      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={route("account-overview", "account-overview-main")} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
       headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
