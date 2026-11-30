@@ -1,24 +1,15 @@
 // ============================================================================
 // MAINAPP DASHBOARD VIEW TYPES
-// Shared props and data shapes for the split dashboard viewport components.
+// Shared data and action contracts for each dashboard view component.
 // ============================================================================
 import type { Dispatch, SetStateAction } from "react";
-import Link from "next/link";
-import {
-  Activity, ArrowRight, ArrowUpRight, Boxes, CheckCircle2, CirclePause,
-  Component, Database, ShieldCheck,
-} from "lucide-react";
-import { DashboardStatCard } from "@/MainApp/ui";
-import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
-import DataManagerClient from "@/app/control-center/data-manager/DataManagerClient";
-import DatabaseMigrationStudio from "@/app/control-center/database-migration/DatabaseMigrationStudio";
 
-type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
-type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
-type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "providers" | "data" | "migration" | "appearance" | "inspector";
-type CheckState = "unknown" | "checking" | "online" | "offline";
-type AppEntry = [string, { name: string; description: string; enabled: boolean }];
-type Usage = Record<string, { bytes: number | null; note: string }>;
+export type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
+export type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
+export type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "providers" | "data" | "migration" | "appearance" | "inspector";
+export type CheckState = "unknown" | "checking" | "online" | "offline";
+export type AppEntry = [string, { name: string; description: string; enabled: boolean }];
+export type Usage = Record<string, { bytes: number | null; note: string }>;
 
 export type MainAppDashboardProps = {
   section: Section;
@@ -54,4 +45,10 @@ export type MainAppDashboardProps = {
   toggleComponentInspector: () => void;
   toggleMode: () => void;
   setTheme: (name: string) => void;
+};
+
+export type MainAppDashboardViewProps = MainAppDashboardProps & {
+  activeDbName: string;
+  activeAuthName: string;
+  pausedCount: number;
 };
