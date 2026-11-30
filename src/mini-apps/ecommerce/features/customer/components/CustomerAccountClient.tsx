@@ -63,7 +63,8 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
       title={page.title}
       description={page.description}
       roleLabel="Customer account"
-      wrapperClassName="mt-4"
+      wrapperClassName=""
+      heightMode="parent"
       navGroups={[{
         label: "Account",
         items: [
