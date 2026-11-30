@@ -19,7 +19,7 @@ export type DashboardLabData = {
   };
   orderStatusCounts: Record<DashboardLabOrderStatus, number>;
   dailySales: Array<{ label: string; revenue: number; orders: number }>;
-  topProducts: Array<{ id: string; name: string; category: string; image: string; units: number; revenue: number }>;
+  topProducts: Array<{ id: string; name: string; category: string; image: string; images: string[]; units: number; revenue: number }>;
   categorySales: Array<{ name: string; revenue: number }>;
   categories: string[];
   recentOrders: Array<{
@@ -44,12 +44,13 @@ export type DashboardLabData = {
     active: boolean;
     image: string;
   }>;
-  lowStockItems: Array<{ id: string; name: string; stock: number; category: string; image: string }>;
+  lowStockItems: Array<{ id: string; name: string; stock: number; category: string; image: string; images: string[] }>;
   reviews: Array<{
     id: string;
     customerName: string;
     productName: string;
     productImage: string;
+    productImages: string[];
     rating: number;
     body: string;
     visible: boolean;
