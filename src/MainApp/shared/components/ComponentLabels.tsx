@@ -165,7 +165,7 @@ export function ComponentLabelsOverlay({ enabled }: { enabled: boolean }) {
       {targets.map((target, index) => (
         <span
           key={target.id + "-" + index}
-          className="absolute inline-flex max-w-[min(80vw,360px)] -translate-y-1/2 truncate rounded-full border border-fuchsia-200 bg-fuchsia-700 px-2.5 py-1 font-mono text-[10px] font-bold leading-none text-white shadow-md ring-2 ring-white/90"
+          className="absolute inline-flex max-w-[min(80vw,360px)] -translate-y-1/2 truncate rounded-full border border-fuchsia-300/70 bg-fuchsia-700 px-2.5 py-1 font-mono text-[10px] font-bold leading-none text-white shadow-md"
           style={{ top: target.top, left: target.left }}
         >
           {target.id}
