@@ -18,6 +18,7 @@ export async function updateOrderStatus(id: string, status: unknown) {
   if (!existing.success) throw new Error("This order no longer exists or contains invalid data.");
   const updated = await db.update("ecom_orders", id, { status: parsedStatus.data });
   revalidatePath("/ecommerce/admin");
+  revalidatePath("/ecommerce/admin/lab");
   revalidatePath("/ecommerce/orders");
   return updated;
 }
