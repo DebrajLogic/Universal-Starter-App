@@ -22,10 +22,11 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
 
   // Read each collection once. The Playground uses these records for its live
   // dashboard views and admin controls, with the existing Ecommerce schemas.
-  const [rawProducts, rawOrders, rawReviews] = await Promise.all([
+  const [rawProducts, rawOrders, rawReviews, rawCategories] = await Promise.all([
     db.getAll<unknown>("ecom_products"),
     db.getAll<unknown>("ecom_orders"),
     db.getAll<unknown>("ecom_reviews"),
+    db.getAll<{ name?: string }>("ecom_categories"),
   ]);
 
   const products = rawProducts.flatMap((row) => {
@@ -143,6 +144,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       .map(([name, revenue]) => ({ name, revenue }))
       .sort((a, b) => b.revenue - a.revenue),
     currentUser: { id: user.id, name: user.name, email: user.email, role: user.role },
+    categories: [...new Set([...rawCategories.map(category => (category.name || "").trim()), ...products.map(product => product.category.trim())].filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     accountOrders: orders.filter((order) => order.user_id === user.id).map((order) => ({
       id: order.id,
       status: order.status,
@@ -150,14 +152,16 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       createdAt: order.created_at || "",
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
       address: order.address,
+      items: order.items.map(item => ({ name: item.name, image: item.image || productById.get(item.product_id)?.images?.[0] || productById.get(item.product_id)?.image || "", quantity: item.quantity })),
     })),
-    recentOrders: orders.slice(0, 8).map((order) => ({
+    recentOrders: orders.map((order) => ({
       id: order.id,
       customerName: order.customer_name || "Customer",
       status: order.status,
       total: order.total,
       createdAt: order.created_at || "",
       itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+      items: order.items.map(item => ({ name: item.name, image: item.image || productById.get(item.product_id)?.images?.[0] || productById.get(item.product_id)?.image || "", quantity: item.quantity })),
     })),
     products: productsForDashboard,
     lowStockItems,
