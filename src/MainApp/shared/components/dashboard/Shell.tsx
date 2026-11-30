@@ -124,7 +124,8 @@ export function Shell({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);\n  const [developerControlsOpen, setDeveloperControlsOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [developerControlsOpen, setDeveloperControlsOpen] = useState(false);
   const componentLabels = useComponentLabels(superAdminOverride);
   const [featureOverrides, setFeatureOverrides] = useState<Partial<DashboardFeatures>>({});
   const enabled = { ...DEFAULT_FEATURES, ...features, ...featureOverrides } as Required<DashboardFeatures>;
@@ -139,7 +140,8 @@ export function Shell({
   const showSidebar = enabled.sidebar && (
     hasNavigation ||
     (enabled.sidebarTop && !!sidebarTop) ||
-    (enabled.sidebarFooter && !!sidebarFooter) ||\n    componentLabels.isSuperAdmin
+    (enabled.sidebarFooter && !!sidebarFooter) ||
+    componentLabels.isSuperAdmin
   );
   const showRightDrawer = enabled.rightDrawer && !!rightDrawerSlot;
   const activeTab = searchParams.get(tabParam);
@@ -210,7 +212,19 @@ export function Shell({
           {enabled.footer && footerSlot && <Footer>{footerSlot}</Footer>}
         </div>
       </div>
-      {componentLabels.isSuperAdmin && !enabled.sidebar && (\n        <div className="fixed bottom-4 left-4 z-[90]">\n          {developerControlsOpen ? (\n            <div className="max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-color_3 bg-color_2 p-3 shadow-2xl">\n              <button type="button" onClick={() => setDeveloperControlsOpen(false)} className="mb-2 w-full rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close developer controls</button>\n              <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} features={developerFeatures} onToggleFeature={toggleShellFeature} />\n            </div>\n          ) : (\n            <button type="button" onClick={() => setDeveloperControlsOpen(true)} className="rounded-full border border-color_3 bg-color_2 px-4 py-3 text-xs font-semibold shadow-xl">Developer controls</button>\n          )}\n        </div>\n      )}\n      <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
+      {componentLabels.isSuperAdmin && !enabled.sidebar && (
+        <div className="fixed bottom-4 left-4 z-[90]">
+          {developerControlsOpen ? (
+            <div className="max-h-[80vh] w-72 overflow-y-auto rounded-2xl border border-color_3 bg-color_2 p-3 shadow-2xl">
+              <button type="button" onClick={() => setDeveloperControlsOpen(false)} className="mb-2 w-full rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Close developer controls</button>
+              <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} features={developerFeatures} onToggleFeature={toggleShellFeature} />
+            </div>
+          ) : (
+            <button type="button" onClick={() => setDeveloperControlsOpen(true)} className="rounded-full border border-color_3 bg-color_2 px-4 py-3 text-xs font-semibold shadow-xl">Developer controls</button>
+          )}
+        </div>
+      )}
+      <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
     </div>
   );
 }
