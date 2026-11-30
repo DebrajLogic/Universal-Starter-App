@@ -29,10 +29,9 @@ export {
 export type { DashboardLabData, DashboardLabOrderStatus, DashboardData, DashboardOrderStatus } from "./shared/components/dashboard";
 
 // ============================================================================
-// LEGACY MAINAPP DASHBOARD
-// TODO: Replace this implementation with the new Dashboard, then delete
-// dashboard_old and these compatibility exports.
+// COMPATIBILITY NAMES — all point to the new shared dashboard.
 // ============================================================================
+
 export {
   Shell,
   Sidebar,
@@ -64,9 +63,9 @@ export {
   type FooterProps,
   type NavigationItem as DashboardNavigationItem,
   type NavigationGroup as DashboardNavigationGroup,
-  type Features as DashboardShellFeatures,
+  type DashboardFeatures as DashboardShellFeatures,
   type SubTab as DashboardShellSubTab,
-} from "./shared/components/dashboard_old";
+} from "./shared/components/dashboard";
 
 export { DashboardStatCard } from "./shared/components/DashboardStatCard";
 export { DashboardCategoryTabs, type DashboardCategoryTab } from "./shared/components/DashboardCategoryTabs";
