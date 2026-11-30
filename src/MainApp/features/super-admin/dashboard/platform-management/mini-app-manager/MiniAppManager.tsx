@@ -1,4 +1,5 @@
 import { ManagerView } from "../../ManagerView";
+import { MiniAppControlCenter } from "./MiniAppControlCenter";
 
 export const MINI_APP_TABS = [
   { id: "apps-installed", label: "Installed Apps", value: "installed" },
@@ -7,20 +8,6 @@ export const MINI_APP_TABS = [
 ];
 
 const CONTENT = {
-  installed: {
-    title: "Installed mini-apps",
-    description: "Sample mini-apps available on this platform.",
-    stats: [
-      { label: "Installed", value: "6", detail: "Sample total" },
-      { label: "Active", value: "5", detail: "Sample active apps" },
-      { label: "Paused", value: "1", detail: "Sample paused app" },
-    ],
-    rows: [
-      { label: "Ecommerce", value: "Active", status: "healthy" as const },
-      { label: "Content Library", value: "Active", status: "healthy" as const },
-      { label: "Blog", value: "Paused", status: "warning" as const },
-    ],
-  },
   registry: {
     title: "Mini-app registry",
     description: "A placeholder for the platform app catalogue.",
@@ -29,7 +16,7 @@ const CONTENT = {
       { label: "Installed", value: "6", detail: "Sample total" },
     ],
     rows: [
-      { label: "Ecommerce", value: "Installed" },
+      { label: "E-Commerce", value: "Installed" },
       { label: "Content Library", value: "Installed" },
       { label: "Booking", value: "Available" },
     ],
@@ -42,7 +29,7 @@ const CONTENT = {
       { label: "Errors", value: "2", detail: "Sample count" },
     ],
     rows: [
-      { label: "Ecommerce", value: "Healthy", status: "healthy" as const },
+      { label: "E-Commerce", value: "Healthy", status: "healthy" as const },
       { label: "Content Library", value: "Healthy", status: "healthy" as const },
       { label: "Blog", value: "Needs review", status: "warning" as const },
     ],
@@ -52,6 +39,7 @@ const CONTENT = {
 type Props = { activeTab: string };
 
 export function MiniAppManager({ activeTab }: Props) {
-  const content = CONTENT[activeTab as keyof typeof CONTENT] ?? CONTENT.installed;
+  if (activeTab === "installed") return <MiniAppControlCenter />;
+  const content = CONTENT[activeTab as keyof typeof CONTENT] ?? CONTENT.registry;
   return <ManagerView {...content} />;
 }
