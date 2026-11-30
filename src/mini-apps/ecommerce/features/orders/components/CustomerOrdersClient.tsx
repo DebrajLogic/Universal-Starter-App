@@ -7,15 +7,12 @@ import { EmptyState } from "../../../shared/components/EmptyState";
 import { CustomerOrderCard } from "./CustomerOrderCard";
 import { DashboardCategoryTabs } from "@/MainApp/shared/components/DashboardCategoryTabs";
 
-type OrderFilter = "all" | OrderStatus;
+type OrderFilter = "all" | "active" | "completed";
 
 const ORDER_CATEGORIES: Array<{ id: OrderFilter; label: string }> = [
   { id: "all", label: "All orders" },
-  { id: "placed", label: "Placed" },
-  { id: "processing", label: "Processing" },
-  { id: "shipped", label: "Shipped" },
-  { id: "delivered", label: "Delivered" },
-  { id: "cancelled", label: "Cancelled" },
+  { id: "active", label: "In progress" },
+  { id: "completed", label: "Completed" },
 ];
 
 export function CustomerOrdersClient({
@@ -23,11 +20,13 @@ export function CustomerOrdersClient({
   initialReviews,
   userId,
   customerName,
+  compactRows = false,
 }: {
   orders: OrderRecord[];
   initialReviews: Review[];
   userId: string;
   customerName: string;
+  compactRows?: boolean;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [reviews, setReviews] = useState(initialReviews);
@@ -37,7 +36,11 @@ export function CustomerOrdersClient({
     ...category,
     count: category.id === "all" ? orders.length : orders.filter((order) => order.status === category.id).length,
   }));
-  const visibleOrders = orders.filter((order) => filter === "all" || order.status === filter);
+  const visibleOrders = orders.filter((order) => {
+    if (filter === "active") return ["placed", "processing", "shipped"].includes(order.status);
+    if (filter === "completed") return order.status === "delivered";
+    return true;
+  });
 
   if (!orders.length) {
     return <EmptyState title="No orders yet" description="Your next favourite is waiting." />;
@@ -60,6 +63,7 @@ export function CustomerOrdersClient({
               reviews={reviews}
               userId={userId}
               customerName={customerName}
+              compactRows={compactRows}
               expanded={expandedId === order.id}
               onToggle={() => setExpandedId(current => current === order.id ? null : order.id)}
               onReviewSaved={review => setReviews(current => {
