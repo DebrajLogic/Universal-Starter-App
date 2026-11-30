@@ -91,14 +91,6 @@ function relativeLabel(value: string) {
   return dateLabel(value);
 }
 
-function statusClass(status: DashboardLabOrderStatus) {
-  if (status === "delivered") return "bg-emerald-500/10 text-emerald-600";
-  if (status === "cancelled") return "bg-red-500/10 text-red-600";
-  if (status === "shipped") return "bg-blue-500/10 text-blue-600";
-  if (status === "processing") return "bg-amber-500/10 text-amber-600";
-  return "bg-color_3 text-color_5";
-}
-
 function MetricCard({ label, value, note, icon: Icon }: {
   label: string; value: string; note: string; icon: LucideIcon;
 }) {
@@ -208,7 +200,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
 
   const ordersView = (
     <section className="space-y-4">
-      <div><h2 className="text-lg font-bold">Orders</h2><p className="mt-1 text-sm text-color_5">A read-only view of your latest orders.</p></div>
+      <div><h2 className="text-lg font-bold">Orders</h2><p className="mt-1 text-sm text-color_5">Update order status right from its status pill.</p></div>
       {data.recentOrders.length ? <DataTable><thead className="bg-color_2 text-[10px] uppercase tracking-wide text-color_5"><tr><th className="px-3 py-3">Order ID</th><th className="px-3 py-3">Customer</th><th className="px-3 py-3">Items</th><th className="px-3 py-3">Total</th><th className="px-3 py-3">Status</th><th className="px-3 py-3">Created</th></tr></thead><tbody>{data.recentOrders.map((order) => <tr key={order.id} className="border-t border-color_3"><td className="px-3 py-3 font-semibold">#{order.id}</td><td className="px-3 py-3">{order.customerName}</td><td className="px-3 py-3">{order.itemCount}</td><td className="px-3 py-3 font-semibold">{money(order.total)}</td><td className="px-3 py-3"><EditableOrderStatus id={order.id} initialStatus={order.status} /></td><td className="px-3 py-3 text-color_5">{dateLabel(order.createdAt)}</td></tr>)}</tbody></DataTable> : <EmptyState label="No orders found." />}
     </section>
   );
@@ -263,7 +255,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{testCases.map((item) => <button key={item.key} type="button" aria-pressed={!!features[item.key]} onClick={() => toggleFeature(item.key)} className={"flex items-center justify-between rounded-lg border px-3 py-2.5 text-left text-xs font-semibold transition " + (features[item.key] ? "border-color_6 bg-color_1" : "border-color_3 bg-color_1/40 text-color_5")}>{item.label}<span className={"h-2 w-2 rounded-full " + (features[item.key] ? "bg-emerald-500" : "bg-color_3")} /></button>)}</div>
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-color_3 pt-4"><span className="text-xs font-semibold">Brand accent</span>{["var(--color-color_6)", "#2563eb", "#0f766e", "#c2410c", "#7c3aed"].map((color) => <button key={color} type="button" aria-label={"Set accent " + color} onClick={() => setAccent(color)} className="h-7 w-7 rounded-full border-2 border-color_3" style={{ backgroundColor: color }} />)}<button type="button" onClick={() => setShowBanner((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showBanner ? "Hide" : "Show"} banner slot</button><button type="button" onClick={() => setShowSidebarTop((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSidebarTop ? "Hide" : "Show"} sidebar top</button><button type="button" onClick={() => setShowSearch((value) => !value)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">{showSearch ? "Hide" : "Show"} search</button></div>
       </div>
-      <div className="rounded-xl border border-dashed border-color_3 p-5"><div className="flex items-start gap-3"><CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" /><div><h3 className="text-sm font-bold">Data source</h3><p className="mt-1 text-xs leading-5 text-color_5">The store data above is read from the Ecommerce products, orders, and reviews collections. This page does not write to those collections. Shell feature switches only change this browser view.</p></div></div></div>
+      <div className="rounded-xl border border-dashed border-color_3 p-5"><div className="flex items-start gap-3"><CircleHelp size={17} className="mt-0.5 shrink-0 text-color_5" /><div><h3 className="text-sm font-bold">Data source</h3><p className="mt-1 text-xs leading-5 text-color_5">The dashboard reads Ecommerce products, orders, and reviews. Product edits and order status changes save to the live collections. Shell feature switches only change this browser view.</p></div></div></div>
     </section>
   );
 
