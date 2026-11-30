@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import { Developer } from "./developer/Developer";
 import { ShellPlayground } from "./developer/Shell";
 import { notifications } from "@/shared/notifications";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
+import { saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 
 const route = (tab: DashboardTab, subtab: string) =>
   "/ecommerce/admin/dashboard?tab=" + tab + "&subtab=" + subtab;
@@ -116,13 +117,44 @@ export function DashboardClient({ data }: DashboardClientProps) {
   const [showBanner, setShowBanner] = useState(true);
   const [showSidebarTop, setShowSidebarTop] = useState(true);
   const [showSearch, setShowSearch] = useState(true);
-  const [emailUpdates, setEmailUpdates] = useState(true);
-  const [orderAlerts, setOrderAlerts] = useState(true);
+  const [emailUpdates, setEmailUpdates] = useState(data.notificationPreferences.emailUpdates);
+  const [orderAlerts, setOrderAlerts] = useState(data.notificationPreferences.orderAlerts);
   const [compactRows, setCompactRows] = useState(false);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
   const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
   const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
+
+  useEffect(() => {
+    const refreshNotifications = async () => {
+      try {
+        const latest = await notifications.getForUser(data.currentUser.id);
+        setAccountNotifications(latest);
+      } catch {
+        // Keep the current list visible if a refresh fails.
+      }
+    };
+    window.addEventListener("usa-notifications-change", refreshNotifications);
+    return () => window.removeEventListener("usa-notifications-change", refreshNotifications);
+  }, [data.currentUser.id]);
+
+  async function savePreferences(next: { emailUpdates: boolean; orderAlerts: boolean }) {
+    try {
+      const saved = await saveNotificationPreferences(next);
+      setEmailUpdates(saved.emailUpdates);
+      setOrderAlerts(saved.orderAlerts);
+      notify.success("Notification preferences saved.");
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Could not save notification preferences.");
+    }
+  }
+
+  const updateEmailUpdates = (value: boolean) => {
+    void savePreferences({ emailUpdates: value, orderAlerts });
+  };
+  const updateOrderAlerts = (value: boolean) => {
+    void savePreferences({ emailUpdates, orderAlerts: value });
+  };
 
   function toggleFeature(key: keyof DashboardFeatures) {
     setFeatures((current) => ({ ...current, [key]: !current[key] }));
@@ -202,9 +234,9 @@ export function DashboardClient({ data }: DashboardClientProps) {
     setExpandedOrderId={setExpandedOrderId}
     compactRows={compactRows}
     emailUpdates={emailUpdates}
-    setEmailUpdates={setEmailUpdates}
+    setEmailUpdates={updateEmailUpdates}
     orderAlerts={orderAlerts}
-    setOrderAlerts={setOrderAlerts}
+    setOrderAlerts={updateOrderAlerts}
     markAccountNotificationRead={markAccountNotificationRead}
     removeAccountNotification={removeAccountNotification}
   />;
