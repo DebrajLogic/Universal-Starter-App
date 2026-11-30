@@ -8,6 +8,7 @@ export type ResourceType = 'article' | 'link' | 'video' | 'note' | 'file';
 export interface LibraryResource {
   id: string;
   title: string;
+  slug?: string;
   description?: string;
   type: ResourceType;
   url?: string;
