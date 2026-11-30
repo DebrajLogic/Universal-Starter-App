@@ -115,11 +115,9 @@ export async function calculateDatabaseSize() {
         const adapter = await getDbAdapterByKey(provider);
         const listed = await adapter.listCollections();
 
-        // MongoDB's system collections are internal metadata. The shared
-        // record contract cannot safely read them, so they are reported as out of scope.
-        const collections = provider === "mongodb"
-          ? listed.filter((name) => !name.startsWith("system."))
-          : listed;
+        // Include system collections when the provider grants read access.
+        // The Mongo adapter exposes these as read-only; writes remain blocked.
+        const collections = listed;
 
         let bytes = 0;
         let records = 0;
