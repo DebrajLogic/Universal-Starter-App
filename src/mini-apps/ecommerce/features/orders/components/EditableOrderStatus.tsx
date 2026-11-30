@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import type { OrderStatus } from "../orders.types";
 
 const STATUS_STYLES: Record<OrderStatus, string> = {
-  placed: "bg-blue-500/10 text-blue-600",
+  placed: "bg-color_3 text-color_5",
   processing: "bg-amber-500/10 text-amber-600",
   shipped: "bg-blue-500/10 text-blue-600",
   delivered: "bg-emerald-500/10 text-emerald-600",
