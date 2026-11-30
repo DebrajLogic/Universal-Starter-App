@@ -157,20 +157,29 @@ export async function runManagedDatabaseOperation(input: {
       results.push(summary);
       for (const target of targetAdapters) {
         let changed = 0;
+        const updatedIds = new Set<string>();
         for (const record of records) {
           const existing = await target.db.getById<MigrationRecord>(collection, record.id);
-          if (mode === "copy" && existing) continue;
+          // Update touches matching IDs only. Copy and Move retain the existing
+          // migration behavior: upsert every source record into the destination.
+          if (mode === "update" && !existing) continue;
           await target.upsert(collection, record);
           changed += 1;
+          if (mode === "update") updatedIds.add(record.id);
         }
         const copied = await target.db.getAll<MigrationRecord>(collection);
         const byId = new Map(copied.map((record) => [record.id, record]));
-        const valid = records.every((record) => {
-          const targetRecord = byId.get(record.id);
-          if (!targetRecord) return false;
-          return mode === "copy" || stableSerialize(targetRecord) === stableSerialize(record);
-        });
-        if (!valid) throw new Error(target.key + " verification failed for " + collection + ". Source records were kept.");
+        const valid = mode === "update"
+          ? [...updatedIds].every((id) => {
+              const sourceRecord = records.find((record) => record.id === id);
+              const targetRecord = byId.get(id);
+              return Boolean(sourceRecord && targetRecord && stableSerialize(targetRecord) === stableSerialize(sourceRecord));
+            })
+          : records.every((record) => byId.has(record.id));
+        const exactCount = mode !== "move" || copied.length === records.length;
+        if (!valid || !exactCount) {
+          throw new Error(target.key + " verification failed for " + collection + ". Source records were kept.");
+        }
         summary.targetCounts[target.key] = copied.length;
         summary.transferredCount = Math.max(summary.transferredCount, changed);
       }
