@@ -3,7 +3,6 @@ import { auth } from "@/MainApp/server";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import type { BaseRecord } from "@/DB/db/db_contract";
-import { validateRecord } from "@/DB/validation";
 
 export type DatabaseKey = DatabaseAdapterKey;
 export type MigrationMode = "copy" | "move";
@@ -133,7 +132,6 @@ export async function runDatabaseMigration(input: {
         if (!record || typeof record.id !== "string" || !record.id.trim()) throw new Error("A record in " + collection + " has no valid ID.");
         if (ids.has(record.id)) throw new Error("Duplicate source ID found in " + collection + ": " + record.id);
         ids.add(record.id); 
-        validateRecord(collection, record);
         for (const target of targets) {
           if (!target.canStoreCollection(collection)) throw new Error(target.key + " cannot store collection name " + collection + ".");
           if (!target.canStoreId(record.id)) throw new Error(target.key + " cannot preserve record ID " + record.id + " in " + collection + ". No data has been changed.");
