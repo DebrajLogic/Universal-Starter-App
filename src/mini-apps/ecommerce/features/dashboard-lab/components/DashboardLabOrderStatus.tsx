@@ -22,13 +22,13 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
   const [error, setError] = useState("");
 
   async function changeStatus(next: OrderStatus) {
-    if (next === status) { setEditing(false); return; }
+    setEditing(false);
+    if (next === status) return;
     setBusy(true);
     setError("");
     try {
       await updateOrderStatus(id, next);
       setStatus(next);
-      setEditing(false);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not update this order.");
@@ -38,31 +38,37 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
   }
 
   return (
-    <div className="inline-flex flex-col items-start gap-1">
-      {editing ? (
-        <select
-          autoFocus
-          aria-label="Change order status"
-          value={status}
-          disabled={busy}
-          onChange={(event) => void changeStatus(event.target.value as OrderStatus)}
-          onBlur={() => { if (!busy) setEditing(false); }}
-          className={"rounded-full border-0 px-2 py-1 text-[10px] font-semibold capitalize outline-none ring-1 ring-color_6 " + STATUS_STYLES[status]}
-        >
-          {STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
-        </select>
-      ) : (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => setEditing(true)}
-          title="Click to change order status"
-          className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize transition hover:ring-2 hover:ring-color_6/40 disabled:opacity-50 " + STATUS_STYLES[status]}
-        >
-          {status}
-        </button>
+    <div className="relative inline-flex">
+      <button
+        type="button"
+        disabled={busy}
+        aria-haspopup="menu"
+        aria-expanded={editing}
+        onClick={(event) => { event.stopPropagation(); setEditing((value) => !value); }}
+        title="Click to change order status"
+        className={"rounded-full px-2 py-1 text-[10px] font-semibold capitalize transition hover:ring-2 hover:ring-color_6/40 disabled:opacity-50 " + STATUS_STYLES[status]}
+      >
+        {busy ? "Saving…" : status}
+      </button>
+      {editing && (
+        <>
+          <button type="button" aria-label="Close status menu" className="fixed inset-0 z-30 cursor-default" onClick={(event) => { event.stopPropagation(); setEditing(false); }} />
+          <div role="menu" className="absolute left-0 top-full z-40 mt-2 min-w-36 rounded-xl border border-color_3 bg-color_2 p-1.5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+            {STATUSES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="menuitem"
+                onClick={() => void changeStatus(value)}
+                className={"block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold capitalize transition hover:bg-color_3 " + (value === status ? STATUS_STYLES[value] : "text-color_5")}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </>
       )}
-      {error && <span role="alert" className="max-w-40 text-[10px] text-red-600">{error}</span>}
+      {error && <span role="alert" className="absolute left-0 top-full z-50 mt-2 w-40 rounded-lg bg-red-500/10 p-2 text-[10px] text-red-600">{error}</span>}
     </div>
   );
 }
