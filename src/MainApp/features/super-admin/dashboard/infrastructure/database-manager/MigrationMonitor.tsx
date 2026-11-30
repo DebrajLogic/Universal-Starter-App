@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import {
+  ArrowRight,
   Check,
   CircleAlert,
   Clock3,
@@ -82,7 +83,6 @@ export default function MigrationMonitor({
     ? ["delete"]
     : displayTargets.length ? displayTargets : [""];
   const flowTone = busy ? "text-blue-500" : result?.ok ? "text-emerald-600" : result || error ? "text-red-600" : "text-color_5";
-  const flowPath = "M 5 40 C 28 5, 62 5, 86 40";
 
   return (
     <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-0" aria-live="polite">
@@ -112,7 +112,7 @@ export default function MigrationMonitor({
               {busy ? "Transferring" : result?.ok ? "Verified" : result || error ? "Stopped" : "Ready"}
             </span>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_42px_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
             <div
               className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center"
               style={flowTargets.length > 1 ? { gridRow: `1 / span ${flowTargets.length}` } : undefined}
@@ -123,16 +123,18 @@ export default function MigrationMonitor({
             </div>
             {flowTargets.map((targetKey, index) => (
               <Fragment key={targetKey || `destination-${index}`}>
-                <div className={`flex h-[66px] items-center justify-center ${flowTone}`} aria-hidden="true">
-                  <svg viewBox="0 0 100 80" className="h-12 w-full overflow-visible" fill="none">
-                    <path d={flowPath} stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.72"/>
-                    <path d="M 82 31 L 96 40 L 82 49" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                <div className={`flex h-[66px] min-w-0 items-center justify-center ${flowTone}`} aria-hidden="true">
+                  <div className="relative h-8 w-full">
+                    <span className="absolute left-0 right-2 top-1/2 h-px -translate-y-1/2 bg-current opacity-50"/>
                     {busy && (
-                      <circle r="4.5" fill="currentColor" className="migration-flow-particle">
-                        <animateMotion dur="1.35s" repeatCount="indefinite" path={flowPath}/>
-                      </circle>
+                      <>
+                        <span className="migration-flow-packet migration-flow-packet--two"/>
+                        <span className="migration-flow-packet migration-flow-packet--three"/>
+                        <span className="migration-flow-packet"/>
+                      </>
                     )}
-                  </svg>
+                    <ArrowRight size={15} strokeWidth={2.5} className="absolute right-0 top-1/2 -translate-y-1/2 bg-color_2"/>
+                  </div>
                 </div>
                 <div className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center">
                   {targetKey === "delete"
@@ -152,8 +154,28 @@ export default function MigrationMonitor({
       )}
 
       <style jsx>{`
+        .migration-flow-packet {
+          position: absolute;
+          left: 0;
+          top: 50%;
+          width: 6px;
+          height: 6px;
+          border-radius: 2px;
+          background: currentColor;
+          opacity: 0;
+          transform: translateY(-50%);
+          animation: migration-packet-travel 1.35s linear infinite;
+        }
+        .migration-flow-packet--two { animation-delay: -0.45s; }
+        .migration-flow-packet--three { animation-delay: -0.9s; }
+        @keyframes migration-packet-travel {
+          0% { left: 0; opacity: 0; }
+          12% { opacity: 1; }
+          88% { opacity: 1; }
+          100% { left: calc(100% - 18px); opacity: 0; }
+        }
         @media (prefers-reduced-motion: reduce) {
-          .migration-flow-particle { display: none; }
+          .migration-flow-packet { display: none; }
         }
       `}</style>
 
