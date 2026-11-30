@@ -4,9 +4,17 @@
  */
 export {
   DashboardShell,
+  DashboardSidebar,
+  DashboardHeader,
+  DashboardMainContentViewport,
+  DashboardSubTabs,
+  DashboardBannerSlot,
+  DashboardRightDrawer,
+  DashboardFooter,
   type DashboardNavigationItem,
   type DashboardNavigationGroup,
   type DashboardShellFeatures,
+  type DashboardShellSubTab,
 } from "./shared/components/DashboardShell";
 
 export { DashboardStatCard } from "./shared/components/DashboardStatCard";
