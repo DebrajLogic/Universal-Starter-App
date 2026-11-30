@@ -95,6 +95,13 @@ export function Sidebar({
         </nav>
       )}
 
+      {!showNavigation && developerToolsSlot && (
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Developer</p>
+          {developerToolsSlot}
+        </div>
+      )}
+
       {showFooter && footerSlot && <div className="border-t border-color_3 p-3">{footerSlot}</div>}
 
       {collapsible && (
