@@ -15,6 +15,10 @@ export type ActionButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'o
  * Async click handlers get an automatic spinner and disabled state.
  * Use isLoading for form submissions and useTransition-driven actions.
  */
+/**
+ * COMPONENT INSPECTOR: Keep data-inspector-name descriptive and specific.
+ * Do not rename this React function to change the Inspector label.
+ */
 export function ActionButton({
   children,
   onClick,
@@ -44,6 +48,7 @@ export function ActionButton({
 
   return (
     <button
+      data-inspector-name="Action Button"
       data-component="ActionButton"
       data-source="src/MainApp/ui/ActionButton.tsx"
       {...buttonProps}
