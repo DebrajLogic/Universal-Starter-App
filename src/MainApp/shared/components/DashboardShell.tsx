@@ -147,7 +147,7 @@ export function DashboardSidebar({
     <aside data-inspector-name="Dashboard Sidebar" data-source="src/MainApp/shared/components/DashboardShell.tsx" className={sidebarClass + (enabled.collapsibleSidebar && collapsed ? " lg:w-[76px]" : "")}>
       <div className="flex items-center justify-between gap-2 px-2 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_6 text-white"><BrandIcon size={19} /></span>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_6 text-white" style={enabled.brandAccent ? { backgroundColor: "var(--dashboard-shell-accent, var(--color-color_6))" } : undefined}><BrandIcon size={19} /></span>
           {(!collapsed || !enabled.collapsibleSidebar) && <div className="min-w-0">
             <p className="truncate text-sm font-bold">{brandName}</p>
             {brandSubtitle && <p className="text-[11px] text-color_5">{brandSubtitle}</p>}
@@ -284,11 +284,14 @@ export function DashboardShell({
   const shellStyle = enabled.brandAccent && brandAccent
     ? ({ "--dashboard-shell-accent": brandAccent } as CSSProperties)
     : undefined;
+  const sidebarColumnClass = enabled.collapsibleSidebar && collapsed
+    ? "lg:grid-cols-[76px_minmax(0,1fr)]"
+    : "lg:grid-cols-[248px_minmax(0,1fr)]";
 
   return (
     <section data-inspector-name="Dashboard Shell" data-source="src/MainApp/shared/components/DashboardShell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"} style={shellStyle}>
       {showMobileDrawer && mobileNavOpen && <button type="button" aria-label="Close dashboard navigation" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />}
-      <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]" : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 lg:grid-cols-[248px_minmax(0,1fr)]") : "grid-rows-1 grid-cols-1")}>
+      <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 " + sidebarColumnClass : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 " + sidebarColumnClass) : "grid-rows-1 grid-cols-1")}>
         {showSidebar && <DashboardSidebar
           brandName={brandName} brandSubtitle={brandSubtitle} BrandIcon={BrandIcon}
           navGroups={navGroups} activeItemId={activeItemId} onNavigate={onNavigate}
