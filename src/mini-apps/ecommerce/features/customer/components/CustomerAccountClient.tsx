@@ -9,6 +9,7 @@ import type { Review } from "../../../shared/types";
 import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
 import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
 import { MyAccount, type MyAccountSettingsSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
+import { Profile } from "@/mini-apps/ecommerce/features/my-account/components/Profile";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 
 type Tab = "overview" | "orders" | "notifications" | "settings";
@@ -103,7 +104,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
       }]}
       activeItemId={activeTab}
       onNavigate={id => setActiveTab(id as Tab)}
-      sidebarTop={<div className="pb-2"><p className="text-xs font-semibold">{user.name || "Customer"}</p><p className="truncate text-[10px] text-color_5">{user.email || ""}</p></div>}
+      sidebarTop={<Profile name={user.name || "Customer"} email={user.email || ""} />}
       sidebarFooter={
         <AuthSignOutButton
           onError={message => notify.error(message)}
