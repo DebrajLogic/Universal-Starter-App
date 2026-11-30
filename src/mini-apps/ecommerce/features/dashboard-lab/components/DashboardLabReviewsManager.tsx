@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Star, Trash2 } from "lucide-react";
 import { updateReview, setReviewVisibility, deleteReview } from "@/mini-apps/ecommerce/features/reviews/reviews.actions";
+import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 type LabReview = {
   id: string;
@@ -32,7 +33,8 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
   const [body, setBody] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const filteredReviews = reviews.filter((review) => visibilityFilter === "all" || (visibilityFilter === "visible" ? review.visible : !review.visible));
+  const [starFilter, setStarFilter] = useState("all");
+  const filteredReviews = reviews.filter((review) => (visibilityFilter === "all" || (visibilityFilter === "visible" ? review.visible : !review.visible)) && (starFilter === "all" || review.rating === Number(starFilter)));
 
   function startEdit(review: LabReview) {
     setEditingId(review.id);
@@ -55,9 +57,12 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
       setReviews((current) => current.map((item) => item.id === editingId
         ? { ...item, rating: nextRating, body: body.trim() } : item));
       setEditingId(null);
+      notify.success("Review updated.");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update this review.");
+      const message = cause instanceof Error ? cause.message : "Could not update this review.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusyId(null);
     }
@@ -69,9 +74,12 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
     try {
       await setReviewVisibility(review.id, !review.visible);
       setReviews((current) => current.map((item) => item.id === review.id ? { ...item, visible: !item.visible } : item));
+      notify.success(review.visible ? "Review hidden." : "Review is now visible.");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update review visibility.");
+      const message = cause instanceof Error ? cause.message : "Could not update review visibility.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusyId(null);
     }
@@ -84,9 +92,12 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
     try {
       await deleteReview(review.id);
       setReviews((current) => current.filter((item) => item.id !== review.id));
+      notify.success("Review deleted.");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete this review.");
+      const message = cause instanceof Error ? cause.message : "Could not delete this review.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusyId(null);
     }
@@ -97,6 +108,7 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
       <div>
         <h2 className="text-lg font-bold">{visibilityFilter === "visible" ? "Visible reviews" : visibilityFilter === "hidden" ? "Hidden reviews" : "Customer reviews"}</h2>
         <p className="mt-1 text-sm text-color_5">Manage customer feedback from your store.</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2"><label htmlFor="review-star-filter" className="text-xs font-semibold text-color_5">Star rating</label><select id="review-star-filter" value={starFilter} onChange={event => setStarFilter(event.target.value)} className="rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs"><option value="all">All ratings</option>{[5,4,3,2,1].map(value => <option key={value} value={value}>{value} stars</option>)}</select></div>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-600">{error}</p>}
       {filteredReviews.length ? (
