@@ -15,6 +15,7 @@ import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTy
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
+import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabBulkProducts";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 
 type DashboardTab =
@@ -251,7 +252,9 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     active: data.products.filter(product => product.category === name && product.active).length,
     units: data.products.filter(product => product.category === name).reduce((sum, product) => sum + product.stock, 0),
   }));
-  const productsView = activeSubTab === "products-list" || activeSubTab === "products-add" ? (
+  const productsView = activeSubTab === "products-bulk" ? (
+    <DashboardLabBulkProducts />
+  ) : activeSubTab === "products-list" || activeSubTab === "products-add" ? (
     <DashboardLabProductsManager
       key={activeSubTab}
       initialProducts={data.products}
