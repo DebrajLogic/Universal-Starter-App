@@ -3,6 +3,7 @@ import { getCartLines } from "@/mini-apps/ecommerce/features/cart/cart.queries";
 import { getActiveProducts } from "@/mini-apps/ecommerce/features/products/products.queries";
 import type { Product } from "@/mini-apps/ecommerce/shared/types";
 import { EcommerceStateProvider } from "@/mini-apps/ecommerce/shared/components/EcommerceStateProvider";
+import { MiniAppChromeProvider } from "@/MainApp/shared/components/MiniAppChromeProvider";
 
 export default async function MiniAppLayout({
   children,
@@ -12,7 +13,12 @@ export default async function MiniAppLayout({
   params: Promise<{ mini_app: string }>;
 }) {
   const { mini_app } = await params;
-  if (mini_app !== "ecommerce") return children;
+
+  // The chrome provider gives every mini-app the same Super Admin layout controls.
+  // It uses display: contents, so the existing page layout stays unchanged.
+  if (mini_app !== "ecommerce") {
+    return <MiniAppChromeProvider appId={mini_app}>{children}</MiniAppChromeProvider>;
+  }
 
   // The layout stays mounted across Ecommerce route changes.
   // Fetch the catalog and cart once, then share them across the mini-app.
@@ -23,5 +29,11 @@ export default async function MiniAppLayout({
     return product ? [{ ...line, product }] : [];
   });
 
-  return <EcommerceStateProvider initialCart={initialCart} initialProducts={initialProducts}>{children}</EcommerceStateProvider>;
+  return (
+    <MiniAppChromeProvider appId={mini_app}>
+      <EcommerceStateProvider initialCart={initialCart} initialProducts={initialProducts}>
+        {children}
+      </EcommerceStateProvider>
+    </MiniAppChromeProvider>
+  );
 }
