@@ -239,7 +239,6 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
         </>
       }
     >
-    >
       <MainAppDashboardViewport
         section={section}
         entries={entries}
