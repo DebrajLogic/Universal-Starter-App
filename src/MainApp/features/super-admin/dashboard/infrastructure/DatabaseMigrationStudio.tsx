@@ -91,8 +91,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
     if (!source) return;
     const scopeLabel = scopeType === "all" ? "the full database" : MINI_APP_SWITCHES[appId]?.name ?? appId;
     const operationWarnings: Record<ManagedMigrationMode, string> = {
-      copy: "Copy adds records that are missing at the destination. Existing destination records stay unchanged.",
-      update: "Update overwrites matching destination records with the source version. Destination-only records stay unchanged.",
+      copy: "Copy writes every source record. Matching IDs are overwritten; destination-only records stay.",
+      update: "Update changes only matching IDs already at the destination. Missing source IDs are skipped; destination-only records stay.",
       move: "Move transfers and verifies the data, then deletes it from the source. Pause app writes first.",
       delete: "Delete permanently removes the selected data from the source database. This cannot be undone.",
     };
@@ -176,9 +176,9 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
             ))}
           </div>
           <p className="mt-3 text-xs leading-5 text-color_5">
-            {mode === "copy" && "Add missing records at the destination. Existing destination records remain unchanged."}
+            {mode === "copy" && "Copy every source record to the destination. Matching IDs are overwritten; destination-only records remain."}
             {mode === "move" && "Verify the destination first, then clear the source. Pause app writes before moving."}
-            {mode === "update" && "Update matching destination records from the source. Extra destination records remain."}
+            {mode === "update" && "Update only matching IDs already at the destination. Missing source IDs are skipped."}
             {mode === "delete" && "Permanently delete the selected data from the source database. No destination is needed."}
           </p>
 
@@ -224,7 +224,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
         {result && <section className="mt-5 rounded-xl border border-color_3 p-5">
           <div className="flex items-center gap-2"><CheckCircle2 size={18} className={result.ok ? "text-emerald-600" : "text-amber-600"}/><h2 className="text-lg font-semibold">{result.ok ? "Operation complete" : "Operation stopped"}</h2></div>
-          <p className="mt-1 text-xs text-color_5">{result.ok ? (result.mode === "delete" ? "Selected source records were deleted and verified." : result.mode === "move" ? "Targets were verified and source cleanup completed." : result.mode === "update" ? "Matching destination records were updated and verified." : "Missing records were copied; existing destination records were left unchanged.") : "Check each collection below before retrying. A failed Move may have started source cleanup only after target verification."}</p>
+          <p className="mt-1 text-xs text-color_5">{result.ok ? (result.mode === "delete" ? "Selected source records were deleted and verified." : result.mode === "move" ? "Targets were verified and source cleanup completed." : result.mode === "update" ? "Matching destination records were updated; source-only records were skipped." : "Source records were copied. Matching IDs were overwritten; destination-only records remain.") : "Check each collection below before retrying. A failed Move may have started source cleanup only after target verification."}</p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[480px] text-left text-xs">
               <thead className="border-b border-color_3 text-color_5"><tr><th className="py-2 pr-3">Collection</th><th className="py-2 pr-3">Records</th><th className="py-2 pr-3">Status</th><th className="py-2">Targets</th></tr></thead>
