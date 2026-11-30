@@ -98,7 +98,8 @@ export function Account(props: AccountViewProps) {
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="text-right"><p className="text-sm font-bold">{money(order.total)}</p><span className="mt-1 inline-flex"><StatusPill status={order.status} /></span></div>
+                    <StatusPill status={order.status} />
+                    <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
                     <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
                   </div>
                 </button>
