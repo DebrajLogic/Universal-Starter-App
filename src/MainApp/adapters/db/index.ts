@@ -6,6 +6,7 @@ import { db_mongodb, listMongoCollections, countMongoRecords, canStoreMongoRecor
 import { localJsonDb, listLocalJsonCollections, getLocalJsonCollectionStats } from "@/MainApp/data/local-db";
 import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageOperation, type UsageProvider } from "./usage-tracker";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 
 export type DatabaseAdapterKey = "local-json" | "appwrite" | "mongodb";
 export type MainAppDatabaseAdapter = {
@@ -32,7 +33,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
   async function run<T>(
     collection: string,
     operation: UsageOperation,
-    work: () => Promise<T>,
+    work: (before: BaseRecord | null) => Promise<T>,
     recordId?: string
   ): Promise<T> {
     const startedAt = Date.now();
@@ -43,7 +44,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
         try { before = await raw.getById(collection, recordId); }
         catch { measured = false; }
       }
-      const result = await work();
+      const result = await work(before);
       if (operation !== "read") {
         const after = operation === "create" || operation === "update" ? result as BaseRecord : null;
         if (operation === "create" || (measured && before)) {
@@ -80,9 +81,9 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
     getById: <T extends BaseRecord>(collection: string, id: string) =>
       run(collection, "read", () => raw.getById<T>(collection, id)),
     insert: <T extends object>(collection: string, data: T) =>
-      run(collection, "create", () => raw.insert<T>(collection, data)),
+      run(collection, "create", () => raw.insert<T>(collection, validateInsert(collection, data) as T)),
     update: <T extends object>(collection: string, id: string, data: T) =>
-      run(collection, "update", () => raw.update<T>(collection, id, data), id),
+      run(collection, "update", (before) => raw.update<T>(collection, id, validateUpdate(collection, before as Record<string, unknown> | null, data) as T), id),
     remove: (collection: string, id: string) =>
       run(collection, "delete", () => raw.remove(collection, id), id),
     upsert: raw.upsert
@@ -94,7 +95,8 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
           catch { measured = false; }
 
           try {
-            const saved = await raw.upsert!(collection, record);
+            const validated = validateRecord(collection, record) as T;
+            const saved = await raw.upsert!(collection, validated);
             const operation: UsageOperation = before ? "update" : "create";
             if (measured) {
               await trackSize(
