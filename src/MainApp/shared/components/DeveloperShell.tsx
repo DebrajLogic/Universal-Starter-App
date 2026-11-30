@@ -30,7 +30,7 @@ export function DeveloperShell({ labelsEnabled, onToggleLabels }: { labelsEnable
   const chrome = useMiniAppChrome();
 
   return (
-    <section data-component-id="SA-DEVELOPER-SHELL" className="mt-2">
+    <section data-component-id="SA-DEVELOPER-SHELL">
       <ComponentLabelsToggle enabled={labelsEnabled} onToggle={onToggleLabels} />
       {chrome?.available && (
         <div className="mt-2 border-t border-color_3 pt-2">
