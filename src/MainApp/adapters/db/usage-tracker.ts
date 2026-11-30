@@ -1,0 +1,122 @@
+import "server-only";
+
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+
+export type UsageProvider = "local-json" | "appwrite" | "mongodb";
+export type UsageOperation = "read" | "create" | "update" | "delete";
+
+export type UsageEvent = {
+  timestamp: number;
+  provider: UsageProvider;
+  appId: string;
+  collection: string;
+  operation: UsageOperation;
+  ok: boolean;
+  durationMs: number;
+};
+
+export type DatabaseSize = {
+  bytes: number;
+  records: number;
+  collections: number;
+  calculatedAt: number;
+  status: "ready" | "needs-recalculation";
+};
+
+type UsageData = {
+  autoCalculate: boolean;
+  events: UsageEvent[];
+  sizes: Partial<Record<UsageProvider, DatabaseSize>>;
+};
+
+const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "database-usage.json");
+const EMPTY: UsageData = { autoCalculate: true, events: [], sizes: {} };
+
+const globalQueue = globalThis as typeof globalThis & { __databaseUsageQueue?: Promise<void> };
+let queue = globalQueue.__databaseUsageQueue ?? Promise.resolve();
+
+/** Serialize file updates so two simultaneous database calls cannot overwrite each other's totals. */
+async function locked<T>(work: () => Promise<T>): Promise<T> {
+  const previous = queue;
+  let release!: () => void;
+  queue = new Promise<void>((resolve) => { release = resolve; });
+  globalQueue.__databaseUsageQueue = queue;
+  await previous;
+  try { return await work(); } finally { release(); }
+}
+
+async function readData(): Promise<UsageData> {
+  await mkdir(path.dirname(FILE_PATH), { recursive: true });
+  try {
+    const parsed = JSON.parse(await readFile(FILE_PATH, "utf8")) as Partial<UsageData>;
+    return {
+      autoCalculate: typeof parsed.autoCalculate === "boolean" ? parsed.autoCalculate : true,
+      events: Array.isArray(parsed.events) ? parsed.events : [],
+      sizes: parsed.sizes && typeof parsed.sizes === "object" ? parsed.sizes : {},
+    };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return structuredClone(EMPTY);
+  }
+}
+
+async function writeData(data: UsageData): Promise<void> {
+  await mkdir(path.dirname(FILE_PATH), { recursive: true });
+  const temp = FILE_PATH + "." + randomUUID() + ".tmp";
+  try {
+    await writeFile(temp, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
+    await rename(temp, FILE_PATH);
+  } catch (error) {
+    await unlink(temp).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** Save a request after the provider operation finishes, including failed attempts. */
+export async function trackRequest(event: UsageEvent): Promise<void> {
+  await locked(async () => {
+    const data = await readData();
+    data.events.push(event);
+    // Keep the latest 10,000 events so the file stays small and fast to read.
+    if (data.events.length > 10000) data.events.splice(0, data.events.length - 10000);
+    await writeData(data);
+  });
+}
+
+/** Apply a record-size difference only after its database write succeeds. */
+export async function trackSize(provider: UsageProvider, byteChange: number, recordChange: number): Promise<void> {
+  if (!Number.isFinite(byteChange) || !Number.isFinite(recordChange)) return;
+  await locked(async () => {
+    const data = await readData();
+    const current = data.sizes[provider];
+    if (!current || current.status !== "ready") return;
+    current.bytes = Math.max(0, current.bytes + byteChange);
+    current.records = Math.max(0, current.records + recordChange);
+    current.calculatedAt = Date.now();
+    await writeData(data);
+  });
+}
+
+/** Replace the saved baseline after a complete scan of a provider. */
+export async function saveDatabaseSize(provider: UsageProvider, size: Omit<DatabaseSize, "calculatedAt" | "status">): Promise<void> {
+  await locked(async () => {
+    const data = await readData();
+    data.sizes[provider] = { ...size, calculatedAt: Date.now(), status: "ready" };
+    await writeData(data);
+  });
+}
+
+/** Read the saved snapshot; dashboard visits do not scan provider data. */
+export async function getUsageData(): Promise<UsageData> {
+  return locked(readData);
+}
+
+export async function setAutoCalculate(enabled: boolean): Promise<void> {
+  await locked(async () => {
+    const data = await readData();
+    data.autoCalculate = enabled;
+    await writeData(data);
+  });
+}
