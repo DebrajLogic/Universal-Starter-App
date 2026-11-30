@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
 import { createProduct, updateProduct, deleteProduct } from "@/mini-apps/ecommerce/features/products/products.actions";
+import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 type LabProduct = {
   id: string;
@@ -92,18 +93,22 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
       };
       if (editingId) {
         await updateProduct(editingId, payload);
+        notify.success("Product updated.");
         setProducts((current) => current.map((item) => item.id === editingId
           ? { ...item, ...payload, compareAtPrice: discount > 0 ? price : null, discountPercent: discount, image: images[0] || "", images }
           : item));
       } else {
         const created = await createProduct({ ...payload, featured: false });
+        notify.success("Product created.");
         setProducts((current) => [{ ...payload, id: created.id, compareAtPrice: discount > 0 ? price : null, discountPercent: discount, image: images[0] || "", images }, ...current]);
       }
       setOpen(false);
       setEditingId(null);
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save this product.");
+      const message = cause instanceof Error ? cause.message : "Could not save this product.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusy(false);
     }
@@ -115,10 +120,13 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
     setError("");
     try {
       await deleteProduct(product.id);
+      notify.success("Product deleted.");
       setProducts((current) => current.filter((item) => item.id !== product.id));
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete this product.");
+      const message = cause instanceof Error ? cause.message : "Could not delete this product.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusyId(null);
     }
