@@ -9,12 +9,12 @@ import { CheckoutView } from "./views/public/CheckoutView";
 import { ThankYouView } from "./views/public/ThankYouView";
 import { CustomerDashboardView } from "./views/user/CustomerDashboardView";
 import { CustomerOrdersView } from "./views/user/CustomerOrdersView";
-import { Dashboard as AdminDashboardView } from "./views/admin/dashboard/store/Dashboard";
-import { Orders as AdminOrdersView } from "./views/admin/dashboard/store/Orders";
-import { Analytics as AdminAnalyticsView } from "./views/admin/dashboard/store/Analytics";
-import { Products as AdminProductsView } from "./views/admin/dashboard/store/Products";
-import { Reviews as AdminReviewsView } from "./views/admin/dashboard/store/Reviews";
-import { Dashboard as DashboardView } from "./views/admin/dashboard";
+import { Dashboard as StoreDashboard } from "./views/admin/dashboard/store/Dashboard";
+import { Orders as StoreOrders } from "./views/admin/dashboard/store/Orders";
+import { Analytics as StoreAnalytics } from "./views/admin/dashboard/store/Analytics";
+import { Products as StoreProducts } from "./views/admin/dashboard/store/Products";
+import { Reviews as StoreReviews } from "./views/admin/dashboard/store/Reviews";
+import { Dashboard as DashboardLab } from "./views/admin/dashboard";
 
 type RequiredRole = "public" | "user" | "admin";
 const ROUTES: Record<string, RequiredRole> = {
@@ -45,12 +45,12 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (route === "orders") return <CustomerOrdersView slug={slug} />;
   if (route === "admin/dashboard" || route === "admin/lab") {
     if (user?.role !== "super_admin") notFound();
-    return <DashboardView />;
+    return <DashboardLab />;
   }
-  if (route === "admin") return <AdminDashboardView slug={slug} isSuperAdmin={user?.role === "super_admin"} />;
-  if (route === "admin/orders") return <AdminOrdersView slug={slug} />;
-  if (route === "admin/products") return <AdminProductsView slug={slug} />;
-  if (route === "admin/reviews") return <AdminReviewsView slug={slug} />;
-  if (route === "admin/analytics") return <AdminAnalyticsView slug={slug} />;
+  if (route === "admin") return <StoreDashboard slug={slug} isSuperAdmin={user?.role === "super_admin"} />;
+  if (route === "admin/orders") return <StoreOrders slug={slug} />;
+  if (route === "admin/products") return <StoreProducts slug={slug} />;
+  if (route === "admin/reviews") return <StoreReviews slug={slug} />;
+  if (route === "admin/analytics") return <StoreAnalytics slug={slug} />;
   notFound();
 }
