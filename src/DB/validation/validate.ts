@@ -1,5 +1,3 @@
-import "server-only";
-
 import { MINI_APP_VALIDATION_SCHEMAS } from "@/mini-apps/validation.generated";
 import { z } from "zod";
 import type { CollectionSchema } from "./types";
