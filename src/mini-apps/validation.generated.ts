@@ -1,0 +1,23 @@
+// AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+// Add a *.schema.ts file inside a mini-app to register it automatically.
+import MiniAppSchema_0 from "./content-library/features/bookmarks/bookmark.schema";
+import MiniAppSchema_1 from "./content-library/features/content/content.schema";
+import MiniAppSchema_2 from "./content-library/features/reviews/review.schema";
+import MiniAppSchema_3 from "./ecommerce/features/cart/cart.schema";
+import MiniAppSchema_4 from "./ecommerce/features/categories.schema";
+import MiniAppSchema_5 from "./ecommerce/features/orders/orders.schema";
+import MiniAppSchema_6 from "./ecommerce/features/products/products.schema";
+import MiniAppSchema_7 from "./ecommerce/features/prompts.schema";
+import MiniAppSchema_8 from "./ecommerce/features/reviews/reviews.schema";
+
+export const MINI_APP_VALIDATION_SCHEMAS = [
+  MiniAppSchema_0,
+  MiniAppSchema_1,
+  MiniAppSchema_2,
+  MiniAppSchema_3,
+  MiniAppSchema_4,
+  MiniAppSchema_5,
+  MiniAppSchema_6,
+  MiniAppSchema_7,
+  MiniAppSchema_8,
+] as const;
