@@ -1,6 +1,7 @@
 "use server";
 
-import { auth, getDatabaseUsageEvents } from "@/MainApp/server";
+import { auth } from "@/MainApp/server";
+import { getUsageData } from "@/MainApp/adapters/db/usage-tracker";
 
 export async function getDatabaseUsageMetrics() {
   const user = await auth.getCurrentUser();
@@ -10,7 +11,9 @@ export async function getDatabaseUsageMetrics() {
 
   const now = Date.now();
   const windowStart = now - 24 * 60 * 60 * 1000;
-  const events = getDatabaseUsageEvents().filter((event) => event.timestamp >= windowStart);
+  // Read saved request history so dashboard metrics survive server restarts.
+  const savedUsage = await getUsageData();
+  const events = savedUsage.events.filter((event) => event.timestamp >= windowStart);
   const providers = ["local-json", "appwrite", "mongodb"] as const;
   const series = Array.from({ length: 24 }, (_, index) => {
     const start = windowStart + index * 60 * 60 * 1000;
@@ -56,6 +59,6 @@ export async function getDatabaseUsageMetrics() {
     series,
     byDatabase,
     byApp,
-    note: "Live server-process metrics. Counts start when this server process starts and reset when it restarts.",
+    note: "Saved request history. The dashboard shows the latest 24 hours of tracked operations.",
   };
 }
