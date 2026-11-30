@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
   Boxes, Component, Database, LayoutDashboard, LockKeyhole, Palette, RefreshCw,
   ShieldCheck, SlidersHorizontal, HardDrive,
@@ -47,6 +48,10 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
   const [providerBusy, setProviderBusy] = useState("");
   const [databaseUsage, setDatabaseUsage] = useState<Record<string, { bytes: number | null; note: string }> | null>(null);
   const [componentInspectorEnabled, setComponentInspectorEnabled] = useState(false);
+  const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
+  const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
+    setMigrationMonitor(monitor);
+  }, []);
   const { mode, toggleMode, theme, setTheme, themes } = useThemeMode();
 
   useEffect(() => { setSettings(initialSettings); }, [initialSettings]);
@@ -235,6 +240,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
         </>
       }
       footerSlot={<div className="flex items-center justify-between"><span>MainApp · Control workspace</span><span>Platform settings and developer tools</span></div>}
+      rightDrawerSlot={section === "migration" ? migrationMonitor : undefined}
     >
       <MainAppDashboardViewport
         section={section}
@@ -270,6 +276,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
         toggleComponentInspector={toggleComponentInspector}
         toggleMode={toggleMode}
         setTheme={setTheme}
+        onMigrationMonitorChange={handleMigrationMonitorChange}
       />
     </DashboardShell>
   );
