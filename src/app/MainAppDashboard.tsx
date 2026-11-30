@@ -227,6 +227,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin = false }: {
   return (
     <DashboardShell
       heightMode="parent"
+      isSuperAdmin={isSuperAdmin}
       wrapperClassName="mt-0"
       brandName="MainApp"
       brandSubtitle="Control workspace"
