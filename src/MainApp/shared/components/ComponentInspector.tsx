@@ -16,6 +16,7 @@ type FiberLike = {
   stateNode?: unknown;
   return?: FiberLike | null;
   _debugSource?: { fileName?: string; lineNumber?: number } | null;
+  _debugOwner?: FiberLike | null;
 };
 
 function componentName(type: unknown): string | null {
@@ -46,7 +47,24 @@ function findFiber(element: HTMLElement): { name: string; source?: string } | nu
       item.startsWith("__reactFiber$") || item.startsWith("__reactInternalInstance$")
     );
     if (key) {
-      let fiber = (current as unknown as Record<string, FiberLike>)[key];
+      const hostFiber = (current as unknown as Record<string, FiberLike>)[key];
+
+      // React's debug owner is the component that created this element.
+      // It is usually a better match than walking all the way up to a page shell.
+      let owner = hostFiber?._debugOwner || null;
+      let ownerDepth = 0;
+      while (owner && ownerDepth < 40) {
+        const name = componentName(owner.elementType) || componentName(owner.type);
+        if (name) {
+          const fileName = owner._debugSource?.fileName || hostFiber._debugSource?.fileName;
+          return { name, source: sourcePath(fileName) };
+        }
+        owner = owner._debugOwner || owner.return || null;
+        ownerDepth += 1;
+      }
+
+      // Fallback for production builds and React versions without debug owners.
+      let fiber: FiberLike | null = hostFiber;
       let depth = 0;
       while (fiber && depth < 80) {
         const name = componentName(fiber.elementType) || componentName(fiber.type);
@@ -68,16 +86,18 @@ function resolveTarget(node: EventTarget | null): InspectorTarget | null {
   while (hovered && !(hovered instanceof HTMLElement)) hovered = hovered.parentElement;
   if (!(hovered instanceof HTMLElement)) return null;
 
-  const explicit = hovered.closest<HTMLElement>("[data-component]");
-  const host = explicit || hovered;
-  if (host.closest("[data-inspector-overlay]")) return null;
+  if (hovered.closest("[data-inspector-overlay]")) return null;
 
+  // Prefer the component that owns the hovered element. A tagged page shell
+  // may wrap the whole dashboard, but should not hide a nested component name.
+  const detected = findFiber(hovered);
+  const explicit = hovered.closest<HTMLElement>("[data-component]");
   const explicitName = explicit?.dataset.component;
-  const detected = explicitName ? null : findFiber(hovered);
-  const name = explicitName || detected?.name;
+  const name = detected?.name || explicitName;
   if (!name) return null;
 
-  const source = explicit?.dataset.source || detected?.source;
+  const host = detected?.name ? hovered : explicit || hovered;
+  const source = detected?.source || explicit?.dataset.source;
   const rect = host.getBoundingClientRect();
   return {
     element: host,
