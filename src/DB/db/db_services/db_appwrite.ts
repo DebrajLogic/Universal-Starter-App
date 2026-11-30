@@ -381,6 +381,25 @@ export const db_appwrite: DbContract = {
     await upsertAppwriteRecord(collection, record);
     return record;
   },
+  async getPage<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
+    const databaseId = getDatabaseId();
+    const tableId = validateTableId(collection);
+    const safeOffset = Math.max(0, Math.floor(offset));
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(limit)));
+
+    // Appwrite returns one page at a time, so large scans never hold a full
+    // table in memory just to calculate its size.
+    return executeWithTable(databaseId, tableId, async (tablesDB) => {
+      const response = await tablesDB.listRows({
+        databaseId,
+        tableId,
+        queries: [Query.limit(safeLimit), Query.offset(safeOffset)],
+        total: false,
+      });
+      return response.rows.map((row) => normalizeRow<T>(row));
+    }, []);
+  },
+
   async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
