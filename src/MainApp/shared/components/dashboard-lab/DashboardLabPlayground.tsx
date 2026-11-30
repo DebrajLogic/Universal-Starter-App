@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
   CircleHelp, ClipboardList, Code2, Command, Component, LayoutDashboard,
-  MapPin, Package, Search, Settings2, Star, UserRound,
+  MapPin, Package, Search, Settings2, ShoppingBag, Star, UserRound, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShell";
