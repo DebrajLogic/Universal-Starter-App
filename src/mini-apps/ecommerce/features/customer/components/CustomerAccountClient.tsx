@@ -1,21 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Bell, LayoutDashboard, Settings, ShoppingBag, UserRound } from "lucide-react";
 import { AuthSignOutButton, notify, notifications } from "@/MainApp";
 import type { AuthUser, AppNotification } from "@/MainApp";
 import type { OrderRecord } from "../../orders/orders.types";
 import type { Review } from "../../../shared/types";
-import { CustomerNotificationList } from "./CustomerNotificationList";
 import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
 import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
-import { Profile, Security, Appearance } from "@/mini-apps/ecommerce/features/my-account";
+import { MyAccount, type MyAccountSettingsSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 
 type Tab = "overview" | "orders" | "notifications" | "settings";
-type SettingsTab = "general" | "appearance" | "security" | "notifications";
-type NotificationFilter = "all" | "unread";
 
 export function CustomerAccountClient({ user, orders, reviews, initialNotifications, tab }: {
   user: AuthUser;
@@ -26,13 +22,11 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
 }) {
   const [items, setItems] = useState(initialNotifications);
   const [activeTab, setActiveTab] = useState<Tab>(tab);
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
-  const [notificationFilter, setNotificationFilter] = useState<NotificationFilter>("all");
+  const [settingsTab, setSettingsTab] = useState<MyAccountSettingsSection>("general");
   const [compactRows, setCompactRows] = useState(false);
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [orderAlerts, setOrderAlerts] = useState(true);
   const unreadCount = items.filter(item => !item.read_at).length;
-  const visibleNotifications = items.filter(item => notificationFilter !== "unread" || !item.read_at);
   const savedAddresses = [...new Set(orders.map(order => order.address.trim()).filter(Boolean))];
   const activeOrders = orders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length;
 
@@ -76,18 +70,11 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
   }
 
   const page = {
-    overview: { title: "Overview", description: "Your account details and store activity, all in one place." },
+    overview: { title: "Overview", description: "Your account details and activity, all in one place." },
     orders: { title: "My Orders", description: "Your order history and delivery details." },
     notifications: { title: "Notifications", description: "Your account notifications and updates." },
     settings: { title: "Settings", description: "Manage your account preferences and security." },
   }[activeTab];
-
-  const settingsTabs: { id: SettingsTab; label: string }[] = [
-    { id: "general", label: "General" },
-    { id: "appearance", label: "Appearance" },
-    { id: "security", label: "Security" },
-    { id: "notifications", label: "Notifications" },
-  ];
 
   return (
     <DashboardShell
@@ -115,8 +102,8 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
         ],
       }]}
       activeItemId={activeTab}
-      onNavigate={(id) => setActiveTab(id as Tab)}
-      sidebarTop={<Profile name={user.name || "Customer"} email={user.email || ""} />}
+      onNavigate={id => setActiveTab(id as Tab)}
+      sidebarTop={<div className="pb-2"><p className="text-xs font-semibold">{user.name || "Customer"}</p><p className="truncate text-[10px] text-color_5">{user.email || ""}</p></div>}
       sidebarFooter={
         <AuthSignOutButton
           onError={message => notify.error(message)}
@@ -126,80 +113,27 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
       }
       footerSlot={<div className="flex items-center justify-between"><span>ShopCraft · My Account</span><span>Orders and account settings</span></div>}
     >
-      <section data-component-id="SA-MY-ACCOUNT" className="space-y-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
-          <h2 className="mt-1 text-lg font-bold">{page.title}</h2>
-          <p className="mt-1 text-sm text-color_5">Your account details and store activity, all in one place.</p>
-        </div>
-
-        {activeTab === "overview" && (
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(240px,0.8fr)]">
-            <article data-component-id="SA-ACCOUNT-PROFILE-CARD" className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
-              <Profile variant="card" name={user.name || "Customer"} email={user.email || ""} role="Customer" />
-              <div className="grid gap-4 pt-5 sm:grid-cols-2">
-                <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Full name</p><p className="mt-1 text-sm font-semibold">{user.name || "Customer"}</p></div>
-                <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Email address</p><p className="mt-1 break-all text-sm font-semibold">{user.email || "—"}</p></div>
-                <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Account role</p><p className="mt-1 text-sm font-semibold">Customer</p></div>
-                <div><p className="text-[10px] font-bold uppercase tracking-wide text-color_5">Orders placed</p><p className="mt-1 text-sm font-semibold">{orders.length}</p></div>
-              </div>
-            </article>
-            <article data-component-id="SA-ACCOUNT-SNAPSHOT-CARD" className="rounded-2xl border border-color_3 bg-color_2 p-5">
-              <h3 className="text-sm font-bold">Account snapshot</h3>
-              <div className="mt-4 space-y-4">
-                <div className="flex items-center justify-between"><span className="text-xs text-color_5">Total orders</span><strong className="text-lg">{orders.length}</strong></div>
-                <div className="flex items-center justify-between"><span className="text-xs text-color_5">In progress</span><strong className="text-lg">{activeOrders}</strong></div>
-                <div className="flex items-center justify-between"><span className="text-xs text-color_5">Saved addresses</span><strong className="text-lg">{savedAddresses.length}</strong></div>
-                <div className="flex items-center justify-between"><span className="text-xs text-color_5">Unread notifications</span><strong className="text-lg">{unreadCount}</strong></div>
-              </div>
-            </article>
-          </div>
-        )}
-
-
-
-        {activeTab === "orders" && (
-          <div data-component-id="SA-MY-ORDERS-LIST" className="space-y-3">
-            <CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} compactRows={compactRows} />
-          </div>
-        )}
-
-        {activeTab === "notifications" && (
-          <div data-component-id="SA-NOTIFICATIONS-LIST" className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold">Your notifications</h3><p className="mt-1 text-xs text-color_5">{unreadCount} unread messages</p></div><span className="rounded-full bg-color_3 px-3 py-1 text-[10px] font-semibold">{visibleNotifications.length} shown</span></div>
-            <div className="mb-4 flex gap-2 border-b border-color_3 pb-3">
-              <button type="button" onClick={() => setNotificationFilter("all")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "all" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>All notifications</button>
-              <button type="button" onClick={() => setNotificationFilter("unread")} className={"rounded-full px-3 py-2 text-xs font-semibold " + (notificationFilter === "unread" ? "bg-color_6 text-white" : "bg-color_1 text-color_5")}>Unread</button>
-            </div>
-            <CustomerNotificationList notifications={visibleNotifications} onMarkRead={id => void markRead(id)} onDelete={id => void remove(id)} renderLink={href => <Link href={href} className="mt-2 inline-block text-xs font-semibold text-color_6 underline">Open</Link>} />
-          </div>
-        )}
-
-        {activeTab === "settings" && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2 border-b border-color_3 pb-3">
-              {settingsTabs.map(item => <button key={item.id} type="button" onClick={() => setSettingsTab(item.id)} className={"rounded-full px-3 py-2 text-xs font-semibold transition " + (settingsTab === item.id ? "bg-color_6 text-white" : "bg-color_1 text-color_5 hover:text-color_4")}>{item.label}</button>)}
-            </div>
-            {settingsTab === "general" && (
-              <div data-component-id="SA-GENERAL-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-                <h3 className="text-sm font-bold">General preferences</h3><p className="mt-1 text-xs text-color_5">Choose how information appears in your dashboard.</p>
-                <label className="mt-4 flex items-center justify-between gap-4 border-t border-color_3 py-4"><span><strong className="block text-sm">Compact data rows</strong><span className="mt-1 block text-xs text-color_5">Use tighter spacing in list views.</span></span><input type="checkbox" checked={compactRows} onChange={event => setCompactRows(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
-              </div>
-            )}
-            {settingsTab === "appearance" && <div data-component-id="SA-APPEARANCE-SETTINGS"><Appearance /></div>}
-            {settingsTab === "security" && <div data-component-id="SA-ACCOUNT-SECURITY"><Security redirectTo="/login" onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)} /></div>}
-            {settingsTab === "notifications" && (
-              <div data-component-id="SA-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
-                <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Choose which store alerts appear in this account. Changes save as soon as you switch an option.</p>
-                <div className="mt-4 divide-y divide-color_3">
-                  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-4 transition hover:bg-color_1"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => void updateNotificationPreferences({ emailUpdates: event.target.checked, orderAlerts })} className="peer sr-only"/><span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-color_3 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-color_6 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-color_6/40"/></label>
-                  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-4 transition hover:bg-color_1"><span><strong className="block text-sm">Order alerts</strong><span className="mt-1 block text-xs text-color_5">A notification when an order status changes.</span></span><input type="checkbox" checked={orderAlerts} onChange={event => void updateNotificationPreferences({ emailUpdates, orderAlerts: event.target.checked })} className="peer sr-only"/><span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-color_3 transition-colors after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-color_6 peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-color_6/40"/></label>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+      <MyAccount
+        user={{ name: user.name || "Customer", email: user.email || "", role: user.role || "customer" }}
+        section={activeTab}
+        settingsSection={settingsTab}
+        showSettingsTabs
+        onSettingsSectionChange={setSettingsTab}
+        orderCount={orders.length}
+        inProgressOrderCount={activeOrders}
+        savedAddressCount={savedAddresses.length}
+        unreadNotificationCount={unreadCount}
+        ordersContent={<CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} compactRows={compactRows} />}
+        notifications={items}
+        compactRows={compactRows}
+        onCompactRowsChange={setCompactRows}
+        emailUpdates={emailUpdates}
+        orderAlerts={orderAlerts}
+        onEmailUpdatesChange={value => void updateNotificationPreferences({ emailUpdates: value, orderAlerts })}
+        onOrderAlertsChange={value => void updateNotificationPreferences({ emailUpdates, orderAlerts: value })}
+        onMarkNotificationRead={id => void markRead(id)}
+        onDeleteNotification={id => void remove(id)}
+      />
     </DashboardShell>
   );
 }
