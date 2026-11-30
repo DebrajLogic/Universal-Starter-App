@@ -166,7 +166,10 @@ export function DatabaseManager({ activeTab }: Props) {
     autoStartedRef.current = true;
     void (async () => {
       const preference = await getUsagePreference();
-      if (!preference.ok) return;
+      if (!preference.ok) {
+        setError(preference.error);
+        return;
+      }
       setAutoCalculate(preference.autoCalculate);
       if (!preference.autoCalculate) return;
 
