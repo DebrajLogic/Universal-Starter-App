@@ -2,6 +2,9 @@ import "server-only";
 
 import { auth, db } from "@/MainApp/server";
 import type { DashboardLabData, DashboardLabOrderStatus } from "@/MainApp/shared/components/dashboard-lab/DashboardLabTypes";
+import type { Product } from "../products/products.types";
+import type { OrderRecord } from "../orders/orders.types";
+import type { Review } from "../reviews/reviews.types";
 import { ProductSchema } from "../products/products.types";
 import { OrderSchema } from "../orders/orders.types";
 import { ReviewSchema } from "../reviews/reviews.types";
@@ -14,10 +17,10 @@ function safeDate(value?: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export async function getDashboardLabData(): Promise<DashboardLabData> {
+export async function getDashboardLabData(): Promise<DashboardLabData & { adminProducts: Product[]; adminOrders: OrderRecord[]; adminReviews: Review[] }> {
   const user = await auth.getCurrentUser();
-  if (!user || !auth.hasAccess(user.role, "super_admin")) {
-    throw new Error("Only a super admin can view the Dashboard Lab.");
+  if (!user || !auth.hasAccess(user.role, "admin")) {
+    throw new Error("Only a store admin can view the Dashboard.");
   }
 
   // Read each collection once. The dashboard is read-only and uses the same
@@ -115,6 +118,9 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
     .map(({ id, name, stock, category, image }) => ({ id, name, stock, category, image }));
 
   return {
+    adminProducts: products,
+    adminOrders: orders,
+    adminReviews: reviews,
     generatedAt: now.toISOString(),
     metrics: {
       totalOrders: orders.length,
