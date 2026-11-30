@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { Header } from "@/shared/layout/Header";
 import { Footer } from "@/shared/layout/Footer";
-import { SuperAdminDashboard } from "../SuperAdminDashboard";
+import { Dashboard } from "@/MainApp/features/super-admin/dashboard/Dashboard";
 
 export default async function SuperAdminPage() {
   const currentUser = await localJsonAuth.getCurrentUser();
@@ -15,7 +15,7 @@ export default async function SuperAdminPage() {
     <div className="flex h-dvh flex-col overflow-hidden bg-color_1 text-color_4">
       <Header brandName="Universal Starter App" />
       <main className="mx-auto flex min-h-0 w-full max-w-screen-2xl flex-1 overflow-hidden">
-        <SuperAdminDashboard />
+        <Dashboard />
       </main>
       <Footer />
     </div>
