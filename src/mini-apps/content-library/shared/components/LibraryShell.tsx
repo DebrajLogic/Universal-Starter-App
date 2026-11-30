@@ -43,6 +43,7 @@ export function LibraryShell({ user, children }: LibraryShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-color_1 text-color_4">
+      <div data-mini-app-header="true" className="contents">
       <Header
         brandName="Content Library"
         brandHref="/content_library"
@@ -53,6 +54,7 @@ export function LibraryShell({ user, children }: LibraryShellProps) {
         ]}
         rightSlot={accountLinks}
       />
+      </div>
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">{children}</main>
       <div data-mini-app-footer="true" className="contents"><Footer appName="Content Library" /></div>
     </div>
