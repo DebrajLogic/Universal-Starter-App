@@ -9,7 +9,6 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import type { DatabaseKey } from "@/MainApp/shared/db-migration.actions";
 import type {
   ManagedDatabaseOperationResult,
