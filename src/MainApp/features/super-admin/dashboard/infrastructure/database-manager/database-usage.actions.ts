@@ -80,9 +80,13 @@ async function requireUsageAdmin() {
 
 /** Return the saved auto-calculate preference. */
 export async function getUsagePreference() {
-  await requireUsageAdmin();
-  const data = await getUsageData();
-  return { ok: true as const, autoCalculate: data.autoCalculate };
+  try {
+    await requireUsageAdmin();
+    const data = await getUsageData();
+    return { ok: true as const, autoCalculate: data.autoCalculate };
+  } catch (error) {
+    return { ok: false as const, error: error instanceof Error ? error.message : "Could not load this preference." };
+  }
 }
 
 /** Save the Auto-Calculate switch choice. */
