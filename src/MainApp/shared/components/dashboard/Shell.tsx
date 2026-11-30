@@ -128,6 +128,7 @@ export function Shell({
 
   return (
     <div
+      data-component-id="SA-DASHBOARD-SHELL"
       className={(heightMode === "parent" ? "h-full min-h-0" : "h-dvh") + " w-full overflow-hidden bg-color_1 text-color_4"}
       style={shellStyle}
     >
