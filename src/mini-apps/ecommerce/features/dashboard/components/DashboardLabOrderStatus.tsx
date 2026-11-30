@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.actions";
 import type { OrderStatus } from "@/mini-apps/ecommerce/features/orders/orders.types";
-import { orderStatusPillClassName } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
+import { ORDER_STATUS_STYLES, orderStatusPillClassName } from "@/mini-apps/ecommerce/features/orders/components/OrderStatus";
 import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
@@ -58,7 +58,7 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
                 type="button"
                 role="menuitem"
                 onClick={() => void changeStatus(value)}
-                className={"block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold capitalize transition hover:bg-color_3 " + (value === status ? STATUS_STYLES[value] : "text-color_5")}
+                className={"block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold capitalize transition hover:bg-color_3 " + (value === status ? ORDER_STATUS_STYLES[value] : "text-color_5")}
               >
                 {value}
               </button>
