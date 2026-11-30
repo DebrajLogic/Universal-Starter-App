@@ -33,7 +33,7 @@ export function OrderProgress({ status }: { status: OrderStatus }) {
   const activeIndex = status === "cancelled" ? -1 : PROGRESS_STAGES.indexOf(status);
 
   return (
-    <div className="mt-3 w-full" aria-label={"Order progress: " + status}>
+    <div className="w-full" aria-label={"Order progress: " + status}>
       <div className="relative flex items-start justify-between">
         <div className="absolute left-[7%] right-[7%] top-[5px] h-0.5 rounded-full bg-color_3">
           <div
