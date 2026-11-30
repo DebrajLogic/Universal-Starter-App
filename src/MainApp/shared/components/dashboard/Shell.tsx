@@ -18,7 +18,8 @@ import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
 import { MobileDrawer } from "./MobileDrawer";
 import { Banner } from "./Banner";
-import { ComponentLabelsOverlay, ComponentLabelsToggle, useComponentLabels } from "../ComponentLabels";
+import { ComponentLabelsOverlay, useComponentLabels } from "../ComponentLabels";
+import { DeveloperShell } from "../DeveloperShell";
 import type { NavigationGroup, SubTab } from "./types";
 
 export type DashboardFeatures = {
@@ -151,7 +152,7 @@ export function Shell({
             tabParam={tabParam}
             topSlot={sidebarTop}
             footerSlot={sidebarFooter}
-            developerToolsSlot={componentLabels.isSuperAdmin ? <ComponentLabelsToggle enabled={componentLabels.enabled} onToggle={componentLabels.toggle} /> : undefined}
+            developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
             showNavigation={hasNavigation}
             showTop={enabled.sidebarTop}
             showFooter={enabled.sidebarFooter}
