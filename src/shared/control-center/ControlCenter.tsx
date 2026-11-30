@@ -114,6 +114,17 @@ export function ControlCenter() {
   const isSuperAdmin = currentRole === 'super_admin';
   const [inspectorEnabled, setInspectorEnabled] = useState(false);
 
+  function toggleInspector() {
+    const next = !inspectorEnabled;
+    try {
+      window.localStorage.setItem('mainapp_component_inspector', String(next));
+      setInspectorEnabled(next);
+      window.dispatchEvent(new Event('mainapp-component-inspector-change'));
+    } catch {
+      setMessage('Could not save the Component Inspector setting in this browser.');
+    }
+  }
+
   useEffect(() => {
     if (!isSuperAdmin) {
       setInspectorEnabled(false);
@@ -383,6 +394,22 @@ export function ControlCenter() {
                 <span className="flex items-center gap-2"><LayoutDashboard size={17} className="text-color_6"/> Open MainApp dashboard</span>
                 <span className="text-xs text-color_5">MainApp</span>
               </Link>
+            )}
+
+            {isSuperAdmin && (
+              <div className="mt-3 flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Boxes size={17}/></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">Component Inspector</span>
+                  <span className="mt-0.5 block text-xs text-color_5">{inspectorEnabled ? 'ON · Hover to identify components' : 'OFF · Inspector is not listening'}</span>
+                </span>
+                <button type="button" role="switch" aria-checked={inspectorEnabled}
+                  aria-label="Toggle Component Inspector"
+                  onClick={toggleInspector}
+                  className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (inspectorEnabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
+                  <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (inspectorEnabled ? 'left-[25px]' : 'left-0.5')}/>
+                </button>
+              </div>
             )}
 
             <div className="mt-6 space-y-4">
