@@ -70,6 +70,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
   const [error, setError] = useState("");
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
   const [dragPercent, setDragPercent] = useState(0);
+  const [trackWidth, setTrackWidth] = useState(0);
   const [showMobileMonitor, setShowMobileMonitor] = useState(false);
 
   async function refresh() {
@@ -149,8 +150,9 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
   function updateDragFromPointer(clientX: number) {
     const bounds = trackRef.current?.getBoundingClientRect();
     if (!bounds) return;
+    setTrackWidth(bounds.width);
     const handleWidth = 48;
-    const usableWidth = Math.max(1, bounds.width - handleWidth);
+    const usableWidth = Math.max(1, bounds.width - handleWidth - 8);
     const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2) / usableWidth) * 100));
     setDragPercent(next);
   }
@@ -256,7 +258,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
               </div>
             </div>
           )}
-          {error && !result?.error && (
+          {error && (
             <div role="alert" className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-300">
               <div className="mb-1 flex items-center gap-2 font-semibold"><CircleAlert size={14}/> Error details</div>{error}
             </div>
@@ -436,7 +438,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 <div className="absolute inset-0 flex items-center justify-center px-14 text-sm font-semibold" style={{ color: selectedAction.ink }}>
                   {busy ? "Working…" : `Slide to ${operationLabel}`}
                 </div>
-                <div className="absolute bottom-1 left-1 top-1 flex w-12 items-center justify-center rounded-full text-white shadow-md transition-transform duration-75" style={{ backgroundColor: selectedAction.color, transform: `translateX(calc((100cqw - 56px) * ${dragPercent / 100}))` }}>
+                <div className="absolute bottom-1 left-1 top-1 flex w-12 items-center justify-center rounded-full text-white shadow-md transition-transform duration-75" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
                   <ArrowRight size={21}/>
                 </div>
               </div>
