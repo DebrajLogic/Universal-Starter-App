@@ -45,9 +45,9 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
   const [error, setError] = useState("");
 
   function updateImageUrl(index: number, value: string) {
-    const urls = form.image.split(/\\r?\\n/);
+    const urls = form.image.split(/\r?\n/);
     urls[index] = value;
-    setForm({ ...form, image: urls.join("\\n") });
+    setForm({ ...form, image: urls.join("\n") });
   }
 
 
@@ -178,14 +178,14 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
                 <div className="space-y-2">
                   <div className="aspect-[4/3] overflow-hidden rounded-xl border border-dashed border-color_3 bg-color_1">
-                    {form.image.split(/\\r?\\n/)[0]?.trim() ? <img src={form.image.split(/\\r?\\n/)[0].trim()} alt="Main product preview" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-color_5">Main image preview</div>}
+                    {form.image.split(/\r?\n/)[0]?.trim() ? <img src={form.image.split(/\r?\n/)[0].trim()} alt="Main product preview" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-color_5">Main image preview</div>}
                   </div>
-                  <label className="block text-[11px] font-semibold text-color_5">Main image URL<input value={form.image.split(/\\r?\\n/)[0] || ""} onChange={event => updateImageUrl(0, event.target.value)} placeholder="https://example.com/main.jpg" className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs font-normal" /></label>
+                  <label className="block text-[11px] font-semibold text-color_5">Main image URL<input value={form.image.split(/\r?\n/)[0] || ""} onChange={event => updateImageUrl(0, event.target.value)} placeholder="https://example.com/main.jpg" className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs font-normal" /></label>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {Array.from({ length: 4 }, (_, slot) => {
                     const index = slot + 1;
-                    const url = form.image.split(/\\r?\\n/)[index] || "";
+                    const url = form.image.split(/\r?\n/)[index] || "";
                     return <div key={index} className="min-w-0 space-y-1.5">
                       <div className="aspect-square overflow-hidden rounded-lg border border-dashed border-color_3 bg-color_1">{url.trim() ? <img src={url.trim()} alt={"Product image " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px] text-color_5">Image {index + 1}</div>}</div>
                       <input aria-label={"Image " + (index + 1) + " URL"} value={url} onChange={event => updateImageUrl(index, event.target.value)} placeholder={"Image " + (index + 1) + " URL"} className="w-full min-w-0 rounded-lg border border-color_3 bg-color_1 px-2 py-2 text-[10px] font-normal" />
