@@ -70,4 +70,4 @@ export type { BreadcrumbItem } from "./ui/Breadcrumbs";
 // ============================================================================
 export { Dashboard, SubTabs } from "./shared/components/dashboard";
 export type { SubTabsProps } from "./shared/components/dashboard";
-export type { DashboardShellProps as DashboardProps } from "./shared/components/dashboard";
+export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
