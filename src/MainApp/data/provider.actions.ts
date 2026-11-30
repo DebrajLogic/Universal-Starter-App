@@ -92,14 +92,15 @@ export async function updateMiniAppRuntimeSettings(
       throw new Error("This authentication provider is not configured.");
     }
     const global = await providerSettings.get();
-    if (patch.database && !global.availableDatabases.includes(patch.database)) {
-      throw new Error("This database provider is disabled by the super admin.");
+    const fallback = { enabled: app.enabled, database: global.database, auth: "local_session" as const };
+    const existing = await providerSettings.getMiniApp(appId, fallback);
+    const selectedDatabase = patch.database ?? existing.database;
+    if (!global.availableDatabases.includes(selectedDatabase)) {
+      throw new Error("This mini-app is assigned to a database provider that the super admin has disabled.");
     }
     if (patch.database === "appwrite") await db_appwrite.getAll("content");
     if (patch.database === "mongodb") { const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb"); await db_mongodb.getAll("usa_provider_check"); }
-    const settings = await providerSettings.setMiniApp(appId, patch, {
-      enabled: app.enabled, database: global.database, auth: "local_session",
-    });
+    const settings = await providerSettings.setMiniApp(appId, patch, fallback);
     // Revalidate the shared mini-app route so a paused app can launch again
     // immediately after it is enabled.
     revalidatePath("/[mini_app]/[[...slug]]", "page");
