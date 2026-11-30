@@ -43,7 +43,7 @@ const navGroups = [
       { id: "account-overview", label: "Overview", href: route("account-overview", "account-overview-main"), icon: LayoutDashboard },
       { id: "account-orders", label: "My Orders", href: route("account-orders", "orders-all"), icon: ClipboardList },
       { id: "account-notifications", label: "Notifications", href: route("account-notifications", "notifications-all"), icon: Bell },
-      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-main"), icon: Settings2 },
+      { id: "account-settings", label: "Settings", href: route("account-settings", "settings-general"), icon: Settings2 },
     ],
   },
   {
