@@ -12,7 +12,7 @@ import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { DATABASE_PROVIDERS, AUTH_PROVIDERS } from "@/shared/control-center/provider_registry";
 import {
   getActiveProviderSettings, updateMiniAppRuntimeSettings,
-  selectMainAppDatabase, selectMainAppAuth,
+  selectMainAppDatabase, selectMainAppAuth, setDatabaseProviderAvailability,
 } from "@/MainApp/data/provider.actions";
 import { auth } from "@/AUTH";
 import { useThemeMode } from "@/shared/themes/ThemeProvider";
@@ -21,7 +21,7 @@ import DatabaseMigrationStudio from "@/app/control-center/database-migration/Dat
 
 type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
 type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
-type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "data" | "migration" | "appearance" | "inspector";
+type Section = "overview" | "apps" | "configure-apps" | "database" | "auth" | "providers" | "data" | "migration" | "appearance" | "inspector";
 type CheckState = "unknown" | "checking" | "online" | "offline";
 
 const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
@@ -33,6 +33,7 @@ const NAV: { id: Section; label: string; group: string; icon: typeof LayoutDashb
   { id: "data", label: "Data manager", group: "Platform", icon: HardDrive },
   { id: "migration", label: "Database migration", group: "Platform", icon: RefreshCw },
   { id: "appearance", label: "Appearance", group: "Personalize", icon: Palette },
+  { id: "providers", label: "Provider Manager", group: "Developer", icon: Database },
   { id: "inspector", label: "Component Inspector", group: "Developer", icon: Component },
 ];
 
@@ -54,6 +55,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
   const [notice, setNotice] = useState("");
   const [activeDatabase, setActiveDatabase] = useState<DatabaseProvider>("local-json");
   const [activeAuth, setActiveAuth] = useState("local_session");
+  const [availableDatabases, setAvailableDatabases] = useState<DatabaseProvider[]>(["local-json", "appwrite", "mongodb"]);
   const [databaseChecks, setDatabaseChecks] = useState<Record<string, CheckState>>({});
   const [authCheck, setAuthCheck] = useState<CheckState>("unknown");
   const [providerMessage, setProviderMessage] = useState("");
@@ -109,6 +111,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
       if (!alive || ("ok" in result && result.ok === false)) return;
       setActiveDatabase(result.database);
       setActiveAuth(result.auth);
+      if (Array.isArray(result.availableDatabases)) setAvailableDatabases(result.availableDatabases);
     }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
@@ -222,6 +225,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
     migration: { title: "Database migration", description: "Move or copy records between supported database adapters." },
     appearance: { title: "Appearance", description: "Set the theme and color mode for your workspace." },
     inspector: { title: "Component Inspector", description: "Point at any part of the app to reveal its React component name." },
+    providers: { title: "Provider Manager", description: "Control which database providers are available and choose providers for each mini-app." },
   };
 
   return (
@@ -280,7 +284,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
           </div>}
 
           {section === "configure-apps" && <div data-component-id="SA-MAINAPP-CONFIGURE-APPS-VIEW" className="space-y-3">
-            {entries.map(([id, app]) => { const setting = settings[id] ?? { enabled: app.enabled, database: activeDatabase, auth: "local_session" as const }; const isBusy = !!busy[id]; return <article key={id} data-component-id="SA-MAINAPP-APP-SETTINGS-CARD" className="rounded-xl border border-color_3 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h2 className="font-semibold">{app.name}</h2><p className="mt-1 text-xs text-color_5">{app.description}</p></div><button type="button" role="switch" aria-checked={setting.enabled} disabled={isBusy} onClick={() => void updateApp(id, { enabled: !setting.enabled })} className={"relative h-7 w-12 shrink-0 rounded-full border transition disabled:opacity-50 " + (setting.enabled ? "border-emerald-600 bg-emerald-600" : "border-color_3 bg-color_3")}><span className={"absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all " + (setting.enabled ? "left-[25px]" : "left-0.5")}/></button></div><div className="mt-4 grid gap-3 border-t border-color_3 pt-3 sm:grid-cols-2"><label className="text-xs font-semibold text-color_5">Database<select value={setting.database} disabled={isBusy} onChange={(event) => void updateApp(id, { database: event.target.value as DatabaseProvider })} className="mt-1.5 block w-full rounded-lg border border-color_3 bg-color_2 px-3 py-2.5 text-sm text-color_4"><option value="local-json">Local JSON</option><option value="appwrite">Appwrite</option><option value="mongodb">MongoDB</option></select></label><div className="text-xs font-semibold text-color_5">Authentication<div className="mt-1.5 rounded-lg border border-color_3 bg-color_2 px-3 py-2.5 text-sm font-normal text-color_4">Local Auth · Active</div></div></div><div className="mt-3 flex justify-end"><Link href={"/control-center/apps/" + id} className="text-xs font-semibold text-color_6">App details <ArrowUpRight size={13} className="inline"/></Link></div></article>; })}
+            {entries.map(([id, app]) => { const setting = settings[id] ?? { enabled: app.enabled, database: activeDatabase, auth: "local_session" as const }; const isBusy = !!busy[id]; return <article key={id} data-component-id="SA-MAINAPP-APP-SETTINGS-CARD" className="rounded-xl border border-color_3 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="min-w-0"><h2 className="font-semibold">{app.name}</h2><p className="mt-1 text-xs text-color_5">{app.description}</p></div><button type="button" role="switch" aria-checked={setting.enabled} disabled={isBusy} onClick={() => void updateApp(id, { enabled: !setting.enabled })} className={"relative h-7 w-12 shrink-0 rounded-full border transition disabled:opacity-50 " + (setting.enabled ? "border-emerald-600 bg-emerald-600" : "border-color_3 bg-color_3")}><span className={"absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all " + (setting.enabled ? "left-[25px]" : "left-0.5")}/></button></div><div className="mt-4 grid gap-3 border-t border-color_3 pt-3 sm:grid-cols-2"><label className="text-xs font-semibold text-color_5">Database<select value={setting.database} disabled={isBusy} onChange={(event) => void updateApp(id, { database: event.target.value as DatabaseProvider })} className="mt-1.5 block w-full rounded-lg border border-color_3 bg-color_2 px-3 py-2.5 text-sm text-color_4">{availableDatabases.map((providerId) => <option key={providerId} value={providerId}>{DATABASE_PROVIDERS.find((provider) => provider.id === providerId)?.name ?? providerId}</option>)}</select></label><div className="text-xs font-semibold text-color_5">Authentication<div className="mt-1.5 rounded-lg border border-color_3 bg-color_2 px-3 py-2.5 text-sm font-normal text-color_4">Local Auth · Active</div></div></div><div className="mt-3 flex justify-end"><Link href={"/control-center/apps/" + id} className="text-xs font-semibold text-color_6">App details <ArrowUpRight size={13} className="inline"/></Link></div></article>; })}
           </div>}
 
           {section === "database" && <div data-component-id="SA-MAINAPP-DATABASE-VIEW" className="space-y-3">
@@ -306,6 +310,52 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
 
           {section === "data" && <div data-component-id="SA-MAINAPP-DATA-MANAGER-VIEW"><DataManagerClient/></div>}
           {section === "migration" && isSuperAdmin && <div data-component-id="SA-MAINAPP-DATABASE-MIGRATION-VIEW"><DatabaseMigrationStudio/></div>}
+
+          {section === "providers" && <div data-component-id="SA-MAINAPP-PROVIDER-MANAGER-VIEW" className="space-y-5">
+            <section className="rounded-xl border border-color_3 bg-color_2/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h2 className="font-semibold">Database providers</h2><p className="mt-1 text-xs text-color_5">Super Admin controls availability. Admins can select from the providers that remain enabled.</p></div>
+                <button type="button" onClick={() => setSection("database")} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Connection tests</button>
+              </div>
+              <div className="mt-4 space-y-2">
+                {DATABASE_PROVIDERS.filter((provider) => ["local-json", "appwrite", "mongodb"].includes(provider.id)).map((provider) => {
+                  const id = provider.id as DatabaseProvider;
+                  const enabled = availableDatabases.includes(id);
+                  const isActive = activeDatabase === id;
+                  return <article key={id} data-component-id="SA-MAINAPP-DATABASE-PROVIDER-CARD" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-color_3 bg-color_1 p-3">
+                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{provider.name}</h3>{isActive && <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-600">MainApp active</span>}</div><p className="mt-1 text-xs text-color_5">{provider.detail}</p></div>
+                    <div className="flex items-center gap-2">
+                      <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (enabled ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{enabled ? "Available" : "Disabled"}</span>
+                      {isSuperAdmin && <button type="button" role="switch" aria-checked={enabled} disabled={!!providerBusy || (enabled && (isActive || Object.values(settings).some((setting) => setting.database === id)))} onClick={async () => {
+                        setProviderBusy("availability:" + id);
+                        setProviderMessage("");
+                        try {
+                          const result = await setDatabaseProviderAvailability(id, !enabled);
+                          if (!result.ok) throw new Error(result.error);
+                          setAvailableDatabases(result.availableDatabases);
+                          setProviderMessage(provider.name + (enabled ? " is now disabled." : " is now available."));
+                        } catch (error) {
+                          setProviderMessage(error instanceof Error ? error.message : "Could not update provider availability.");
+                        } finally { setProviderBusy(""); }
+                      }} className={"relative h-7 w-12 rounded-full border transition disabled:cursor-not-allowed disabled:opacity-40 " + (enabled ? "border-emerald-600 bg-emerald-600" : "border-color_3 bg-color_3")} aria-label={"Toggle " + provider.name + " availability"}>
+                        <span className={"absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all " + (enabled ? "left-[25px]" : "left-0.5")}/>
+                      </button>}
+                    </div>
+                  </article>;
+                })}
+              </div>
+            </section>
+            <section className="rounded-xl border border-color_3 bg-color_2/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Authentication providers</h2><p className="mt-1 text-xs text-color_5">Local Auth is the only active adapter today. OAuth stays unavailable until its adapter and credentials are ready.</p></div><button type="button" onClick={() => setSection("auth")} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Authentication settings</button></div>
+              <div className="mt-4 space-y-2">
+                {AUTH_PROVIDERS.map((provider) => <div key={provider.id} data-component-id="SA-MAINAPP-AUTH-PROVIDER-CARD" className="flex items-center justify-between gap-3 rounded-lg border border-color_3 bg-color_1 p-3"><div><p className="text-sm font-semibold">{provider.name}</p><p className="mt-1 text-xs text-color_5">{provider.detail}</p></div><span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (provider.id === activeAuth ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{provider.id === activeAuth ? "Active" : provider.readiness === "setup" ? "Not configured" : "Unavailable"}</span></div>)}
+              </div>
+            </section>
+            <section className="rounded-xl border border-color_3 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">Mini-app provider assignments</h2><p className="mt-1 text-xs text-color_5">Each mini-app can use its own enabled database.</p></div><button type="button" onClick={() => setSection("configure-apps")} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white">Configure mini-apps</button></div>
+            </section>
+            {providerMessage && <p role="status" className="rounded-lg border border-color_3 bg-color_2 px-3 py-2.5 text-xs text-color_5">{providerMessage}</p>}
+          </div>}
 
           {section === "inspector" && isSuperAdmin && <div data-component-id="SA-MAINAPP-COMPONENT-INSPECTOR-VIEW" className="max-w-3xl space-y-5">
             <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
