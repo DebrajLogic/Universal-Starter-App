@@ -77,7 +77,7 @@ function StatusPill({ children, good = false }: { children: ReactNode; good?: bo
   return <span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-medium " + (good ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>{children}</span>;
 }
 
-function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={"rounded-xl border border-color_3 bg-color_1 p-4 sm:p-5 " + className}>{children}</section>;
 }
 
@@ -132,6 +132,7 @@ export function DatabaseManager({ activeTab }: Props) {
         fetch("/api/control-center/database-usage", { cache: "no-store" }).then((response) => response.json() as Promise<UsageResponse>),
         getDatabaseUsageMetrics(),
       ]);
+      if (!usageResponse.ok) throw new Error(usageResponse.error || "Could not load storage estimates.");
       setUsage(usageResponse);
       if (metricsResponse.ok) setRequestMetrics(metricsResponse as unknown as RequestMetrics);
       else setError(metricsResponse.error || "Could not load request analytics.");
