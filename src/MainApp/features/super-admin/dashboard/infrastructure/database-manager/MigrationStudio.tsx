@@ -9,6 +9,7 @@ import {
   CircleAlert,
   Copy,
   Database,
+  Layers,
   RefreshCw,
   Trash2,
 } from "lucide-react";
@@ -218,116 +219,93 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
 
       <div className={embedded ? "w-full" : "mx-auto max-w-[1440px]"}>
         <div className="overflow-hidden rounded-[24px] border border-color_3 bg-color_2 shadow-sm sm:rounded-[28px]">
-          <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-5 sm:px-7 sm:py-6">
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-color_4 sm:text-2xl">Data Migration</h1>
-              <p className="mt-1 text-xs text-color_5 sm:text-sm">Move data between connected databases.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="hidden rounded-full border border-color_3 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-color_5 sm:inline-flex">Super Admin</span>
-              <button type="button" onClick={() => void refresh()} disabled={loading || busy} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_3 disabled:opacity-50">
-                <RefreshCw size={13} className={loading ? "animate-spin" : ""}/> Refresh
-              </button>
-            </div>
-          </header>
+          <div className="flex justify-end px-5 pt-4 sm:px-7">
+            <button type="button" onClick={() => void refresh()} disabled={loading || busy} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_3 disabled:opacity-50">
+              <RefreshCw size={13} className={loading ? "animate-spin" : ""}/> Refresh connections
+            </button>
+          </div>
 
           {error && !result && <div role="alert" className="mx-5 mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300 sm:mx-7"><CircleAlert size={17} className="mt-0.5 shrink-0"/>{error}</div>}
 
           <div className="grid min-w-0 grid-cols-1">
             <section className="min-w-0 space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:px-7 lg:py-7">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1/60 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">From · Source</span>
+              <div className="grid min-w-0 gap-4 md:grid-cols-2">
+                <div className="relative min-w-0 rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:p-5">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">FROM</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-color_2 px-2.5 py-1 text-[10px] font-semibold text-color_5"><ArrowRight size={11}/> Source</span>
                   </div>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      aria-expanded={sourcePickerOpen}
-                      onClick={() => { setSourcePickerOpen((open) => !open); setDestinationPickerOpen(false); }}
-                      disabled={loading || busy}
-                      className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
-                    >
-                      <Database size={15} className="shrink-0 text-color_5"/>
-                      <span className="max-w-[170px] truncate">{sourceInfo?.name ?? "Select source database"}</span>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-color_5">
-                        <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
-                        {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Choose"}
-                      </span>
-                    </button>
-                    {sourcePickerOpen && (
-                      <div role="listbox" aria-label="Choose source database" className="absolute left-0 top-full z-40 mt-2 max-h-56 w-full min-w-[220px] overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-1.5 shadow-xl">
-                        {inventory.map((item) => {
-                          const disabled = loading || busy || !item.connected;
-                          return (
-                            <button
-                              key={item.key}
-                              type="button"
-                              role="option"
-                              aria-selected={source === item.key}
-                              disabled={disabled}
-                              onClick={() => { chooseSource(item.key); setSourcePickerOpen(false); }}
-                              className={"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition " + (source === item.key ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}
-                            >
-                              <span>{item.name}</span>
-                              <span className="text-[10px]">{item.connected ? (source === item.key ? "Selected" : "Connected") : "Unavailable"}</span>
-                            </button>
-                          );
-                        })}
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5 shadow-sm"><Database size={20}/></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-medium text-color_5">Source database</p>
+                      <p className="mt-1 truncate text-lg font-bold tracking-tight text-color_4">{sourceInfo?.name ?? "Choose a database"}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-color_5">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
+                          {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Not selected"}
+                        </span>
+                        {sourceInfo && <span>{formatCount(sourceInfo.collectionCount)} collections</span>}
+                        {sourceInfo && <span>{formatCount(sourceInfo.recordCount)} records</span>}
                       </div>
-                    )}
+                    </div>
                   </div>
-                  {sourceInfo && <p className="mt-2.5 text-[10px] text-color_5">{formatCount(sourceInfo.collectionCount)} collections <span className="px-1">·</span> {formatCount(sourceInfo.recordCount)} records</p>}
+                  <div className="relative mt-5 border-t border-color_3 pt-4">
+                    <button type="button" aria-expanded={sourcePickerOpen} onClick={() => { setSourcePickerOpen((open) => !open); setDestinationPickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
+                      <span className="inline-flex min-w-0 items-center gap-2"><Database size={15} className="shrink-0 text-color_5"/><span className="truncate">{sourceInfo ? "Change source database" : "Select source database"}</span></span>
+                      <ArrowRight size={14} className="shrink-0 rotate-90 text-color_5"/>
+                    </button>
+                    {sourcePickerOpen && <div role="listbox" aria-label="Choose source database" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-60 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+                      {inventory.map((item) => {
+                        const disabled = loading || busy || !item.connected;
+                        return <button key={item.key} type="button" role="option" aria-selected={source === item.key} disabled={disabled} onClick={() => { chooseSource(item.key); setSourcePickerOpen(false); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (source === item.key ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
+                          <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span className="truncate">{item.name}</span></span>
+                          <span className="shrink-0 text-[10px]">{item.connected ? (source === item.key ? "Selected" : "Connected") : "Unavailable"}</span>
+                        </button>;
+                      })}
+                    </div>}
+                  </div>
                 </div>
 
-                <div className="min-w-0 rounded-2xl border border-color_3 bg-color_1/60 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_5">To · Destination</span>
+                <div className="relative min-w-0 rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:p-5">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">TO</span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-color_2 px-2.5 py-1 text-[10px] font-semibold text-color_5"><ArrowRight size={11}/> Destination</span>
                   </div>
-                  {mode === "delete" ? (
-                    <div className="rounded-xl border border-dashed border-color_3 px-3 py-2.5 text-xs text-color_5">Delete runs on the source database only.</div>
-                  ) : (
-                    <div className="relative">
-                      <button
-                        type="button"
-                        aria-expanded={destinationPickerOpen}
-                        onClick={() => { setDestinationPickerOpen((open) => !open); setSourcePickerOpen(false); }}
-                        disabled={loading || busy}
-                        className="inline-flex max-w-full items-center gap-3 rounded-full border border-color_3 bg-color_2 px-3.5 py-2 text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60"
-                      >
-                        <Database size={15} className="shrink-0 text-color_5"/>
-                        <span className="max-w-[170px] truncate">{targets.length ? targets.map((key) => LABELS[key]).join(" + ") : "Select destination database"}</span>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-color_5">
-                          <span className={"h-1.5 w-1.5 rounded-full " + (targets.length ? "bg-emerald-500" : "bg-color_5")}/>
-                          {targets.length ? targets.length + " connected" : "Choose"}
-                        </span>
-                      </button>
-                      {destinationPickerOpen && (
-                        <div role="listbox" aria-label="Choose destination databases" className="absolute left-0 top-full z-40 mt-2 max-h-60 w-full min-w-[240px] overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
-                          {inventory.map((item) => {
-                            const checked = targets.includes(item.key);
-                            const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
-                            return (
-                              <button
-                                key={item.key}
-                                type="button"
-                                role="option"
-                                aria-selected={checked}
-                                disabled={disabled}
-                                onClick={() => { toggleTarget(item.key, !checked); setDestinationPickerOpen(false); }}
-                                className={"flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}
-                              >
-                                <span>{item.name}</span>
-                                <span className="text-[10px]">{item.connected ? (checked ? "Selected" : "Connected") : "Unavailable"}</span>
-                              </button>
-                            );
-                          })}
-                          <p className="px-2.5 pb-1 pt-2 text-[10px] text-color_5">Choose up to two connected destinations. Reopen this pill to add another.</p>
-                        </div>
-                      )}
+                  {mode === "delete" ? <div className="flex min-h-[112px] items-center gap-3 rounded-xl border border-dashed border-color_3 bg-color_2/60 p-4 text-xs text-color_5"><Trash2 size={18} className="shrink-0"/>Delete runs on the source database only. No destination is needed.</div> : <>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5 shadow-sm"><Database size={20}/></div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-medium text-color_5">Destination</p>
+                        {targets.length ? targets.map((key) => {
+                          const info = inventory.find((item) => item.key === key);
+                          return <div key={key} className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                            <p className="truncate text-lg font-bold tracking-tight text-color_4">{info?.name ?? LABELS[key]}</p>
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-color_5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/>Connected</span>
+                            {info && <span className="text-[11px] text-color_5">{formatCount(info.collectionCount)} collections</span>}
+                          </div>;
+                        }) : <p className="mt-1 text-lg font-bold tracking-tight text-color_4">Choose a database</p>}
+                        {targets.length > 1 && <p className="mt-1 text-[10px] text-color_5">Up to two destinations selected</p>}
+                      </div>
                     </div>
-                  )}
-
+                    <div className="relative mt-5 border-t border-color_3 pt-4">
+                      <button type="button" aria-expanded={destinationPickerOpen} onClick={() => { setDestinationPickerOpen((open) => !open); setSourcePickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
+                        <span className="inline-flex min-w-0 items-center gap-2"><Database size={15} className="shrink-0 text-color_5"/><span className="truncate">{targets.length ? "Manage destination databases" : "Select destination database"}</span></span>
+                        <ArrowRight size={14} className="shrink-0 rotate-90 text-color_5"/>
+                      </button>
+                      {destinationPickerOpen && <div role="listbox" aria-label="Choose destination databases" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+                        {inventory.map((item) => {
+                          const checked = targets.includes(item.key);
+                          const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
+                          return <button key={item.key} type="button" role="option" aria-selected={checked} disabled={disabled} onClick={() => { toggleTarget(item.key, !checked); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
+                            <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span className="truncate">{item.name}</span></span>
+                            <span className="shrink-0 text-[10px]">{!item.connected ? "Unavailable" : item.key === source ? "Source database" : checked ? "Selected" : "Connected"}</span>
+                          </button>;
+                        })}
+                        <p className="px-3 pb-1 pt-2 text-[10px] text-color_5">Select up to two connected databases. Select again to remove one.</p>
+                      </div>}
+                    </div>
+                  </>}
                 </div>
               </div>
 
@@ -356,23 +334,35 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 border-t border-color_3 pt-4">
-                <span className="text-xs font-semibold text-color_4">Data scope</span>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setResult(null); }} className={"rounded-lg border px-3 py-2 text-[11px] font-semibold transition " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5 hover:bg-color_1")}>Full database</button>
-                  <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setResult(null); }} className={"rounded-lg border px-3 py-2 text-[11px] font-semibold transition " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 text-color_5 hover:bg-color_1")}>One mini-app</button>
+              <div className="rounded-2xl border border-color_3 bg-color_1/40 p-4 sm:p-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2"><Layers size={16} className="text-color_5"/><h2 className="text-sm font-bold text-color_4">What do you want to migrate?</h2></div>
+                    <p className="mt-1 text-xs leading-5 text-color_5">Choose the full database or limit the transfer to one mini-app.</p>
+                  </div>
+                  <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[260px]">
+                    <button type="button" disabled={busy} onClick={() => { setScopeType("all"); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "all" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
+                      <span className="block">Full database</span><span className="mt-1 block text-[10px] font-normal opacity-75">All collections</span>
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => { setScopeType("app"); setResult(null); }} className={"rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition " + (scopeType === "app" ? "border-color_6 bg-color_6/10 text-color_4 shadow-sm" : "border-color_3 bg-color_2 text-color_5 hover:bg-color_1")}>
+                      <span className="block">One mini-app</span><span className="mt-1 block text-[10px] font-normal opacity-75">Selected app only</span>
+                    </button>
+                  </div>
                 </div>
-                {scopeType === "app" && (
-                  <select value={appId} onChange={(event) => { setAppId(event.target.value); setResult(null); }} disabled={busy} className="min-w-0 flex-1 rounded-lg border border-color_3 bg-color_1 px-3 py-2 text-xs text-color_4">
-                    {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => <option key={id} value={id}>{app.name}</option>)}
-                  </select>
-                )}
-                {mode !== "delete" && targets.length === 1 && (
-                  <label className="flex w-full items-start gap-2 pt-1 text-[11px] text-color_5 sm:w-auto sm:flex-1">
-                    <input type="checkbox" checked={switchActive} onChange={(event) => setSwitchActive(event.target.checked)} disabled={busy} className="mt-0.5"/>
-                    Also make destination the active MainApp database
-                  </label>
-                )}
+                {scopeType === "app" && <div className="mt-4 border-t border-color_3 pt-4">
+                  <label htmlFor="migration-mini-app" className="mb-2 block text-[11px] font-semibold text-color_5">SELECT MINI-APP</label>
+                  <div className="relative">
+                    <select id="migration-mini-app" value={appId} onChange={(event) => { setAppId(event.target.value); setResult(null); }} disabled={busy} className="w-full appearance-none rounded-xl border border-color_3 bg-color_2 px-4 py-3 pr-10 text-sm font-semibold text-color_4 shadow-sm outline-none transition focus:border-color_6 focus:ring-2 focus:ring-color_6/15 disabled:opacity-60">
+                      {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => <option key={id} value={id}>{app.name}</option>)}
+                    </select>
+                    <ArrowRight size={15} className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rotate-90 text-color_5"/>
+                  </div>
+                  <p className="mt-2 text-[10px] text-color_5">Only the collections linked to this mini-app are included.</p>
+                </div>}
+                {mode !== "delete" && targets.length === 1 && <label className="mt-4 flex w-full items-start gap-2 border-t border-color_3 pt-4 text-[11px] leading-5 text-color_5">
+                  <input type="checkbox" checked={switchActive} onChange={(event) => setSwitchActive(event.target.checked)} disabled={busy} className="mt-0.5"/>
+                  Also make the destination the active MainApp database
+                </label>}
               </div>
 
               <div className="border-t border-color_3 pt-5">
