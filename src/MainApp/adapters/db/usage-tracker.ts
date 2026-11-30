@@ -23,6 +23,7 @@ export type DatabaseSize = {
   collections: number;
   calculatedAt: number;
   status: "ready" | "needs-recalculation";
+  byApp?: Array<{ appId: string; bytes: number; records: number }>;
 };
 
 type UsageData = {
