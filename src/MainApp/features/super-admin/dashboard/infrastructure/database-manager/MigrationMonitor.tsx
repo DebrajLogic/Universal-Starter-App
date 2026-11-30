@@ -97,7 +97,7 @@ export default function MigrationMonitor({
         : "Copying";
 
   return (
-    <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-0" aria-live="polite">
+    <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-5" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p>
         <div className="flex items-center gap-2">
