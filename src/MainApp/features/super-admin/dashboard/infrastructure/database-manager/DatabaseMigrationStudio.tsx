@@ -282,6 +282,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
           100% { transform: scaleX(1); }
         }
         .migration-liquid { animation: migration-liquid-settle 520ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
+        .migration-liquid-track { transition: left 520ms cubic-bezier(.22,1,.36,1); }
         @media (prefers-reduced-motion: reduce) { .migration-liquid { animation: none; } }
       `}</style>
 
@@ -355,7 +356,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 <span className="text-[11px] text-color_5">Liquid selector</span>
               </div>
               <div className="relative grid grid-cols-4 gap-1 rounded-2xl bg-color_1 p-1.5" role="group" aria-label="Choose migration action">
-                <div key={mode} className="migration-liquid pointer-events-none absolute bottom-1.5 top-1.5 w-[calc(25%-6px)] rounded-xl shadow-sm" style={{ left: `calc(6px + ${selectedIndex * 25}% - ${selectedIndex * 2}px)`, backgroundColor: selectedAction.color }} />
+                <div className="migration-liquid-track pointer-events-none absolute bottom-1.5 top-1.5 w-[calc(25%-6px)]" style={{ left: `calc(6px + ${selectedIndex * 25}% - ${selectedIndex * 2}px)` }}><div key={mode} className="migration-liquid h-full w-full rounded-xl shadow-sm" style={{ backgroundColor: selectedAction.color }} /></div>
                 {ACTIONS.map((item) => {
                   const Icon = item.icon;
                   const active = mode === item.id;
@@ -420,6 +421,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                 onPointerCancel={() => setDragPercent(0)}
                 onKeyDown={(event) => {
                   if (!canRun) return;
+                  if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
                   if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
                   if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
                   if (event.key === "Home") setDragPercent(0);
