@@ -1,9 +1,12 @@
 export type DashboardLabOrderStatus = "placed" | "processing" | "shipped" | "delivered" | "cancelled";
 
+import type { Review } from "../reviews/reviews.types";
+
 export type DashboardLabData = {
   generatedAt: string;
   currentUser: { id: string; name: string; email: string; role: "user" | "admin" | "super_admin" };
-  accountOrders: Array<{ id: string; status: DashboardLabOrderStatus; total: number; subtotal: number; shipping: number; createdAt: string; itemCount: number; address: string; items: Array<{ name: string; image: string; quantity: number; price: number }> }>;
+  accountOrders: Array<{ id: string; status: DashboardLabOrderStatus; total: number; subtotal: number; shipping: number; createdAt: string; itemCount: number; address: string; items: Array<{ product_id: string; name: string; image: string; category?: string; quantity: number; price: number }> }>;
+  accountReviews: Review[];
   accountNotifications: Array<{ id: string; user_id: string; title: string; message: string; created_at?: string; read_at?: string; product_name?: string; product_image?: string; order_id?: string; href?: string }>;
   notificationPreferences: { emailUpdates: boolean; orderAlerts: boolean };
   metrics: {
