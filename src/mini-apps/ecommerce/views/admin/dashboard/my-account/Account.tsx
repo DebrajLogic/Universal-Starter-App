@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab } from "../types";
-import { MyAccount, type MyAccountSettingsSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
+import { MyAccount } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
 import { CustomerOrdersClient } from "@/mini-apps/ecommerce/features/orders/components/CustomerOrdersClient";
 import type { OrderRecord } from "@/mini-apps/ecommerce/features/orders/orders.types";
 
@@ -30,10 +30,6 @@ export function Account(props: AccountViewProps) {
   const section = props.activeTab === "account-overview" ? "overview"
     : props.activeTab === "account-orders" ? "orders"
     : props.activeTab === "account-notifications" ? "notifications" : "settings";
-  const settingsSection: MyAccountSettingsSection =
-    props.activeSubTab === "settings-appearance" ? "appearance"
-    : props.activeSubTab === "settings-security" ? "security"
-    : props.activeSubTab === "settings-notifications" ? "notifications" : "general";
   const orders: OrderRecord[] = props.accountOrders.map(order => ({
     id: order.id,
     user_id: props.data.currentUser.id,
@@ -59,7 +55,6 @@ export function Account(props: AccountViewProps) {
         role: props.data.currentUser.role,
       }}
       section={section}
-      settingsSection={settingsSection}
       showSettingsTabs
       orderCount={props.data.accountOrders.length}
       inProgressOrderCount={inProgressOrderCount}
