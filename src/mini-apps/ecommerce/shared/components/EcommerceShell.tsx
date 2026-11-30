@@ -4,7 +4,6 @@ import { auth } from "@/MainApp/server";
 import { Header } from "@/shared/layout/Header";
 import { Footer } from "@/shared/layout/Footer";
 import { EcommerceHeader } from "./EcommerceHeader";
-import { EcommerceBreadcrumbs } from "./EcommerceBreadcrumbs";
 import type { EcommerceCrumb } from "../lib/breadcrumbs";
 
 export type { EcommerceCrumb } from "../lib/breadcrumbs";
@@ -38,7 +37,6 @@ export async function EcommerceShell({
         ? "mx-auto flex w-full max-w-7xl min-h-0 flex-1 flex-col overflow-hidden px-4 py-4 sm:px-6 lg:px-8"
         : "mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       }>
-        <EcommerceBreadcrumbs slug={slug} activeTitle={activeTitle} breadcrumbs={breadcrumbs} />
         {dashboardChrome ? <div className="min-h-0 flex-1">{children}</div> : children}
       </main>
       <Footer appName="ShopCraft" message="ShopCraft · Everyday objects, chosen well." className={dashboardChrome ? "shrink-0" : "mt-12"}>
