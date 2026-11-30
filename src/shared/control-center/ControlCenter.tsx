@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut, CircleHelp,
-  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes,
+  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, LayoutDashboard,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH';
@@ -13,7 +13,7 @@ import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { ActionButton } from '@/MainApp/ui/ActionButton';
-import { FeedbackMessage } from '@/shared/FeedbackMessage';
+import { FeedbackMessage } from '@/shared/FeedbackMessage';\nimport { ComponentInspector } from '@/MainApp/shared/components/ComponentInspector';
 import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
@@ -111,6 +111,28 @@ export function ControlCenter() {
   const currentRole = (user as (AuthUser & { role?: string }) | null)?.role;
   const isAdmin = currentRole === 'admin' || currentRole === 'super_admin';
   const isSuperAdmin = currentRole === 'super_admin';
+  const [inspectorEnabled, setInspectorEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setInspectorEnabled(false);
+      return;
+    }
+    const syncInspector = () => {
+      try { setInspectorEnabled(window.localStorage.getItem('mainapp_component_inspector') === 'true'); }
+      catch { setInspectorEnabled(false); }
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === 'mainapp_component_inspector') syncInspector();
+    };
+    syncInspector();
+    window.addEventListener('mainapp-component-inspector-change', syncInspector);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('mainapp-component-inspector-change', syncInspector);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [isSuperAdmin]);
   const [showAllThemes, setShowAllThemes] = useState(false);
   const [pinnedThemes, setPinnedThemes] = useState<string[]>([theme.name, ...themes.filter(item => item.name !== theme.name).slice(0, 2).map(item => item.name)]);
   const [statuses, setStatuses] = useState<Record<string, StatusEntry>>(() => {
@@ -355,6 +377,13 @@ export function ControlCenter() {
               <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg p-2 text-color_5 hover:bg-color_2 hover:text-color_4" aria-label="Close Control Center"><X size={20} /></button>
             </div>
 
+            {isAdmin && (
+              <Link href="/" onClick={() => setIsOpen(false)} className="mt-4 inline-flex w-full items-center justify-between rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm font-semibold transition hover:border-color_6 hover:bg-color_6/5">
+                <span className="flex items-center gap-2"><LayoutDashboard size={17} className="text-color_6"/> Open MainApp dashboard</span>
+                <span className="text-xs text-color_5">MainApp</span>
+              </Link>
+            )}
+
             <div className="mt-6 space-y-4">
               <div className="rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5">
                 <div className="mb-3 flex items-center gap-2">
@@ -429,6 +458,7 @@ export function ControlCenter() {
           </section>
         </div>
       )}
+      {isSuperAdmin && inspectorEnabled && <ComponentInspector enabled />}
     </>
   );
 }
