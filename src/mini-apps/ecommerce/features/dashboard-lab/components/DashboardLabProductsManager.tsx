@@ -44,6 +44,13 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  function updateImageUrl(index: number, value: string) {
+    const urls = form.image.split(/\\r?\\n/);
+    urls[index] = value;
+    setForm({ ...form, image: urls.join("\\n") });
+  }
+
+
   function startCreate() {
     setEditingId(null);
     setForm(EMPTY_FORM);
@@ -167,21 +174,25 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
               <input required type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
             </label>
             <div className="space-y-3 sm:col-span-2">
-              <div>
-                <p className="text-xs font-semibold">Product images</p>
-                <p className="mt-1 text-[11px] text-color_5">Add image URLs, one per line. The first image becomes the main product image.</p>
-              </div>
-              <textarea rows={3} value={form.image} onChange={(e) => setForm({ ...form, image: e.target.value })} placeholder="https://example.com/main-image.jpg&#10;https://example.com/side-view.jpg" className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
-              {form.image.split(/\r?\n/).map(value => value.trim()).filter(Boolean).length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {form.image.split(/\r?\n/).map(value => value.trim()).filter(Boolean).map((image, index) => (
-                    <div key={image + index} className="overflow-hidden rounded-xl border border-color_3 bg-color_1">
-                      <div className="aspect-square"><img src={image} alt={"Product preview " + (index + 1)} className="h-full w-full object-cover" /></div>
-                      <p className="px-2 py-1.5 text-[10px] font-semibold text-color_5">{index === 0 ? "Main image" : "Image " + (index + 1)}</p>
-                    </div>
-                  ))}
+              <div><p className="text-xs font-semibold">Product images</p><p className="mt-1 text-[11px] text-color_5">Paste one URL per box. The large box is the main product image. No file uploads.</p></div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+                <div className="space-y-2">
+                  <div className="aspect-[4/3] overflow-hidden rounded-xl border border-dashed border-color_3 bg-color_1">
+                    {form.image.split(/\\r?\\n/)[0]?.trim() ? <img src={form.image.split(/\\r?\\n/)[0].trim()} alt="Main product preview" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs text-color_5">Main image preview</div>}
+                  </div>
+                  <label className="block text-[11px] font-semibold text-color_5">Main image URL<input value={form.image.split(/\\r?\\n/)[0] || ""} onChange={event => updateImageUrl(0, event.target.value)} placeholder="https://example.com/main.jpg" className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-xs font-normal" /></label>
                 </div>
-              )}
+                <div className="grid grid-cols-2 gap-2">
+                  {Array.from({ length: 4 }, (_, slot) => {
+                    const index = slot + 1;
+                    const url = form.image.split(/\\r?\\n/)[index] || "";
+                    return <div key={index} className="min-w-0 space-y-1.5">
+                      <div className="aspect-square overflow-hidden rounded-lg border border-dashed border-color_3 bg-color_1">{url.trim() ? <img src={url.trim()} alt={"Product image " + (index + 1)} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-[10px] text-color_5">Image {index + 1}</div>}</div>
+                      <input aria-label={"Image " + (index + 1) + " URL"} value={url} onChange={event => updateImageUrl(index, event.target.value)} placeholder={"Image " + (index + 1) + " URL"} className="w-full min-w-0 rounded-lg border border-color_3 bg-color_1 px-2 py-2 text-[10px] font-normal" />
+                    </div>;
+                  })}
+                </div>
+              </div>
             </div>
             <label className="space-y-1 text-xs font-semibold sm:col-span-2">Description
               <textarea rows={4} maxLength={3000} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
