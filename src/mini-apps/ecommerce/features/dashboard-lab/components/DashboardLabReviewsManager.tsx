@@ -11,6 +11,7 @@ type LabReview = {
   customerName: string;
   productName: string;
   productImage: string;
+  productImages: string[];
   rating: number;
   body: string;
   visible: boolean;
@@ -117,10 +118,10 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
             <article key={review.id} className="border-b border-color_3 p-4 last:border-b-0 sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
                 <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-color_3 bg-color_3">
-                    {review.productImage
-                      ? <img src={review.productImage} alt={review.productName} className="h-full w-full object-cover" />
-                      : <span className="flex h-full items-center justify-center text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</span>}
+                  <div className="flex shrink-0 items-center -space-x-2">
+                    {(review.productImages.length ? review.productImages : review.productImage ? [review.productImage] : []).slice(0, 3).map((image, index) => <div key={image + index} className="h-10 w-10 overflow-hidden rounded-lg border-2 border-color_2 bg-color_3"><img src={image} alt={review.productName + " image " + (index + 1)} className="h-full w-full object-cover" /></div>)}
+                    {review.productImages.length > 3 && <span className="ml-2 text-[10px] font-semibold text-color_5">+{review.productImages.length - 3}</span>}
+                    {!review.productImages.length && !review.productImage && <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-color_3 bg-color_3 text-xs font-bold text-color_5">{review.productName.slice(0, 1)}</div>}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
