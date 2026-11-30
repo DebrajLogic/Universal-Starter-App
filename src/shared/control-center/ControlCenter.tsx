@@ -13,7 +13,8 @@ import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { AUTH_PROVIDERS, DATABASE_PROVIDERS, type ProviderDefinition } from './provider_registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { ActionButton } from '@/MainApp/ui/ActionButton';
-import { FeedbackMessage } from '@/shared/FeedbackMessage';\nimport { ComponentInspector } from '@/MainApp/shared/components/ComponentInspector';
+import { FeedbackMessage } from '@/shared/FeedbackMessage';
+import { ComponentInspector } from '@/MainApp/shared/components/ComponentInspector';
 import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
