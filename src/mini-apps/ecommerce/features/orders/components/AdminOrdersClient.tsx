@@ -35,7 +35,11 @@ export function AdminOrdersClient({ initialOrders }: { initialOrders: OrderRecor
 
   async function changeStatus(order: OrderRecord, status: OrderStatus) {
     setBusyId(order.id); setError("");
-    try { await updateOrderStatus(order.id, status); setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item)); }
+    try {
+      await updateOrderStatus(order.id, status);
+      setOrders(current => current.map(item => item.id === order.id ? { ...item, status } : item));
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("usa-notifications-change"));
+    }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update this order."); }
     finally { setBusyId(null); }
   }
