@@ -26,7 +26,7 @@ export function Header({
   mobileDrawer, onMobileOpen,
 }: HeaderProps) {
   return (
-    <header data-inspector-name="Dashboard Header" data-component="Header" data-source="src/MainApp/shared/components/dashboard/Header.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+    <header data-component-id="SA-HEADER" data-inspector-name="Dashboard Header" data-component="Header" data-source="src/MainApp/shared/components/dashboard/Header.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
       <div className="flex min-w-0 items-start gap-3">
         {mobileDrawer && <button type="button" onClick={onMobileOpen} aria-label="Open dashboard navigation" className="mt-1 rounded-lg border border-color_3 p-2 text-color_5 lg:hidden"><Menu size={18}/></button>}
         <div>
