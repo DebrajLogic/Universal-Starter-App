@@ -140,7 +140,7 @@ export function DashboardLabProductsManager({ initialProducts, initialMode = "li
   }
 
   return (
-    <section className="space-y-4">
+    <section data-component-id="SA-PRODUCTS-LIST" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">Products</h2>
