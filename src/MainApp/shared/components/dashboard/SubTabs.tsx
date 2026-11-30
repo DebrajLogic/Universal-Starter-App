@@ -17,7 +17,7 @@ export type SubTabsProps = {
 export function SubTabs({ tabs, activeValue, accent = "var(--color-color_6)" }: SubTabsProps) {
   if (!tabs.length) return null;
   return (
-    <nav aria-label="Workspace sections" className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 bg-color_1 px-4 pt-2 sm:px-6 lg:px-8">
+    <nav data-component-id="SA-SUB-TABS" aria-label="Workspace sections" className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 bg-color_1 px-4 pt-2 sm:px-6 lg:px-8">
       {tabs.map((tab) => {
         const selected = activeValue ? activeValue === tab.value : tab.value === tabs[0]?.value;
         return (
