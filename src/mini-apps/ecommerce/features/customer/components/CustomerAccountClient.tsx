@@ -157,7 +157,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
 
         {activeTab === "orders" && (
           <div data-component-id="SA-MY-ORDERS-LIST" className="space-y-3">
-            <CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} />
+            <CustomerOrdersClient orders={orders} initialReviews={reviews} userId={user.id} customerName={user.name || user.email || "Customer"} compactRows={compactRows} />
           </div>
         )}
 
