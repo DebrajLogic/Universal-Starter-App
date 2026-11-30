@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardShell, type DashboardFeatures } from "./DashboardShell";
-import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTypes";
+import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardTypes";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
@@ -161,7 +161,9 @@ function DataTable({ children, compact = false }: { children: ReactNode; compact
   return <div className="overflow-x-auto rounded-xl border border-color_3"><table className={"w-full min-w-[620px] text-left text-xs " + (compact ? "[&_td]:py-2" : "")}>{children}</table></div>;
 }
 
-export function DashboardPlayground({ data }: { data: DashboardLabData }) {
+export type DashboardPlaygroundProps = { data: DashboardLabData };
+
+export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
     "overview", "products", "store-orders", "reviews", "analytics",

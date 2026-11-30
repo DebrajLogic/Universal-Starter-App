@@ -5,6 +5,7 @@
 // ============================================================================
 export { DashboardShell, Dashboard, type DashboardShellProps } from "./DashboardShell";
 export { DashboardPlayground, type DashboardPlaygroundProps } from "./DashboardPlayground";
+export { SubTabs, type SubTabsProps } from "./SubTabs";
 export {
   type DashboardFeatures,
   type NavigationItem,

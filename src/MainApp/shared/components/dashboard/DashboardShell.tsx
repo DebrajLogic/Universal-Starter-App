@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
+import { SubTabs } from "./SubTabs";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, LayoutDashboard, Menu, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -241,24 +242,7 @@ export function DashboardShell({
 
           {enabled.banner && bannerSlot && <div className="shrink-0 px-4 pt-4 sm:px-6 lg:px-8">{bannerSlot}</div>}
 
-          {enabled.subTabs && subTabs.length > 0 && (
-            <nav aria-label="Workspace sections" className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 bg-color_1 px-4 pt-2 sm:px-6 lg:px-8">
-              {subTabs.map((tab) => {
-                const selected = activeSubTab ? activeSubTab === tab.value : tab.value === subTabs[0]?.value;
-                return (
-                  <Link
-                    key={tab.id}
-                    href={tab.href}
-                    aria-current={selected ? "page" : undefined}
-                    className={"shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition " + (selected ? "text-color_4" : "border-transparent text-color_5 hover:text-color_4")}
-                    style={selected ? { borderBottomColor: "var(--dashboard-lab-accent)" } : undefined}
-                  >
-                    {tab.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
+          {enabled.subTabs && <SubTabs tabs={subTabs} activeValue={activeSubTab} accent="var(--dashboard-lab-accent)" />}
 
           <div className="flex min-h-0 flex-1 overflow-hidden">
             <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8">
