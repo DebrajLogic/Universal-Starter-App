@@ -73,6 +73,10 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
   return {
     getAll: <T extends BaseRecord>(collection: string) =>
       run(collection, "read", () => raw.getAll<T>(collection)),
+    getPage: raw.getPage
+      ? <T extends BaseRecord>(collection: string, offset: number, limit: number) =>
+          run(collection, "read", () => raw.getPage!(collection, offset, limit))
+      : undefined,
     getById: <T extends BaseRecord>(collection: string, id: string) =>
       run(collection, "read", () => raw.getById<T>(collection, id)),
     insert: <T extends object>(collection: string, data: T) =>
