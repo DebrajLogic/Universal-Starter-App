@@ -5,6 +5,7 @@ import { localJsonAuth } from "./data/local-auth";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
+import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
@@ -100,12 +101,13 @@ async function resolveDatabaseForCollection(collection: string) {
 async function runDatabaseOperation<T>(
   collection: string,
   operation: DatabaseUsageEvent["operation"],
-  run: (database: DbContract) => Promise<T>
+  run: (database: DbContract, before: BaseRecord | null) => Promise<T>
 ): Promise<T> {
   const startedAt = Date.now();
   let provider: DatabaseUsageEvent["provider"] = "local-json";
   let appId = "main-app";
   try {
+    const validated = validateRecord(collection, record) as T;
     const resolved = await resolveDatabaseForCollection(collection);
     provider = resolved.provider;
     appId = resolved.appId;
@@ -128,7 +130,7 @@ async function runDatabaseOperation<T>(
       }
     }
 
-    const result = await run(resolved.db);
+    const result = await run(resolved.db, before);
     const after = operation === "create" || operation === "update"
       ? result as BaseRecord
       : null;
@@ -175,10 +177,10 @@ async function runUpsertOperation<T extends BaseRecord>(collection: string, reco
     operation = before ? "update" : "create";
 
     const saved = resolved.db.upsert
-      ? await resolved.db.upsert(collection, record)
+      ? await resolved.db.upsert(collection, validated)
       : before
-        ? await resolved.db.update(collection, record.id, record)
-        : await resolved.db.insert(collection, record);
+        ? await resolved.db.update(collection, record.id, validated)
+        : await resolved.db.insert(collection, validated);
 
     if (measured) await updateTrackedSize(provider, before, saved);
     else await markSizeNeedsRecalculation(provider).catch(() => undefined);
@@ -213,10 +215,10 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
     if (property === "getById") return <T extends BaseRecord>(collection: string, id: string): Promise<T | null> =>
       runDatabaseOperation(collection, "read", (active) => active.getById<T>(providerCollectionId(collection), id));
     if (property === "insert") return <T extends object>(collection: string, data: T) =>
-      runDatabaseOperation(collection, "create", (active) => active.insert<T>(providerCollectionId(collection), data));
+      runDatabaseOperation(collection, "create", (active) => active.insert<T>(providerCollectionId(collection), validateInsert(collection, data) as T));
     if (property === "update") return <T extends object>(collection: string, id: string, data: T) => {
       const run = Object.assign(
-        (active: DbContract) => active.update<T>(providerCollectionId(collection), id, data),
+        (active: DbContract, before: BaseRecord | null) => active.update<T>(providerCollectionId(collection), id, validateUpdate(collection, before as Record<string, unknown> | null, data) as T),
         { recordId: id }
       );
       return runDatabaseOperation(collection, "update", run);
@@ -234,10 +236,10 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
       getById: <T extends BaseRecord>(id: string): Promise<T | null> =>
         runDatabaseOperation(property, "read", (active) => active.getById<T>(providerCollectionId(property), id)),
       create: <T extends BaseRecord>(data: Partial<T>): Promise<T> =>
-        runDatabaseOperation(property, "create", (active) => active.insert<Partial<T>>(providerCollectionId(property), data) as Promise<T>),
+        runDatabaseOperation(property, "create", (active) => active.insert<Partial<T>>(providerCollectionId(property), validateInsert(property, data) as Partial<T>) as Promise<T>),
       update: <T extends object>(id: string, data: T): Promise<T & BaseRecord> => {
         const run = Object.assign(
-          (active: DbContract) => active.update<T>(providerCollectionId(property), id, data),
+          (active: DbContract, before: BaseRecord | null) => active.update<T>(providerCollectionId(property), id, validateUpdate(property, before as Record<string, unknown> | null, data) as T),
           { recordId: id }
         );
         return runDatabaseOperation(property, "update", run);
