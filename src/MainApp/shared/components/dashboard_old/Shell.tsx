@@ -12,6 +12,7 @@ import { Banner } from "./Banner";
 import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
 import type { EnabledFeatures, ShellProps } from "./types";
+import { ComponentLabelsOverlay, ComponentLabelsToggle, useComponentLabels } from "../ComponentLabels";
 
 // ============================================================================
 // DEFAULT FEATURES
@@ -74,9 +75,11 @@ export function Shell({
   children,
   wrapperClassName = "mt-7",
   heightMode = "viewport",
+  isSuperAdmin: superAdminOverride,
 }: ShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const componentLabels = useComponentLabels(superAdminOverride);
   const enabled: EnabledFeatures = { ...DEFAULT_FEATURES, ...features } as EnabledFeatures;
   const showMobileDrawer = enabled.mobileDrawer && enabled.sidebar && enabled.navigation && enabled.header;
   const showSidebar = enabled.sidebar;
@@ -97,6 +100,7 @@ export function Shell({
           groups={navGroups} activeItemId={activeItemId} onNavigate={onNavigate}
           canAccessItem={canAccessNavigationItem} top={sidebarTop}
           content={sidebarSlot} status={sidebarStatus} footer={sidebarFooter}
+          developerToolsSlot={componentLabels.isSuperAdmin ? <ComponentLabelsToggle enabled={componentLabels.enabled} onToggle={componentLabels.toggle} /> : undefined}
           features={enabled} mobileDrawer={showMobileDrawer} mobileOpen={mobileNavOpen}
           onMobileOpenChange={setMobileNavOpen} collapsed={collapsed} onCollapsedChange={setCollapsed}
         />}
@@ -117,6 +121,7 @@ export function Shell({
           {enabled.footer && enabled.footerSlot && footerSlot && <Footer>{footerSlot}</Footer>}
         </div>
       </div>
+      <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
     </section>
   );
 }
