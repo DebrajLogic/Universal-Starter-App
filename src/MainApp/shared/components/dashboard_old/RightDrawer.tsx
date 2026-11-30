@@ -17,5 +17,5 @@ export function RightDrawer({
   width = "w-[min(28vw,340px)]",
   label = "Dashboard supporting content",
 }: RightDrawerProps) {
-  return <aside aria-label={label} data-inspector-name="Dashboard Right Drawer" data-component="RightDrawer" className={"hidden " + width + " shrink-0 overflow-y-auto border-l border-color_3 bg-color_2/50 p-5 xl:block " + className}>{children}</aside>;
+  return <aside data-component-id="SA-RIGHT-DRAWER" aria-label={label} data-inspector-name="Dashboard Right Drawer" data-component="RightDrawer" className={"hidden " + width + " shrink-0 overflow-y-auto border-l border-color_3 bg-color_2/50 p-5 xl:block " + className}>{children}</aside>;
 }
