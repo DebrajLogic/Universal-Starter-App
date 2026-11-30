@@ -124,7 +124,12 @@ export async function calculateDatabaseSize() {
         // expose cursor pagination, so each individual collection is read whole.
         for (const collection of collections) {
           const rows = await adapter.db.getAll<Record<string, unknown> & { id: string }>(collection);
-          const collectionBytes = Buffer.byteLength(JSON.stringify(rows) ?? "[]", "utf8");
+          // Sum record payloads, not the surrounding array punctuation. The
+          // same per-record formula is used for incremental writes later.
+          const collectionBytes = rows.reduce(
+            (total, row) => total + Buffer.byteLength(JSON.stringify(row) ?? "null", "utf8"),
+            0
+          );
           const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
             (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
           )?.[0] ?? "main-app";
