@@ -39,6 +39,50 @@ The companion [Markdown source](./docs/previews/ui-pages.md) contains the CSS `<
 
 ---
 
+## DATA MIGRATION
+
+### Desktop layout specification
+
+The Data Migration screen uses a two-column workspace. The migration controls stay on the left. The live migration monitor stays visible on the right.
+
+![Data Migration desktop layout](./docs/previews/data-migration-layout.svg)
+
+**Reference canvas:** 1440 × 980 px. The SVG above is the visual layout specification; the live page remains responsive and uses the active theme tokens.
+
+| Area | Reference size | Behaviour |
+|---|---:|---|
+| Page content | 1344 px wide | Centered with 48 px side margins |
+| Main workspace | 956 px wide | Source, destination, action, scope and slide control |
+| Column gap | 24 px | Clear separation between workspace and monitor |
+| Right monitor | 364 px wide | Sticky live status panel on desktop |
+| Source / destination cards | 444 px / 436 px | Equal-height cards in a two-column row |
+| Action selector | 900 × 76 px | Four options with one animated liquid highlight |
+| Slide control | 900 × 64 px | Full-width drag-to-confirm interaction |
+
+### Interaction rules
+
+1. **Source:** Select one connected database.
+2. **Destination:** Select one or more connected databases. The source cannot also be a destination.
+3. **Action:** Choose Copy, Move, Update or Delete. The liquid highlight uses green, blue, amber or danger red.
+4. **Scope:** Choose the full database or one mini-app.
+5. **Execute:** Drag the handle across the full slide track. Releasing early returns it to the start. The slide replaces the extra confirmation popup.
+6. **Monitor:** The right panel shows a spinner while the operation runs. It then shows a success tick or error cross, the real message, processed records and collection-level results.
+7. **Delete:** The destination is hidden because Delete only acts on the source.
+
+### Responsive behaviour
+
+- At desktop widths, the monitor sits beside the workspace in a 2-column layout.
+- On smaller screens, the workspace uses one column and the monitor becomes a collapsible panel below it.
+- Database cards stack on narrow screens. The four action choices remain in one row.
+- The slide control fills the available width and supports pointer, touch and keyboard input.
+- Reduced-motion preferences disable the liquid selector animation.
+
+### Implementation
+
+The screen lives in `src/MainApp/features/super-admin/dashboard/infrastructure/database-manager/DatabaseMigrationStudio.tsx`. It reuses the existing migration inventory and managed database operation actions. The monitor displays the operation response; it does not invent a percentage or pretend the server action streams progress.
+
+---
+
 ## Master Hexagonal Architecture
 
 The architecture below is the project blueprint: the App Router handles URLs, mini-apps own business features, and MainApp exposes stable ports backed by replaceable adapters.
