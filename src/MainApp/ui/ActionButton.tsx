@@ -44,6 +44,8 @@ export function ActionButton({
 
   return (
     <button
+      data-component="ActionButton"
+      data-source="src/MainApp/ui/ActionButton.tsx"
       {...buttonProps}
       onClick={onClick ? handleClick : undefined}
       disabled={disabled || loading}
