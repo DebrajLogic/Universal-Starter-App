@@ -3,6 +3,7 @@ import type { CollectionSchema } from "@/DB/validation/types";
 
 const resourceFields = {
   title: z.string().trim().min(1).max(160),
+  slug: z.string().trim().min(1).optional(),
   description: z.string().trim().max(2000).optional(),
   type: z.enum(["article", "link", "video", "note", "file"]),
   url: z.string().trim().optional(),
