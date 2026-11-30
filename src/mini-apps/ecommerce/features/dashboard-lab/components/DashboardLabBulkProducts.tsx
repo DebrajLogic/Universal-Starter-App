@@ -54,7 +54,9 @@ export function DashboardLabBulkProducts() {
     try {
       const result = await importProducts(entries);
       if (result.errors.length) {
-        setError(result.errors.map(item => "Product " + (item.index + 1) + ": " + item.message).join("\n"));
+        const errorMessage = result.errors.map(item => "Product " + (item.index + 1) + ": " + item.message).join("\n");
+        setError(errorMessage);
+        notify.warning(result.errors.length + " product(s) need attention.");
       }
       if (result.created.length) {
         notify.success(result.created.length + " product(s) added.");
