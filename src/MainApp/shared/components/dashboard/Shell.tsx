@@ -20,6 +20,7 @@ import { MobileDrawer } from "./MobileDrawer";
 import { Banner } from "./Banner";
 import { ComponentLabelsOverlay, useComponentLabels } from "../ComponentLabels";
 import { DeveloperShell } from "../DeveloperShell";
+import type { ShellFeatureKey, ShellFeatures } from "../ShellFeaturesPanel";
 import type { NavigationGroup, SubTab } from "./types";
 
 export type DashboardFeatures = {
@@ -125,7 +126,12 @@ export function Shell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const componentLabels = useComponentLabels(superAdminOverride);
-  const enabled = { ...DEFAULT_FEATURES, ...features };
+  const [featureOverrides, setFeatureOverrides] = useState<Partial<DashboardFeatures>>({});
+  const enabled = { ...DEFAULT_FEATURES, ...features, ...featureOverrides } as Required<DashboardFeatures>;
+  const toggleShellFeature = (key: ShellFeatureKey) => {
+    setFeatureOverrides((current) => ({ ...current, [key]: !enabled[key] }));
+  };
+  const developerFeatures = enabled as ShellFeatures;
   const visibleGroups = navGroups
     .map((group) => ({ ...group, items: (group.items ?? []).filter(Boolean) }))
     .filter((group) => group.items.length > 0);
@@ -164,7 +170,7 @@ export function Shell({
             tabParam={tabParam}
             topSlot={sidebarTop}
             footerSlot={sidebarFooter ?? sidebarStatus}
-            developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
+            developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} features={developerFeatures} onToggleFeature={toggleShellFeature} /> : undefined}
             showNavigation={hasNavigation}
             showTop={enabled.sidebarTop}
             showFooter={enabled.sidebarFooter}
