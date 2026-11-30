@@ -25,16 +25,7 @@ export type DatabaseUsageEvent = {
   durationMs: number;
 };
 
-const usageGlobal = globalThis as typeof globalThis & {
-  __mainAppDatabaseUsageEvents?: DatabaseUsageEvent[];
-};
-
 function recordDatabaseUsage(event: DatabaseUsageEvent & { collection: string }) {
-  // Keep the old in-memory view while saving durable request history.
-  const events = usageGlobal.__mainAppDatabaseUsageEvents ?? [];
-  events.push(event);
-  if (events.length > 10000) events.splice(0, events.length - 10000);
-  usageGlobal.__mainAppDatabaseUsageEvents = events;
   // Save metrics in the background so request logging does not slow page data.
   // The tracker serializes writes and logs failures without affecting the app.
   void trackRequest(event as UsageEvent).catch((error) => {
@@ -62,10 +53,6 @@ async function updateTrackedSize(
     console.error("[MainApp] Could not update the saved database size.", error);
     await markSizeNeedsRecalculation(provider).catch(() => undefined);
   }
-}
-
-export function getDatabaseUsageEvents(): DatabaseUsageEvent[] {
-  return [...(usageGlobal.__mainAppDatabaseUsageEvents ?? [])];
 }
 
 function logReadFailure(operation: string, collection: string, error: unknown): void {
