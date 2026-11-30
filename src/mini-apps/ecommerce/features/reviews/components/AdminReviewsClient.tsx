@@ -42,7 +42,7 @@ export function AdminReviewsClient({ initialReviews, products }: { initialReview
     }
   }
 
-  return <section className="space-y-5">
+  return <section data-component-id="SA-REVIEWS-LIST" className="space-y-5">
     <div>
       <p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Customer feedback</p>
       <h2 className="mt-2 font-serif text-3xl">Reviews</h2>
