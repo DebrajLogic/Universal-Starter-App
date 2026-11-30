@@ -144,7 +144,7 @@ async function runDatabaseOperation<T>(
     });
     return result;
   } catch (error) {
-    await recordDatabaseUsage({
+    recordDatabaseUsage({
       timestamp: Date.now(), provider, appId, collection, operation, ok: false,
       durationMs: Date.now() - startedAt,
     });
