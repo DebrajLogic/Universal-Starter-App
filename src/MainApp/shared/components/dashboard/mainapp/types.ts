@@ -2,7 +2,7 @@
 // MAINAPP DASHBOARD VIEW TYPES
 // Shared data and action contracts for each dashboard view component.
 // ============================================================================
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 export type DatabaseProvider = "local-json" | "appwrite" | "mongodb";
 export type MiniAppSetting = { enabled: boolean; database: DatabaseProvider; auth: "local_session" };
@@ -45,6 +45,7 @@ export type MainAppDashboardProps = {
   toggleComponentInspector: () => void;
   toggleMode: () => void;
   setTheme: (name: string) => void;
+  onMigrationMonitorChange?: (monitor: ReactNode | null) => void;
 };
 
 export type MainAppDashboardViewProps = MainAppDashboardProps & {
