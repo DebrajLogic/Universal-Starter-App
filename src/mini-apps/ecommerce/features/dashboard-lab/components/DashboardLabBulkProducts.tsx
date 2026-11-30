@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { importProducts } from "@/mini-apps/ecommerce/features/products/products.actions";
+import { notify } from "@/shared/plugins/toast/ToastPlugin";
+
+const AI_PROMPT = `Create ecommerce product data as valid JSON only. Return an object with a "products" array. For every product include: name, description, category, price (number in INR), discount_percent (whole number from 0 to 90), stock (whole number), images (array of image URL strings), active (boolean), and featured (boolean). Use only the category names I provide. Do not add markdown fences or explanations.\n\nCategories: [PASTE MY STORE CATEGORIES HERE]\nNumber of products: [ENTER NUMBER]\nProduct theme/details: [DESCRIBE THE PRODUCTS]`;
 
 const EXAMPLE = `{
   "products": [
@@ -35,6 +38,7 @@ export function DashboardLabBulkProducts() {
       parsed = JSON.parse(json.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
     } catch {
       setError("That JSON is not valid. Check commas, quotes, and brackets.");
+      notify.error("The product JSON is not valid.");
       return;
     }
     const entries = Array.isArray(parsed)
@@ -53,12 +57,15 @@ export function DashboardLabBulkProducts() {
         setError(result.errors.map(item => "Product " + (item.index + 1) + ": " + item.message).join("\n"));
       }
       if (result.created.length) {
+        notify.success(result.created.length + " product(s) added.");
         setMessage(result.created.length + " product(s) added.");
         setJson("");
         router.refresh();
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Import could not be completed.");
+      const message = cause instanceof Error ? cause.message : "Import could not be completed.";
+      setError(message);
+      notify.error(message);
     } finally {
       setBusy(false);
     }
@@ -74,7 +81,8 @@ export function DashboardLabBulkProducts() {
       <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold">Product JSON</h3>
-          <button type="button" onClick={() => setJson(EXAMPLE)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Load example</button>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { void navigator.clipboard.writeText(AI_PROMPT).then(() => notify.success("AI prompt copied."), () => notify.error("Could not copy the prompt.")); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Copy AI prompt</button>
+          <button type="button" onClick={() => setJson(EXAMPLE)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Load example</button></div>
         </div>
         <textarea value={json} onChange={event => setJson(event.target.value)} rows={18} spellCheck={false} placeholder={EXAMPLE} className="mt-4 w-full rounded-xl border border-color_3 bg-color_1 p-4 font-mono text-xs leading-6" />
         {error && <pre role="alert" className="mt-3 whitespace-pre-wrap rounded-lg bg-red-500/10 p-3 text-xs text-red-600">{error}</pre>}
