@@ -83,6 +83,10 @@ const DEFAULT_FEATURES: Required<DashboardShellFeatures> = {
   mobileDrawer: false,
 };
 
+/**
+ * COMPONENT INSPECTOR: Keep the root data-inspector-name clear and specific.
+ * Do not rename this React function to change the Inspector label.
+ */
 export function DashboardShell({
   brandName = "Workspace",
   brandSubtitle,
@@ -126,7 +130,7 @@ export function DashboardShell({
     : "max-h-[32vh] overflow-y-auto border-b border-color_3 bg-color_2/70 p-3 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r lg:p-4";
 
   return (
-    <section className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
+    <section data-inspector-name="Dashboard Shell" data-source="src/MainApp/shared/components/DashboardShell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"}>
       {showMobileDrawer && mobileNavOpen && (
         <button type="button" aria-label="Close dashboard navigation" onClick={() => setMobileNavOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
       )}
@@ -178,7 +182,7 @@ export function DashboardShell({
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
           {enabled.header && (
-            <header data-component="DashboardShellHeader" data-source="src/MainApp/shared/components/DashboardShell.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+            <header data-inspector-name="Dashboard Shell Header" data-component="DashboardShellHeader" data-source="src/MainApp/shared/components/DashboardShell.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
               <div className="flex min-w-0 items-start gap-3">
                 {showMobileDrawer && <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open dashboard navigation" className="mt-1 rounded-lg border border-color_3 p-2 text-color_5 lg:hidden"><Menu size={18}/></button>}
                 <div>
