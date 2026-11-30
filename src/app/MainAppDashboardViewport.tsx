@@ -253,12 +253,7 @@ function AppearanceView({ mode, toggleMode, theme, themes, setTheme }: ViewProps
 }
 
 export function MainAppDashboardViewport(props: Props) {
-  const { section, activeDatabase, activeAuth, entries, enabledCount, isSuperAdmin,
-    databaseUsage, setDatabaseUsage, databaseChecks, testDatabase, activateDatabase,
-    providerBusy, providerMessage, authCheck, testAuth, activateAuth, availableDatabases,
-    settings, setProviderBusy, setProviderMessage, setAvailableDatabases, setSection,
-    componentInspectorEnabled, toggleComponentInspector, mode, toggleMode, theme, themes,
-    setTheme, notice } = props;
+  const { section, activeDatabase, activeAuth, entries, enabledCount, isSuperAdmin } = props;
   const activeDbName = DATABASE_PROVIDERS.find((item) => item.id === activeDatabase)?.name ?? activeDatabase;
   const activeAuthName = AUTH_PROVIDERS.find((item) => item.id === activeAuth)?.name ?? activeAuth;
   const pausedCount = entries.length - enabledCount;
