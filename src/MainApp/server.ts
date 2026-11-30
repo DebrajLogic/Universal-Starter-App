@@ -107,7 +107,6 @@ async function runDatabaseOperation<T>(
   let provider: DatabaseUsageEvent["provider"] = "local-json";
   let appId = "main-app";
   try {
-    const validated = validateRecord(collection, record) as T;
     const resolved = await resolveDatabaseForCollection(collection);
     provider = resolved.provider;
     appId = resolved.appId;
@@ -164,6 +163,7 @@ async function runUpsertOperation<T extends BaseRecord>(collection: string, reco
   let operation: DatabaseUsageEvent["operation"] = "create";
 
   try {
+    const validated = validateRecord(collection, record) as T;
     const resolved = await resolveDatabaseForCollection(collection);
     provider = resolved.provider;
     appId = resolved.appId;
