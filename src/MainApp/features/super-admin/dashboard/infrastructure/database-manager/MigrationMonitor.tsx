@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import {
   Check,
   CircleAlert,
@@ -8,6 +9,7 @@ import {
   LoaderCircle,
   X,
   XCircle,
+  Trash2,
 } from "lucide-react";
 import type { DatabaseKey } from "@/MainApp/shared/db-migration.actions";
 import type {
@@ -73,6 +75,15 @@ export default function MigrationMonitor({
         : "The operation stopped. Some earlier collections may already have changed."
       : error;
 
+  const displayMode = result?.mode ?? mode;
+  const displaySource = result?.sourceKey ?? source;
+  const displayTargets = result?.targetKeys ?? targets;
+  const flowTargets: Array<DatabaseKey | "delete" | ""> = displayMode === "delete"
+    ? ["delete"]
+    : displayTargets.length ? displayTargets : [""];
+  const flowTone = busy ? "text-blue-500" : result?.ok ? "text-emerald-600" : result || error ? "text-red-600" : "text-color_5";
+  const flowPath = "M 5 40 C 28 5, 62 5, 86 40";
+
   return (
     <aside className="min-w-0 bg-color_1 p-4 sm:p-5 xl:h-full xl:min-h-[620px] xl:p-0" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
@@ -90,6 +101,61 @@ export default function MigrationMonitor({
       </div>
 
       <div className="my-5 border-t border-color_3" />
+
+      {displaySource && (
+        <div className="mb-1 rounded-2xl border border-color_3 bg-color_2/60 p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
+              {displayMode === "delete" ? "Source cleanup" : "Data flow"}
+            </p>
+            <span className={`text-[10px] font-semibold ${flowTone}`}>
+              {busy ? "Transferring" : result?.ok ? "Verified" : result || error ? "Stopped" : "Ready"}
+            </span>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)_42px_minmax(0,1fr)] items-center gap-1.5 sm:gap-2">
+            <div
+              className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center"
+              style={flowTargets.length > 1 ? { gridRow: `1 / span ${flowTargets.length}` } : undefined}
+            >
+              <Database size={19} className={flowTone}/>
+              <span className="w-full truncate text-[11px] font-semibold text-color_4">{LABELS[displaySource] ?? displaySource}</span>
+              <span className="text-[9px] uppercase tracking-wide text-color_5">Source</span>
+            </div>
+            {flowTargets.map((targetKey, index) => (
+              <Fragment key={targetKey || `destination-${index}`}>
+                <div className={`flex h-[66px] items-center justify-center ${flowTone}`} aria-hidden="true">
+                  <svg viewBox="0 0 100 80" className="h-12 w-full overflow-visible" fill="none">
+                    <path d={flowPath} stroke="currentColor" strokeWidth="3" strokeLinecap="round" opacity="0.72"/>
+                    <path d="M 82 31 L 96 40 L 82 49" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+                    {busy && (
+                      <circle r="4.5" fill="currentColor" className="migration-flow-particle">
+                        <animateMotion dur="1.35s" repeatCount="indefinite" path={flowPath}/>
+                      </circle>
+                    )}
+                  </svg>
+                </div>
+                <div className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center">
+                  {targetKey === "delete"
+                    ? <Trash2 size={19} className={flowTone}/>
+                    : <Database size={19} className={flowTone}/>}
+                  <span className="w-full truncate text-[11px] font-semibold text-color_4">
+                    {targetKey === "delete" ? "Source cleanup" : targetKey ? LABELS[targetKey] : "Choose destination"}
+                  </span>
+                  <span className="text-[9px] uppercase tracking-wide text-color_5">
+                    {targetKey === "delete" ? "Delete" : targetKey ? "Destination" : "Not selected"}
+                  </span>
+                </div>
+              </Fragment>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <style jsx>{`
+        @media (prefers-reduced-motion: reduce) {
+          .migration-flow-particle { display: none; }
+        }
+      `}</style>
 
       <div className="flex flex-col items-center gap-2 py-5 text-center">
         {busy ? (
