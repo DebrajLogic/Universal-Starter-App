@@ -338,6 +338,8 @@ export function MiniAppControlCenter() {
           </div>
 
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+            {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
+            {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
             <section className="rounded-2xl border border-color_3 bg-color_2/50 p-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
