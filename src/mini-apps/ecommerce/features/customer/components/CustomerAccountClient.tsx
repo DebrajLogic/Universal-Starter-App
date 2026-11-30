@@ -7,11 +7,8 @@ import { AuthSignOutButton, notify, notifications } from "@/MainApp";
 import type { AuthUser, AppNotification } from "@/MainApp";
 import type { OrderRecord } from "../../orders/orders.types";
 import type { Review } from "../../../shared/types";
-import { CustomerOrderMetrics } from "./CustomerOrderMetrics";
 import { CustomerNotificationList } from "./CustomerNotificationList";
-import { RecentOrderRow } from "../../orders/components/RecentOrderRow";
 import { CustomerOrdersClient } from "../../orders/components/CustomerOrdersClient";
-import { EmptyState } from "../../../shared/components/EmptyState";
 import { Shell as DashboardShell } from "@/MainApp/shared/components/dashboard";
 import { Profile, Security, Appearance } from "@/mini-apps/ecommerce/features/my-account";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
@@ -157,18 +154,7 @@ export function CustomerAccountClient({ user, orders, reviews, initialNotificati
           </div>
         )}
 
-        {activeTab === "overview" && (
-          <div className="space-y-4">
-            <CustomerOrderMetrics orders={orders} />
-            <div>
-              <h2 className="font-semibold">Recent orders</h2>
-              {orders.length ? <div className="mt-2">{orders.slice(0, 5).map(order => <RecentOrderRow key={order.id} order={order} dateLabel={order.created_at ? new Date(order.created_at).toLocaleDateString() : "Date unavailable"} />)}</div> : (
-                <EmptyState title="Your first order will show up here" description="Explore the store and find something you like." action={<Link href="/ecommerce" className="underline">Browse products</Link>} />
-              )}
-              <button type="button" onClick={() => setActiveTab("orders")} className="mt-4 text-sm underline">View all orders</button>
-            </div>
-          </div>
-        )}
+
 
         {activeTab === "orders" && (
           <div data-component-id="SA-MY-ORDERS-LIST" className="space-y-3">
