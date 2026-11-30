@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Activity } from "lucide-react";
-import type { NavigationGroup } from "@/MainApp/shared/components/dashboard/types";
+import type { LucideIcon } from "lucide-react";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab, LabSubTab } from "../types";
 import { MetricCard, EmptyState } from "../store/parts";
@@ -10,7 +10,7 @@ type DeveloperViewProps = {
   activeSubTab?: string;
   accountLabels: Record<DashboardTab, string>;
   data: DashboardLabData;
-  navGroups: NavigationGroup[];
+  navGroups: Array<{ label?: string; items: Array<{ id: string; label: string; href: string; icon?: LucideIcon }> }>;
   subTabs: LabSubTab[];
 };
 export function Developer(props: DeveloperViewProps) {
