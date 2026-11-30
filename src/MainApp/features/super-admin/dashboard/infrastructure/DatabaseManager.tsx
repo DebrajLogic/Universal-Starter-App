@@ -372,7 +372,7 @@ export function DatabaseManager({ activeTab }: Props) {
                     className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_4 hover:bg-color_2 disabled:opacity-40">
                     <Activity size={14}/>{busy === "test:" + item.key ? "Testing…" : "Test connection"}
                   </button>
-                  <button type="button" onClick={() => void toggleDatabase(item.key)} disabled={busy !== "" || !item.configured || (!enabled && item.key === activeDatabase)}
+                  <button type="button" onClick={() => void toggleDatabase(item.key)} disabled={busy !== "" || (!item.configured && !enabled) || (!enabled && item.key === activeDatabase)}
                     className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
                     {enabled ? <ToggleRight size={15}/> : <ToggleLeft size={15}/>}
                     {busy === item.key ? "Saving…" : enabled ? "Turn off" : "Turn on"}
