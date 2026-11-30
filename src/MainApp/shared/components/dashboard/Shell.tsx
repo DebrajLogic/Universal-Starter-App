@@ -66,6 +66,12 @@ export type ShellProps = {
   heightMode?: "viewport" | "parent";
   /** Set from a server-checked session when the page already knows the role. */
   isSuperAdmin?: boolean;
+  /** Compatibility props for dashboards that keep their active tab in local state. */
+  activeItemId?: string;
+  onNavigate?: (id: string) => void;
+  roleLabel?: string;
+  sidebarStatus?: ReactNode;
+  wrapperClassName?: string;
 };
 
 const DEFAULT_FEATURES: Required<DashboardFeatures> = {
@@ -109,6 +115,10 @@ export function Shell({
   features,
   heightMode = "viewport",
   isSuperAdmin: superAdminOverride,
+  activeItemId,
+  onNavigate,
+  sidebarStatus,
+  wrapperClassName = "",
 }: ShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -135,7 +145,7 @@ export function Shell({
   return (
     <div
       data-component-id="SA-DASHBOARD-SHELL"
-      className={(heightMode === "parent" ? "h-full min-h-0" : "h-dvh") + " w-full overflow-hidden bg-color_1 text-color_4"}
+      className={(heightMode === "parent" ? "h-full min-h-0" : "h-dvh") + " w-full overflow-hidden bg-color_1 text-color_4 " + wrapperClassName}
       style={shellStyle}
     >
       <MobileDrawer open={showSidebar && enabled.mobileDrawer && mobileOpen} onClose={() => setMobileOpen(false)} />
@@ -149,9 +159,11 @@ export function Shell({
             groups={visibleGroups}
             pathname={pathname}
             activeTab={activeTab}
+            activeItemId={activeItemId}
+            onNavigate={onNavigate}
             tabParam={tabParam}
             topSlot={sidebarTop}
-            footerSlot={sidebarFooter}
+            footerSlot={sidebarFooter ?? sidebarStatus}
             developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
             showNavigation={hasNavigation}
             showTop={enabled.sidebarTop}
