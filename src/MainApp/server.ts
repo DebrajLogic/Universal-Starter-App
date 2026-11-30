@@ -6,6 +6,7 @@ import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import { trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
 type CollectionFacade = {
   get<T extends BaseRecord>(): Promise<T[]>;
@@ -28,12 +29,39 @@ const usageGlobal = globalThis as typeof globalThis & {
   __mainAppDatabaseUsageEvents?: DatabaseUsageEvent[];
 };
 
-function recordDatabaseUsage(event: DatabaseUsageEvent) {
+async function recordDatabaseUsage(event: DatabaseUsageEvent & { collection: string }) {
+  // Keep the old in-memory view while saving durable request history.
   const events = usageGlobal.__mainAppDatabaseUsageEvents ?? [];
   events.push(event);
-  // Keep a bounded in-memory window so metrics cannot grow without limit.
   if (events.length > 10000) events.splice(0, events.length - 10000);
   usageGlobal.__mainAppDatabaseUsageEvents = events;
+  try {
+    await trackRequest(event as UsageEvent);
+  } catch (error) {
+    // Tracking must never turn a successful product save into a failed save.
+    console.error("[MainApp] Could not save database usage event.", error);
+  }
+}
+
+function recordBytes(record: unknown): number {
+  return Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
+}
+
+async function updateTrackedSize(
+  provider: DatabaseUsageEvent["provider"],
+  before: BaseRecord | null,
+  after: BaseRecord | null
+) {
+  try {
+    await trackSize(
+      provider,
+      (after ? recordBytes(after) : 0) - (before ? recordBytes(before) : 0),
+      (after ? 1 : 0) - (before ? 1 : 0)
+    );
+  } catch (error) {
+    // A counter issue must not undo or hide the real database operation.
+    console.error("[MainApp] Could not update the saved database size.", error);
+  }
 }
 
 export function getDatabaseUsageEvents(): DatabaseUsageEvent[] {
@@ -99,15 +127,27 @@ async function runDatabaseOperation<T>(
         "The " + provider + " database is disabled. An administrator must assign an enabled database to this mini-app."
       );
     }
+    // Updates and deletes need the old record so we can subtract its exact size.
+    let before: BaseRecord | null = null;
+    const recordId = (run as typeof run & { recordId?: string }).recordId;
+    if ((operation === "update" || operation === "delete") && recordId) {
+      before = await resolved.db.getById(collection, recordId);
+    }
+
     const result = await run(resolved.db);
-    recordDatabaseUsage({
-      timestamp: Date.now(), provider, appId, operation, ok: true,
+    const after = operation === "create" || operation === "update"
+      ? result as BaseRecord
+      : null;
+    if (operation !== "read") await updateTrackedSize(provider, before, after);
+
+    await recordDatabaseUsage({
+      timestamp: Date.now(), provider, appId, collection, operation, ok: true,
       durationMs: Date.now() - startedAt,
     });
     return result;
   } catch (error) {
-    recordDatabaseUsage({
-      timestamp: Date.now(), provider, appId, operation, ok: false,
+    await recordDatabaseUsage({
+      timestamp: Date.now(), provider, appId, collection, operation, ok: false,
       durationMs: Date.now() - startedAt,
     });
     throw error;
@@ -123,10 +163,20 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
       runDatabaseOperation(collection, "read", (active) => active.getById<T>(providerCollectionId(collection), id));
     if (property === "insert") return <T extends object>(collection: string, data: T) =>
       runDatabaseOperation(collection, "create", (active) => active.insert<T>(providerCollectionId(collection), data));
-    if (property === "update") return <T extends object>(collection: string, id: string, data: T) =>
-      runDatabaseOperation(collection, "update", (active) => active.update<T>(providerCollectionId(collection), id, data));
-    if (property === "remove") return (collection: string, id: string) =>
-      runDatabaseOperation(collection, "delete", (active) => active.remove(providerCollectionId(collection), id));
+    if (property === "update") return <T extends object>(collection: string, id: string, data: T) => {
+      const run = Object.assign(
+        (active: DbContract) => active.update<T>(providerCollectionId(collection), id, data),
+        { recordId: id }
+      );
+      return runDatabaseOperation(collection, "update", run);
+    };
+    if (property === "remove") return (collection: string, id: string) => {
+      const run = Object.assign(
+        (active: DbContract) => active.remove(providerCollectionId(collection), id),
+        { recordId: id }
+      );
+      return runDatabaseOperation(collection, "delete", run);
+    };
     return {
       get: <T extends BaseRecord>(): Promise<T[]> =>
         runDatabaseOperation(property, "read", (active) => active.getAll<T>(providerCollectionId(property))),
@@ -134,10 +184,20 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
         runDatabaseOperation(property, "read", (active) => active.getById<T>(providerCollectionId(property), id)),
       create: <T extends BaseRecord>(data: Partial<T>): Promise<T> =>
         runDatabaseOperation(property, "create", (active) => active.insert<Partial<T>>(providerCollectionId(property), data) as Promise<T>),
-      update: <T extends object>(id: string, data: T): Promise<T & BaseRecord> =>
-        runDatabaseOperation(property, "update", (active) => active.update<T>(providerCollectionId(property), id, data)),
-      delete: (id: string): Promise<void> =>
-        runDatabaseOperation(property, "delete", (active) => active.remove(providerCollectionId(property), id)),
+      update: <T extends object>(id: string, data: T): Promise<T & BaseRecord> => {
+        const run = Object.assign(
+          (active: DbContract) => active.update<T>(providerCollectionId(property), id, data),
+          { recordId: id }
+        );
+        return runDatabaseOperation(property, "update", run);
+      },
+      delete: (id: string): Promise<void> => {
+        const run = Object.assign(
+          (active: DbContract) => active.remove(providerCollectionId(property), id),
+          { recordId: id }
+        );
+        return runDatabaseOperation(property, "delete", run);
+      },
     };
   },
 });
