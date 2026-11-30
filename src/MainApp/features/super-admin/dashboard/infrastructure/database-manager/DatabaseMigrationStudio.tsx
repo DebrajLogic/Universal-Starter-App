@@ -283,7 +283,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
         }
         .migration-liquid { animation: migration-liquid-settle 520ms cubic-bezier(.22,1,.36,1) both; transform-origin: center; }
         .migration-liquid-track { transition: left 520ms cubic-bezier(.22,1,.36,1); }
-        @media (prefers-reduced-motion: reduce) { .migration-liquid { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .migration-liquid, .migration-liquid-track { animation: none; transition: none; } }
       `}</style>
 
       <div className={embedded ? "w-full" : "mx-auto max-w-7xl"}>
