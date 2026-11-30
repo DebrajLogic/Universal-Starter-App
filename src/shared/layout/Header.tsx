@@ -25,6 +25,10 @@ interface HeaderProps {
   showMainAppDashboard?: boolean;
 }
 
+/**
+ * COMPONENT INSPECTOR: Keep data-inspector-name descriptive and specific.
+ * Do not rename this React function to change the Inspector label.
+ */
 export function Header({
   brandName = 'UniversalStarterApp',
   brandHref = '/',
@@ -93,7 +97,7 @@ export function Header({
   }
 
   return (
-    <header data-component="Header" data-source="src/shared/layout/Header.tsx" className={cn('sticky top-0 z-50 w-full border-b border-color_3 bg-color_2 px-6 py-4 transition-transform duration-300 will-change-transform', headerVisible || notificationsOpen ? 'translate-y-0' : '-translate-y-full', className)}>
+    <header data-inspector-name="Main Site Header" data-component="Header" data-source="src/shared/layout/Header.tsx" className={cn('sticky top-0 z-50 w-full border-b border-color_3 bg-color_2 px-6 py-4 transition-transform duration-300 will-change-transform', headerVisible || notificationsOpen ? 'translate-y-0' : '-translate-y-full', className)}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <Link href={brandHref} className="truncate text-lg font-bold tracking-tight text-color_4">
