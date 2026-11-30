@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { OrderRecord, OrderStatus } from "../orders.types";
+import type { OrderRecord } from "../orders.types";
 import type { Review } from "../../../shared/types";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { CustomerOrderCard } from "./CustomerOrderCard";
@@ -34,7 +34,7 @@ export function CustomerOrdersClient({
 
   const categories = ORDER_CATEGORIES.map((category) => ({
     ...category,
-    count: category.id === "all" ? orders.length : orders.filter((order) => order.status === category.id).length,
+    count: category.id === "all" ? orders.length : category.id === "active" ? orders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length : orders.filter(order => order.status === "delivered").length,
   }));
   const visibleOrders = orders.filter((order) => {
     if (filter === "active") return ["placed", "processing", "shipped"].includes(order.status);
