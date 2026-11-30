@@ -117,6 +117,19 @@ async function getCollection<T extends Record<string, unknown>>(
   return db.collection<T>(collectionName);
 }
 
+// MongoDB system collections are read-only for size inspection. Keep the
+// normal CRUD validator strict so application writes cannot target them.
+async function getReadCollection<T extends Record<string, unknown>>(
+  collection: string
+): Promise<Collection<T>> {
+  if (!collection.startsWith("system.")) return getCollection<T>(collection);
+  if (!/^system\\.[a-zA-Z0-9_-]+$/.test(collection)) {
+    throw new Error("Invalid MongoDB system collection name.");
+  }
+  const database = await getDatabase();
+  return database.collection<T>(collection);
+}
+
 // --------------------------------------------------
 // ID Validation and Normalization
 // --------------------------------------------------
@@ -208,7 +221,7 @@ export const db_mongodb: DbContract = {
   async getAll<T extends BaseRecord>(
     collection: string
   ): Promise<T[]> {
-    const col = await getCollection(collection);
+    const col = await getReadCollection(collection);
 
     const documents = await col
       .find({})
@@ -225,7 +238,7 @@ export const db_mongodb: DbContract = {
 
   // Read a small slice for scans and reports instead of loading a full collection.
   async getPage<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
-    const col = await getCollection(collection);
+    const col = await getReadCollection(collection);
     const safeOffset = Math.max(0, Math.floor(offset));
     const safeLimit = Math.min(500, Math.max(1, Math.floor(limit)));
     const documents = await col.find({}).skip(safeOffset).limit(safeLimit).toArray();
