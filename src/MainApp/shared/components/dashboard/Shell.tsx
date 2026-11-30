@@ -18,6 +18,7 @@ import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
 import { MobileDrawer } from "./MobileDrawer";
 import { Banner } from "./Banner";
+import { ComponentLabelsOverlay, ComponentLabelsToggle, useComponentLabels } from "../ComponentLabels";
 import type { NavigationGroup, SubTab } from "./types";
 
 export type DashboardFeatures = {
@@ -62,6 +63,8 @@ export type ShellProps = {
   features?: DashboardFeatures;
   /** Fill a height-constrained parent when the host app provides its own header and footer. */
   heightMode?: "viewport" | "parent";
+  /** Set from a server-checked session when the page already knows the role. */
+  isSuperAdmin?: boolean;
 };
 
 const DEFAULT_FEATURES: Required<DashboardFeatures> = {
@@ -104,11 +107,13 @@ export function Shell({
   footerSlot,
   features,
   heightMode = "viewport",
+  isSuperAdmin: superAdminOverride,
 }: ShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const componentLabels = useComponentLabels(superAdminOverride);
   const enabled = { ...DEFAULT_FEATURES, ...features };
   const visibleGroups = navGroups
     .map((group) => ({ ...group, items: (group.items ?? []).filter(Boolean) }))
@@ -146,6 +151,7 @@ export function Shell({
             tabParam={tabParam}
             topSlot={sidebarTop}
             footerSlot={sidebarFooter}
+            developerToolsSlot={componentLabels.isSuperAdmin ? <ComponentLabelsToggle enabled={componentLabels.enabled} onToggle={componentLabels.toggle} /> : undefined}
             showNavigation={hasNavigation}
             showTop={enabled.sidebarTop}
             showFooter={enabled.sidebarFooter}
@@ -185,6 +191,7 @@ export function Shell({
           {enabled.footer && footerSlot && <Footer>{footerSlot}</Footer>}
         </div>
       </div>
+      <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
     </div>
   );
 }
