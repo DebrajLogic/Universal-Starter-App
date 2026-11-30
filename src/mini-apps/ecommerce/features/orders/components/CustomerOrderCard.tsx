@@ -15,6 +15,7 @@ export function CustomerOrderCard({
   reviews,
   userId,
   customerName,
+  compactRows = false,
   expanded = false,
   onToggle,
   onReviewSaved,
@@ -23,6 +24,7 @@ export function CustomerOrderCard({
   reviews: Review[];
   userId: string;
   customerName: string;
+  compactRows?: boolean;
   expanded?: boolean;
   onToggle: () => void;
   onReviewSaved: (review: Review) => void;
@@ -87,7 +89,7 @@ export function CustomerOrderCard({
   return (
     <article
       className={
-        "mb-3 rounded-2xl border p-4 transition-colors last:mb-0 sm:p-5 " +
+        "mb-3 rounded-2xl border transition-colors last:mb-0 " + (compactRows ? "p-3 sm:p-4 " : "p-4 sm:p-5 ") +
         (expanded
           ? "border-color_6/40 bg-color_2/80 shadow-sm ring-1 ring-color_6/10"
           : "border-color_3/70 bg-color_2/35 hover:bg-color_2/60")
