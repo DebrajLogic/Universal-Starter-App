@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Bell, Check, Trash2, Package, Sun, Moon, Home } from 'lucide-react';
+import { Bell, Check, Trash2, Package, Sun, Moon, Home, ChevronDown, LayoutDashboard, Store, UserRound } from 'lucide-react';
 import { useThemeMode } from '@/shared/themes/ThemeProvider';
 import { cn } from '@/shared/utils/helpers';
 import { auth } from '@/AUTH';
@@ -42,6 +42,8 @@ export function Header({
   const { mode, toggleMode } = useThemeMode();
   const [userId, setUserId] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [dashboardRole, setDashboardRole] = useState<'user' | 'admin' | 'super_admin' | null>(null);
+  const [dashboardMenuOpen, setDashboardMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -70,9 +72,10 @@ export function Header({
       if (!active) return;
       setUserId(user?.id ?? null);
       setIsAdmin((user?.role === 'admin' || user?.role === 'super_admin'));
+      setDashboardRole(user?.role ?? null);
       if (user) void refreshNotifications(user.id);
-    }).catch(() => { if (active) { setUserId(null); setIsAdmin(false); } });
-    const refresh = () => { void auth.getCurrentUser().then(current => { setUserId(current?.id ?? null); setIsAdmin((current?.role === 'admin' || current?.role === 'super_admin')); if (current) void refreshNotifications(current.id); }).catch(() => { setUserId(null); setIsAdmin(false); }); };
+    }).catch(() => { if (active) { setUserId(null); setIsAdmin(false); setDashboardRole(null); } });
+    const refresh = () => { void auth.getCurrentUser().then(current => { setUserId(current?.id ?? null); setIsAdmin((current?.role === 'admin' || current?.role === 'super_admin')); setDashboardRole(current?.role ?? null); if (current) void refreshNotifications(current.id); }).catch(() => { setUserId(null); setIsAdmin(false); }); };
     window.addEventListener('usa-notifications-change', refresh);
     window.addEventListener('usa-auth-change', refresh);
     const onStorage = () => { if (userId) void refreshNotifications(userId); };
@@ -103,7 +106,7 @@ export function Header({
           <Link href={brandHref} className="truncate text-lg font-bold tracking-tight text-color_4">
             {brandName}
           </Link>
-          {(showMainAppDashboard ?? isAdmin) && <Link href="/" aria-label="Go to MainApp dashboard" title="MainApp dashboard" className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-color_3 px-3 text-xs font-semibold text-color_4 transition hover:bg-color_3"><Home size={15}/><span className="hidden sm:inline">MainApp Dashboard</span></Link>}
+          {(showMainAppDashboard ?? isAdmin) && <div className="relative shrink-0"><button type="button" onClick={() => setDashboardMenuOpen(open => !open)} aria-expanded={dashboardMenuOpen} aria-haspopup="menu" className="inline-flex h-9 items-center gap-2 rounded-full border border-color_3 px-3 text-xs font-semibold text-color_4 transition hover:bg-color_3"><Home size={15}/><span className="hidden sm:inline">Dashboards</span><ChevronDown size={13}/></button>{dashboardMenuOpen && <div role="menu" className="absolute left-0 top-11 z-[80] w-56 overflow-hidden rounded-xl border border-color_3 bg-color_2 p-1.5 shadow-2xl"><Link role="menuitem" onClick={() => setDashboardMenuOpen(false)} href="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold text-color_4 hover:bg-color_3"><Home size={15}/>MainApp Dashboard</Link>{dashboardRole === 'super_admin' && <Link role="menuitem" onClick={() => setDashboardMenuOpen(false)} href="/ecommerce/admin/dashboard" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold text-color_4 hover:bg-color_3"><Store size={15}/>Admin Dashboard</Link>}<Link role="menuitem" onClick={() => setDashboardMenuOpen(false)} href="/ecommerce/dashboard" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold text-color_4 hover:bg-color_3"><UserRound size={15}/>User Dashboard</Link></div>}</div>}
           {showThemeToggle && <button type="button" onClick={toggleMode} aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3">{mode === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}</button>}
         </div>
         <nav className="flex items-center gap-3 sm:gap-4">
