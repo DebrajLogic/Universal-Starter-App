@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ManagerView } from "../../ManagerView";
 import { MiniAppControlCenter } from "./MiniAppControlCenter";
 
@@ -36,10 +37,12 @@ const CONTENT = {
   },
 };
 
-type Props = { activeTab: string };
+type Props = {
+  activeTab: string;
+  onDrawerChange?: (content: ReactNode | null) => void;
+};
 
-export function MiniAppManager({ activeTab }: Props) {
-  if (activeTab === "installed") return <MiniAppControlCenter />;
-  const content = CONTENT[activeTab as keyof typeof CONTENT] ?? CONTENT.registry;
-  return <ManagerView {...content} />;
+export function MiniAppManager({ activeTab, onDrawerChange }: Props) {
+  if (activeTab === "installed") return <MiniAppControlCenter onDrawerChange={onDrawerChange} />;
+  return <ManagerView {...(CONTENT[activeTab as keyof typeof CONTENT] ?? CONTENT.registry)} />;
 }
