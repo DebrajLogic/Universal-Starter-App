@@ -68,5 +68,6 @@ export type { BreadcrumbItem } from "./ui/Breadcrumbs";
 // Mini-apps import the new workspace shell with: import { Dashboard } from "@/MainApp".
 // The old MainApp dashboard remains available from "@/MainApp/ui" temporarily.
 // ============================================================================
-export { Dashboard } from "./shared/components/dashboard";
+export { Dashboard, SubTabs } from "./shared/components/dashboard";
+export type { SubTabsProps } from "./shared/components/dashboard";
 export type { DashboardShellProps as DashboardProps } from "./shared/components/dashboard";
