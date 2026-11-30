@@ -56,6 +56,8 @@ export type DashboardLabShellProps = {
   navGroups?: DashboardLabNavGroup[];
   subTabs?: DashboardLabSubTab[];
   tabParam?: string;
+  /** Query parameter used by contextual sub-tabs. Defaults to tabParam for compatibility. */
+  subTabParam?: string;
   breadcrumbs?: ReactNode;
   searchSlot?: ReactNode;
   headerActions?: ReactNode;
@@ -98,6 +100,7 @@ export function DashboardLabShell({
   navGroups = [],
   subTabs = [],
   tabParam = "tab",
+  subTabParam = tabParam,
   breadcrumbs,
   searchSlot,
   headerActions,
@@ -121,6 +124,7 @@ export function DashboardLabShell({
   const showSidebar = enabled.sidebar && (hasNavigation || (enabled.sidebarTop && !!sidebarTop) || (enabled.sidebarFooter && !!sidebarFooter));
   const showRightDrawer = enabled.rightDrawer && !!rightDrawerSlot;
   const activeTab = searchParams.get(tabParam);
+  const activeSubTab = searchParams.get(subTabParam);
   const shellStyle = { "--dashboard-lab-accent": brandAccent } as CSSProperties & Record<"--dashboard-lab-accent", string>;
   const sidebarWidth = collapsed && enabled.collapsibleSidebar ? "lg:w-[76px]" : "lg:w-[256px]";
 
@@ -240,7 +244,7 @@ export function DashboardLabShell({
           {enabled.subTabs && subTabs.length > 0 && (
             <nav aria-label="Workspace sections" className="sticky top-0 z-10 flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 bg-color_1 px-4 pt-2 sm:px-6 lg:px-8">
               {subTabs.map((tab) => {
-                const selected = activeTab ? activeTab === tab.value : tab.value === subTabs[0]?.value;
+                const selected = activeSubTab ? activeSubTab === tab.value : tab.value === subTabs[0]?.value;
                 return (
                   <Link
                     key={tab.id}
