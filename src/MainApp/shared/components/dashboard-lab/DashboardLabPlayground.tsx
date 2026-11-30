@@ -14,8 +14,9 @@ import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShel
 import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTypes";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
+import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
 
-type DashboardTab = "overview" | "orders" | "products" | "reviews" | "analytics" | "playground";
+type DashboardTab = "overview" | "orders" | "products" | "reviews" | "analytics" | "account" | "playground";
 
 const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string }> = [
   { id: "overview", label: "Overview", value: "overview", href: "/ecommerce/admin/lab?tab=overview" },
@@ -23,33 +24,14 @@ const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string
   { id: "products", label: "Products", value: "products", href: "/ecommerce/admin/lab?tab=products" },
   { id: "reviews", label: "Reviews", value: "reviews", href: "/ecommerce/admin/lab?tab=reviews" },
   { id: "analytics", label: "Analytics", value: "analytics", href: "/ecommerce/admin/lab?tab=analytics" },
+  { id: "account", label: "Account overview", value: "account", href: "/ecommerce/admin/lab?tab=account" },
   { id: "playground", label: "Shell tests", value: "playground", href: "/ecommerce/admin/lab?tab=playground" },
 ];
 
 const navGroups = [
-  {
-    label: "Store",
-    items: [
-      { id: "storefront", label: "Storefront", href: "/ecommerce", icon: ShoppingBag },
-      { id: "overview", label: "Overview", href: tabs[0].href, icon: LayoutDashboard },
-      { id: "orders", label: "Orders", href: tabs[1].href, icon: ShoppingBag },
-      { id: "products", label: "Products", href: tabs[2].href, icon: Package },
-      { id: "reviews", label: "Reviews", href: tabs[3].href, icon: Star },
-      { id: "analytics", label: "Analytics", href: tabs[4].href, icon: BarChart3 },
-    ],
-  },
-  {
-    label: "My Account",
-    items: [
-      { id: "account", label: "Account overview", href: "/ecommerce/dashboard", icon: Users },
-      { id: "my-orders", label: "My orders", href: "/ecommerce/orders", icon: FileText },
-      { id: "account-settings", label: "Account settings", href: "/ecommerce/dashboard/settings", icon: Search },
-    ],
-  },
-  {
-    label: "Developer Shell",
-    items: [{ id: "playground", label: "Shell tests", href: tabs[5].href, icon: Settings2 }],
-  },
+  { label: "Store", items: [{ id: "store", label: "Store workspace", href: tabs[0].href, icon: ShoppingBag }] },
+  { label: "My Account", items: [{ id: "account", label: "Account overview", href: tabs[6].href, icon: Users }] },
+  { label: "Developer Shell", items: [{ id: "playground", label: "Shell tests", href: tabs[7].href, icon: Settings2 }] },
 ];
 
 const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
@@ -209,30 +191,12 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     <DashboardLabProductsManager initialProducts={data.products} />
   );
 
-  const reviewsView = (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-lg font-bold">Customer reviews</h2>
-        <p className="mt-1 text-sm text-color_5">Reviews appear in one list, with the same product-first layout used in the catalog.</p>
-      </div>
-      {data.reviews.length ? (
-        <div className="overflow-hidden rounded-xl border border-color_3">
-          {data.reviews.map((review) => (
-            <article key={review.id} className="flex flex-wrap items-start gap-3 border-b border-color_3 bg-color_2 p-4 last:border-0 sm:gap-4">
-              <ProductThumb name={review.productName} image={review.productImage} size="h-14 w-14" />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold">{review.productName}</h3>
-                  <span className={"rounded-full px-2 py-1 text-[10px] font-semibold " + (review.visible ? "bg-emerald-500/10 text-emerald-600" : "bg-color_3 text-color_5")}>{review.visible ? "Visible" : "Hidden"}</span>
-                </div>
-                <p className="mt-1 text-xs text-color_5">{review.customerName} · {dateLabel(review.createdAt)}</p>
-                <div className="mt-2 flex items-center gap-1 text-amber-500"><Star size={13} fill="currentColor" /><span className="text-xs font-bold">{review.rating}/5</span></div>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-color_5">{review.body}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : <EmptyState label="No customer reviews found." />}
+  const reviewsView = <DashboardLabReviewsManager initialReviews={data.reviews} />;
+
+  const accountView = (
+    <section className="max-w-3xl space-y-4">
+      <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p><h2 className="mt-1 text-lg font-bold">Account workspace</h2><p className="mt-1 text-sm text-color_5">This section stays inside the Dashboard Lab. It does not send you to the separate customer dashboard.</p></div>
+      <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Account area</h3><p className="mt-2 text-sm leading-6 text-color_5">The account section is now part of this workspace. We can bring profile, personal orders, and account settings into this same shell as the next step.</p></div>
     </section>
   );
 
@@ -261,7 +225,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
 
   const titleMap: Record<DashboardTab, string> = {
     overview: "Store overview", orders: "Orders", products: "Products",
-    reviews: "Customer reviews", analytics: "Analytics", playground: "Shell tests",
+    reviews: "Customer reviews", analytics: "Analytics", account: "My Account", playground: "Shell tests",
   };
 
   return (
@@ -276,7 +240,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       subTabs={tabs}
       tabParam="tab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href="/ecommerce/dashboard" className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
+      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href={tabs[0].href} className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={tabs[6].href} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
       headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
@@ -291,6 +255,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       {activeTab === "products" && productsView}
       {activeTab === "reviews" && reviewsView}
       {activeTab === "analytics" && analyticsView}
+      {activeTab === "account" && accountView}
       {activeTab === "playground" && playgroundView}
     </DashboardLabShell>
   );
