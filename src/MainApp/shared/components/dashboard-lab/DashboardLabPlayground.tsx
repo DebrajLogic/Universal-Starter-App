@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity, BarChart3, Bell, Boxes, CalendarDays, CheckCircle2,
-  CircleHelp, Command, FileText, LayoutDashboard, Package,
+  CircleHelp, Command, LayoutDashboard, Package,
   Search, Settings2, ShoppingBag, Star, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -29,9 +29,9 @@ const tabs: Array<{ id: DashboardTab; label: string; value: string; href: string
 ];
 
 const navGroups = [
-  { label: "Store", items: [{ id: "store", label: "Store workspace", href: tabs[0].href, icon: ShoppingBag }] },
-  { label: "My Account", items: [{ id: "account", label: "Account overview", href: tabs[5].href, icon: Users }] },
-  { label: "Developer Shell", items: [{ id: "playground", label: "Shell tests", href: tabs[6].href, icon: Settings2 }] },
+  { label: "Store", items: [{ id: "store", label: "Workspace home", href: tabs[0].href, icon: ShoppingBag }] },
+  { label: "My Account", items: [{ id: "account", label: "Account home", href: tabs[5].href, icon: Users }] },
+  { label: "Developer Shell", items: [{ id: "playground", label: "Shell configuration", href: tabs[6].href, icon: Settings2 }] },
 ];
 
 const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
