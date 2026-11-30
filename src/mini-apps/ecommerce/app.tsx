@@ -9,6 +9,7 @@ import { CheckoutView } from "./views/public/CheckoutView";
 import { ThankYouView } from "./views/public/ThankYouView";
 import { CustomerDashboardView } from "./views/user/CustomerDashboardView";
 import { CustomerOrdersView } from "./views/user/CustomerOrdersView";
+import { AdminDashboardView } from "./views/admin/AdminDashboardView";
 import { AdminOrdersView } from "./views/admin/AdminOrdersView";
 import { AdminAnalyticsView } from "./views/admin/AdminAnalyticsView";
 import { AdminProductsView } from "./views/admin/AdminProductsView";
@@ -44,9 +45,9 @@ export default async function EcommerceMigrationApp({ slug = [] }: { slug?: stri
   if (route === "orders") return <CustomerOrdersView slug={slug} />;
   if (route === "admin/lab") {
     if (user?.role !== "super_admin") notFound();
-    return <DashboardLabView isSuperAdmin basePath="/ecommerce/admin/lab" />;
+    return <DashboardLabView />;
   }
-  if (route === "admin") return <DashboardLabView isSuperAdmin={user?.role === "super_admin"} basePath="/ecommerce/admin" />;
+  if (route === "admin") return <AdminDashboardView slug={slug} isSuperAdmin={user?.role === "super_admin"} />;
   if (route === "admin/orders") return <AdminOrdersView slug={slug} />;
   if (route === "admin/products") return <AdminProductsView slug={slug} />;
   if (route === "admin/reviews") return <AdminReviewsView slug={slug} />;
