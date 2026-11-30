@@ -105,7 +105,7 @@ export function DashboardLabReviewsManager({ initialReviews, visibilityFilter = 
   }
 
   return (
-    <section className="space-y-4">
+    <section data-component-id="SA-REVIEWS-LIST" className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">{visibilityFilter === "visible" ? "Visible reviews" : visibilityFilter === "hidden" ? "Hidden reviews" : "Customer reviews"}</h2>
         <p className="mt-1 text-sm text-color_5">Manage customer feedback from your store.</p>
