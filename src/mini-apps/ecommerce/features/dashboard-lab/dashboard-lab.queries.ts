@@ -23,8 +23,8 @@ export async function getDashboardLabData(): Promise<DashboardLabData & { adminP
     throw new Error("Only a store admin can view the Dashboard.");
   }
 
-  // Read each collection once. The dashboard is read-only and uses the same
-  // schemas as the existing Ecommerce admin screens.
+  // Read each collection once. The dashboard summary and admin tools share
+  // these normalized records, avoiding duplicate product/order/review reads.
   const [rawProducts, rawOrders, rawReviews] = await Promise.all([
     db.getAll<unknown>("ecom_products"),
     db.getAll<unknown>("ecom_orders"),
