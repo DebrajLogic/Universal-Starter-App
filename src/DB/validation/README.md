@@ -1,6 +1,6 @@
 # Database validation
 
-Every database write passes through Zod before it reaches a provider.
+Normal application writes pass through Zod before they reach a provider. Trusted database migrations preserve existing records and do not apply current mini-app field rules to legacy data.
 
 ## Add a schema
 
@@ -37,9 +37,11 @@ The registry generator finds the file and adds it to the generated validation re
 
 - `insert` checks new records.
 - `update` checks changed fields and the complete saved record.
-- `record` checks migration and ID-preserving upsert records.
+- `record` checks ID-preserving upserts made by normal application flows.
 
-Collections without a registered schema reject writes. Reads and deletes do not need a record schema.
+Collections without a registered schema use the generic JSON-shape check for normal writes. Reads and deletes do not need a record schema.
+
+Database migration tools do not run app-owned field validation. They preserve the source record and rely on destination database limits, ID checks, and migration verification. This lets older records move even when they do not match today’s form fields.
 
 
 ## Collections without an app schema
