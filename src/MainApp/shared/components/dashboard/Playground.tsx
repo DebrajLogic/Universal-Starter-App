@@ -19,7 +19,8 @@ import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboa
 import { DashboardLabCategoriesManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabCategoriesManager";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 import { ThemeStudio } from "@/shared/themes/ThemeStudio";
-import { notifications, notify } from "@/MainApp";
+import { notifications } from "@/shared/notifications";
+import { notify } from "@/shared/plugins/toast/ToastPlugin";
 import { CustomerNotificationList } from "@/mini-apps/ecommerce/features/customer/components/CustomerNotificationList";
 
 type DashboardTab =
