@@ -5,12 +5,12 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   BarChart3, Bell, Boxes, CheckCircle2, ClipboardList, Code2, Command, LayoutDashboard,
-  Package, Search, Settings2, ShoppingBag, Star,
+  Package, Search, Settings2, ShoppingBag, Star, Component,
 } from "lucide-react";
 import { Shell, type DashboardFeatures } from "@/MainApp/shared/components/dashboard/Shell";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab, LabSubTab } from "./types";
-import { money } from "./store/parts";
+import { money, ProductThumb } from "./store/parts";
 import { Overview } from "./store/Overview";
 import { OrdersContent } from "./store/OrdersContent";
 import { Analytics as AnalyticsContent } from "./store/AnalyticsContent";
