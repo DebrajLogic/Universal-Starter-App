@@ -21,6 +21,7 @@ export async function GET() {
     records: number;
     collections: number;
     calculatedAt: number | null;
+    updatedAt: number | null;
     status: string;
     note: string;
   }> = {};
@@ -39,6 +40,7 @@ export async function GET() {
       records: size?.records ?? 0,
       collections: size?.collections ?? 0,
       calculatedAt: size?.calculatedAt ?? null,
+      updatedAt: size?.updatedAt ?? size?.calculatedAt ?? null,
       status: size?.status ?? "not-calculated",
       note: !configured
         ? "Provider is not configured."
