@@ -62,3 +62,11 @@ export type { ActionButtonProps } from "./ui/ActionButton";
 export { Skeleton } from "./ui/Skeleton";
 export { Breadcrumbs } from "./ui/Breadcrumbs";
 export type { BreadcrumbItem } from "./ui/Breadcrumbs";
+
+// ============================================================================
+// SHARED DASHBOARD
+// Mini-apps can import { Dashboard } from "@/MainApp" and pass their own
+// navigation, page content, and optional dashboard sections.
+// ============================================================================
+export { Shell as Dashboard } from "./shared/components/dashboard";
+export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
