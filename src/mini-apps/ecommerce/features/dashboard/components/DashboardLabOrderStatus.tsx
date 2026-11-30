@@ -42,7 +42,7 @@ export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; ini
   }
 
   return (
-    <div className="relative inline-flex">
+    <div data-component-id="SA-ORDER-STATUS-CONTROL" className="relative inline-flex">
       <button
         type="button"
         disabled={busy}
