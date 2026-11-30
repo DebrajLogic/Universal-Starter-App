@@ -59,7 +59,6 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
-  const totalRecords = sourceInfo?.recordCount ?? 0;
   const canRun = Boolean(
     source && sourceInfo?.connected &&
     (mode === "delete" || (
