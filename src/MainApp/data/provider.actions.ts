@@ -49,11 +49,14 @@ export async function setDatabaseProviderAvailability(database: ActiveProviderSe
     await requireSuperAdmin();
     if (database !== "local-json" && database !== "appwrite" && database !== "mongodb") throw new Error("This database provider is not supported.");
     const current = await providerSettings.get();
-    if (!enabled && current.database === database) throw new Error("Switch MainApp to another database before disabling this provider.");
-    if (!enabled && Object.entries(current.miniApps).some(([, setting]) => setting.database === database)) {
-      throw new Error("Move mini-apps using this database to another provider before disabling it.");
+    if (!enabled && current.database === database) {
+      throw new Error("This is the active MainApp database. Switch MainApp to another database before disabling it.");
     }
+    // Mini-app assignments are deliberately kept when a provider is disabled.
+    // The affected apps are blocked with a clear warning until an admin assigns
+    // an enabled provider. The system never switches them automatically.
     const next = await providerSettings.setDatabaseAvailability(database, enabled);
+    revalidatePath("/[mini_app]/[[...slug]]", "page");
     revalidatePath("/");
     return { ok: true as const, availableDatabases: next.availableDatabases };
   } catch (error) { return toActionError(error, "Could not update database availability."); }
@@ -98,11 +101,16 @@ export async function updateMiniAppRuntimeSettings(
     if (!global.availableDatabases.includes(selectedDatabase)) {
       throw new Error("This mini-app is assigned to a database provider that the super admin has disabled.");
     }
+    if (patch.database === "local-json") {
+      const { localJsonDb } = await import("./local-db");
+      await localJsonDb.getAll("diagnostics");
+    }
     if (patch.database === "appwrite") await db_appwrite.getAll("content");
-    if (patch.database === "mongodb") { const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb"); await db_mongodb.getAll("usa_provider_check"); }
+    if (patch.database === "mongodb") {
+      const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb");
+      await db_mongodb.getAll("usa_provider_check");
+    }
     const settings = await providerSettings.setMiniApp(appId, patch, fallback);
-    // Revalidate the shared mini-app route so a paused app can launch again
-    // immediately after it is enabled.
     revalidatePath("/[mini_app]/[[...slug]]", "page");
     revalidatePath("/");
     return { ok: true as const, settings };
