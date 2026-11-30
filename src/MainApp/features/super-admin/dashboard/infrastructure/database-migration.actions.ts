@@ -169,13 +169,16 @@ export async function runManagedDatabaseOperation(input: {
         }
         const copied = await target.db.getAll<MigrationRecord>(collection);
         const byId = new Map(copied.map((record) => [record.id, record]));
+        const copiedIdCounts = new Map<string, number>();
+        for (const record of copied) copiedIdCounts.set(record.id, (copiedIdCounts.get(record.id) ?? 0) + 1);
         const valid = mode === "update"
           ? [...updatedIds].every((id) => {
               const sourceRecord = records.find((record) => record.id === id);
               const targetRecord = byId.get(id);
-              return Boolean(sourceRecord && targetRecord && stableSerialize(targetRecord) === stableSerialize(sourceRecord));
+              return Boolean(sourceRecord && targetRecord && copiedIdCounts.get(id) === 1 &&
+                stableSerialize(targetRecord) === stableSerialize(sourceRecord));
             })
-          : records.every((record) => byId.has(record.id));
+          : records.every((record) => copiedIdCounts.get(record.id) === 1);
         const exactCount = mode !== "move" || copied.length === records.length;
         if (!valid || !exactCount) {
           throw new Error(target.key + " verification failed for " + collection + ". Source records were kept.");
