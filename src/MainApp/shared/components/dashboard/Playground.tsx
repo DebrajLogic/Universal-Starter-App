@@ -10,7 +10,7 @@ import {
   MapPin, Package, Search, Settings2, ShoppingBag, Star, UserRound, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { DashboardShell, type DashboardFeatures } from "./Shell";
+import { Shell, type DashboardFeatures } from "./Shell";
 import type { DashboardLabData, DashboardLabOrderStatus } from "./types";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabProductsManager";
@@ -435,7 +435,7 @@ export function Playground({ data }: PlaygroundProps) {
   };
 
   return (
-    <DashboardShell
+    <Shell
       brandName="ShopCraft"
       brandSubtitle="Ecommerce · Dashboard"
       brandIcon={LayoutDashboard}
@@ -452,7 +452,7 @@ export function Playground({ data }: PlaygroundProps) {
       headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
       sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">SA</span><div><p className="text-xs font-semibold">Super admin</p><p className="text-[10px] text-color_5">Super admin</p></div></div>}
-      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This lab works with live Ecommerce data. Product and order changes save to your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
+      bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This dashboard works with live Ecommerce data. Product and order changes save to your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
       rightDrawerSlot={activeTab === "overview" ? rightDrawer : undefined}
       footerSlot={<div className="flex items-center justify-between"><span>Dashboard · Live Ecommerce data</span><span>Live workspace · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
       features={features}
@@ -465,6 +465,6 @@ export function Playground({ data }: PlaygroundProps) {
       {activeTab.startsWith("account-") && accountView}
       {activeTab === "developer-shell" && playgroundView}
       {(activeTab === "developer-components" || activeTab === "developer-navigation") && developerView}
-    </DashboardShell>
+    </Shell>
   );
 }
