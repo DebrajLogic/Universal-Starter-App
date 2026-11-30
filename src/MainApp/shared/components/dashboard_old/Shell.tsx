@@ -92,7 +92,7 @@ export function Shell({
     : "lg:grid-cols-[248px_minmax(0,1fr)]";
 
   return (
-    <section data-inspector-name="Dashboard Shell" data-component="Shell" data-source="src/MainApp/shared/components/dashboard/Shell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"} style={shellStyle}>
+    <section data-component-id="SA-DASHBOARD-SHELL" data-inspector-name="Dashboard Shell" data-component="Shell" data-source="src/MainApp/shared/components/dashboard/Shell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"} style={shellStyle}>
       {showMobileDrawer && <MobileDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />}
       <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 " + sidebarColumnClass : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 " + sidebarColumnClass) : "grid-rows-1 grid-cols-1")}>
         {showSidebar && <Sidebar
