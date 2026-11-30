@@ -165,10 +165,6 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
     }
   }
 
-  const completedCount = result?.results.reduce((sum, item) => sum + item.transferredCount, 0) ?? 0;
-  const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
-  const completedCollections = result?.results.filter((item) => item.status !== "failed") ?? [];
-  const hasPartialResult = Boolean(result && !result.ok && completedCollections.length > 0);
   const operationLabel = mode === "delete" ? "delete" : mode;
   const resultScope = result?.scope;
   const scopeLabel = resultScope?.type === "all"
@@ -205,20 +201,6 @@ export default function DatabaseMigrationStudio({ embedded = false, onMonitorCha
   useEffect(() => () => {
     onMonitorChange?.(null);
   }, [onMonitorChange]);
-
-  const resultMessage = result?.ok
-    ? mode === "delete"
-      ? "The selected source data has been deleted and verified."
-      : mode === "move"
-        ? "The destination was verified and the source cleanup is complete."
-        : mode === "update"
-          ? "Matching destination records were updated. Destination-only records remain."
-          : "Your data has been copied. The original source data remains untouched."
-    : result
-      ? mode === "move"
-        ? "The move stopped before it could finish. Check each collection before retrying."
-        : "The operation stopped. Some earlier collections may already have changed."
-      : error;
 
   return (
     <main className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
