@@ -65,6 +65,8 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
     case "products": return [
       make("products-list", "Products", "products-list"),
       make("products-add", "Add Product", "products-add"),
+      make("products-categories", "Categories", "products-categories"),
+      make("products-inventory", "Inventory", "products-inventory"),
     ];
     case "reviews": return [
       make("reviews-all", "All Reviews", "reviews-all"),
@@ -238,12 +240,24 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
     </div>
   );
 
-  const productsView = (
+  const productsView = activeSubTab === "products-list" || activeSubTab === "products-add" ? (
     <DashboardLabProductsManager
       key={activeSubTab}
       initialProducts={data.products}
       initialMode={activeSubTab === "products-add" ? "add" : "list"}
     />
+  ) : (
+    <section className="max-w-3xl space-y-3">
+      <div>
+        <h2 className="text-lg font-bold">{activeSubTab === "products-categories" ? "Product categories" : "Inventory"}</h2>
+        <p className="mt-1 text-sm text-color_5">This section is in place. We can build its controls and layout next.</p>
+      </div>
+      <div className="rounded-2xl border border-dashed border-color_3 bg-color_2 p-5 text-sm text-color_5">
+        {activeSubTab === "products-categories"
+          ? "Category management will live here."
+          : "Stock and inventory tools will live here."}
+      </div>
+    </section>
   );
 
   const reviewFilter = activeSubTab === "reviews-visible"
