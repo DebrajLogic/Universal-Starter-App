@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -278,114 +278,42 @@ function ProductsView({ data, activeSubTab }: { data: DashboardLabData; activeSu
     </section>
   );
 }
-export type PlaygroundProps = { data: DashboardLabData };
 
-export function Playground({ data }: PlaygroundProps) {
-  const searchParams = useSearchParams();
-  const validTabs: DashboardTab[] = [
-    "overview", "products", "store-orders", "reviews", "analytics",
-    "account-overview", "account-orders", "account-notifications", "account-settings",
-    "developer-shell", "developer-components", "developer-navigation",
-  ];
-  const requestedTab = searchParams.get("tab") as DashboardTab | null;
-  const activeTab: DashboardTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : "overview";
-  const subTabs = getSubTabs(activeTab);
-  const requestedSubTab = searchParams.get("subtab");
-  const activeSubTab = subTabs.some((tab) => tab.value === requestedSubTab)
-    ? requestedSubTab!
-    : subTabs[0]?.value;
-  const [features, setFeatures] = useState<DashboardFeatures>({
-    sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
-    footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
-    headerActions: true, sidebarTop: true, sidebarFooter: true, banner: true,
-  });
-  const [accent, setAccent] = useState("var(--color-color_6)");
-  const [showBanner, setShowBanner] = useState(true);
-  const [showSidebarTop, setShowSidebarTop] = useState(true);
-  const [showSearch, setShowSearch] = useState(true);
-  const [emailUpdates, setEmailUpdates] = useState(true);
-  const [orderAlerts, setOrderAlerts] = useState(true);
-  const [compactRows, setCompactRows] = useState(false);
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-  const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
-  const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
-  const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
 
-  function toggleFeature(key: keyof DashboardFeatures) {
-    setFeatures((current) => ({ ...current, [key]: !current[key] }));
-  }
+// ============================================================================
+// ACCOUNT VIEW
+// Renders account overview, orders, notifications, and settings.
+// State and server actions stay in the parent dashboard controller.
+// ============================================================================
+type AccountViewProps = {
+  data: DashboardLabData;
+  activeTab: DashboardTab;
+  activeSubTab?: string;
+  accountLabels: Record<DashboardTab, string>;
+  accountOrders: DashboardLabData["accountOrders"];
+  visibleNotifications: DashboardLabData["accountNotifications"];
+  unreadNotificationCount: number;
+  savedAddresses: string[];
+  expandedOrderId: string | null;
+  setExpandedOrderId: Dispatch<SetStateAction<string | null>>;
+  compactRows: boolean;
+  emailUpdates: boolean;
+  setEmailUpdates: Dispatch<SetStateAction<boolean>>;
+  orderAlerts: boolean;
+  setOrderAlerts: Dispatch<SetStateAction<boolean>>;
+  markAccountNotificationRead: (id: string) => Promise<void>;
+  removeAccountNotification: (id: string) => Promise<void>;
+};
 
-  const rightDrawer = (
-    <div className="space-y-6">
-      <section>
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Inventory watch</p>
-        <div className="mt-3 flex items-end justify-between"><h3 className="text-sm font-bold">Low stock</h3><span className="text-lg font-bold">{data.metrics.lowStockProducts + data.metrics.outOfStockProducts}</span></div>
-        <p className="mt-1 text-[11px] text-color_5">Active products with 5 or fewer units.</p>
-        {data.lowStockItems.length ? <div className="mt-3 space-y-3">{data.lowStockItems.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.name}</p><p className="text-[10px] text-color_5">{item.category}</p></div></div><span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-600">{item.stock} left</span></div>)}</div> : <p className="mt-3 text-xs text-color_5">No low-stock products.</p>}
-      </section>
-      <section className="border-t border-color_3 pt-5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Sales leaders</p>
-        <h3 className="mt-2 text-sm font-bold">Top products</h3>
-        {data.topProducts.length ? <div className="mt-3 space-y-3">{data.topProducts.slice(0, 4).map((item) => <div key={item.id} className="flex items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold">{item.name}</p><span className="shrink-0 text-[10px] text-color_5">{item.units} sold</span></div><p className="mt-1 text-[10px] text-color_5">{money(item.revenue)}</p></div></div>)}</div> : <p className="mt-3 text-xs text-color_5">No delivered sales yet.</p>}
-      </section>
-    </div>
-  );
-
-  const overview = <OverviewView data={data} />;
-
-  const productsView = <ProductsView data={data} activeSubTab={activeSubTab} />;
-
-  const reviewFilter = activeSubTab === "reviews-visible"
-    ? "visible"
-    : activeSubTab === "reviews-hidden" ? "hidden" : "all";
-  const reviewsView = (
-    <DashboardLabReviewsManager
-      key={activeSubTab}
-      initialReviews={data.reviews}
-      visibilityFilter={reviewFilter}
-    />
-  );
-
-  const storeOrdersView = <StoreOrdersView data={data} />;
-
-  const accountLabels: Record<DashboardTab, string> = {
-    overview: "Overview", products: "Products", "store-orders": "Orders", reviews: "Reviews", analytics: "Analytics",
-    "account-overview": "Overview", "account-orders": "My Orders",
-    "account-notifications": "Notifications", "account-settings": "Settings",
-    "developer-shell": "Shell", "developer-components": "Components",
-    "developer-navigation": "Navigation",
-  };
-  const accountOrders = data.accountOrders.filter((order) => {
-    if (activeSubTab === "orders-active") return ["placed", "processing", "shipped"].includes(order.status);
-    if (activeSubTab === "orders-completed") return order.status === "delivered";
-    return true;
-  });
-  const visibleNotifications = accountNotifications.filter((item) =>
-    activeSubTab !== "notifications-unread" || !item.read_at
-  );
-  const savedAddresses = [...new Set(data.accountOrders.map((order) => order.address.trim()).filter(Boolean))];
-
-  async function markAccountNotificationRead(id: string) {
-    try {
-      await notifications.markRead(id);
-      setAccountNotifications((current) => current.map((item) =>
-        item.id === id ? { ...item, read_at: new Date().toISOString() } : item
-      ));
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : "Could not mark notification as read.");
-    }
-  }
-
-  async function removeAccountNotification(id: string) {
-    try {
-      await notifications.remove(id);
-      setAccountNotifications((current) => current.filter((item) => item.id !== id));
-    } catch (error) {
-      notify.error(error instanceof Error ? error.message : "Could not delete notification.");
-    }
-  }
-
-  const accountView = (
+function AccountView(props: AccountViewProps) {
+  const {
+    data, activeTab, activeSubTab, accountLabels, accountOrders,
+    visibleNotifications, unreadNotificationCount, savedAddresses,
+    expandedOrderId, setExpandedOrderId, compactRows,
+    emailUpdates, setEmailUpdates, orderAlerts, setOrderAlerts,
+    markAccountNotificationRead, removeAccountNotification,
+  } = props;
+  return (
     <section data-component-id="SA-MY-ACCOUNT" className="space-y-5">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">My Account</p>
@@ -511,6 +439,133 @@ export function Playground({ data }: PlaygroundProps) {
       )}
     </section>
   );
+}
+export type PlaygroundProps = { data: DashboardLabData };
+
+export function Playground({ data }: PlaygroundProps) {
+  const searchParams = useSearchParams();
+  const validTabs: DashboardTab[] = [
+    "overview", "products", "store-orders", "reviews", "analytics",
+    "account-overview", "account-orders", "account-notifications", "account-settings",
+    "developer-shell", "developer-components", "developer-navigation",
+  ];
+  const requestedTab = searchParams.get("tab") as DashboardTab | null;
+  const activeTab: DashboardTab = requestedTab && validTabs.includes(requestedTab) ? requestedTab : "overview";
+  const subTabs = getSubTabs(activeTab);
+  const requestedSubTab = searchParams.get("subtab");
+  const activeSubTab = subTabs.some((tab) => tab.value === requestedSubTab)
+    ? requestedSubTab!
+    : subTabs[0]?.value;
+  const [features, setFeatures] = useState<DashboardFeatures>({
+    sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
+    footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
+    headerActions: true, sidebarTop: true, sidebarFooter: true, banner: true,
+  });
+  const [accent, setAccent] = useState("var(--color-color_6)");
+  const [showBanner, setShowBanner] = useState(true);
+  const [showSidebarTop, setShowSidebarTop] = useState(true);
+  const [showSearch, setShowSearch] = useState(true);
+  const [emailUpdates, setEmailUpdates] = useState(true);
+  const [orderAlerts, setOrderAlerts] = useState(true);
+  const [compactRows, setCompactRows] = useState(false);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [accountNotifications, setAccountNotifications] = useState(data.accountNotifications);
+  const unreadNotificationCount = accountNotifications.filter((item) => !item.read_at).length;
+  const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
+
+  function toggleFeature(key: keyof DashboardFeatures) {
+    setFeatures((current) => ({ ...current, [key]: !current[key] }));
+  }
+
+  const rightDrawer = (
+    <div className="space-y-6">
+      <section>
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Inventory watch</p>
+        <div className="mt-3 flex items-end justify-between"><h3 className="text-sm font-bold">Low stock</h3><span className="text-lg font-bold">{data.metrics.lowStockProducts + data.metrics.outOfStockProducts}</span></div>
+        <p className="mt-1 text-[11px] text-color_5">Active products with 5 or fewer units.</p>
+        {data.lowStockItems.length ? <div className="mt-3 space-y-3">{data.lowStockItems.slice(0, 5).map((item) => <div key={item.id} className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0"><p className="truncate text-xs font-semibold">{item.name}</p><p className="text-[10px] text-color_5">{item.category}</p></div></div><span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-600">{item.stock} left</span></div>)}</div> : <p className="mt-3 text-xs text-color_5">No low-stock products.</p>}
+      </section>
+      <section className="border-t border-color_3 pt-5">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">Sales leaders</p>
+        <h3 className="mt-2 text-sm font-bold">Top products</h3>
+        {data.topProducts.length ? <div className="mt-3 space-y-3">{data.topProducts.slice(0, 4).map((item) => <div key={item.id} className="flex items-center gap-2"><ProductThumb name={item.name} image={item.image} size="h-9 w-9" /><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold">{item.name}</p><span className="shrink-0 text-[10px] text-color_5">{item.units} sold</span></div><p className="mt-1 text-[10px] text-color_5">{money(item.revenue)}</p></div></div>)}</div> : <p className="mt-3 text-xs text-color_5">No delivered sales yet.</p>}
+      </section>
+    </div>
+  );
+
+  const overview = <OverviewView data={data} />;
+
+  const productsView = <ProductsView data={data} activeSubTab={activeSubTab} />;
+
+  const reviewFilter = activeSubTab === "reviews-visible"
+    ? "visible"
+    : activeSubTab === "reviews-hidden" ? "hidden" : "all";
+  const reviewsView = (
+    <DashboardLabReviewsManager
+      key={activeSubTab}
+      initialReviews={data.reviews}
+      visibilityFilter={reviewFilter}
+    />
+  );
+
+  const storeOrdersView = <StoreOrdersView data={data} />;
+
+  const accountLabels: Record<DashboardTab, string> = {
+    overview: "Overview", products: "Products", "store-orders": "Orders", reviews: "Reviews", analytics: "Analytics",
+    "account-overview": "Overview", "account-orders": "My Orders",
+    "account-notifications": "Notifications", "account-settings": "Settings",
+    "developer-shell": "Shell", "developer-components": "Components",
+    "developer-navigation": "Navigation",
+  };
+  const accountOrders = data.accountOrders.filter((order) => {
+    if (activeSubTab === "orders-active") return ["placed", "processing", "shipped"].includes(order.status);
+    if (activeSubTab === "orders-completed") return order.status === "delivered";
+    return true;
+  });
+  const visibleNotifications = accountNotifications.filter((item) =>
+    activeSubTab !== "notifications-unread" || !item.read_at
+  );
+  const savedAddresses = [...new Set(data.accountOrders.map((order) => order.address.trim()).filter(Boolean))];
+
+  async function markAccountNotificationRead(id: string) {
+    try {
+      await notifications.markRead(id);
+      setAccountNotifications((current) => current.map((item) =>
+        item.id === id ? { ...item, read_at: new Date().toISOString() } : item
+      ));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Could not mark notification as read.");
+    }
+  }
+
+  async function removeAccountNotification(id: string) {
+    try {
+      await notifications.remove(id);
+      setAccountNotifications((current) => current.filter((item) => item.id !== id));
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : "Could not delete notification.");
+    }
+  }
+
+  const accountView = <AccountView
+    data={data}
+    activeTab={activeTab}
+    activeSubTab={activeSubTab}
+    accountLabels={accountLabels}
+    accountOrders={accountOrders}
+    visibleNotifications={visibleNotifications}
+    unreadNotificationCount={unreadNotificationCount}
+    savedAddresses={savedAddresses}
+    expandedOrderId={expandedOrderId}
+    setExpandedOrderId={setExpandedOrderId}
+    compactRows={compactRows}
+    emailUpdates={emailUpdates}
+    setEmailUpdates={setEmailUpdates}
+    orderAlerts={orderAlerts}
+    setOrderAlerts={setOrderAlerts}
+    markAccountNotificationRead={markAccountNotificationRead}
+    removeAccountNotification={removeAccountNotification}
+  />;
 
   const developerView = (
     <section data-component-id="SA-DEVELOPER-WORKSPACE" className="space-y-5">
