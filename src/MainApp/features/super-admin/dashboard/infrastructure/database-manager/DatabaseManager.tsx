@@ -165,8 +165,9 @@ export function DatabaseManager({ activeTab }: Props) {
     autoStartedRef.current = true;
     void (async () => {
       const preference = await getUsagePreference();
-      if (!preference.ok || !preference.autoCalculate) return;
-      setAutoCalculate(true);
+      if (!preference.ok) return;
+      setAutoCalculate(preference.autoCalculate);
+      if (!preference.autoCalculate) return;
       setCalculating(true);
       const result = await calculateDatabaseSize();
       setCalculating(false);
