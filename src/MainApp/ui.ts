@@ -73,5 +73,4 @@ export { ComponentInspector } from "./shared/components/ComponentInspector";
 
 // Shared Super Admin tools available to MainApp and mini-app dashboards.
 export { DeveloperShell } from "./shared/components/DeveloperShell";
-export { ShellFeaturesPanel, type ShellFeatureKey, type ShellFeatures } from "./shared/components/ShellFeaturesPanel";
 export { MiniAppChromeProvider, useMiniAppChrome } from "./shared/components/MiniAppChromeProvider";
