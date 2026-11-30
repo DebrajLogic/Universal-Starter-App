@@ -192,7 +192,5 @@ export function Shell({
 // COMPATIBILITY EXPORTS
 // Keep the old public names working while new code uses the short names.
 // ============================================================================
-export const DashboardShell = Shell;
 export const Dashboard = Shell;
-export type DashboardShellProps = ShellProps;
 export type DashboardProps = ShellProps;
