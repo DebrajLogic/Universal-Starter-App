@@ -234,6 +234,7 @@ export function MainAppDashboard({ initialSettings, isSuperAdmin }: {
           <p className="mt-1 flex items-center gap-2 text-xs font-semibold"><ShieldCheck size={13} className="text-color_6"/>{activeAuthName}</p>
         </>
       }
+      footerSlot={<div className="flex items-center justify-between"><span>MainApp · Control workspace</span><span>Platform settings and developer tools</span></div>}
     >
       <MainAppDashboardViewport
         section={section}
