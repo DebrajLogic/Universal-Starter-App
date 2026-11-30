@@ -35,7 +35,7 @@ export function CustomerNotificationList({
   }
 
   return (
-    <div data-component-id="SA-NOTIFICATIONS-LIST" className="space-y-3">
+    <div data-component-id="SA-NOTIFICATION-ITEMS" className="space-y-3">
       {notifications.map((item) => {
         const unread = !item.read_at;
         return (
