@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, CalendarDays, Package, ShoppingBag, Star, Users } from "lucide-react";
+import { Activity, BarChart3, Boxes, CalendarDays, Package, ShoppingBag, Star, Users } from "lucide-react";
 import type { DashboardLabData, DashboardLabOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
 import { money, dateLabel, relativeLabel, MetricCard, EmptyState, OrderItemsPreview, DataTable } from "./parts";
