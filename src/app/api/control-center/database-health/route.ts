@@ -6,6 +6,7 @@
 // ============================================================================
 
 import { NextRequest, NextResponse } from 'next/server';
+import { localJsonAuth } from '@/MainApp/data/local-auth';
 
 // ============================================================================
 // 1. ERROR DETAILS
@@ -43,6 +44,10 @@ function getErrorDetails(error: unknown) {
 // ============================================================================
 
 export async function GET(request: NextRequest) {
+  const user = await localJsonAuth.getCurrentUser();
+  if (!user || user.role !== 'super_admin') {
+    return NextResponse.json({ ok: false, error: 'Super Admin access required.' }, { status: 403 });
+  }
   const provider = request.nextUrl.searchParams.get('provider');
 
   try {
