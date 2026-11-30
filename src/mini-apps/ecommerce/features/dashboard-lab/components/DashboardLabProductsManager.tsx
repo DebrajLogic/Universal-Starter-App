@@ -19,12 +19,12 @@ type LabProduct = {
 };
 
 type ProductForm = {
-  name: string; description: string; category: string; price: string;
+  name: string; description: string; category: string; price: string; discount: string;
   stock: string; image: string; active: boolean;
 };
 
 const EMPTY_FORM: ProductForm = {
-  name: "", description: "", category: "", price: "", stock: "0", image: "", active: true,
+  name: "", description: "", category: "", price: "", discount: "0", stock: "0", image: "", active: true,
 };
 
 const money = (amount: number) => new Intl.NumberFormat("en-IN", {
@@ -55,6 +55,7 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
       description: product.description || "",
       category: product.category,
       price: String(product.compareAtPrice ?? product.price),
+      discount: String(product.discountPercent || 0),
       stock: String(product.stock),
       image: (product.images.length ? product.images : product.image ? [product.image] : []).join("\n"),
       active: product.active,
@@ -70,7 +71,8 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
     try {
       const price = Number(form.price);
       const stock = Number(form.stock);
-      if (!form.name.trim() || !form.category.trim() || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+      const discount = Number(form.discount);
+      if (!form.name.trim() || !form.category.trim() || !Number.isFinite(price) || price <= 0 || !Number.isInteger(discount) || discount < 0 || discount > 90 || !Number.isInteger(stock) || stock < 0) {
         throw new Error("Enter a product name, category, valid price, and whole stock number.");
       }
       const images = form.image.split(/\r?\n/).map((value) => value.trim()).filter(Boolean);
@@ -78,9 +80,9 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
         name: form.name.trim(),
         description: form.description.trim(),
         category: form.category.trim(),
-        price,
-        compare_at_price: null,
-        discount_percent: 0,
+        price: Math.round(price * (1 - discount / 100)),
+        compare_at_price: discount > 0 ? price : null,
+        discount_percent: discount,
         stock,
         image: images[0] || "",
         images,
@@ -89,11 +91,11 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
       if (editingId) {
         await updateProduct(editingId, payload);
         setProducts((current) => current.map((item) => item.id === editingId
-          ? { ...item, ...payload, compareAtPrice: null, discountPercent: 0, image: images[0] || "", images }
+          ? { ...item, ...payload, compareAtPrice: discount > 0 ? price : null, discountPercent: discount, image: images[0] || "", images }
           : item));
       } else {
         const created = await createProduct({ ...payload, featured: false });
-        setProducts((current) => [{ ...payload, id: created.id, compareAtPrice: null, discountPercent: 0, image: images[0] || "", images }, ...current]);
+        setProducts((current) => [{ ...payload, id: created.id, compareAtPrice: discount > 0 ? price : null, discountPercent: discount, image: images[0] || "", images }, ...current]);
       }
       setOpen(false);
       setEditingId(null);
@@ -147,6 +149,9 @@ export function DashboardLabProductsManager({ initialProducts }: { initialProduc
             </label>
             <label className="space-y-1 text-xs font-semibold">Price (INR)
               <input required type="number" min="1" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-xs font-semibold">Discount (%)
+              <input type="number" min="0" max="90" step="1" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
             </label>
             <label className="space-y-1 text-xs font-semibold">Stock
               <input required type="number" min="0" step="1" value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal" />
