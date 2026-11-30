@@ -11,5 +11,5 @@ export type MobileDrawerProps = {
 
 export function MobileDrawer({ open, onClose }: MobileDrawerProps) {
   if (!open) return null;
-  return <button type="button" aria-label="Close navigation" onClick={onClose} className="fixed inset-0 z-40 bg-black/45 lg:hidden" />;
+  return <button data-component-id="SA-MOBILE-DRAWER" type="button" aria-label="Close navigation" onClick={onClose} className="fixed inset-0 z-40 bg-black/45 lg:hidden" />;
 }
