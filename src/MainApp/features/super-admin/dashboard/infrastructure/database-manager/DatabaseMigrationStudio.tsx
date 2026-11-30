@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Trash2,
   XCircle,
+  X,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -168,8 +169,15 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
   const completedCount = result?.results.reduce((sum, item) => sum + item.transferredCount, 0) ?? 0;
   const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
+  const completedCollections = result?.results.filter((item) => item.status !== "failed") ?? [];
+  const hasPartialResult = Boolean(result && !result.ok && completedCollections.length > 0);
   const operationLabel = mode === "delete" ? "delete" : mode;
-  const scopeLabel = scopeType === "all" ? "Full database" : (MINI_APP_SWITCHES[appId]?.name ?? appId);
+  const resultScope = result?.scope;
+  const scopeLabel = resultScope?.type === "all"
+    ? "Full database"
+    : resultScope?.type === "app"
+      ? (MINI_APP_SWITCHES[resultScope.appId]?.name ?? resultScope.appId)
+      : scopeType === "all" ? "Full database" : (MINI_APP_SWITCHES[appId]?.name ?? appId);
   const resultMessage = result?.ok
     ? mode === "delete"
       ? "The selected source data has been deleted and verified."
@@ -185,9 +193,10 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
       : error;
 
   const monitor = (
-    <aside className="min-w-0 rounded-2xl border border-color_3 bg-color_2 p-4 sm:p-5" aria-live="polite">
+    <aside className="min-w-0 overflow-y-auto rounded-2xl border border-color_3 border-l-4 bg-color_2 p-4 shadow-sm sm:p-5 lg:sticky lg:top-4 lg:min-h-[560px] lg:max-h-[calc(100dvh-2rem)] lg:rounded-l-xl" style={{ borderLeftColor: busy ? "#2563EB" : result?.ok ? "#16A34A" : result || error ? "#DC2626" : "#64748B" }} aria-live="polite">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold text-color_4">Migration monitor</h2>
+        <div><p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">Live status</p><h2 className="mt-1 font-semibold text-color_4">Migration monitor</h2></div>
+        <div className="flex items-center gap-2">
         {busy
           ? <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-600 dark:text-blue-400">In progress</span>
           : result?.ok
@@ -195,6 +204,8 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
             : result || error
               ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-600 dark:text-red-400">Needs attention</span>
               : <span className="rounded-full bg-color_3 px-2.5 py-1 text-xs text-color_5">Ready</span>}
+        {!busy && (result || error) && <button type="button" onClick={() => { setResult(null); setError(""); }} aria-label="Dismiss migration result" title="Dismiss result" className="rounded-lg p-1.5 text-color_5 transition hover:bg-color_3 hover:text-color_4"><X size={15}/></button>}
+        </div>
       </div>
 
       <div className="my-5 border-t border-color_3" />
@@ -210,7 +221,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-color_3 text-color_5"><Database size={30}/></div>
         )}
         <h3 className="text-base font-semibold text-color_4">
-          {busy ? "Working on your data" : result?.ok ? "Operation successful" : result || error ? "Operation needs attention" : "Ready when you are"}
+          {busy ? "Working on your data" : result?.ok ? "Operation successful" : hasPartialResult ? "Partially completed" : result || error ? "Operation needs attention" : "Ready when you are"}
         </h3>
         <p className="max-w-xs text-xs leading-5 text-color_5">
           {busy
@@ -244,6 +255,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
             <div className="mt-3 border-t border-color_3 pt-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-color_5">Record summary</p>
               <div className="flex items-center justify-between py-1 text-xs"><span className="text-color_5">Records processed</span><strong className="text-color_4">{formatCount(completedCount)}</strong></div>
+              <div className="flex items-center justify-between py-1 text-xs"><span className="text-color_5">Collections completed</span><strong className="text-color_4">{formatCount(completedCollections.length)}</strong></div>
               <div className="flex items-center justify-between py-1 text-xs"><span className="text-color_5">Collections failed</span><strong className={failedCollections.length ? "text-red-600" : "text-color_4"}>{formatCount(failedCollections.length)}</strong></div>
               <div className="mt-3 space-y-2">
                 {result.results.map((item) => (
@@ -289,8 +301,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
       <div className={embedded ? "w-full" : "mx-auto max-w-7xl"}>
         <div className="mb-4 flex items-end justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_5">Super Admin · Database Manager</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-color_4">Data Migration</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-color_4">Data Migration</h1>
             <p className="mt-1 text-sm text-color_5">Move data between connected databases.</p>
           </div>
           <button type="button" onClick={() => void refresh()} disabled={loading || busy} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 disabled:opacity-50">
@@ -300,7 +311,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
 
         {error && !result && <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300"><CircleAlert size={17} className="mt-0.5 shrink-0"/>{error}</div>}
 
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:gap-5">
           <section className="min-w-0 space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-color_3 bg-color_2 p-4">
@@ -447,11 +458,11 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
             </div>
           </section>
 
-          <div className="xl:sticky xl:top-4">
-            <button type="button" onClick={() => setShowMobileMonitor((value) => !value)} className="mb-2 flex w-full items-center justify-between rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm font-semibold text-color_4 xl:hidden">
+          <div className="min-w-0 lg:pl-1">
+            <button type="button" onClick={() => setShowMobileMonitor((value) => !value)} className="mb-2 flex w-full items-center justify-between rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm font-semibold text-color_4 lg:hidden">
               <span>Migration monitor</span><ChevronDown size={16} className={showMobileMonitor ? "rotate-180 transition" : "transition"}/>
             </button>
-            <div className={showMobileMonitor || busy || result || error ? "block" : "hidden xl:block"}>{monitor}</div>
+            <div className={showMobileMonitor || busy || result || error ? "block" : "hidden lg:block"}>{monitor}</div>
           </div>
         </div>
       </div>
