@@ -84,7 +84,21 @@ export const ProductSchema = z.preprocess(
 
 const ProductInputObjectSchema = z.object(productFields);
 export const ProductInputSchema = z.preprocess(normalizeProductInput, ProductInputObjectSchema);
-export const ProductUpdateSchema = z.preprocess(normalizeProductInput, ProductInputObjectSchema.partial());
+const ProductUpdateObjectSchema = z.object({
+  name: z.string().trim().min(2).optional(),
+  slug: z.string().trim().min(1).optional(),
+  description: z.string().trim().optional(),
+  category: z.string().trim().min(1).optional(),
+  price: z.preprocess(rejectBlankNumber, z.coerce.number().finite().nonnegative()).optional(),
+  compare_at_price: z.coerce.number().finite().nonnegative().nullable().optional(),
+  discount_percent: z.preprocess(rejectBlankNumber, z.coerce.number().int().min(0).max(90)).optional(),
+  image: z.string().trim().optional(),
+  images: z.preprocess(normalizeImages, z.array(z.string().trim())).optional(),
+  stock: z.preprocess(rejectBlankNumber, z.coerce.number().int().nonnegative()).optional(),
+  active: z.preprocess(value => normalizeBoolean(value, true), z.boolean()).optional(),
+  featured: z.preprocess(value => normalizeBoolean(value, false), z.boolean()).optional(),
+});
+export const ProductUpdateSchema = z.preprocess(normalizeProductInput, ProductUpdateObjectSchema);
 
 export type Product = z.infer<typeof ProductSchema>;
 export type ProductInput = z.infer<typeof ProductInputSchema>;
