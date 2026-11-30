@@ -65,8 +65,8 @@ export type { BreadcrumbItem } from "./ui/Breadcrumbs";
 
 // ============================================================================
 // SHARED DASHBOARD
-// Mini-apps can import { Dashboard } from "@/MainApp" and pass their own
-// navigation, page content, and optional dashboard sections.
+// Mini-apps import the new workspace shell with: import { Dashboard } from "@/MainApp".
+// The old MainApp dashboard remains available from "@/MainApp/ui" temporarily.
 // ============================================================================
-export { Shell as Dashboard } from "./shared/components/dashboard";
-export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
+export { Dashboard } from "./shared/components/dashboard";
+export type { DashboardShellProps as DashboardProps } from "./shared/components/dashboard";

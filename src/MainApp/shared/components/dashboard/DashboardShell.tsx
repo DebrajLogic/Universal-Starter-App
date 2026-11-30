@@ -7,7 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, LayoutDashboard, Menu, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
-export type DashboardLabNavItem = {
+export type NavigationItem = {
   id: string;
   label: string;
   href: string;
@@ -15,19 +15,19 @@ export type DashboardLabNavItem = {
   badge?: ReactNode;
 };
 
-export type DashboardLabNavGroup = {
+export type NavigationGroup = {
   label?: string;
-  items: DashboardLabNavItem[];
+  items: NavigationItem[];
 };
 
-export type DashboardLabSubTab = {
+export type SubTab = {
   id: string;
   label: string;
   value: string;
   href: string;
 };
 
-export type DashboardLabFeatures = {
+export type DashboardFeatures = {
   sidebar?: boolean;
   header?: boolean;
   navigation?: boolean;
@@ -44,7 +44,7 @@ export type DashboardLabFeatures = {
   footer?: boolean;
 };
 
-export type DashboardLabShellProps = {
+export type DashboardShellProps = {
   children: ReactNode;
   brandName?: string;
   brandSubtitle?: string;
@@ -53,8 +53,8 @@ export type DashboardLabShellProps = {
   title?: string;
   description?: string;
   eyebrow?: string;
-  navGroups?: DashboardLabNavGroup[];
-  subTabs?: DashboardLabSubTab[];
+  navGroups?: NavigationGroup[];
+  subTabs?: SubTab[];
   tabParam?: string;
   /** Query parameter used by contextual sub-tabs. Defaults to tabParam for compatibility. */
   subTabParam?: string;
@@ -66,12 +66,12 @@ export type DashboardLabShellProps = {
   bannerSlot?: ReactNode;
   rightDrawerSlot?: ReactNode;
   footerSlot?: ReactNode;
-  features?: DashboardLabFeatures;
+  features?: DashboardFeatures;
   /** Fill a height-constrained parent when the host app provides its own header and footer. */
   heightMode?: "viewport" | "parent";
 };
 
-const DEFAULT_FEATURES: Required<DashboardLabFeatures> = {
+const DEFAULT_FEATURES: Required<DashboardFeatures> = {
   sidebar: true,
   header: true,
   navigation: true,
@@ -88,7 +88,7 @@ const DEFAULT_FEATURES: Required<DashboardLabFeatures> = {
   footer: true,
 };
 
-export function DashboardLabShell({
+export function DashboardShell({
   children,
   brandName = "Workspace",
   brandSubtitle,
@@ -111,7 +111,7 @@ export function DashboardLabShell({
   footerSlot,
   features,
   heightMode = "viewport",
-}: DashboardLabShellProps) {
+}: DashboardShellProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -216,7 +216,7 @@ export function DashboardLabShell({
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           {enabled.header && (
-            <header data-component="DashboardLabHeader" data-source="src/MainApp/shared/components/dashboard-lab/DashboardLabShell.tsx" className="z-20 shrink-0 border-b border-color_3 bg-color_1/95 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
+            <header data-component="DashboardLabHeader" data-source="src/MainApp/shared/components/dashboard-lab/DashboardShell.tsx" className="z-20 shrink-0 border-b border-color_3 bg-color_1/95 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
               <div className="flex min-w-0 items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
                   {showSidebar && enabled.mobileDrawer && (
@@ -274,6 +274,6 @@ export function DashboardLabShell({
   );
 }
 
-/** Stable MainApp name for new mini-apps. DashboardLabShell remains as a backwards-compatible alias. */
-export const DashboardWorkspaceShell = DashboardLabShell;
-export type DashboardWorkspaceShellProps = DashboardLabShellProps;
+/** Stable MainApp name for new mini-apps. DashboardShell remains as a backwards-compatible alias. */
+export const Dashboard = DashboardShell;
+export type DashboardProps = DashboardShellProps;

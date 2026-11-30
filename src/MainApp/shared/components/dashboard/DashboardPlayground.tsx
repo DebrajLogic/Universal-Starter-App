@@ -10,7 +10,7 @@ import {
   MapPin, Package, Search, Settings2, ShoppingBag, Star, UserRound, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { DashboardLabShell, type DashboardLabFeatures } from "./DashboardLabShell";
+import { DashboardShell, type DashboardFeatures } from "./DashboardShell";
 import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardLabTypes";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
@@ -90,7 +90,7 @@ function getSubTabs(tab: DashboardTab): LabSubTab[] {
   }
 }
 
-const testCases: Array<{ key: keyof DashboardLabFeatures; label: string }> = [
+const testCases: Array<{ key: keyof DashboardFeatures; label: string }> = [
   { key: "sidebar", label: "Sidebar" },
   { key: "navigation", label: "Navigation" },
   { key: "header", label: "Header" },
@@ -161,7 +161,7 @@ function DataTable({ children, compact = false }: { children: ReactNode; compact
   return <div className="overflow-x-auto rounded-xl border border-color_3"><table className={"w-full min-w-[620px] text-left text-xs " + (compact ? "[&_td]:py-2" : "")}>{children}</table></div>;
 }
 
-export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
+export function DashboardPlayground({ data }: { data: DashboardLabData }) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
     "overview", "products", "store-orders", "reviews", "analytics",
@@ -175,7 +175,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const activeSubTab = subTabs.some((tab) => tab.value === requestedSubTab)
     ? requestedSubTab!
     : subTabs[0]?.value;
-  const [features, setFeatures] = useState<DashboardLabFeatures>({
+  const [features, setFeatures] = useState<DashboardFeatures>({
     sidebar: true, navigation: true, header: true, subTabs: true, rightDrawer: true,
     footer: true, mobileDrawer: true, collapsibleSidebar: false, search: true,
     headerActions: true, sidebarTop: true, sidebarFooter: true, banner: true,
@@ -189,7 +189,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   const [compactRows, setCompactRows] = useState(false);
   const enabledCount = useMemo(() => Object.values(features).filter(Boolean).length, [features]);
 
-  function toggleFeature(key: keyof DashboardLabFeatures) {
+  function toggleFeature(key: keyof DashboardFeatures) {
     setFeatures((current) => ({ ...current, [key]: !current[key] }));
   }
 
@@ -433,7 +433,7 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
   };
 
   return (
-    <DashboardLabShell
+    <DashboardShell
       brandName="ShopCraft"
       brandSubtitle="Ecommerce · Dashboard Lab"
       brandIcon={LayoutDashboard}
@@ -463,6 +463,6 @@ export function DashboardLabPlayground({ data }: { data: DashboardLabData }) {
       {activeTab.startsWith("account-") && accountView}
       {activeTab === "developer-shell" && playgroundView}
       {(activeTab === "developer-components" || activeTab === "developer-navigation") && developerView}
-    </DashboardLabShell>
+    </DashboardShell>
   );
 }

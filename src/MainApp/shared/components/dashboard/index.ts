@@ -1,21 +1,14 @@
 // ============================================================================
-// DASHBOARD COMPONENTS
-// Import from this folder when you need one part or the full dashboard shell.
+// DASHBOARD PUBLIC API
+// Import the complete shell as Dashboard, or use the smaller building blocks.
+// Component names stay short: Sidebar, Header, MainContent, SubTabs, etc.
 // ============================================================================
-export { Shell, DashboardShell, type DashboardShellProps } from "./Shell";
-export { Sidebar, type SidebarProps } from "./Sidebar";
-export { Header, type HeaderProps } from "./Header";
-export { MainContent, type MainContentProps } from "./MainContent";
-export { SubTabs, type SubTabsProps } from "./SubTabs";
-export { MobileDrawer, type MobileDrawerProps } from "./MobileDrawer";
-export { Banner, type BannerProps } from "./Banner";
-export { RightDrawer, type RightDrawerProps } from "./RightDrawer";
-export { Footer, type FooterProps } from "./Footer";
+export { DashboardShell, Dashboard, type DashboardShellProps } from "./DashboardShell";
+export { DashboardPlayground, type DashboardPlaygroundProps } from "./DashboardPlayground";
 export {
+  type DashboardFeatures,
   type NavigationItem,
   type NavigationGroup,
   type SubTab,
-  type Features,
-  type EnabledFeatures,
-  type ShellProps,
-} from "./types";
+} from "./DashboardShell";
+export type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardTypes";

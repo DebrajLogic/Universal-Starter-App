@@ -1,5 +1,8 @@
-// Backward-compatible path for existing pages.
-// New dashboard code should import from "./dashboard" instead.
+// ============================================================================
+// LEGACY DASHBOARD COMPATIBILITY
+// TODO: Replace its consumers with the new Dashboard from "./dashboard",
+// then remove this compatibility file and the dashboard_old folder.
+// ============================================================================
 export {
   Shell,
   Shell as DashboardShell,
@@ -19,11 +22,11 @@ export {
   RightDrawer as DashboardRightDrawer,
   Footer,
   Footer as DashboardFooter,
-} from "./dashboard";
+} from "./dashboard_old";
 export type {
   NavigationItem as DashboardNavigationItem,
   NavigationGroup as DashboardNavigationGroup,
   Features as DashboardShellFeatures,
   SubTab as DashboardShellSubTab,
   ShellProps as DashboardShellProps,
-} from "./dashboard";
+} from "./dashboard_old";
