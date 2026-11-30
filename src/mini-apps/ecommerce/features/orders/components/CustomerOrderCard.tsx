@@ -140,11 +140,12 @@ export function CustomerOrderCard({
           <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
           <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
         </div>
+        {order.status !== "delivered" && (
+          <div className="basis-full -mt-1">
+            <OrderProgress status={order.status} />
+          </div>
+        )}
       </button>
-
-      <div className={compactRows ? "px-3 pb-3" : "px-4 pb-4 sm:px-5"}>
-        <OrderProgress status={order.status} />
-      </div>
 
       {expanded && (
         <div className="border-t border-color_3 px-4 py-4 sm:px-5">
