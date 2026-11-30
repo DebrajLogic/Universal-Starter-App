@@ -35,19 +35,20 @@ function getSchema(collection: string): CollectionSchema {
   return schema;
 }
 
-function formatError(collection: string, error: { issues: Array<{ path: PropertyKey[]; message: string }> }): Error {
+function formatError(collection: string, error: { issues: Array<{ path: PropertyKey[]; message: string }> }, recordId?: string): Error {
   const details = error.issues.map((issue) => {
     const field = issue.path.map(String).join(".") || "record";
     return field + ": " + issue.message;
   });
+  const recordLabel = recordId ? ' (record "' + recordId + '")' : "";
   return new Error(
-    'Invalid data for "' + collection + '": ' + details.join("; ")
+    'Invalid data for "' + collection + '"' + recordLabel + ": " + details.join("; ")
   );
 }
 
 export function validateInsert(collection: string, data: unknown): unknown {
   const result = getSchema(collection).insert.safeParse(data);
-  if (!result.success) throw formatError(collection, result.error);
+  if (!result.success) throw formatError(collection, result.error, typeof (data as { id?: unknown })?.id === "string" ? (data as { id: string }).id : undefined);
   return result.data;
 }
 
@@ -62,16 +63,16 @@ export function validateUpdate(
 
   const schema = getSchema(collection);
   const patch = schema.update.safeParse(changes);
-  if (!patch.success) throw formatError(collection, patch.error);
+  if (!patch.success) throw formatError(collection, patch.error, typeof existing.id === "string" ? existing.id : undefined);
 
   const merged = { ...existing, ...patch.data };
   const record = schema.record.safeParse(merged);
-  if (!record.success) throw formatError(collection, record.error);
+  if (!record.success) throw formatError(collection, record.error, typeof existing.id === "string" ? existing.id : undefined);
   return record.data as Record<string, unknown>;
 }
 
 export function validateRecord(collection: string, data: unknown): Record<string, unknown> {
   const result = getSchema(collection).record.safeParse(data);
-  if (!result.success) throw formatError(collection, result.error);
+  if (!result.success) throw formatError(collection, result.error, typeof (data as { id?: unknown })?.id === "string" ? (data as { id: string }).id : undefined);
   return result.data as Record<string, unknown>;
 }
