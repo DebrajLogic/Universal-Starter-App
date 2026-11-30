@@ -121,7 +121,9 @@ export function Dashboard() {
   function renderSection() {
     switch (section) {
       case "database":
-        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
+        return activeTab === "app-databases"
+          ? <MiniAppManager activeTab="installed" />
+          : <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
       case "authentication":
         return <AuthenticationManager activeTab={activeTab} />;
       case "mini-apps":
@@ -147,8 +149,8 @@ export function Dashboard() {
       brandSubtitle="Platform control"
       brandIcon={LayoutDashboard}
       eyebrow="Super Admin"
-      title={details.title}
-      description={details.description}
+      title={section === "database" && activeTab === "app-databases" ? "Mini-App Command Center" : details.title}
+      description={section === "database" && activeTab === "app-databases" ? "Manage the apps connected to MainApp." : details.description}
       roleLabel="Super Admin"
       navGroups={NAV_GROUPS}
       tabParam="section"
