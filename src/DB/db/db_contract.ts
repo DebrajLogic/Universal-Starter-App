@@ -8,6 +8,8 @@ export interface BaseRecord {
 
 export interface DbContract {
   getAll<T extends BaseRecord>(collection: string): Promise<T[]>;
+  /** Optional cursor-style page used by large database scans. */
+  getPage?<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]>;
   getById<T extends BaseRecord>(collection: string, id: string): Promise<T | null>;
   insert<T extends object>(collection: string, data: T): Promise<T & BaseRecord>;
   update<T extends object>(collection: string, id: string, data: T): Promise<T & BaseRecord>;
