@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CollectionSchema } from "@/DB/validation/types";
-import { ReviewInputSchema, ReviewSchema, ReviewUpdateSchema } from "./reviews.types";
+import { ReviewSchema, ReviewUpdateSchema } from "./reviews.types";
 
 const reviewSchema: CollectionSchema = {
   collection: "ecom_reviews",
