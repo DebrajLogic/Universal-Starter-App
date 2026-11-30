@@ -10,8 +10,8 @@ import {
   MapPin, Package, Search, Settings2, ShoppingBag, Star, UserRound, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { DashboardShell, type DashboardFeatures } from "./DashboardShell";
-import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardTypes";
+import { DashboardShell, type DashboardFeatures } from "./Shell";
+import type { DashboardLabData, DashboardLabOrderStatus } from "./types";
 import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
 import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabProductsManager";
 import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabReviewsManager";
@@ -161,9 +161,9 @@ function DataTable({ children, compact = false }: { children: ReactNode; compact
   return <div className="overflow-x-auto rounded-xl border border-color_3"><table className={"w-full min-w-[620px] text-left text-xs " + (compact ? "[&_td]:py-2" : "")}>{children}</table></div>;
 }
 
-export type DashboardPlaygroundProps = { data: DashboardLabData };
+export type PlaygroundProps = { data: DashboardLabData };
 
-export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
+export function Playground({ data }: PlaygroundProps) {
   const searchParams = useSearchParams();
   const validTabs: DashboardTab[] = [
     "overview", "products", "store-orders", "reviews", "analytics",
@@ -224,7 +224,7 @@ export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
             {data.dailySales.map((day) => {
               const max = Math.max(1, ...data.dailySales.map((item) => item.revenue));
               const height = day.revenue ? Math.max(5, day.revenue / max * 100) : 2;
-              return <div key={day.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md" style={{ height: height + "%", backgroundColor: "var(--dashboard-lab-accent)" }} title={money(day.revenue)} /></div><span className="text-[10px] text-color_5">{day.label}</span></div>;
+              return <div key={day.label} className="flex h-full flex-1 flex-col items-center justify-end gap-2"><div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md" style={{ height: height + "%", backgroundColor: "var(--dashboard-accent)" }} title={money(day.revenue)} /></div><span className="text-[10px] text-color_5">{day.label}</span></div>;
             })}
           </div>
         </div>
@@ -233,7 +233,7 @@ export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
           <div className="mt-4 space-y-3">{(["placed", "processing", "shipped", "delivered", "cancelled"] as DashboardLabOrderStatus[]).map((status) => {
             const count = data.orderStatusCounts[status] || 0;
             const width = data.metrics.totalOrders ? count / data.metrics.totalOrders * 100 : 0;
-            return <div key={status}><div className="flex justify-between text-xs"><span className="capitalize text-color_5">{status}</span><strong>{count}</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: width + "%", backgroundColor: "var(--dashboard-lab-accent)" }} /></div></div>;
+            return <div key={status}><div className="flex justify-between text-xs"><span className="capitalize text-color_5">{status}</span><strong>{count}</strong></div><div className="mt-1 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: width + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>;
           })}</div>
         </div>
       </section>
@@ -409,7 +409,7 @@ export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
       <div className="grid gap-3 sm:grid-cols-3"><MetricCard label="Delivered revenue" value={money(data.metrics.deliveredRevenue)} note="Completed sales" icon={BarChart3} /><MetricCard label="Average order value" value={money(data.metrics.averageOrderValue)} note="Delivered orders" icon={ShoppingBag} /><MetricCard label="Units sold" value={String(data.topProducts.reduce((sum, item) => sum + item.units, 0))} note="Across top products shown" icon={Boxes} /></div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Best-selling products</h3>{data.topProducts.length ? <div className="mt-4 space-y-4">{data.topProducts.map((item) => <div key={item.id} className="flex items-center gap-3"><ProductThumb name={item.name} image={item.image} size="h-11 w-11" /><div className="min-w-0 flex-1"><div className="flex justify-between gap-3 text-xs"><span className="truncate font-semibold">{item.name}</span><span className="shrink-0 text-color_5">{item.units} units</span></div><p className="mt-1 text-[11px] text-color_5">{money(item.revenue)} · {item.category}</p></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No delivered product sales yet.</p>}</div>
-        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Revenue by category</h3>{data.categorySales.length ? <div className="mt-4 space-y-4">{data.categorySales.map((item) => <div key={item.name}><div className="flex justify-between gap-3 text-xs"><span className="font-semibold">{item.name}</span><span className="text-color_5">{money(item.revenue)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: (item.revenue / Math.max(1, data.categorySales[0].revenue) * 100) + "%", backgroundColor: "var(--dashboard-lab-accent)" }} /></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No category sales yet.</p>}</div>
+        <div className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Revenue by category</h3>{data.categorySales.length ? <div className="mt-4 space-y-4">{data.categorySales.map((item) => <div key={item.name}><div className="flex justify-between gap-3 text-xs"><span className="font-semibold">{item.name}</span><span className="text-color_5">{money(item.revenue)}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-color_3"><div className="h-full rounded-full" style={{ width: (item.revenue / Math.max(1, data.categorySales[0].revenue) * 100) + "%", backgroundColor: "var(--dashboard-accent)" }} /></div></div>)}</div> : <p className="mt-4 text-xs text-color_5">No category sales yet.</p>}</div>
       </div>
     </section>
   );

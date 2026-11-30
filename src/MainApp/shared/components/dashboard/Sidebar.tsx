@@ -1,0 +1,99 @@
+"use client";
+
+// ============================================================================
+// SIDEBAR
+// Renders the brand, grouped navigation, optional slots, and collapse control.
+// ============================================================================
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, LayoutDashboard, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import type { NavigationGroup } from "./types";
+
+export type SidebarProps = {
+  brandName: string;
+  brandSubtitle?: string;
+  brandIcon: LucideIcon;
+  groups: NavigationGroup[];
+  pathname: string;
+  activeTab: string | null;
+  tabParam: string;
+  topSlot?: ReactNode;
+  footerSlot?: ReactNode;
+  showNavigation: boolean;
+  showTop: boolean;
+  showFooter: boolean;
+  mobileDrawer: boolean;
+  mobileOpen: boolean;
+  collapsed: boolean;
+  collapsible: boolean;
+  onClose: () => void;
+  onToggleCollapsed: () => void;
+};
+
+export function Sidebar({
+  brandName, brandSubtitle, brandIcon: BrandIcon, groups, pathname, activeTab,
+  tabParam, topSlot, footerSlot, showNavigation, showTop, showFooter,
+  mobileDrawer, mobileOpen, collapsed, collapsible, onClose, onToggleCollapsed,
+}: SidebarProps) {
+  const compact = collapsed && collapsible;
+  return (
+    <aside className={[
+      mobileDrawer ? "fixed inset-y-0 left-0 z-50 h-dvh w-[min(84vw,18rem)]" : "relative h-full w-[256px] shrink-0 max-lg:hidden",
+      "flex flex-col border-r border-color_3 bg-color_2 transition-transform duration-200",
+      mobileDrawer ? (mobileOpen ? "translate-x-0" : "-translate-x-full") : "",
+      "lg:relative lg:z-auto lg:h-full lg:w-[256px] lg:translate-x-0",
+      compact ? "lg:w-[76px]" : "lg:w-[256px]",
+    ].join(" ")}>
+      <div className="flex min-h-[76px] items-center justify-between gap-3 border-b border-color_3 px-4 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ backgroundColor: "var(--dashboard-accent)" }}>
+            <BrandIcon size={19} />
+          </span>
+          {!compact && <div className="min-w-0"><p className="truncate text-sm font-bold">{brandName}</p>{brandSubtitle && <p className="truncate text-[11px] text-color_5">{brandSubtitle}</p>}</div>}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close navigation" className="rounded-lg p-2 text-color_5 hover:bg-color_3 lg:hidden"><X size={17} /></button>
+      </div>
+
+      {showTop && topSlot && <div className="border-b border-color_3 p-3">{topSlot}</div>}
+
+      {showNavigation && (
+        <nav aria-label={brandName + " navigation"} className="min-h-0 flex-1 space-y-6 overflow-y-auto p-3">
+          {groups.map((group, index) => (
+            <div key={group.label || index}>
+              {group.label && !compact && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5">{group.label}</p>}
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon ?? LayoutDashboard;
+                  const [itemPath, itemQuery = ""] = item.href.split("?");
+                  const itemTab = new URLSearchParams(itemQuery).get(tabParam);
+                  const selected = pathname === itemPath && (itemTab ? activeTab === itemTab : true);
+                  return (
+                    <Link key={item.id} href={item.href} title={compact ? item.label : undefined}
+                      aria-current={selected ? "page" : undefined} onClick={onClose}
+                      className={"flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition " + (selected ? "text-white shadow-sm" : "text-color_5 hover:bg-color_3 hover:text-color_4")}
+                      style={selected ? { backgroundColor: "var(--dashboard-accent)" } : undefined}>
+                      <Icon size={17} className="shrink-0" />
+                      {!compact && <span className="min-w-0 flex-1 truncate">{item.label}</span>}
+                      {!compact && item.badge}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
+      )}
+
+      {showFooter && footerSlot && <div className="border-t border-color_3 p-3">{footerSlot}</div>}
+
+      {collapsible && (
+        <button type="button" onClick={onToggleCollapsed}
+          className="hidden items-center justify-center border-t border-color_3 p-3 text-color_5 hover:bg-color_3 lg:flex"
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}>
+          {compact ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
+        </button>
+      )}
+    </aside>
+  );
+}

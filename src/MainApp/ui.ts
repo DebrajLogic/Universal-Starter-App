@@ -6,19 +6,27 @@
 
 // ============================================================================
 // NEW SHARED DASHBOARD
-// Mini-apps should use Dashboard and the short component names.
+// Mini-apps use the short names exported by the dashboard folder.
 // ============================================================================
 export {
   Dashboard,
-  DashboardShell as WorkspaceDashboardShell,
-  DashboardPlayground,
-  type DashboardShellProps as WorkspaceDashboardProps,
+  Shell as WorkspaceShell,
+  Playground,
+  Sidebar as WorkspaceSidebar,
+  Header as WorkspaceHeader,
+  MainContent as WorkspaceMainContent,
+  SubTabs as WorkspaceSubTabs,
+  RightDrawer as WorkspaceRightDrawer,
+  Footer as WorkspaceFooter,
+  MobileDrawer as WorkspaceMobileDrawer,
+  Banner as WorkspaceBanner,
+  type ShellProps as WorkspaceProps,
   type DashboardFeatures,
   type NavigationItem,
   type NavigationGroup,
   type SubTab,
 } from "./shared/components/dashboard";
-export type { DashboardLabData, DashboardLabOrderStatus } from "./shared/components/dashboard";
+export type { DashboardLabData, DashboardLabOrderStatus, DashboardData, DashboardOrderStatus } from "./shared/components/dashboard";
 
 // ============================================================================
 // LEGACY MAINAPP DASHBOARD

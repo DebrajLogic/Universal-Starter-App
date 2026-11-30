@@ -1,15 +1,15 @@
 // ============================================================================
 // DASHBOARD PUBLIC API
-// Import the complete shell as Dashboard, or use the smaller building blocks.
-// Component names stay short: Sidebar, Header, MainContent, SubTabs, etc.
+// Import the shell or any reusable part by its short, clear name.
 // ============================================================================
-export { DashboardShell, Dashboard, type DashboardShellProps } from "./DashboardShell";
-export { DashboardPlayground, type DashboardPlaygroundProps } from "./DashboardPlayground";
+export { Shell, Dashboard, DashboardShell, type ShellProps, type DashboardShellProps, type DashboardProps, type DashboardFeatures } from "./Shell";
+export { Playground, type PlaygroundProps } from "./Playground";
+export { Sidebar, type SidebarProps } from "./Sidebar";
+export { Header, type HeaderProps } from "./Header";
+export { MainContent, type MainContentProps } from "./MainContent";
 export { SubTabs, type SubTabsProps } from "./SubTabs";
-export {
-  type DashboardFeatures,
-  type NavigationItem,
-  type NavigationGroup,
-  type SubTab,
-} from "./DashboardShell";
-export type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardTypes";
+export { RightDrawer, type RightDrawerProps } from "./RightDrawer";
+export { Footer, type FooterProps } from "./Footer";
+export { MobileDrawer, type MobileDrawerProps } from "./MobileDrawer";
+export { Banner, type BannerProps } from "./Banner";
+export { type NavigationItem, type NavigationGroup, type SubTab, type DashboardLabData, type DashboardLabOrderStatus, type DashboardData, type DashboardOrderStatus } from "./types";
