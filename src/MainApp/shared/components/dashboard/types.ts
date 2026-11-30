@@ -23,6 +23,7 @@ export type SubTab = {
   label: string;
   value: string;
   href: string;
+  icon?: LucideIcon;
 };
 
 // Ecommerce dashboard data now lives with the Ecommerce feature.
