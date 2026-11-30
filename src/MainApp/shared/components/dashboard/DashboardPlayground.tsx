@@ -12,11 +12,11 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { DashboardShell, type DashboardFeatures } from "./DashboardShell";
 import type { DashboardLabData, DashboardLabOrderStatus } from "./DashboardTypes";
-import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabOrderStatus";
-import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabProductsManager";
-import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabReviewsManager";
-import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabBulkProducts";
-import { DashboardLabCategoriesManager } from "@/mini-apps/ecommerce/features/dashboard-lab/components/DashboardLabCategoriesManager";
+import { DashboardLabOrderStatus as EditableOrderStatus } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabOrderStatus";
+import { DashboardLabProductsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabProductsManager";
+import { DashboardLabReviewsManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabReviewsManager";
+import { DashboardLabBulkProducts } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabBulkProducts";
+import { DashboardLabCategoriesManager } from "@/mini-apps/ecommerce/features/dashboard/components/DashboardLabCategoriesManager";
 import { AccountSecurity } from "@/AUTH/components/AccountSecurity";
 
 type DashboardTab =
@@ -27,7 +27,7 @@ type DashboardTab =
 type LabSubTab = { id: string; label: string; value: string; href: string };
 
 const route = (tab: DashboardTab, subtab: string) =>
-  "/ecommerce/admin/lab?tab=" + tab + "&subtab=" + subtab;
+  "/ecommerce/admin/dashboard?tab=" + tab + "&subtab=" + subtab;
 
 const navGroups = [
   {
@@ -437,7 +437,7 @@ export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
   return (
     <DashboardShell
       brandName="ShopCraft"
-      brandSubtitle="Ecommerce · Dashboard Lab"
+      brandSubtitle="Ecommerce · Dashboard"
       brandIcon={LayoutDashboard}
       title={titleMap[activeTab]}
       eyebrow="Private experimental workspace"
@@ -447,14 +447,14 @@ export function DashboardPlayground({ data }: DashboardPlaygroundProps) {
       tabParam="tab"
       subTabParam="subtab"
       brandAccent={accent}
-      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={route("account-profile", "profile-main")} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard Lab</strong></div>}
+      breadcrumbs={<div className="flex items-center gap-2 text-[11px] text-color_5"><Link href="/ecommerce" className="hover:text-color_4 hover:underline">Store</Link><span>/</span><Link href={route("account-profile", "profile-main")} className="hover:text-color_4 hover:underline">My Account</Link><span>/</span><strong className="text-color_4">Dashboard</strong></div>}
       searchSlot={showSearch ? <div className="hidden items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 sm:flex"><Search size={14} /> Search store <kbd className="ml-3 rounded border border-color_3 px-1.5 py-0.5 text-[10px]"><Command size={10} /></kbd></div> : undefined}
       headerActions={<span className="hidden items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-600 sm:flex"><CheckCircle2 size={13} /> Live data · Admin tools</span>}
       sidebarTop={showSidebarTop ? <div className="flex items-center justify-between rounded-lg bg-color_1 px-3 py-2"><span className="text-[10px] font-bold uppercase tracking-wide text-color_5">Store workspace</span><span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-600">LIVE</span></div> : undefined}
       sidebarFooter={<div className="flex items-center gap-2 px-1"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-color_3 text-[10px] font-bold">SA</span><div><p className="text-xs font-semibold">Super admin</p><p className="text-[10px] text-color_5">Super admin</p></div></div>}
       bannerSlot={showBanner ? <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-xs"><Bell size={15} className="shrink-0 text-color_6" /><span className="flex-1">This lab works with live Ecommerce data. Product and order changes save to your store.</span><button type="button" onClick={() => setShowBanner(false)} className="font-semibold text-color_5 hover:text-color_4">Dismiss</button></div> : undefined}
       rightDrawerSlot={activeTab === "overview" ? rightDrawer : undefined}
-      footerSlot={<div className="flex items-center justify-between"><span>Dashboard Lab · Live Ecommerce data</span><span>Live workspace · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
+      footerSlot={<div className="flex items-center justify-between"><span>Dashboard · Live Ecommerce data</span><span>Live workspace · {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>}
       features={features}
     >
       {activeTab === "overview" && overview}

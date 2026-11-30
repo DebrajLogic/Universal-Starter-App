@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function DashboardLabRedirect() {
-  redirect("/ecommerce/admin/lab");
+  redirect("/ecommerce/admin/dashboard");
 }
