@@ -51,7 +51,7 @@ export function Sidebar({
     : "max-h-[32vh] overflow-y-auto border-b border-color_3 bg-color_2/70 p-3 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r lg:p-4";
 
   return (
-    <aside data-inspector-name="Dashboard Sidebar" data-source="src/MainApp/shared/components/dashboard/Sidebar.tsx" className={sidebarClass + (features.collapsibleSidebar && collapsed ? " lg:w-[76px]" : "")}>
+    <aside data-component-id="SA-SIDEBAR" data-inspector-name="Dashboard Sidebar" data-source="src/MainApp/shared/components/dashboard/Sidebar.tsx" className={sidebarClass + (features.collapsibleSidebar && collapsed ? " lg:w-[76px]" : "")}>
       <div className="flex items-center justify-between gap-2 px-2 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_6 text-white" style={features.brandAccent ? { backgroundColor: "var(--dashboard-shell-accent, var(--color-color_6))" } : undefined}><BrandIcon size={19} /></span>
