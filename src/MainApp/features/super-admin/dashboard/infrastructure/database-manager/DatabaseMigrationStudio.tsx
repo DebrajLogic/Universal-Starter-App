@@ -427,7 +427,7 @@ export default function DatabaseMigrationStudio({ embedded = false }: Props) {
                   if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); void activateTransfer(); }
                 }}
                 className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (canRun ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-50")}
-                style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y", ["--tw-ring-color" as string]: selectedAction.color }}
+                style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
               >
                 <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }} />
                 <div className="absolute inset-0 flex items-center justify-center px-14 text-sm font-semibold" style={{ color: selectedAction.ink }}>
