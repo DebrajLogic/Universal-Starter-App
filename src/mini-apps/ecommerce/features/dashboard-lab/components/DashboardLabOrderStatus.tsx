@@ -8,11 +8,11 @@ import { notify } from "@/shared/plugins/toast/ToastPlugin";
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 const STATUS_STYLES: Record<OrderStatus, string> = {
-  placed: "bg-blue-50 text-blue-700",
-  processing: "bg-amber-50 text-amber-700",
-  shipped: "bg-violet-50 text-violet-700",
-  delivered: "bg-emerald-50 text-emerald-700",
-  cancelled: "bg-red-50 text-red-700",
+  placed: "bg-blue-500/10 text-blue-600",
+  processing: "bg-amber-500/10 text-amber-600",
+  shipped: "bg-violet-500/10 text-violet-600",
+  delivered: "bg-emerald-500/10 text-emerald-600",
+  cancelled: "bg-red-500/10 text-red-600",
 };
 
 export function DashboardLabOrderStatus({ id, initialStatus }: { id: string; initialStatus: OrderStatus }) {
