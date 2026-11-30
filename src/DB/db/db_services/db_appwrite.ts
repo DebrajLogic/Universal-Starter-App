@@ -584,10 +584,6 @@ export async function upsertAppwriteRecord(collection: string, record: BaseRecor
   const databaseId = getDatabaseId();
   const tableId = validateTableId(collection);
   const rowId = validateRowId(record.id);
-  const payload = { ...(record as unknown as Record<string, unknown>) };
-  delete payload.id;
-  delete payload._id;
-  delete payload.$id;
   await executeWithTable(databaseId, tableId, async (tablesDB) => {
     const data = await toAppwriteRowData(databaseId, tableId, record as unknown as Record<string, unknown>);
     try {
