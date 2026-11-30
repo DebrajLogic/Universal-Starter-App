@@ -3,7 +3,7 @@ import { getProductCategories, getEcommercePrompts } from "../../../../features/
 import { getAdminOrders } from "../../../../features/orders/orders.queries";
 import { getStoreAnalytics } from "../../../../features/analytics/analytics.queries";
 import { getAdminReviews } from "../../../../features/reviews/reviews.queries";
-import { AdminWorkspaceClient } from "./Workspace";
+import { Workspace } from "./Workspace";
 import { EcommerceShell } from "../../../../shared/components/EcommerceShell";
 
 export async function Dashboard({ isSuperAdmin = false }: { slug?: string[]; isSuperAdmin?: boolean }) {
@@ -18,7 +18,7 @@ export async function Dashboard({ isSuperAdmin = false }: { slug?: string[]; isS
 
   return (
     <EcommerceShell slug={["admin"]} activeTitle="Admin dashboard" showDashboardFooter>
-    <AdminWorkspaceClient
+    <Workspace
       products={products}
       categories={categories}
       prompts={prompts}
