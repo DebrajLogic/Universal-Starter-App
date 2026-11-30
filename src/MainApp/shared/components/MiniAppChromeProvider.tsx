@@ -2,7 +2,7 @@
 
 // ============================================================================
 // MINI-APP CHROME SETTINGS
-// Stores each mini-app's MainApp header and footer visibility in this browser.
+// Stores each app's shared header and footer visibility in this browser.
 // The provider uses display: contents so it does not change the app layout.
 // ============================================================================
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
@@ -16,8 +16,8 @@ type ChromeContextValue = ChromeSettings & {
   toggle: (part: ChromePart) => void;
 };
 const ChromeContext = createContext<ChromeContextValue | null>(null);
-const changeEvent = "mainapp-miniapp-chrome-change";
-const storageKey = (appId: string) => "mainapp_miniapp_chrome_" + appId;
+const changeEvent = "mainapp-app-chrome-change";
+const storageKey = (appId: string) => "mainapp_app_chrome_" + appId;
 const defaults: ChromeSettings = { header: true, footer: true };
 
 function readSettings(appId: string): ChromeSettings {
