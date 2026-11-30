@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { localJsonAuth } from "./local-auth";
 import { providerSettings, type ActiveProviderSettings } from "./provider-settings";
-import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
+import { getDbAdapterByKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import type { MiniAppProviderSettings } from "./provider-settings";
 type ActionError = { ok: false; error: string };
@@ -32,15 +32,8 @@ export async function selectMainAppDatabase(database: ActiveProviderSettings["da
     if (database !== "local-json" && database !== "appwrite" && database !== "mongodb") throw new Error("This database provider is not supported.");
     const settings = await providerSettings.get();
     if (!settings.availableDatabases.includes(database)) throw new Error("This database provider is disabled by the super admin.");
-    if (database === "local-json") {
-      const { localJsonDb } = await import("./local-db");
-      await localJsonDb.getAll("diagnostics");
-    } else if (database === "appwrite") {
-      await db_appwrite.getAll("content");
-    } else {
-      const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb");
-      await db_mongodb.getAll("usa_provider_check");
-    }
+    const adapter = await getDbAdapterByKey(database);
+    await adapter.db.getAll(database === "mongodb" ? "usa_provider_check" : database === "appwrite" ? "content" : "diagnostics");
     return await providerSettings.setDatabase(database);
   } catch (error) { return toActionError(error, "Could not change the database provider."); }
 }
@@ -101,14 +94,9 @@ export async function updateMiniAppRuntimeSettings(
     if (!global.availableDatabases.includes(selectedDatabase)) {
       throw new Error("This mini-app is assigned to a database provider that the super admin has disabled.");
     }
-    if (patch.database === "local-json") {
-      const { localJsonDb } = await import("./local-db");
-      await localJsonDb.getAll("diagnostics");
-    }
-    if (patch.database === "appwrite") await db_appwrite.getAll("content");
-    if (patch.database === "mongodb") {
-      const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb");
-      await db_mongodb.getAll("usa_provider_check");
+    if (patch.database) {
+      const adapter = await getDbAdapterByKey(patch.database);
+      await adapter.db.getAll(patch.database === "mongodb" ? "usa_provider_check" : patch.database === "appwrite" ? "content" : "diagnostics");
     }
     const settings = await providerSettings.setMiniApp(appId, patch, fallback);
     revalidatePath("/[mini_app]/[[...slug]]", "page");
