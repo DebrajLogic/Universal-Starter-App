@@ -19,9 +19,14 @@ const diagnosticSchema: CollectionSchema = {
   }),
 };
 
-const schemas = new Map<string, CollectionSchema>(
-  MINI_APP_VALIDATION_SCHEMAS.map((item) => [item.collection, item] as const)
-);
+const schemas = new Map<string, CollectionSchema>();
+
+for (const item of MINI_APP_VALIDATION_SCHEMAS) {
+  if (schemas.has(item.collection)) {
+    throw new Error('More than one Zod schema uses collection "' + item.collection + '".');
+  }
+  schemas.set(item.collection, item);
+}
 
 function getSchema(collection: string): CollectionSchema {
   if (collection === "diagnostics" || collection.startsWith("diag_")) return diagnosticSchema;
