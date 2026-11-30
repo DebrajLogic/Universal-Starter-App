@@ -88,16 +88,19 @@ function resolveTarget(node: EventTarget | null): InspectorTarget | null {
 
   if (hovered.closest("[data-inspector-overlay]")) return null;
 
-  // Prefer the component that owns the hovered element. A tagged page shell
-  // may wrap the whole dashboard, but should not hide a nested component name.
+  // data-inspector-name is the deliberate, human-readable label for this component.
+  // It wins over React's inferred name so the Inspector never has to guess.
+  const named = hovered.closest<HTMLElement>("[data-inspector-name]");
   const detected = findFiber(hovered);
   const explicit = hovered.closest<HTMLElement>("[data-component]");
+  const inspectorName = named?.dataset.inspectorName?.trim();
   const explicitName = explicit?.dataset.component;
-  const name = detected?.name || explicitName;
+  const name = inspectorName || detected?.name || explicitName;
   if (!name) return null;
 
-  const host = detected?.name ? hovered : explicit || hovered;
-  const source = detected?.source || explicit?.dataset.source;
+  // Highlight the element carrying the chosen label, not a distant page wrapper.
+  const host = inspectorName ? named! : detected?.name ? hovered : explicit || hovered;
+  const source = named?.dataset.source || detected?.source || explicit?.dataset.source;
   const rect = host.getBoundingClientRect();
   return {
     element: host,
