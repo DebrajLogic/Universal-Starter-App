@@ -7,7 +7,7 @@
 import * as Icons from "lucide-react";
 import type { MainAppDashboardViewProps } from "./types";
 
-function ComponentInspectorView({ componentInspectorEnabled, toggleComponentInspector }: MainAppDashboardViewProps) {
+export function ComponentInspectorView({ componentInspectorEnabled, toggleComponentInspector }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-COMPONENT-INSPECTOR-VIEW" className="max-w-3xl space-y-5">
             <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
