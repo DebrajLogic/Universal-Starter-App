@@ -11,7 +11,7 @@ import { MobileDrawer } from "./MobileDrawer";
 import { Banner } from "./Banner";
 import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
-import type { EnabledFeatures, Features, ShellProps } from "./types";
+import type { EnabledFeatures, ShellProps } from "./types";
 
 // ============================================================================
 // DEFAULT FEATURES
