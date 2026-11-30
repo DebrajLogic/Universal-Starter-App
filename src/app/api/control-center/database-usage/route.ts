@@ -42,14 +42,6 @@ export async function GET() {
       };
       continue;
     }
-    if (!enabled) {
-      usage[key] = {
-        configured: true, enabled: false, bytes: null, estimatedBytes: null,
-        records: 0, collections: 0, note: "Provider is disabled. Enable it to measure usage.",
-      };
-      continue;
-    }
-
     try {
       const adapter = await getDbAdapterByKey(key);
       const stats = (await adapter.getCollectionStats()).filter((item) => !item.name.startsWith("system."));
@@ -104,8 +96,9 @@ export async function GET() {
       }
 
       usage[key] = {
-        configured: true, enabled: true, bytes: physicalBytes,
-        estimatedBytes, records, collections: stats.length, note,
+        configured: true, enabled, bytes: physicalBytes,
+        estimatedBytes, records, collections: stats.length,
+        note: enabled ? note : "Provider is disabled. Admin-only usage inspection is still available. " + note,
       };
     } catch (error) {
       usage[key] = {
