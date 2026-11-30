@@ -65,4 +65,5 @@ export async function setReviewVisibility(id: string, visible: boolean) {
   revalidatePath("/ecommerce");
   revalidatePath("/ecommerce/admin");
   return result;
+  revalidatePath("/ecommerce/admin/lab");
 }
