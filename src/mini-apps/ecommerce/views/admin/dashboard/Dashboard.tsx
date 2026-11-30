@@ -11,7 +11,10 @@ import { Shell, type DashboardFeatures } from "@/MainApp/shared/components/dashb
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab, LabSubTab } from "./types";
 import { money } from "./store/parts";
-import { Overview, OrdersContent, Analytics, Products } from "./store/Content";
+import { Overview } from "./store/Overview";
+import { OrdersContent } from "./store/OrdersContent";
+import { Analytics as AnalyticsContent } from "./store/AnalyticsContent";
+import { Products } from "./store/ProductsContent";
 import { Reviews } from "./store/ReviewContent";
 import { Account } from "./my-account/Account";
 import { Developer } from "./developer/Developer";
@@ -209,7 +212,7 @@ export function DashboardClient({ data }: DashboardClientProps) {
   const developerView = <Developer activeTab={activeTab} activeSubTab={activeSubTab} accountLabels={accountLabels} data={data} navGroups={navGroups} subTabs={subTabs} />;
 
 
-  const analyticsView = <Analytics data={data} />;
+  const analyticsView = <AnalyticsContent data={data} />;
 
   const playgroundView = <ShellPlayground features={features} enabledCount={enabledCount} toggleFeature={toggleFeature} setAccent={setAccent} showBanner={showBanner} setShowBanner={setShowBanner} showSidebarTop={showSidebarTop} setShowSidebarTop={setShowSidebarTop} showSearch={showSearch} setShowSearch={setShowSearch} />;
 
