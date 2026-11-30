@@ -1,0 +1,561 @@
+OLD DASHBOARD ARCHIVE
+Source: src/MainApp/shared/components/dashboard_old/
+Branch: feature/dashboard-lab
+Purpose: A plain-text archive of every file that existed directly inside dashboard_old at the time of archiving.
+Each section below preserves the original file content. No new dashboard files are included.
+
+====================================================================================================
+FILE: Banner.tsx
+====================================================================================================
+import type { ReactNode } from "react";
+
+export type BannerProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+// ============================================================================
+// BANNER
+// A simple place for a page alert, announcement, or other banner content.
+// ============================================================================
+export function Banner({ children, className = "" }: BannerProps) {
+  return <div data-component-id="SA-BANNER" data-inspector-name="Dashboard Banner" data-component="Banner" className={"shrink-0 px-4 pt-4 sm:px-6 lg:px-8 " + className}>{children}</div>;
+}
+
+
+====================================================================================================
+FILE: Footer.tsx
+====================================================================================================
+import type { ReactNode } from "react";
+
+export type FooterProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+// ============================================================================
+// FOOTER
+// Holds the optional content shown along the bottom of the dashboard.
+// ============================================================================
+export function Footer({ children, className = "" }: FooterProps) {
+  return <div data-component-id="SA-FOOTER" data-inspector-name="Dashboard Footer" data-component="Footer" className={"shrink-0 border-t border-color_3 px-4 py-3 sm:px-6 lg:px-8 " + className}>{children}</div>;
+}
+
+
+====================================================================================================
+FILE: Header.tsx
+====================================================================================================
+"use client";
+
+import { Menu } from "lucide-react";
+import type { ReactNode } from "react";
+import type { EnabledFeatures } from "./types";
+
+// ============================================================================
+// HEADER
+// Shows the page title and the actions that belong in the top-right corner.
+// ============================================================================
+export type HeaderProps = {
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  roleLabel?: string;
+  features: EnabledFeatures;
+  profile?: ReactNode;
+  actions?: ReactNode;
+  search?: ReactNode;
+  mobileDrawer: boolean;
+  onMobileOpen: () => void;
+};
+
+export function Header({
+  eyebrow, title, description, roleLabel, features, profile, actions, search,
+  mobileDrawer, onMobileOpen,
+}: HeaderProps) {
+  return (
+    <header data-component-id="SA-HEADER" data-inspector-name="Dashboard Header" data-component="Header" data-source="src/MainApp/shared/components/dashboard/Header.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+      <div className="flex min-w-0 items-start gap-3">
+        {mobileDrawer && <button type="button" onClick={onMobileOpen} aria-label="Open dashboard navigation" className="mt-1 rounded-lg border border-color_3 p-2 text-color_5 lg:hidden"><Menu size={18}/></button>}
+        <div>
+          {eyebrow && <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-color_6">{eyebrow}</p>}
+          {title && <h1 className="mt-1 text-2xl font-bold tracking-tight">{title}</h1>}
+          {description && <p className="mt-1 max-w-2xl text-sm leading-6 text-color_5">{description}</p>}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        {features.roleBadge && roleLabel && <span className="rounded-full border border-color_3 bg-color_2 px-3 py-1.5 text-[11px] font-medium text-color_5">{roleLabel}</span>}
+        {features.profileSlot && profile}
+        {features.searchSlot && search}
+        {features.headerActions && actions}
+      </div>
+    </header>
+  );
+}
+
+
+====================================================================================================
+FILE: MainContent.tsx
+====================================================================================================
+import type { ReactNode } from "react";
+
+// ============================================================================
+// MAIN CONTENT
+// This is the central, scrollable page area. Page content always goes here.
+// ============================================================================
+export type MainContentProps = {
+  children: ReactNode;
+  className?: string;
+};
+
+export function MainContent({ children, className = "" }: MainContentProps) {
+  return <main data-component-id="SA-MAIN-VIEWPORT" data-inspector-name="Dashboard Main Content" data-component="MainContent" data-source="src/MainApp/shared/components/dashboard/MainContent.tsx" className={"min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8 " + className}>{children}</main>;
+}
+
+
+====================================================================================================
+FILE: MobileDrawer.tsx
+====================================================================================================
+"use client";
+
+export type MobileDrawerProps = {
+  open: boolean;
+  onClose: () => void;
+  className?: string;
+  label?: string;
+};
+
+// ============================================================================
+// MOBILE DRAWER BACKDROP
+// This dim layer closes the mobile navigation when the user taps outside it.
+// ============================================================================
+export function MobileDrawer({ open, onClose, className = "", label = "Close dashboard navigation" }: MobileDrawerProps) {
+  if (!open) return null;
+  return <button type="button" aria-label={label} onClick={onClose} className={"fixed inset-0 z-40 bg-black/40 lg:hidden " + className} />;
+}
+
+
+====================================================================================================
+FILE: RightDrawer.tsx
+====================================================================================================
+import type { ReactNode } from "react";
+
+export type RightDrawerProps = {
+  children: ReactNode;
+  className?: string;
+  width?: string;
+  label?: string;
+};
+
+// ============================================================================
+// RIGHT DRAWER
+// Holds optional supporting content beside the main page content.
+// ============================================================================
+export function RightDrawer({
+  children,
+  className = "",
+  width = "w-[min(28vw,340px)]",
+  label = "Dashboard supporting content",
+}: RightDrawerProps) {
+  return <aside data-component-id="SA-RIGHT-DRAWER" aria-label={label} data-inspector-name="Dashboard Right Drawer" data-component="RightDrawer" className={"hidden " + width + " shrink-0 overflow-y-auto border-l border-color_3 bg-color_2/50 p-5 xl:block " + className}>{children}</aside>;
+}
+
+
+====================================================================================================
+FILE: Shell.tsx
+====================================================================================================
+"use client";
+
+import { useState } from "react";
+import type { CSSProperties } from "react";
+import { LayoutDashboard } from "lucide-react";
+import { Sidebar } from "./Sidebar";
+import { Header } from "./Header";
+import { MainContent } from "./MainContent";
+import { SubTabs } from "./SubTabs";
+import { MobileDrawer } from "./MobileDrawer";
+import { Banner } from "./Banner";
+import { RightDrawer } from "./RightDrawer";
+import { Footer } from "./Footer";
+import type { EnabledFeatures, ShellProps } from "./types";
+import { ComponentLabelsOverlay, useComponentLabels } from "../ComponentLabels";
+import { DeveloperShell } from "../DeveloperShell";
+
+// ============================================================================
+// DEFAULT FEATURES
+// These defaults keep the existing dashboard looking and working the same.
+// ============================================================================
+const DEFAULT_FEATURES: EnabledFeatures = {
+  sidebar: true,
+  navigation: true,
+  header: true,
+  subTabs: false,
+  rightDrawer: false,
+  footer: true,
+  footerSlot: true,
+  mobileDrawer: false,
+  collapsibleSidebar: false,
+  searchSlot: false,
+  headerActions: true,
+  sidebarTop: true,
+  sidebarFooter: true,
+  bannerSlot: false,
+  brandAccent: false,
+  hideBannerSlot: false,
+  roleBadge: true,
+  sidebarSlot: true,
+  sidebarStatus: true,
+  profileSlot: true,
+  statusSlot: true,
+};
+
+// ============================================================================
+// SHELL
+// Connects the smaller parts. Each part can also be used on its own.
+// ============================================================================
+export function Shell({
+  brandName = "Workspace",
+  brandSubtitle,
+  brandIcon: BrandIcon = LayoutDashboard,
+  brandAccent,
+  eyebrow,
+  title,
+  description,
+  roleLabel,
+  navGroups = [],
+  activeItemId,
+  onNavigate,
+  canAccessNavigationItem,
+  sidebarTop,
+  sidebarSlot,
+  sidebarStatus,
+  sidebarFooter,
+  headerActions,
+  profileSlot,
+  statusSlot,
+  searchSlot,
+  subTabs = [],
+  bannerSlot,
+  rightDrawerSlot,
+  footerSlot,
+  features,
+  children,
+  wrapperClassName = "mt-7",
+  heightMode = "viewport",
+  isSuperAdmin: superAdminOverride,
+}: ShellProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const componentLabels = useComponentLabels(superAdminOverride);
+  const enabled: EnabledFeatures = { ...DEFAULT_FEATURES, ...features } as EnabledFeatures;
+  const showMobileDrawer = enabled.mobileDrawer && enabled.sidebar && enabled.navigation && enabled.header;
+  const showSidebar = enabled.sidebar;
+  const showBanner = enabled.bannerSlot && !enabled.hideBannerSlot && !!bannerSlot;
+  const shellStyle = enabled.brandAccent && brandAccent
+    ? ({ "--dashboard-shell-accent": brandAccent } as CSSProperties)
+    : undefined;
+  const sidebarColumnClass = enabled.collapsibleSidebar && collapsed
+    ? "lg:grid-cols-[76px_minmax(0,1fr)]"
+    : "lg:grid-cols-[248px_minmax(0,1fr)]";
+
+  return (
+    <section data-component-id="SA-DASHBOARD-SHELL" data-inspector-name="Dashboard Shell" data-component="Shell" data-source="src/MainApp/shared/components/dashboard/Shell.tsx" className={wrapperClassName + " " + (heightMode === "parent" ? "h-full min-h-0" : "h-[calc(100dvh-11rem)] min-h-0") + " overflow-hidden rounded-2xl border border-color_3 bg-color_1 shadow-sm"} style={shellStyle}>
+      {showMobileDrawer && <MobileDrawer open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />}
+      <div className={"grid h-full min-h-0 " + (showSidebar ? (showMobileDrawer ? "grid-rows-1 lg:grid-rows-1 " + sidebarColumnClass : "grid-rows-[auto_minmax(0,1fr)] lg:grid-rows-1 " + sidebarColumnClass) : "grid-rows-1 grid-cols-1")}>
+        {showSidebar && <Sidebar
+          brandName={brandName} brandSubtitle={brandSubtitle} brandIcon={BrandIcon}
+          groups={navGroups} activeItemId={activeItemId} onNavigate={onNavigate}
+          canAccessItem={canAccessNavigationItem} top={sidebarTop}
+          content={sidebarSlot} status={sidebarStatus} footer={sidebarFooter}
+          developerToolsSlot={componentLabels.isSuperAdmin ? <DeveloperShell labelsEnabled={componentLabels.enabled} onToggleLabels={componentLabels.toggle} /> : undefined}
+          features={enabled} mobileDrawer={showMobileDrawer} mobileOpen={mobileNavOpen}
+          onMobileOpenChange={setMobileNavOpen} collapsed={collapsed} onCollapsedChange={setCollapsed}
+        />}
+
+        <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
+          {enabled.header && <Header
+            eyebrow={eyebrow} title={title} description={description} roleLabel={roleLabel}
+            features={enabled} profile={profileSlot} actions={headerActions}
+            search={searchSlot} mobileDrawer={showMobileDrawer} onMobileOpen={() => setMobileNavOpen(true)}
+          />}
+          {enabled.subTabs && subTabs.length > 0 && <SubTabs items={subTabs}/>}
+          {showBanner && <Banner>{bannerSlot}</Banner>}
+          <div className="flex min-h-0 flex-1 overflow-hidden">
+            <MainContent>{children}</MainContent>
+            {enabled.rightDrawer && rightDrawerSlot && <RightDrawer>{rightDrawerSlot}</RightDrawer>}
+          </div>
+          {enabled.statusSlot && statusSlot && <div className="shrink-0 border-t border-color_3 px-4 py-2 sm:px-6 lg:px-8">{statusSlot}</div>}
+          {enabled.footer && enabled.footerSlot && footerSlot && <Footer>{footerSlot}</Footer>}
+        </div>
+      </div>
+      <ComponentLabelsOverlay enabled={componentLabels.isSuperAdmin && componentLabels.enabled} />
+    </section>
+  );
+}
+
+// Keep the old component name working for pages that already use it.
+export const DashboardShell = Shell;
+export type DashboardShellProps = ShellProps;
+
+
+====================================================================================================
+FILE: Sidebar.tsx
+====================================================================================================
+"use client";
+
+import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import type { EnabledFeatures, NavigationGroup, NavigationItem } from "./types";
+
+// ============================================================================
+// SIDEBAR
+// Shows the brand, navigation links, and any extra content placed around them.
+// ============================================================================
+export type SidebarProps = {
+  brandName: string;
+  brandSubtitle?: string;
+  brandIcon: LucideIcon;
+  groups: NavigationGroup[];
+  activeItemId?: string;
+  onNavigate?: (id: string) => void;
+  canAccessItem?: (item: NavigationItem) => boolean;
+  top?: ReactNode;
+  content?: ReactNode;
+  status?: ReactNode;
+  footer?: ReactNode;
+  developerToolsSlot?: ReactNode;
+  features: EnabledFeatures;
+  mobileDrawer: boolean;
+  mobileOpen: boolean;
+  onMobileOpenChange: (open: boolean) => void;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
+};
+
+export function Sidebar({
+  brandName, brandSubtitle, brandIcon: BrandIcon, groups, activeItemId, onNavigate,
+  canAccessItem, top, content, status, footer, developerToolsSlot, features, mobileDrawer, mobileOpen,
+  onMobileOpenChange, collapsed, onCollapsedChange,
+}: SidebarProps) {
+  const pathname = usePathname();
+  const visibleGroups = groups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      item.visible !== false &&
+      (!item.requiredRole || (canAccessItem?.(item) ?? false))
+    ),
+  })).filter((group) => group.items.length > 0);
+
+  const sidebarClass = mobileDrawer
+    ? "fixed inset-y-0 left-0 z-50 h-dvh w-[min(84vw,18rem)] max-h-none overflow-y-auto border-r border-color_3 bg-color_2 p-4 shadow-2xl transition-transform duration-200 lg:relative lg:inset-auto lg:z-auto lg:h-auto lg:w-auto lg:max-h-none lg:translate-x-0 lg:shadow-none " + (mobileOpen ? "translate-x-0" : "-translate-x-full")
+    : "max-h-[32vh] overflow-y-auto border-b border-color_3 bg-color_2/70 p-3 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r lg:p-4";
+
+  return (
+    <aside data-component-id="SA-SIDEBAR" data-inspector-name="Dashboard Sidebar" data-source="src/MainApp/shared/components/dashboard/Sidebar.tsx" className={sidebarClass + (features.collapsibleSidebar && collapsed ? " lg:w-[76px]" : "")}>
+      <div className="flex items-center justify-between gap-2 px-2 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-color_6 text-white" style={features.brandAccent ? { backgroundColor: "var(--dashboard-shell-accent, var(--color-color_6))" } : undefined}><BrandIcon size={19} /></span>
+          {(!collapsed || !features.collapsibleSidebar) && <div className="min-w-0">
+            <p className="truncate text-sm font-bold">{brandName}</p>
+            {brandSubtitle && <p className="text-[11px] text-color_5">{brandSubtitle}</p>}
+          </div>}
+        </div>
+        {mobileDrawer && <button type="button" onClick={() => onMobileOpenChange(false)} aria-label="Close navigation" className="rounded-lg p-2 text-color_5 hover:bg-color_3 lg:hidden"><X size={18}/></button>}
+      </div>
+
+      {features.sidebarTop && top && <div className="px-2 pb-3">{top}</div>}
+      {features.sidebarSlot && content && <div className="px-2 pb-3">{content}</div>}
+
+      {features.navigation && (
+        <nav aria-label={brandName + " dashboard navigation"} className={"mt-3 " + (mobileDrawer ? "space-y-5" : "flex gap-1 overflow-x-auto pb-1 lg:block lg:space-y-5 lg:overflow-visible")}>
+          {visibleGroups.map((group) => (
+            <div key={group.label} className={mobileDrawer ? "" : "shrink-0 lg:shrink"}>
+              {group.label && (!collapsed || !features.collapsibleSidebar) && <p className="hidden px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5 lg:block">{group.label}</p>}
+              <div className={mobileDrawer ? "space-y-1" : "flex gap-1 lg:block lg:space-y-1"}>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const selected = activeItemId !== undefined
+                    ? activeItemId === item.id
+                    : !!item.href && (pathname === item.href || (item.href !== "/" && !!pathname?.startsWith(item.href + "/")));
+                  const className = "flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition lg:w-full " +
+                    (selected ? "bg-color_6 text-white shadow-sm" : "text-color_5 hover:bg-color_3 hover:text-color_4");
+                  const linkContent = <>{Icon && <Icon size={16}/>}<span>{(!collapsed || !features.collapsibleSidebar) && item.label}</span>{item.badge && <span className="ml-auto">{item.badge}</span>}</>;
+                  const closeMobile = () => onMobileOpenChange(false);
+                  if (item.href) return <Link key={item.id} href={item.href} title={collapsed ? item.label : undefined} aria-current={selected ? "page" : undefined} onClick={closeMobile} className={className}>{linkContent}</Link>;
+                  return <button key={item.id} type="button" title={collapsed ? item.label : undefined} onClick={() => { onNavigate?.(item.id); closeMobile(); }} aria-current={selected ? "page" : undefined} className={className}>{linkContent}</button>;
+                })}
+              </div>
+              {group.label.toLowerCase() === "developer" && developerToolsSlot}
+            </div>
+          ))}
+          {developerToolsSlot && !visibleGroups.some((group) => group.label.toLowerCase() === "developer") && (
+            <div>
+              <p className="hidden px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-color_5 lg:block">Developer</p>
+              {developerToolsSlot}
+            </div>
+          )}
+        </nav>
+      )}
+
+      {features.sidebarStatus && status && <div className="mt-5 hidden rounded-xl border border-color_3 bg-color_1 p-3 lg:block">{status}</div>}
+      {features.sidebarFooter && footer && <div className="mt-4 border-t border-color_3 pt-3">{footer}</div>}
+      {features.collapsibleSidebar && <button type="button" onClick={() => onCollapsedChange(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="mt-3 hidden w-full items-center justify-center border-t border-color_3 p-3 text-color_5 hover:bg-color_3 lg:flex">{collapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}</button>}
+    </aside>
+  );
+}
+
+
+====================================================================================================
+FILE: SubTabs.tsx
+====================================================================================================
+"use client";
+
+import Link from "next/link";
+import type { SubTab } from "./types";
+
+// ============================================================================
+// SUB-TABS
+// Optional page-level tabs. They sit directly below the main header.
+// ============================================================================
+export type SubTabsProps = {
+  items: SubTab[];
+  ariaLabel?: string;
+  className?: string;
+};
+
+export function SubTabs({ items, ariaLabel = "Dashboard sub-tabs", className = "" }: SubTabsProps) {
+  return <nav data-component-id="SA-SUB-TABS" aria-label={ariaLabel} data-inspector-name="Dashboard Sub-tabs" className={"flex shrink-0 gap-1 overflow-x-auto border-b border-color_3 px-4 sm:px-6 lg:px-8 " + className}>{items.map((item) => <Link key={item.id} href={item.href} aria-current={item.active ? "page" : undefined} className={"shrink-0 border-b-2 px-3 py-3 text-xs font-semibold transition " + (item.active ? "border-color_6 text-color_4" : "border-transparent text-color_5 hover:text-color_4")}>{item.label}</Link>)}</nav>;
+}
+
+
+====================================================================================================
+FILE: index.ts
+====================================================================================================
+// ============================================================================
+// DASHBOARD COMPONENTS
+// Import from this folder when you need one part or the full dashboard shell.
+// ============================================================================
+export { Shell, DashboardShell, type DashboardShellProps } from "./Shell";
+export { Sidebar, type SidebarProps } from "./Sidebar";
+export { Header, type HeaderProps } from "./Header";
+export { MainContent, type MainContentProps } from "./MainContent";
+export { SubTabs, type SubTabsProps } from "./SubTabs";
+export { MobileDrawer, type MobileDrawerProps } from "./MobileDrawer";
+export { Banner, type BannerProps } from "./Banner";
+export { RightDrawer, type RightDrawerProps } from "./RightDrawer";
+export { Footer, type FooterProps } from "./Footer";
+export {
+  type NavigationItem,
+  type NavigationGroup,
+  type SubTab,
+  type Features,
+  type EnabledFeatures,
+  type ShellProps,
+} from "./types";
+
+
+====================================================================================================
+FILE: types.ts
+====================================================================================================
+"use client";
+
+import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+
+// ============================================================================
+// DASHBOARD NAVIGATION
+// The shape of the links shown in the left side of a dashboard.
+// ============================================================================
+export type NavigationItem = {
+  id: string;
+  label: string;
+  icon?: LucideIcon;
+  href?: string;
+  badge?: ReactNode;
+  requiredRole?: string;
+  visible?: boolean;
+};
+
+export type NavigationGroup = {
+  label: string;
+  items: NavigationItem[];
+};
+
+export type SubTab = {
+  id: string;
+  label: string;
+  href: string;
+  active?: boolean;
+};
+
+// ============================================================================
+// DASHBOARD FEATURES
+// Turn each part of the dashboard on or off without changing its content.
+// ============================================================================
+export type Features = {
+  sidebar?: boolean;
+  navigation?: boolean;
+  header?: boolean;
+  subTabs?: boolean;
+  rightDrawer?: boolean;
+  footer?: boolean;
+  footerSlot?: boolean;
+  mobileDrawer?: boolean;
+  collapsibleSidebar?: boolean;
+  searchSlot?: boolean;
+  headerActions?: boolean;
+  sidebarTop?: boolean;
+  sidebarFooter?: boolean;
+  bannerSlot?: boolean;
+  brandAccent?: boolean;
+  hideBannerSlot?: boolean;
+  roleBadge?: boolean;
+  sidebarSlot?: boolean;
+  sidebarStatus?: boolean;
+  profileSlot?: boolean;
+  statusSlot?: boolean;
+};
+
+export type EnabledFeatures = Required<Features>;
+
+// ============================================================================
+// SHELL PROPS
+// These are the settings and content that connect the smaller dashboard parts.
+// ============================================================================
+export type ShellProps = {
+  brandName?: string;
+  brandSubtitle?: string;
+  brandIcon?: LucideIcon;
+  brandAccent?: string;
+  eyebrow?: string;
+  title?: string;
+  description?: string;
+  roleLabel?: string;
+  navGroups?: NavigationGroup[];
+  activeItemId?: string;
+  onNavigate?: (id: string) => void;
+  /** Optional client-side visibility check. Secure each destination on the server too. */
+  canAccessNavigationItem?: (item: NavigationItem) => boolean;
+  sidebarTop?: ReactNode;
+  sidebarSlot?: ReactNode;
+  sidebarStatus?: ReactNode;
+  sidebarFooter?: ReactNode;
+  headerActions?: ReactNode;
+  profileSlot?: ReactNode;
+  statusSlot?: ReactNode;
+  searchSlot?: ReactNode;
+  subTabs?: SubTab[];
+  bannerSlot?: ReactNode;
+  rightDrawerSlot?: ReactNode;
+  footerSlot?: ReactNode;
+  features?: Features;
+  children: ReactNode;
+  wrapperClassName?: string;
+  /** viewport keeps the legacy sizing; parent fills a height-constrained parent. */
+  heightMode?: "viewport" | "parent";
+  /** Set from a server-checked session when the page already knows the role. */
+  isSuperAdmin?: boolean;
+};
+
