@@ -103,7 +103,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice, previewOnly = fals
           {passwordError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500 sm:col-span-2">{passwordError}</p>}
           <div className="flex items-center justify-between gap-3 sm:col-span-2">
             <p className="text-[11px] text-color_5">Passwords stay hidden unless you choose to reveal them.</p>
-            <ActionButton type="submit" isLoading={passwordBusy} disabled={previewOnly || !currentPassword || !newPassword || !confirmPassword} loadingText="Updating…" disabled={!currentPassword || !newPassword || !confirmPassword} className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Update password</ActionButton>
+            <ActionButton type="submit" isLoading={passwordBusy} disabled={previewOnly || !currentPassword || !newPassword || !confirmPassword} loadingText="Updating…" className="rounded-full bg-color_6 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">Update password</ActionButton>
           </div>
         </form>
       </section>
@@ -122,7 +122,7 @@ export function AccountSecurity({ redirectTo = '/', onNotice, previewOnly = fals
             </label>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => setDeleteConfirmOpen(false)} disabled={deleteBusy} className="rounded-full border border-color_3 px-4 py-2.5 text-sm">Cancel</button>
-              <ActionButton type="button" onClick={deleteAccount} isLoading={deleteBusy} disabled={previewOnly || deleteConfirmation !== 'DELETE'} loadingText="Deleting…" disabled={previewOnly || deleteConfirmation !== 'DELETE'} className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Delete account</ActionButton>
+              <ActionButton type="button" onClick={deleteAccount} isLoading={deleteBusy} disabled={previewOnly || deleteConfirmation !== 'DELETE'} loadingText="Deleting…" className="rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Delete account</ActionButton>
             </div>
           </section>
         </div>
