@@ -106,32 +106,39 @@ export function CustomerOrderCard({
             {" · "}
             {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
           </p>
-          <div className="mt-3 flex items-center gap-2">
-            {order.items.slice(0, 3).map((item, index) => (
-              <div
-                key={item.product_id + index}
-                className="h-12 w-12 overflow-hidden rounded-lg border border-color_3 bg-color_3"
-                title={item.name}
-              >
-                <ProductArt
-                  product={{
-                    id: item.product_id,
-                    name: item.name,
-                    description: "",
-                    category: item.category || "",
-                    price: item.price,
-                    stock: 0,
-                    active: true,
-                    image: item.image,
-                  }}
-                  square
-                />
+          <div className="mt-3 flex min-w-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2">
+              {order.items.slice(0, 3).map((item, index) => (
+                <div
+                  key={item.product_id + index}
+                  className="h-12 w-12 overflow-hidden rounded-lg border border-color_3 bg-color_3"
+                  title={item.name}
+                >
+                  <ProductArt
+                    product={{
+                      id: item.product_id,
+                      name: item.name,
+                      description: "",
+                      category: item.category || "",
+                      price: item.price,
+                      stock: 0,
+                      active: true,
+                      image: item.image,
+                    }}
+                    square
+                  />
+                </div>
+              ))}
+              {order.items.length > 3 && (
+                <span className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-color_3 px-2 text-xs font-semibold text-color_5">
+                  +{order.items.length - 3}
+                </span>
+              )}
+            </div>
+            {order.status !== "delivered" && (
+              <div className="min-w-0 max-w-[360px] flex-1">
+                <OrderProgress status={order.status} />
               </div>
-            ))}
-            {order.items.length > 3 && (
-              <span className="flex h-12 min-w-12 items-center justify-center rounded-lg bg-color_3 px-2 text-xs font-semibold text-color_5">
-                +{order.items.length - 3}
-              </span>
             )}
           </div>
         </div>
@@ -140,11 +147,6 @@ export function CustomerOrderCard({
           <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
           <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
         </div>
-        {order.status !== "delivered" && (
-          <div className="basis-full -mt-1">
-            <OrderProgress status={order.status} />
-          </div>
-        )}
       </button>
 
       {expanded && (
