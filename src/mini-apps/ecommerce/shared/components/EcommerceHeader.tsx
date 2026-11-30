@@ -42,7 +42,7 @@ export function EcommerceHeader({ user }: { user: HeaderUser | null }) {
     }
   }
 
-  return <div className="flex items-center gap-2 sm:gap-3">
+  return <div data-component="EcommerceHeader" data-source="src/mini-apps/ecommerce/shared/components/EcommerceHeader.tsx" className="flex items-center gap-2 sm:gap-3">
     <Link href="/ecommerce/cart" aria-label={cartCount ? `Shopping bag, ${cartCount} items` : "Shopping bag"} className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_2">
       <ShoppingBag size={18}/>
       {cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-color_6 px-1 text-[10px] font-bold text-white">{cartCount > 99 ? "99+" : cartCount}</span>}
