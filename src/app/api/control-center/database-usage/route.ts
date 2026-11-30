@@ -42,9 +42,11 @@ export async function GET() {
       status: size?.status ?? "not-calculated",
       note: !configured
         ? "Provider is not configured."
-        : size
-          ? "Saved estimate of JSON record data. Provider indexes and internal storage overhead are not included."
-          : "No saved size yet. Run the first calculation to create a baseline.",
+        : size?.status === "needs-recalculation"
+          ? "The saved total may be out of date. Run a full recalculation to repair it."
+          : size
+            ? "Saved estimate of JSON record data. Provider indexes and internal storage overhead are not included."
+            : "No saved size yet. Run the first calculation to create a baseline.",
     };
     for (const app of size?.byApp ?? []) {
       byApp.push({ database: key, ...app });
