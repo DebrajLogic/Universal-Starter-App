@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@/MainApp/server";
-import { getUsageData, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
+import { getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
@@ -167,6 +167,8 @@ export async function calculateDatabaseSize() {
         await saveDatabaseSize(provider as UsageProvider, saved);
         results[provider] = { ...saved, calculatedAt: Date.now(), status: "ready" };
       } catch (error) {
+        // Keep the last known number visible, but clearly mark it as stale.
+        await markSizeNeedsRecalculation(provider as UsageProvider).catch(() => undefined);
         errors[provider] = error instanceof Error ? error.message : "Could not scan this database.";
       }
     }
