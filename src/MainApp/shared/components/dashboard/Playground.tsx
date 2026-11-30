@@ -486,22 +486,22 @@ export function Playground({ data }: PlaygroundProps) {
       )}
 
       {activeTab === "account-settings" && activeSubTab === "settings-general" && (
-        <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
+        <div data-component-id="SA-GENERAL-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
           <h3 className="text-sm font-bold">General preferences</h3><p className="mt-1 text-xs text-color_5">Choose how information appears in your dashboard.</p>
           <div className="mt-4 divide-y divide-color_3">
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Compact data rows</strong><span className="mt-1 block text-xs text-color_5">Use tighter spacing in list views.</span></span><input type="checkbox" checked={compactRows} onChange={event => setCompactRows(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
           </div>
         </div>
       )}
-      {activeTab === "account-settings" && activeSubTab === "settings-appearance" && <ThemeStudio />}
+      {activeTab === "account-settings" && activeSubTab === "settings-appearance" && <div data-component-id="SA-APPEARANCE-SETTINGS"><ThemeStudio /></div>}
       {activeTab === "account-settings" && activeSubTab === "settings-security" && (
-        <AccountSecurity
+        <div data-component-id="SA-ACCOUNT-SECURITY"><AccountSecurity
           redirectTo="/login"
           onNotice={(type, message) => type === "success" ? notify.success(message) : notify.error(message)}
-        />
+        /></div>
       )}
       {activeTab === "account-settings" && activeSubTab === "settings-notifications" && (
-        <div className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
+        <div data-component-id="SA-NOTIFICATION-PREFERENCES" className="max-w-2xl rounded-2xl border border-color_3 bg-color_2 p-5">
           <h3 className="text-sm font-bold">Notification preferences</h3><p className="mt-1 text-xs text-color_5">Preview these notification preferences. They do not change server notification delivery yet.</p>
           <div className="mt-4 divide-y divide-color_3">
             <label className="flex items-center justify-between gap-4 py-4"><span><strong className="block text-sm">Store updates</strong><span className="mt-1 block text-xs text-color_5">News and product updates.</span></span><input type="checkbox" checked={emailUpdates} onChange={event => setEmailUpdates(event.target.checked)} className="h-4 w-4 accent-[var(--color-color_6)]"/></label>
@@ -517,8 +517,8 @@ export function Playground({ data }: PlaygroundProps) {
       <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-color_5">Developer workspace</p><h2 className="mt-1 text-lg font-bold">{accountLabels[activeTab]}</h2><p className="mt-1 text-sm text-color_5">A live preview of the building blocks and navigation patterns used in this workspace.</p></div>
       {activeTab === "developer-components" && activeSubTab === "components-ui" && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Buttons</h3><p className="mt-1 text-xs text-color_5">Primary, secondary, and quiet actions.</p><div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Primary action</button><button className="rounded-lg border border-color_3 px-4 py-2.5 text-xs font-semibold">Secondary</button><button className="rounded-lg px-4 py-2.5 text-xs font-semibold text-color_5 hover:bg-color_1">Quiet action</button></div></article>
-          <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Status badges</h3><p className="mt-1 text-xs text-color_5">Small labels make state easy to scan.</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">Active</span><span className="rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600">Pending</span><span className="rounded-full bg-color_3 px-3 py-1.5 text-xs font-semibold text-color_5">Draft</span><span className="rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600">Blocked</span></div></article>
+          <article data-component-id="SA-UI-BUTTONS-CARD" className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Buttons</h3><p className="mt-1 text-xs text-color_5">Primary, secondary, and quiet actions.</p><div className="mt-4 flex flex-wrap gap-2"><button className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">Primary action</button><button className="rounded-lg border border-color_3 px-4 py-2.5 text-xs font-semibold">Secondary</button><button className="rounded-lg px-4 py-2.5 text-xs font-semibold text-color_5 hover:bg-color_1">Quiet action</button></div></article>
+          <article data-component-id="SA-DEVELOPER-COMPONENT-CARD" className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Status badges</h3><p className="mt-1 text-xs text-color_5">Small labels make state easy to scan.</p><div className="mt-4 flex flex-wrap gap-2"><span className="rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-600">Active</span><span className="rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600">Pending</span><span className="rounded-full bg-color_3 px-3 py-1.5 text-xs font-semibold text-color_5">Draft</span><span className="rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-600">Blocked</span></div></article>
           <MetricCard label="Metric card" value="1,248" note="Reusable dashboard stat" icon={Activity}/>
           <article className="rounded-2xl border border-color_3 bg-color_2 p-5"><h3 className="text-sm font-bold">Form fields</h3><label className="mt-3 block text-xs font-semibold">Store name<input defaultValue="ShopCraft" className="mt-1 w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm font-normal"/></label></article>
         </div>
