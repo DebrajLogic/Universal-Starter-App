@@ -133,7 +133,7 @@ export function AdminProductsClient({ initialProducts, initialCategories, initia
     finally { setBusy(false); }
   }
 
-  return <section className="space-y-5 py-8">
+  return <section data-component-id="SA-PRODUCTS-LIST" className="space-y-5 py-8">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.25em] text-color_5">Product workspace</p><h1 className="mt-2 font-serif text-4xl">Products</h1><p className="mt-2 text-sm text-color_5">Manage your catalog, stock, visibility, and imports.</p></div><button type="button" onClick={startCreate} className="rounded-full bg-color_6 px-5 py-3 text-sm font-semibold text-white">Add product</button></div>
     {error && <CheckoutNotice tone="warning"><span role="alert">{error}</span></CheckoutNotice>}
     {showForm && <form onSubmit={save} className="space-y-4 rounded-2xl border border-color_3 bg-color_2 p-5"><div className="flex items-center justify-between gap-3"><h2 className="font-semibold">{editing ? "Edit product" : "Add a product"}</h2><button type="button" onClick={() => setShowForm(false)} className="text-xs underline">Close</button></div><ProductEditorFields value={form} categories={categories} onChange={setForm} disabled={busy} /><div className="flex justify-end gap-2"><button type="button" onClick={() => setShowForm(false)} className="rounded-full border border-color_3 px-4 py-2 text-xs font-semibold">Cancel</button><button type="submit" disabled={busy} className="rounded-full bg-color_6 px-5 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? "Saving…" : editing ? "Save changes" : "Create product"}</button></div></form>}
