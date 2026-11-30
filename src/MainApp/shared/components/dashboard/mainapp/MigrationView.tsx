@@ -7,8 +7,10 @@
 import DatabaseMigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/DatabaseMigrationStudio";
 import type { MainAppDashboardViewProps } from "./types";
 
-export function MigrationView(_props: MainAppDashboardViewProps) {
+export function MigrationView({ onMigrationMonitorChange }: MainAppDashboardViewProps) {
   return (
-    <div data-component-id="SA-MAINAPP-DATABASE-MIGRATION-VIEW"><DatabaseMigrationStudio/></div>
+    <div data-component-id="SA-MAINAPP-DATABASE-MIGRATION-VIEW">
+      <DatabaseMigrationStudio embedded onMonitorChange={onMigrationMonitorChange} />
+    </div>
   );
 }
