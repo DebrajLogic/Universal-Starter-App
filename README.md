@@ -151,6 +151,219 @@ The mini-app README documents its database call tree and page-level data flow.
 
 ---
 
+## HOW TO BUILD A DASHBOARD USING THE REUSABLE DASHBOARD
+
+### Build the pages. Don't rebuild the dashboard.
+
+We already have a reusable Dashboard component.
+
+Think of it like a ready-made house:
+
+- The **Dashboard** is the house.
+- The **Sidebar** is the hallway.
+- **Navigation Groups** are the signs that divide the hallway.
+- **Navigation Items** are the doors.
+- **Manager Pages** are the rooms behind those doors.
+
+When we build another dashboard, we don't build the house again. We reuse the existing Dashboard and add the pages it needs.
+
+This keeps dashboards consistent and makes them easier to build and maintain.
+
+### 1. Know the three parts
+
+#### A. The Dashboard Shell
+
+The reusable Dashboard gives us the shared layout, including the sidebar, navigation, and main content area.
+
+**Rule:** Reuse the existing Dashboard shell. Don't make a new sidebar or dashboard layout for every dashboard.
+
+#### B. Navigation Groups
+
+Navigation Groups are the labels that divide the sidebar into clear sections.
+
+For example:
+
+- Infrastructure
+- Platform Management
+- Access & Monitoring
+
+These are group names. They help people find the right tool.
+
+#### C. Navigation Items
+
+Navigation Items are the clickable links inside each group.
+
+For example:
+
+**Infrastructure**
+- Database Manager
+- Authentication Manager
+
+**Platform Management**
+- Mini App Manager
+
+**Access & Monitoring**
+- Users & Roles
+- System Health
+
+When someone clicks a Navigation Item, its page appears in the main content area.
+
+### 2. Create the folder structure first
+
+Before writing page code, create the folders.
+
+Give each manager its own folder. Keep its page and related files together.
+
+Use this structure as the guide:
+
+```text
+dashboard/
+├── Dashboard.tsx
+├── ManagerView.tsx
+├── overview/
+│   └── Overview.tsx
+├── infrastructure/
+│   ├── database-manager/
+│   │   ├── DatabaseManager.tsx
+│   │   ├── DatabaseMigrationStudio.tsx
+│   │   ├── database-migration.actions.ts
+│   │   └── database-usage.actions.ts
+│   └── authentication-manager/
+│       └── AuthenticationManager.tsx
+├── platform-management/
+│   └── mini-app-manager/
+│       └── MiniAppManager.tsx
+└── access-monitoring/
+    ├── users-roles/
+    │   └── UsersRoles.tsx
+    └── system-health/
+        └── SystemHealth.tsx
+```
+
+#### What goes where?
+
+- **Dashboard.tsx** — The entry point for this dashboard feature. It connects the dashboard to the reusable layout.
+- **ManagerView.tsx** — Defines the Navigation Groups and Items, and shows the selected manager page.
+- **overview/** — Holds the main Overview page.
+- **infrastructure/** — Holds managers for technical systems, such as databases and authentication.
+- **platform-management/** — Holds managers for platform tools and mini-apps.
+- **access-monitoring/** — Holds managers for users, roles, and system health.
+
+**One simple rule: one manager, one folder.**
+
+If a manager needs more pages, actions, or helper files, keep them inside that manager's folder. Don't scatter its files across the dashboard.
+
+### 3. Add a new manager in five steps
+
+Let's add a manager called **Notification Manager**.
+
+#### Step 1: Choose its Navigation Group
+
+Decide which group it belongs to. For example, it could sit inside Platform Management.
+
+If no group fits, add a new Navigation Group.
+
+#### Step 2: Create its folder
+
+Create a folder for it inside the right group folder:
+
+```text
+platform-management/
+└── notification-manager/
+```
+
+#### Step 3: Create its main page
+
+Add the page users will see:
+
+```text
+NotificationManager.tsx
+```
+
+#### Step 4: Connect it to the dashboard
+
+Update the dashboard navigation setup and ManagerView:
+
+- Add Notification Manager to the right Navigation Group.
+- Connect its Navigation Item to NotificationManager.tsx.
+- Make sure clicking the item opens the right page.
+
+Keep the existing Dashboard shell. Don't build another one.
+
+#### Step 5: Keep its extra files close
+
+If the manager needs more pages, actions, or helper files, put them in the same folder.
+
+For example:
+
+```text
+notification-manager/
+├── NotificationManager.tsx
+├── NotificationTemplates.tsx
+├── notification.actions.ts
+└── notification.helpers.ts
+```
+
+Now all its files are easy to find.
+
+### 4. Build each manager page
+
+Keep each manager page self-contained.
+
+For example, Database Manager has its own tabs:
+
+- Databases
+- App Databases
+- Data Migration
+- Usage
+
+These tabs belong to Database Manager. They are not sidebar Navigation Groups.
+
+Keep the two jobs separate:
+
+- **Sidebar Navigation Items** take users to another manager.
+- **Manager Tabs** take users to another section inside the same manager.
+
+A manager can have its own tabs, forms, tables, charts, buttons, modals, and actions. It should not create another dashboard shell.
+
+### 5. Rules to follow every time
+
+1. **Reuse the Dashboard shell.** Don't rebuild the sidebar or main layout.
+2. **Give each manager its own folder.**
+3. **Use Navigation Groups** to organize sidebar items.
+4. **Keep manager tabs inside their manager.**
+5. **Keep related files together.** Pages, actions, and helpers belong in the manager's folder.
+6. **Make every page mobile-friendly.** It must work on small screens too.
+7. **Protect working pages.** Add new features without changing unrelated code.
+8. **Keep access checks on the server.** Hiding a sidebar item is not a security check.
+9. **Keep Dashboard.tsx and ManagerView.tsx focused.** They connect the dashboard and its pages. They should not hold all the manager logic.
+
+### 6. Dashboard checklist
+
+Before calling a dashboard complete, check each item:
+
+- [ ] Reuse the existing Dashboard shell.
+- [ ] Create the dashboard folder structure.
+- [ ] Give each manager its own folder.
+- [ ] Add the right Navigation Groups.
+- [ ] Add the right Navigation Items.
+- [ ] Connect every item to its manager page.
+- [ ] Keep each manager's tabs inside its own page.
+- [ ] Keep related files inside the manager's folder.
+- [ ] Check every page on a small screen.
+- [ ] Check that existing managers still work.
+- [ ] Keep server-side access checks in place.
+
+### The golden rule
+
+**Build new rooms. Don't rebuild the house.**
+
+The reusable Dashboard handles the shared layout. Navigation Groups organize the managers. Each manager's folder holds its pages and supporting files.
+
+Follow this process every time, and building the next dashboard becomes a clear, repeatable job.
+
+---
+
 ## Shared UI and theme tokens
 
 MainApp components live in `src/MainApp/ui/` and are exported through `src/MainApp/index.ts`.
