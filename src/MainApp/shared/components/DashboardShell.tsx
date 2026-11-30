@@ -178,7 +178,7 @@ export function DashboardShell({
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
           {enabled.header && (
-            <header className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+            <header data-component="DashboardShellHeader" data-source="src/MainApp/shared/components/DashboardShell.tsx" className="mb-0 flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
               <div className="flex min-w-0 items-start gap-3">
                 {showMobileDrawer && <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open dashboard navigation" className="mt-1 rounded-lg border border-color_3 p-2 text-color_5 lg:hidden"><Menu size={18}/></button>}
                 <div>
