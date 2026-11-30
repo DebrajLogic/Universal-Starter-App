@@ -148,8 +148,8 @@ export async function runManagedDatabaseOperation(input: {
       snapshots.push({ collection, records });
     }
 
-    // Copy only adds missing IDs. Update and Move replace matching destination
-    // records with the source version. Destination-only records are kept.
+    // Copy and Move upsert every source record. Update changes only IDs already
+    // present at the destination. Destination-only records are always kept.
     for (const { collection, records } of snapshots) {
       const summary: ManagedMigrationResult = {
         collection, transferredCount: 0, status: "failed", targetCounts: {},
