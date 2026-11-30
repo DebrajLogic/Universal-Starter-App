@@ -81,7 +81,7 @@ export function DashboardLabBulkProducts() {
       <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold">Product JSON</h3>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { void navigator.clipboard.writeText(AI_PROMPT).then(() => notify.success("AI prompt copied."), () => notify.error("Could not copy the prompt.")); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Copy AI prompt</button>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { void navigator.clipboard.writeText(AI_PROMPT).then(() => notify.success("AI prompt copied."), () => notify.error("Could not copy the prompt.")); }} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Add with AI · Copy prompt</button>
           <button type="button" onClick={() => setJson(EXAMPLE)} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold">Load example</button></div>
         </div>
         <textarea value={json} onChange={event => setJson(event.target.value)} rows={18} spellCheck={false} placeholder={EXAMPLE} className="mt-4 w-full rounded-xl border border-color_3 bg-color_1 p-4 font-mono text-xs leading-6" />
