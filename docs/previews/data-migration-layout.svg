@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="980" viewBox="0 0 1440 980" role="img" aria-labelledby="title desc">
+  <title id="title">Data Migration desktop layout</title>
+  <desc id="desc">Pixel-specified desktop design with the migration workspace on the left and a live migration monitor drawer on the right.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f4f6fa}.panel{fill:#fff;stroke:#dce2ea;stroke-width:1.5}.muted{fill:#64748b}.ink{fill:#172033}.small{font:14px Inter,Arial,sans-serif}.tiny{font:12px Inter,Arial,sans-serif}.body{font:16px Inter,Arial,sans-serif}.label{font:600 13px Inter,Arial,sans-serif;letter-spacing:1.1px}.heading{font:700 30px Inter,Arial,sans-serif}.subheading{font:650 17px Inter,Arial,sans-serif}.bold{font-weight:650}.pill{font:600 12px Inter,Arial,sans-serif}
+    </style>
+  </defs>
+  <rect class="bg" width="1440" height="980"/>
+  <rect x="0" y="0" width="1440" height="68" fill="#fff"/>
+  <path d="M0 68H1440" stroke="#e2e8f0"/>
+  <text x="42" y="42" class="body ink bold">UNIVERSAL STARTER APP</text>
+  <text x="1395" y="42" text-anchor="end" class="small muted">SUPER ADMIN  /  DATABASE MANAGER</text>
+
+  <text x="48" y="125" class="heading ink">Data Migration</text>
+  <text x="48" y="155" class="small muted">Move data between connected databases.</text>
+  <rect x="1275" y="105" width="116" height="30" rx="15" fill="#dcfce7"/>
+  <text x="1333" y="125" text-anchor="middle" class="pill" fill="#166534">Simple view</text>
+
+  <!-- Main workspace: 956px -->
+  <rect x="48" y="188" width="956" height="742" rx="18" class="panel"/>
+  <text x="76" y="225" class="label muted">DATABASE ROUTE</text>
+
+  <!-- From card -->
+  <rect x="76" y="246" width="444" height="174" rx="14" class="panel"/>
+  <text x="100" y="276" class="label muted">FROM</text>
+  <text x="496" y="276" text-anchor="end" class="tiny muted">SOURCE DATABASE</text>
+  <circle cx="111" cy="320" r="15" fill="#eef2f7"/>
+  <ellipse cx="111" cy="315" rx="8" ry="3" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <path d="M103 315v10c0 4 16 4 16 0v-10M103 320c0 4 16 4 16 0" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <text x="140" y="326" class="subheading ink">Local JSON</text>
+  <rect x="100" y="344" width="84" height="23" rx="11.5" fill="#dcfce7"/>
+  <text x="142" y="360" text-anchor="middle" class="pill" fill="#166534">Connected</text>
+  <rect x="100" y="379" width="396" height="28" rx="7" fill="#fff" stroke="#cbd5e1"/>
+  <text x="116" y="398" class="tiny ink">Select source</text>
+  <path d="m476 390 6 6 6-6" fill="none" stroke="#64748b" stroke-width="1.5"/>
+
+  <!-- To card -->
+  <rect x="540" y="246" width="436" height="174" rx="14" class="panel"/>
+  <text x="564" y="276" class="label muted">TO</text>
+  <text x="952" y="276" text-anchor="end" class="tiny muted">DESTINATION DATABASE</text>
+  <circle cx="575" cy="320" r="15" fill="#eef2f7"/>
+  <ellipse cx="575" cy="315" rx="8" ry="3" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <path d="M567 315v10c0 4 16 4 16 0v-10M567 320c0 4 16 4 16 0" fill="none" stroke="#475569" stroke-width="1.5"/>
+  <text x="604" y="326" class="subheading ink">Appwrite</text>
+  <rect x="564" y="344" width="84" height="23" rx="11.5" fill="#dcfce7"/>
+  <text x="606" y="360" text-anchor="middle" class="pill" fill="#166534">Connected</text>
+  <rect x="564" y="379" width="388" height="28" rx="7" fill="#fff" stroke="#cbd5e1"/>
+  <text x="580" y="398" class="tiny ink">Select destination</text>
+  <path d="m932 390 6 6 6-6" fill="none" stroke="#64748b" stroke-width="1.5"/>
+
+  <!-- Liquid selector -->
+  <text x="76" y="470" class="subheading ink">Choose action</text>
+  <text x="76" y="493" class="tiny muted">Select an operation to prepare the transfer.</text>
+  <rect x="76" y="512" width="900" height="76" rx="16" fill="#f1f5f9"/>
+  <rect x="82" y="518" width="218" height="64" rx="13" fill="#16a34a"/>
+  <text x="191" y="546" text-anchor="middle" class="body" fill="#fff" font-weight="650">COPY</text>
+  <text x="191" y="566" text-anchor="middle" class="tiny" fill="#fff">Duplicate records</text>
+  <text x="409" y="551" text-anchor="middle" class="body muted">MOVE</text>
+  <text x="630" y="551" text-anchor="middle" class="body muted">UPDATE</text>
+  <text x="850" y="551" text-anchor="middle" class="body muted">DELETE</text>
+  <text x="76" y="613" class="tiny muted">The active liquid highlight stretches and settles as the selected action changes.</text>
+
+  <!-- Scope -->
+  <text x="76" y="665" class="subheading ink">Data scope</text>
+  <rect x="76" y="682" width="144" height="36" rx="8" fill="#e8eef8" stroke="#94a3b8"/>
+  <text x="148" y="705" text-anchor="middle" class="small ink bold">Full database</text>
+  <rect x="230" y="682" width="138" height="36" rx="8" fill="#fff" stroke="#cbd5e1"/>
+  <text x="299" y="705" text-anchor="middle" class="small muted">One mini-app</text>
+  <text x="76" y="747" class="tiny muted">Choose all collections or limit the operation to one mini-app.</text>
+
+  <!-- Slide control -->
+  <text x="76" y="800" class="subheading ink">Ready to copy?</text>
+  <rect x="76" y="818" width="900" height="64" rx="32" fill="#dcfce7"/>
+  <rect x="82" y="824" width="52" height="52" rx="26" fill="#16a34a"/>
+  <path d="M102 850h15m-6-6 6 6-6 6" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="545" y="857" text-anchor="middle" class="body" fill="#166534" font-weight="650">Slide to copy</text>
+  <text x="526" y="907" text-anchor="middle" class="tiny muted">Drag the handle all the way across to start the operation.</text>
+
+  <!-- Right drawer -->
+  <rect x="1028" y="188" width="364" height="742" rx="18" class="panel"/>
+  <text x="1056" y="229" class="subheading ink">Migration monitor</text>
+  <rect x="1290" y="207" width="78" height="25" rx="12.5" fill="#dbeafe"/>
+  <text x="1329" y="224" text-anchor="middle" class="pill" fill="#1d4ed8">Running</text>
+  <path d="M1056 250H1364" stroke="#e2e8f0"/>
+  <circle cx="1210" cy="333" r="35" fill="none" stroke="#dbeafe" stroke-width="6"/>
+  <path d="M1210 298a35 35 0 0 1 34 27" fill="none" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
+  <text x="1210" y="395" text-anchor="middle" class="subheading ink">Copying your data</text>
+  <text x="1210" y="420" text-anchor="middle" class="tiny muted">The status updates when the operation finishes.</text>
+  <path d="M1056 449H1364" stroke="#e2e8f0"/>
+  <text x="1056" y="480" class="label muted">OPERATION DETAILS</text>
+  <text x="1056" y="516" class="small muted">Action</text><text x="1364" y="516" text-anchor="end" class="small ink bold">Copy</text>
+  <text x="1056" y="550" class="small muted">Source</text><text x="1364" y="550" text-anchor="end" class="small ink bold">Local JSON</text>
+  <text x="1056" y="584" class="small muted">Destination</text><text x="1364" y="584" text-anchor="end" class="small ink bold">Appwrite</text>
+  <text x="1056" y="618" class="small muted">Data scope</text><text x="1364" y="618" text-anchor="end" class="small ink bold">Full database</text>
+  <path d="M1056 646H1364" stroke="#e2e8f0"/>
+  <text x="1056" y="679" class="label muted">LIVE STATUS</text>
+  <rect x="1056" y="698" width="308" height="86" rx="10" fill="#eff6ff"/>
+  <circle cx="1080" cy="725" r="7" fill="#2563eb"/>
+  <text x="1098" y="730" class="small ink bold">Operation in progress</text>
+  <text x="1072" y="756" class="tiny muted">The real result appears here after processing.</text>
+  <text x="1056" y="833" class="tiny muted">On completion: green tick or red cross,</text>
+  <text x="1056" y="852" class="tiny muted">message, processed count and failed count.</text>
+  <text x="1056" y="902" class="tiny muted">Desktop drawer width: 364px</text>
+</svg>
