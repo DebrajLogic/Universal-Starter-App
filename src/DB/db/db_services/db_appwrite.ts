@@ -372,6 +372,76 @@ function toStoredPayload(data: Record<string, unknown>): { payload: string } {
   return { payload: JSON.stringify(sanitizePayload(data)) };
 }
 
+const requiredColumnCache = new Map<string, Promise<string[]>>();
+
+async function getRequiredColumns(databaseId: string, tableId: string): Promise<string[]> {
+  const cacheKey = databaseId + ":" + tableId;
+  const cached = requiredColumnCache.get(cacheKey);
+  if (cached) return cached;
+
+  const request = (async () => {
+    const endpoint = process.env.APPWRITE_ENDPOINT?.replace(/\\/$/, "");
+    const projectId = process.env.APPWRITE_PROJECT_ID;
+    const apiKey = process.env.APPWRITE_API_KEY;
+    if (!endpoint || !projectId || !apiKey) {
+      throw new Error("Appwrite connection settings are incomplete.");
+    }
+
+    const url = endpoint + "/tablesdb/" + encodeURIComponent(databaseId) +
+      "/tables/" + encodeURIComponent(tableId) + "/columns?queries%5B%5D=limit(100)";
+    const response = await fetch(url, {
+      headers: {
+        "X-Appwrite-Project": projectId,
+        "X-Appwrite-Key": apiKey,
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      throw new Error("Could not read Appwrite columns for table \"" + tableId +
+        "\" (HTTP " + response.status + ").");
+    }
+
+    const body = await response.json() as {
+      columns?: Array<{ key?: string; required?: boolean }>;
+    };
+    return (body.columns ?? [])
+      .filter((column) => column.required === true && typeof column.key === "string")
+      .map((column) => column.key!)
+      .filter((key) => key !== "payload");
+  })().catch((error) => {
+    requiredColumnCache.delete(cacheKey);
+    throw error;
+  });
+
+  requiredColumnCache.set(cacheKey, request);
+  return request;
+}
+
+async function toAppwriteRowData(
+  databaseId: string,
+  tableId: string,
+  record: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const payload = sanitizePayload(record);
+  const data: Record<string, unknown> = {
+    payload: JSON.stringify(payload),
+  };
+
+  for (const key of await getRequiredColumns(databaseId, tableId)) {
+    const value = record[key] ?? payload[key];
+    if (value === undefined || value === null) {
+      throw new Error(
+        'Appwrite table "' + tableId + '" requires field "' + key +
+        '", but record "' + String(record.id ?? "new") + '" does not contain it. ' +
+        "Add the field to the source record or make the Appwrite column optional."
+      );
+    }
+    data[key] = value;
+  }
+
+  return data;
+}
+
 // ============================================================================
 // 6. APPWRITE TABLESDB ADAPTER
 // ============================================================================
@@ -453,9 +523,8 @@ export const db_appwrite: DbContract = {
   ): Promise<T & BaseRecord> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
-    const stored = toStoredPayload(data as Record<string, unknown>);
-
     return executeWithTable(databaseId, tableId, async (tablesDB) => {
+      const stored = await toAppwriteRowData(databaseId, tableId, data as Record<string, unknown>);
       const row = await tablesDB.createRow({
         databaseId,
         tableId,
@@ -482,11 +551,12 @@ export const db_appwrite: DbContract = {
         ...sanitizePayload(data as Record<string, unknown>),
       };
 
+      const stored = await toAppwriteRowData(databaseId, tableId, merged);
       const row = await tablesDB.updateRow({
         databaseId,
         tableId,
         rowId,
-        data: { payload: JSON.stringify(merged) },
+        data: stored,
       });
       return normalizeRow<T & BaseRecord>(row);
     });
@@ -520,8 +590,8 @@ export async function upsertAppwriteRecord(collection: string, record: BaseRecor
   delete payload.id;
   delete payload._id;
   delete payload.$id;
-  const data = { payload: JSON.stringify(payload) };
   await executeWithTable(databaseId, tableId, async (tablesDB) => {
+    const data = await toAppwriteRowData(databaseId, tableId, record as unknown as Record<string, unknown>);
     try {
       await tablesDB.createRow({ databaseId, tableId, rowId, data });
     } catch (error) {
