@@ -56,13 +56,13 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
           await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
         }
       }
-      await trackRequest({
+      void trackRequest({
         timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
         collection, operation, ok: true, durationMs: Date.now() - startedAt,
       }).catch((error) => console.error("[MainApp] Could not save database usage event.", error));
       return result;
     } catch (error) {
-      await trackRequest({
+      void trackRequest({
         timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
         collection, operation, ok: false, durationMs: Date.now() - startedAt,
       }).catch((trackingError) => console.error("[MainApp] Could not save database usage event.", trackingError));
