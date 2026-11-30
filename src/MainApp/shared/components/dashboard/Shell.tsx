@@ -13,6 +13,7 @@ import type { LucideIcon } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { MainContent } from "./MainContent";
+import type { ContentPadding } from "./MainContent";
 import { SubTabs } from "./SubTabs";
 import { RightDrawer } from "./RightDrawer";
 import { Footer } from "./Footer";
@@ -62,6 +63,8 @@ export type ShellProps = {
   rightDrawerSlot?: ReactNode;
   footerSlot?: ReactNode;
   features?: DashboardFeatures;
+  /** Responsive padding inside the main content area. Defaults to the existing spacing. */
+  contentPadding?: ContentPadding;
   /** Fill a height-constrained parent when the host app provides its own header and footer. */
   heightMode?: "viewport" | "parent";
   /** Set from a server-checked session when the page already knows the role. */
@@ -113,6 +116,7 @@ export function Shell({
   rightDrawerSlot,
   footerSlot,
   features,
+  contentPadding = "default",
   heightMode = "viewport",
   isSuperAdmin: superAdminOverride,
   activeItemId,
@@ -197,7 +201,10 @@ export function Shell({
             <SubTabs tabs={subTabs} activeValue={activeSubTab} accent="var(--dashboard-accent)" />
           )}
 
-          <MainContent rightDrawer={showRightDrawer ? <RightDrawer>{rightDrawerSlot}</RightDrawer> : undefined}>
+          <MainContent
+            padding={contentPadding}
+            rightDrawer={showRightDrawer ? <RightDrawer>{rightDrawerSlot}</RightDrawer> : undefined}
+          >
             {children}
           </MainContent>
 
