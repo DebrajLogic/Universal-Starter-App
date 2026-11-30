@@ -225,27 +225,22 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
           <div className="grid min-w-0 grid-cols-1">
             <section className="min-w-0 space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:px-7 lg:py-7">
               <div className="grid min-w-0 gap-4 md:grid-cols-2">
-                <div className="relative min-w-0 rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:p-5">
-                  <div className="mb-5 flex items-center justify-between">
+                <div className="relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:min-h-[198px] sm:p-5">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">FROM</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-color_2 px-2.5 py-1 text-[10px] font-semibold text-color_5"><ArrowRight size={11}/> Source</span>
+                    <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (sourceInfo?.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
+                      <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
+                      {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Not selected"}
+                    </span>
                   </div>
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5 shadow-sm"><Database size={20}/></div>
+                  <div className="mt-5 flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5"><Database size={20}/></div>
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium text-color_5">Source database</p>
                       <p className="mt-1 truncate text-lg font-bold tracking-tight text-color_4">{sourceInfo?.name ?? "Choose a database"}</p>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-color_5">
-                        <span className="inline-flex items-center gap-1.5 font-semibold">
-                          <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
-                          {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Not selected"}
-                        </span>
-                        {sourceInfo && <span>{formatCount(sourceInfo.collectionCount)} collections</span>}
-                        {sourceInfo && <span>{formatCount(sourceInfo.recordCount)} records</span>}
-                      </div>
                     </div>
                   </div>
-                  <div className="relative mt-5 border-t border-color_3 pt-4">
+                  <div className="relative mt-auto pt-5">
                     <button type="button" aria-expanded={sourcePickerOpen} onClick={() => { setSourcePickerOpen((open) => !open); setDestinationPickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
                       <span className="inline-flex min-w-0 items-center gap-2"><Database size={15} className="shrink-0 text-color_5"/><span className="truncate">{sourceInfo ? "Change source database" : "Select source database"}</span></span>
                       <ArrowRight size={14} className="shrink-0 rotate-90 text-color_5"/>
@@ -262,28 +257,28 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                   </div>
                 </div>
 
-                <div className="relative min-w-0 rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:p-5">
-                  <div className="mb-5 flex items-center justify-between">
+                <div className="relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border border-color_3 bg-color_1/50 p-4 sm:min-h-[198px] sm:p-5">
+                  <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">TO</span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-color_2 px-2.5 py-1 text-[10px] font-semibold text-color_5"><ArrowRight size={11}/> Destination</span>
+                    <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (targets.length ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
+                      <span className={"h-1.5 w-1.5 rounded-full " + (targets.length ? "bg-emerald-500" : "bg-color_5")}/>
+                      {targets.length ? "Connected" : "Not selected"}
+                    </span>
                   </div>
-                  {mode === "delete" ? <div className="flex min-h-[112px] items-center gap-3 rounded-xl border border-dashed border-color_3 bg-color_2/60 p-4 text-xs text-color_5"><Trash2 size={18} className="shrink-0"/>Delete runs on the source database only. No destination is needed.</div> : <>
-                    <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5 shadow-sm"><Database size={20}/></div>
+                  {mode === "delete" ? <div className="mt-5 flex flex-1 items-center gap-3 rounded-xl border border-dashed border-color_3 bg-color_2/60 p-4 text-xs text-color_5"><Trash2 size={18} className="shrink-0"/>Delete runs on the source database only. No destination is needed.</div> : <>
+                    <div className="mt-5 flex min-w-0 items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5"><Database size={20}/></div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-medium text-color_5">Destination</p>
-                        {targets.length ? targets.map((key) => {
-                          const info = inventory.find((item) => item.key === key);
-                          return <div key={key} className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                            <p className="truncate text-lg font-bold tracking-tight text-color_4">{info?.name ?? LABELS[key]}</p>
-                            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-color_5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"/>Connected</span>
-                            {info && <span className="text-[11px] text-color_5">{formatCount(info.collectionCount)} collections</span>}
-                          </div>;
-                        }) : <p className="mt-1 text-lg font-bold tracking-tight text-color_4">Choose a database</p>}
-                        {targets.length > 1 && <p className="mt-1 text-[10px] text-color_5">Up to two destinations selected</p>}
+                        {targets.length ? <div className="mt-1 flex min-w-0 flex-wrap gap-2">
+                          {targets.map((key) => {
+                            const info = inventory.find((item) => item.key === key);
+                            return <span key={key} className="max-w-full truncate text-lg font-bold tracking-tight text-color_4">{info?.name ?? LABELS[key]}</span>;
+                          })}
+                        </div> : <p className="mt-1 text-lg font-bold tracking-tight text-color_4">Choose a database</p>}
                       </div>
                     </div>
-                    <div className="relative mt-5 border-t border-color_3 pt-4">
+                    <div className="relative mt-auto pt-5">
                       <button type="button" aria-expanded={destinationPickerOpen} onClick={() => { setDestinationPickerOpen((open) => !open); setSourcePickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
                         <span className="inline-flex min-w-0 items-center gap-2"><Database size={15} className="shrink-0 text-color_5"/><span className="truncate">{targets.length ? "Manage destination databases" : "Select destination database"}</span></span>
                         <ArrowRight size={14} className="shrink-0 rotate-90 text-color_5"/>
@@ -292,9 +287,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                         {inventory.map((item) => {
                           const checked = targets.includes(item.key);
                           const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
-                          return <button key={item.key} type="button" role="option" aria-selected={checked} disabled={disabled} onClick={() => { toggleTarget(item.key, !checked); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
+                          return <button key={item.key} type="button" role="option" aria-selected={checked} disabled={disabled} onClick={() => { toggleTarget(item.key, !checked); setDestinationPickerOpen(false); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
                             <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span className="truncate">{item.name}</span></span>
-                            <span className="shrink-0 text-[10px]">{!item.connected ? "Unavailable" : item.key === source ? "Source database" : checked ? "Selected" : "Connected"}</span>
+                            <span className={"shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (!item.connected ? "bg-red-500/10 text-red-600 dark:text-red-400" : item.key === source ? "bg-color_3 text-color_5" : checked ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_3 text-color_5")}>{!item.connected ? "Unavailable" : item.key === source ? "Source" : checked ? "Selected" : "Connected"}</span>
                           </button>;
                         })}
                         <p className="px-3 pb-1 pt-2 text-[10px] text-color_5">Select up to two connected databases. Select again to remove one.</p>
