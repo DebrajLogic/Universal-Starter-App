@@ -14,6 +14,13 @@ function toActionError(error: unknown, fallback: string): ActionError {
 async function requireAdmin() {
   const user = await localJsonAuth.getCurrentUser();
   if (!user || (user.role !== "admin" && user.role !== "super_admin")) throw new Error("Only a MainApp admin can change provider settings.");
+  return user;
+}
+
+async function requireSuperAdmin() {
+  const user = await localJsonAuth.getCurrentUser();
+  if (!user || user.role !== "super_admin") throw new Error("Only a super admin can change provider availability.");
+  return user;
 }
 export async function getActiveProviderSettings(): Promise<ActiveProviderSettings | ActionError> {
   try { return await providerSettings.get(); }
@@ -23,6 +30,8 @@ export async function selectMainAppDatabase(database: ActiveProviderSettings["da
   try {
     await requireAdmin();
     if (database !== "local-json" && database !== "appwrite" && database !== "mongodb") throw new Error("This database provider is not supported.");
+    const settings = await providerSettings.get();
+    if (!settings.availableDatabases.includes(database)) throw new Error("This database provider is disabled by the super admin.");
     if (database === "local-json") {
       const { localJsonDb } = await import("./local-db");
       await localJsonDb.getAll("diagnostics");
@@ -35,6 +44,21 @@ export async function selectMainAppDatabase(database: ActiveProviderSettings["da
     return await providerSettings.setDatabase(database);
   } catch (error) { return toActionError(error, "Could not change the database provider."); }
 }
+export async function setDatabaseProviderAvailability(database: ActiveProviderSettings["database"], enabled: boolean) {
+  try {
+    await requireSuperAdmin();
+    if (database !== "local-json" && database !== "appwrite" && database !== "mongodb") throw new Error("This database provider is not supported.");
+    const current = await providerSettings.get();
+    if (!enabled && current.database === database) throw new Error("Switch MainApp to another database before disabling this provider.");
+    if (!enabled && Object.entries(current.miniApps).some(([, setting]) => setting.database === database)) {
+      throw new Error("Move mini-apps using this database to another provider before disabling it.");
+    }
+    const next = await providerSettings.setDatabaseAvailability(database, enabled);
+    revalidatePath("/");
+    return { ok: true as const, availableDatabases: next.availableDatabases };
+  } catch (error) { return toActionError(error, "Could not update database availability."); }
+}
+
 export async function selectMainAppAuth(auth: ActiveProviderSettings["auth"]) {
   try {
     await requireAdmin();
@@ -68,6 +92,9 @@ export async function updateMiniAppRuntimeSettings(
       throw new Error("This authentication provider is not configured.");
     }
     const global = await providerSettings.get();
+    if (patch.database && !global.availableDatabases.includes(patch.database)) {
+      throw new Error("This database provider is disabled by the super admin.");
+    }
     if (patch.database === "appwrite") await db_appwrite.getAll("content");
     if (patch.database === "mongodb") { const { db_mongodb } = await import("@/DB/db/db_services/db_mongodb"); await db_mongodb.getAll("usa_provider_check"); }
     const settings = await providerSettings.setMiniApp(appId, patch, {
