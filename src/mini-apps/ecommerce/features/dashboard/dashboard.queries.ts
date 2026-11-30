@@ -6,6 +6,7 @@ import { ProductSchema } from "../products/products.types";
 import { OrderSchema } from "../orders/orders.types";
 import { ReviewSchema } from "../reviews/reviews.types";
 import { notifications } from "@/shared/notifications";
+import { getNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 
 const ORDER_STATUSES: DashboardLabOrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 
@@ -23,12 +24,13 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
 
   // Read each collection once. The Playground uses these records for its live
   // dashboard views and admin controls, with the existing Ecommerce schemas.
-  const [rawProducts, rawOrders, rawReviews, rawCategories, accountNotifications] = await Promise.all([
+  const [rawProducts, rawOrders, rawReviews, rawCategories, accountNotifications, notificationPreferences] = await Promise.all([
     db.getAll<unknown>("ecom_products"),
     db.getAll<unknown>("ecom_orders"),
     db.getAll<unknown>("ecom_reviews"),
     db.getAll<{ name?: string }>("ecom_categories"),
     notifications.getForUser(user.id),
+    getNotificationPreferences(),
   ]);
 
   const products = rawProducts.flatMap((row) => {
@@ -165,6 +167,7 @@ export async function getDashboardLabData(): Promise<DashboardLabData> {
       })),
     })),
     accountNotifications,
+    notificationPreferences,
     recentOrders: orders.map((order) => ({
       id: order.id,
       customerName: order.customer_name || "Customer",
