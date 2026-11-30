@@ -11,7 +11,7 @@ export const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
 };
 
 export function orderStatusPillClassName(status: OrderStatus) {
-  return "inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold capitalize leading-none " + ORDER_STATUS_STYLES[status];
+  return "inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize leading-none " + ORDER_STATUS_STYLES[status];
 }
 
 const PROGRESS_STAGES: Exclude<OrderStatus, "cancelled">[] = [
