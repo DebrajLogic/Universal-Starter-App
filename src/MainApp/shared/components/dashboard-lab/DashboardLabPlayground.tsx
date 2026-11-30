@@ -270,11 +270,11 @@ export function DashboardLabPlayground({
   return (
     <DashboardLabShell
       brandName="ShopCraft"
-      brandSubtitle="Ecommerce · Dashboard Lab"
+      brandSubtitle="Ecommerce · Admin workspace"
       brandIcon={LayoutDashboard}
       title={titleMap[activeTab]}
-      eyebrow="Private experimental workspace"
-      description="A new shared dashboard, now connected to your live store data."
+      eyebrow="Store management"
+      description="Manage products, orders, customer feedback, and store performance in one place."
       navGroups={navGroups}
       subTabs={storeTabs}
       tabParam="tab"
