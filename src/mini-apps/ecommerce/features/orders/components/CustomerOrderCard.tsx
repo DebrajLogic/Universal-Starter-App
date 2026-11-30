@@ -89,28 +89,23 @@ export function CustomerOrderCard({
   return (
     <article
       className={
-        "mb-3 rounded-2xl border transition-colors last:mb-0 " + (compactRows ? "p-3 sm:p-4 " : "p-4 sm:p-5 ") +
-        (expanded
-          ? "border-color_6/40 bg-color_2/80 shadow-sm ring-1 ring-color_6/10"
-          : "border-color_3/70 bg-color_2/35 hover:bg-color_2/60")
+        "mb-3 overflow-hidden rounded-2xl border transition " +
+        (expanded ? "border-color_6/50 bg-color_2" : "border-color_3 bg-color_2/60")
       }
     >
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="flex w-full flex-wrap items-center justify-between gap-3 text-left"
+        className={"flex w-full flex-wrap items-center justify-between gap-3 text-left transition-colors hover:bg-color_1/60 " + (compactRows ? "p-3" : "p-4 sm:p-5")}
       >
         <div className="min-w-0 flex-1">
           <p className="font-semibold">Order #{order.id.slice(0, 8)}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <p className="text-xs text-color_5">
-              {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
-              {" · "}
-              {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
-            </p>
-            <StatusPill status={order.status} />
-          </div>
+          <p className="mt-1 text-xs text-color_5">
+            {order.created_at ? new Date(order.created_at).toLocaleString() : "Date unavailable"}
+            {" · "}
+            {order.items.reduce((sum, item) => sum + item.quantity, 0)} items
+          </p>
           <div className="mt-3 flex items-center gap-2">
             {order.items.slice(0, 3).map((item, index) => (
               <div
@@ -141,17 +136,16 @@ export function CustomerOrderCard({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-3">
-          <strong>{money(order.total)}</strong>
-          <ChevronDown size={17} className={"transition-transform " + (expanded ? "rotate-180" : "")} />
+          <StatusPill status={order.status} />
+          <strong className="whitespace-nowrap text-sm">{money(order.total)}</strong>
+          <ChevronDown size={17} className={"text-color_5 transition-transform " + (expanded ? "rotate-180" : "")} />
         </div>
       </button>
 
-      {!["delivered", "cancelled"].includes(order.status) && <OrderProgress status={order.status} />}
-
       {expanded && (
-        <div className="mt-4 border-t border-color_3 pt-4">
-          <h3 className="text-sm font-semibold">Order details</h3>
-          <div className="mt-3 space-y-3">
+        <div className="border-t border-color_3 px-4 py-4 sm:px-5">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-color_5">Items in this order</h3>
+          <div className="mt-3 divide-y divide-color_3">
             {order.items.map((item, index) => {
               const ownReview = ownReviewFor(item);
               const hasReview = Boolean(ownReview);
@@ -160,8 +154,8 @@ export function CustomerOrderCard({
 
               return (
                 <div key={item.product_id + index}>
-                  <div className="flex items-center gap-3">
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-color_2">
+                  <div className="flex items-center gap-3 py-3">
+                    <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-color_2">
                       <ProductArt
                         product={{
                           id: item.product_id,
