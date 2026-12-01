@@ -85,7 +85,7 @@ function DatabaseSizeCylinder({
   fillLevel: number;
   status?: string;
 }) {
-  const ready = bytes !== null && bytes !== undefined;
+  const hasLiquid = fillLevel > 0;
 
   return (
     <div
@@ -100,9 +100,9 @@ function DatabaseSizeCylinder({
         <div
           className="absolute inset-x-0 bottom-0 rounded-b-[39px]"
           style={{
-            height: (ready ? fillLevel : 0) + "%",
+            height: fillLevel + "%",
             background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)",
-            opacity: ready ? 0.88 : 0,
+            opacity: hasLiquid ? 0.88 : 0,
             transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
           }}
         >
