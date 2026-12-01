@@ -28,6 +28,7 @@ export type DatabaseSize = {
 };
 
 type UsageData = {
+  schemaVersion: number;
   autoCalculate: boolean;
   events: UsageEvent[];
   sizes: Partial<Record<UsageProvider, DatabaseSize>>;
@@ -35,7 +36,12 @@ type UsageData = {
 
 // Keep tracker data outside the measured providers so the tracker never counts itself.
 const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "database-usage.json");
-const EMPTY: UsageData = { autoCalculate: true, events: [], sizes: {} };
+const EMPTY: UsageData = {
+  schemaVersion: 2,
+  autoCalculate: true,
+  events: [],
+  sizes: {},
+};
 
 const globalQueue = globalThis as typeof globalThis & { __databaseUsageQueue?: Promise<void> };
 let queue = globalQueue.__databaseUsageQueue ?? Promise.resolve();
@@ -54,10 +60,26 @@ async function readData(): Promise<UsageData> {
   await mkdir(path.dirname(FILE_PATH), { recursive: true });
   try {
     const parsed = JSON.parse(await readFile(FILE_PATH, "utf8")) as Partial<UsageData>;
+    const sizes =
+      parsed.sizes && typeof parsed.sizes === "object"
+        ? parsed.sizes
+        : {};
+
+    // Rebuild old snapshots once so app totals match their database totals.
+    if (parsed.schemaVersion !== 2) {
+      for (const size of Object.values(sizes)) {
+        if (size) size.status = "needs-recalculation";
+      }
+    }
+
     return {
-      autoCalculate: typeof parsed.autoCalculate === "boolean" ? parsed.autoCalculate : true,
+      schemaVersion: 2,
+      autoCalculate:
+        typeof parsed.autoCalculate === "boolean"
+          ? parsed.autoCalculate
+          : true,
       events: Array.isArray(parsed.events) ? parsed.events : [],
-      sizes: parsed.sizes && typeof parsed.sizes === "object" ? parsed.sizes : {},
+      sizes,
     };
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
@@ -88,15 +110,65 @@ export async function trackRequest(event: UsageEvent): Promise<void> {
   });
 }
 
-/** Apply a record-size difference only after its database write succeeds. */
-export async function trackSize(provider: UsageProvider, byteChange: number, recordChange: number): Promise<void> {
+/** Keep the database total and its owning app total in sync after a write. */
+export async function trackSize(
+  provider: UsageProvider,
+  appId: string,
+  byteChange: number,
+  recordChange: number,
+): Promise<void> {
   if (!Number.isFinite(byteChange) || !Number.isFinite(recordChange)) return;
+
   await locked(async () => {
     const data = await readData();
     const current = data.sizes[provider];
+
     if (!current || current.status !== "ready") return;
-    current.bytes = Math.max(0, current.bytes + byteChange);
-    current.records = Math.max(0, current.records + recordChange);
+
+    // A saved total without app details cannot be updated safely.
+    if (!current.byApp) {
+      current.status = "needs-recalculation";
+      current.updatedAt = Date.now();
+      await writeData(data);
+      return;
+    }
+
+    const appUsage = current.byApp;
+    const appEntry = appUsage.find((item) => item.appId === appId);
+
+    // A negative change needs an existing app row to subtract from.
+    if (
+      (!appEntry && (byteChange < 0 || recordChange < 0)) ||
+      current.bytes + byteChange < 0 ||
+      current.records + recordChange < 0 ||
+      (appEntry &&
+        (appEntry.bytes + byteChange < 0 ||
+          appEntry.records + recordChange < 0))
+    ) {
+      current.status = "needs-recalculation";
+      current.updatedAt = Date.now();
+      await writeData(data);
+      return;
+    }
+
+    // Apply the same record change to both totals in one saved update.
+    current.bytes += byteChange;
+    current.records += recordChange;
+
+    if (appEntry) {
+      appEntry.bytes += byteChange;
+      appEntry.records += recordChange;
+    } else {
+      appUsage.push({
+        appId,
+        bytes: byteChange,
+        records: recordChange,
+      });
+    }
+
+    current.byApp = appUsage.filter(
+      (item) => item.bytes > 0 || item.records > 0,
+    );
     current.updatedAt = Date.now();
     await writeData(data);
   });
