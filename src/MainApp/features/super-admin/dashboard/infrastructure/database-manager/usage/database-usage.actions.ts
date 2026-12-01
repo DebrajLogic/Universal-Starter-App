@@ -167,10 +167,13 @@ export async function updateUsagePreference(enabled: boolean) {
  * Local JSON reads its collection once and returns the requested slice; remote
  * providers use their native paging support.
  */
-export async function calculateDatabaseSize() {
+export async function calculateDatabaseSize(
+  options: { onlyNeedsCalculation?: boolean } = {},
+) {
   try {
     await requireUsageAdmin();
     const providers: DatabaseAdapterKey[] = ["local-json", "appwrite", "mongodb"];
+    const savedUsage = await getUsageData();
     const results: Record<string, {
       bytes: number;
       records: number;
@@ -189,6 +192,15 @@ export async function calculateDatabaseSize() {
 
     for (const provider of providers) {
       if (!isDatabaseAdapterConfigured(provider)) continue;
+
+      // Automatic first-time setup skips providers that already have a baseline.
+      if (
+        options.onlyNeedsCalculation &&
+        savedUsage.sizes[provider]?.status === "ready"
+      ) {
+        continue;
+      }
+
       try {
         const adapter = await getDbAdapterByKey(provider);
         const listed = await adapter.listCollections();
