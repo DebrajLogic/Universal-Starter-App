@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   Database,
+  HardDrive,
   LoaderCircle,
 } from "lucide-react";
 import { FeedbackMessage } from "@/shared/FeedbackMessage";
@@ -103,7 +104,7 @@ function DatabaseDropdown({
             aria-hidden="true"
           />
           <span className="truncate">
-            {disabled ? "Saving assignment…" : "Change database"}
+            {disabled ? "Saving assignment…" : selectedName}
           </span>
         </span>
         {disabled ? (
@@ -183,6 +184,23 @@ function DatabaseDropdown({
   );
 }
 
+// Format the saved app size without starting another database scan.
+function formatStorageBytes(value: number | null | undefined) {
+  if (value === null || value === undefined) return "Not calculated";
+  if (value < 1024) return value + " B";
+
+  const units = ["KB", "MB", "GB", "TB"];
+  let size = value / 1024;
+  let unit = "KB";
+
+  for (let index = 1; size >= 1024 && index < units.length; index += 1) {
+    size /= 1024;
+    unit = units[index] ?? unit;
+  }
+
+  return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
+}
+
 // =============================================================================
 // MINI-APP DATABASE VIEW (Show each app's database in a familiar FROM / TO card)
 // =============================================================================
@@ -192,6 +210,12 @@ type Props = {
   available: DatabaseKey[];
   activeDatabase: DatabaseKey;
   miniApps: Record<string, MiniAppSetting>;
+  appUsage: Array<{
+    database: DatabaseKey;
+    appId: string;
+    bytes: number;
+    records: number;
+  }>;
   loading: boolean;
   busy: string;
   error: string;
@@ -207,6 +231,7 @@ export function MiniAppDatabases({
   available,
   activeDatabase,
   miniApps,
+  appUsage,
   loading,
   busy,
   error,
@@ -221,6 +246,12 @@ export function MiniAppDatabases({
     enabled: available.includes(item.key),
     connected: item.connected,
   }));
+
+  // Scale each mini-app cylinder against the largest saved mini-app total.
+  const maxAppStorageBytes = Math.max(
+    0,
+    ...appUsage.map((item) => item.bytes),
+  );
 
   return (
     <div
@@ -292,13 +323,25 @@ export function MiniAppDatabases({
             const providerConnected = provider?.connected ?? false;
             const blocked = !providerEnabled || !providerConnected;
             const saving = busy === "app:" + appId;
+            // Match this app's saved size to the database it currently uses.
+            const savedAppUsage = appUsage.find(
+              (item) => item.appId === appId && item.database === assigned,
+            );
+            const appStorageBytes = savedAppUsage?.bytes ?? null;
+            const storagePercent =
+              appStorageBytes !== null && maxAppStorageBytes > 0
+                ? Math.max(
+                    8,
+                    Math.round((appStorageBytes / maxAppStorageBytes) * 100),
+                  )
+                : 0;
 
             return (
               <article
                 key={appId}
                 className={
-                  "relative flex min-h-[190px] min-w-0 flex-col rounded-2xl " +
-                  "border p-4 outline-none transition-colors sm:min-h-[198px] " +
+                  "relative flex min-h-[250px] min-w-0 flex-col rounded-2xl " +
+                  "border p-4 outline-none transition-colors sm:min-h-[270px] " +
                   "sm:p-5 " +
                   (blocked
                     ? "border-amber-500/40 bg-amber-500/[0.035]"
@@ -306,7 +349,7 @@ export function MiniAppDatabases({
                 }
                 data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARD"
               >
-                {/* Card heading keeps the app name and its live state together. */}
+                {/* Keep the app name first, with its database selector below. */}
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">
                     MINI-APP
@@ -316,29 +359,49 @@ export function MiniAppDatabases({
                   </StatusPill>
                 </div>
 
-                {/* Make the assigned database the main detail, like the FROM card. */}
-                <div className="mt-5 flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5">
-                    <Database size={20} aria-hidden="true" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[11px] font-medium text-color_5">
+                <div className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-5">
+                  <div className="min-w-0">
+                    <h3 className="break-words text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
                       {app.name}
-                    </p>
-                    <p className="mt-1 truncate text-lg font-bold tracking-tight text-color_4">
-                      {provider?.name ?? assigned}
-                    </p>
-                  </div>
-                </div>
+                    </h3>
 
-                {/* Keep the selector anchored at the bottom on every screen size. */}
-                <div className="relative mt-auto pt-5">
-                  <DatabaseDropdown
-                    value={assigned}
-                    options={databaseOptions}
-                    disabled={saving}
-                    onSelect={(database) => onAssign(appId, database)}
-                  />
+                    {/* Show the active database inside the selector at all times. */}
+                    <div className="relative mt-4">
+                      <DatabaseDropdown
+                        value={assigned}
+                        options={databaseOptions}
+                        disabled={saving}
+                        onSelect={(database) => onAssign(appId, database)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Reuse the database tab's cylinder and saved-size display. */}
+                  <div className="flex shrink-0 flex-col items-center gap-2">
+                    <div
+                      className="relative h-28 w-20 overflow-hidden rounded-[50%/14%] border-2 border-color_5/50 bg-color_3/40 shadow-inner sm:h-32 sm:w-24"
+                      role="img"
+                      aria-label={
+                        "Storage used: " +
+                        (appStorageBytes === null
+                          ? "Not calculated"
+                          : formatStorageBytes(appStorageBytes)) +
+                        (storagePercent ? ", " + storagePercent + "% of the largest mini-app" : "")
+                      }
+                    >
+                      <div
+                        className="absolute inset-x-0 bottom-0 rounded-b-[50%/18%] rounded-t-[50%/18%] bg-color_6/70 transition-all duration-500"
+                        style={{ height: storagePercent + "%" }}
+                      />
+                      <div className="absolute inset-x-0 top-0 h-3 rounded-[50%] border-b border-color_5/50 bg-color_2/80" />
+                      <span className="absolute inset-0 z-10 flex items-center justify-center text-sm font-bold tabular-nums text-white drop-shadow sm:text-base">
+                        {appStorageBytes === null ? "—" : storagePercent + "%"}
+                      </span>
+                    </div>
+                    <span className="max-w-24 text-center text-xs font-semibold tabular-nums text-color_4">
+                      {formatStorageBytes(appStorageBytes)}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Explain the issue without hiding the current assignment. */}
