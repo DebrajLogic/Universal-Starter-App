@@ -236,9 +236,9 @@ export default function DatabaseUsageView({
   const failedRequests = requestMetrics?.failed ?? 0;
   const totalRequests = successfulRequests + failedRequests;
 
-  // Show no percentage until at least one request has been counted.
+  // Keep two decimal places so a few failures never look like 100%.
   const successRate = totalRequests
-    ? Math.round((successfulRequests / totalRequests) * 100)
+    ? ((successfulRequests / totalRequests) * 100).toFixed(2)
     : null;
 
   // Build one request lookup for every app and database pair.
