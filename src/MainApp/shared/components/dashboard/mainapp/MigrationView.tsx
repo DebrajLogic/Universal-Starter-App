@@ -4,13 +4,13 @@
 // MIGRATION VIEW
 // One focused view from the MainApp dashboard.
 // ============================================================================
-import MigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/MigrationStudio";
+import { DataMigration } from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/data-migration/DataMigration";
 import type { MainAppDashboardViewProps } from "./types";
 
 export function MigrationView({ onMigrationMonitorChange }: MainAppDashboardViewProps) {
   return (
     <div data-component-id="SA-MAINAPP-DATABASE-MIGRATION-VIEW">
-      <MigrationStudio embedded onMonitorChange={onMigrationMonitorChange} />
+      <DataMigration onMonitorChange={onMigrationMonitorChange} />
     </div>
   );
 }
