@@ -218,6 +218,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [error, setError] = useState("");
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
   const [progress, setProgress] = useState<MigrationProgress | null>(null);
+  const [progressSteps, setProgressSteps] = useState<MigrationProgress[]>([]);
   const [dragPercent, setDragPercent] = useState(0);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
@@ -327,6 +328,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setDragPercent(0);
     try {
       setProgress(null);
+      setProgressSteps([]);
       const response = await fetch("/api/control-center/database-migration", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -367,6 +369,15 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
 
         if (event.type === "progress" && event.progress) {
           setProgress(event.progress);
+          setProgressSteps((current) => {
+            const last = current[current.length - 1];
+
+            if (last?.step === event.progress!.step) {
+              return [...current.slice(0, -1), event.progress!];
+            }
+
+            return [...current, event.progress!];
+          });
         }
 
         if (event.type === "result" && event.result) {
@@ -519,6 +530,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       <MigrationMonitor
         busy={busy}
         progress={progress}
+        progressSteps={progressSteps}
         error={error}
         result={result}
         mode={mode}
@@ -530,7 +542,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         scopeControl={scopeControl}
       />
     ),
-    [busy, progress, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
+    [busy, progress, progressSteps, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
   );
 
   useEffect(() => {
