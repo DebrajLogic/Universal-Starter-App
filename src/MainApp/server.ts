@@ -7,6 +7,7 @@ import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
 import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import { resolveMiniAppIdForCollection } from "@/MainApp/adapters/db";
 import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
 type CollectionFacade = {
@@ -40,12 +41,14 @@ function recordBytes(record: unknown): number {
 
 async function updateTrackedSize(
   provider: DatabaseUsageEvent["provider"],
+  appId: string,
   before: BaseRecord | null,
   after: BaseRecord | null
 ) {
   try {
     await trackSize(
       provider,
+      appId,
       (after ? recordBytes(after) : 0) - (before ? recordBytes(before) : 0),
       (after ? 1 : 0) - (before ? 1 : 0)
     );
@@ -74,12 +77,10 @@ async function getActiveDatabase(provider: "local-json" | "appwrite" | "mongodb"
 function providerCollectionId(collection: string): string { return collection; }
 
 async function resolveDatabaseForCollection(collection: string) {
-  const entry = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
-    (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
-  );
+  const appId = resolveMiniAppIdForCollection(collection);
+  const app = MINI_APP_SWITCHES[appId];
   const global = await providerSettings.get();
-  if (entry) {
-    const [appId, app] = entry;
+  if (app) {
     const settings = await providerSettings.getMiniApp(appId, {
       enabled: app.enabled, database: global.database, auth: "local_session",
     });
@@ -134,7 +135,7 @@ async function runDatabaseOperation<T>(
       ? result as BaseRecord
       : null;
     if (operation === "create" || (operation !== "read" && couldMeasureOldRecord && before)) {
-      await updateTrackedSize(provider, before, after);
+      await updateTrackedSize(provider, appId, before, after);
     } else if ((operation === "update" || operation === "delete") && !couldMeasureOldRecord) {
       await markSizeNeedsRecalculation(provider).catch(() => undefined);
     }
@@ -182,7 +183,7 @@ async function runUpsertOperation<T extends BaseRecord>(collection: string, reco
         ? await resolved.db.update(collection, record.id, validated)
         : await resolved.db.insert(collection, validated);
 
-    if (measured) await updateTrackedSize(provider, before, saved);
+    if (measured) await updateTrackedSize(provider, appId, before, saved);
     else await markSizeNeedsRecalculation(provider).catch(() => undefined);
 
     recordDatabaseUsage({
