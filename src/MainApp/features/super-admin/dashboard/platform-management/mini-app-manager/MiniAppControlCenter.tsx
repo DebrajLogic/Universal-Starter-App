@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -339,13 +339,13 @@ export function MiniAppControlCenter({
     }
   }
 
-  function openApp(appId: string) {
+  const openApp = useCallback((appId: string) => {
     const setting = settings[appId];
     if (!setting?.enabled || busy !== "") return;
     window.open("/" + appId, "_blank", "noopener,noreferrer");
-  }
+  }, [settings, busy]);
 
-  async function testApp(appId: string) {
+  const testApp = useCallback(async (appId: string) => {
     const setting = settings[appId];
     if (!setting) return;
     setBusy("test:" + appId);
@@ -414,7 +414,7 @@ export function MiniAppControlCenter({
     } finally {
       setBusy("");
     }
-  }
+  }, [settings]);
 
   function selectApp(appId: string) {
     setSelectedAppId(appId);
