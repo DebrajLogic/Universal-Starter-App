@@ -18,6 +18,7 @@ import {
   Layers,
   Library,
   Newspaper,
+  PanelRightOpen,
   Play,
   Server,
   Settings2,
@@ -227,6 +228,7 @@ export function MiniAppControlCenter({
   const [availableDatabases, setAvailableDatabases] = useState<DatabaseKey[]>([]);
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeConfigTab, setActiveConfigTab] = useState<ConfigTab>("database");
   const [pendingDatabase, setPendingDatabase] = useState<DatabaseKey | null>(null);
   const [loading, setLoading] = useState(true);
@@ -380,6 +382,7 @@ export function MiniAppControlCenter({
 
   function selectApp(appId: string) {
     setSelectedAppId(appId);
+    setDrawerOpen(true);
     setActiveConfigTab("database");
     setPendingDatabase(null);
     setError("");
@@ -388,6 +391,7 @@ export function MiniAppControlCenter({
 
   function backToApps() {
     setSelectedAppId(null);
+    setDrawerOpen(false);
     setPendingDatabase(null);
     setError("");
     setNotice("");
@@ -422,8 +426,8 @@ export function MiniAppControlCenter({
             <StatusPill tone={statusTone}>{selectedSetting.enabled ? "Enabled" : "Disabled"}</StatusPill>
             <button
               type="button"
-              onClick={backToApps}
-              aria-label="Close mini-app details"
+              onClick={() => setDrawerOpen(false)}
+              aria-label="Close quick panel"
               title="Back to all mini-apps"
               className="rounded-lg p-2 text-color_5 transition hover:bg-color_2 hover:text-color_4 focus:outline-none focus:ring-2 focus:ring-color_6"
             >
@@ -475,14 +479,14 @@ export function MiniAppControlCenter({
               value={currentDatabase}
               detail="Current provider"
               Icon={Database}
-              onClick={() => setActiveConfigTab("database")}
+              onClick={() => { setActiveConfigTab("database"); setDrawerOpen(false); }}
             />
             <ServiceSummaryCard
               title="Authentication"
               value="MainApp Local Auth"
               detail="Shared service"
               Icon={Fingerprint}
-              onClick={() => setActiveConfigTab("authentication")}
+              onClick={() => { setActiveConfigTab("authentication"); setDrawerOpen(false); }}
             />
           </section>
 
@@ -536,7 +540,7 @@ export function MiniAppControlCenter({
               <QuickAction
                 Icon={Settings2}
                 detail="Change database or auth service"
-                onClick={() => setActiveConfigTab("database")}
+                onClick={() => { setActiveConfigTab("database"); setDrawerOpen(false); }}
               >
                 Configure connections
               </QuickAction>
@@ -559,8 +563,8 @@ export function MiniAppControlCenter({
   ]);
 
   useEffect(() => {
-    onDrawerChange?.(drawerContent);
-  }, [drawerContent, onDrawerChange]);
+    onDrawerChange?.(drawerOpen ? drawerContent : null);
+  }, [drawerContent, drawerOpen, onDrawerChange]);
 
   useEffect(() => () => {
     onDrawerChange?.(null);
@@ -598,7 +602,19 @@ export function MiniAppControlCenter({
             <p className="mt-1 text-xs text-color_5">Mini-app platform connections</p>
           </div>
         </div>
-        <StatusPill tone={selectedSetting.enabled ? "good" : "warning"}>{selectedStatus}</StatusPill>
+        <div className="flex items-center gap-2">
+          <StatusPill tone={selectedSetting.enabled ? "good" : "warning"}>{selectedStatus}</StatusPill>
+          {!drawerOpen && (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="hidden min-h-9 items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 hover:text-color_4 xl:inline-flex"
+            >
+              <PanelRightOpen size={15} />
+              Quick panel
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
@@ -649,7 +665,8 @@ export function MiniAppControlCenter({
             {DATABASE_OPTIONS.map(({ key, label, description, Icon }) => {
               const current = selectedSetting.database === key;
               const providerInfo = usage?.usage?.[key];
-              const ready = availableDatabases.includes(key) && providerInfo?.configured !== false;
+              const configured = providerInfo?.configured ?? key === "local-json";
+              const ready = availableDatabases.includes(key) && configured;
               const stateLabel = current ? "Current" : ready ? "Ready to use" : "Unavailable";
               return (
                 <button
