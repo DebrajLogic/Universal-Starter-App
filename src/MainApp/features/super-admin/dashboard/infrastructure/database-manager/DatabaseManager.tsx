@@ -202,7 +202,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
 
       setCalculating(true);
       try {
-        const result = await calculateDatabaseSize();
+        const result = await calculateDatabaseSize({ onlyNeedsCalculation: true });
         if (!result.ok) setError(result.error);
         else {
           await refreshUsage();
