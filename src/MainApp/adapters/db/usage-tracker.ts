@@ -197,8 +197,17 @@ export async function trackRecordChange(
     if (!current || current.status !== "ready") return;
 
     const appId = getUsageAppIdForCollection(collection);
+
+    // A ready baseline must include both app and shared-data breakdowns.
+    if (!current.byApp) {
+      current.status = "needs-recalculation";
+      current.updatedAt = Date.now();
+      await writeData(data);
+      return;
+    }
+
     const appEntry = appId
-      ? current.byApp?.find((item) => item.appId === appId)
+      ? current.byApp.find((item) => item.appId === appId)
       : undefined;
 
     const nextDatabaseBytes = current.bytes + byteChange;
@@ -210,11 +219,11 @@ export async function trackRecordChange(
       ? appEntry.records + recordChange
       : recordChange;
     const nextUnassignedBytes = appId
-      ? current.unassignedBytes
-      : current.unassignedBytes + byteChange;
+      ? current.unassignedBytes ?? 0
+      : (current.unassignedBytes ?? 0) + byteChange;
     const nextUnassignedRecords = appId
-      ? current.unassignedRecords
-      : current.unassignedRecords + recordChange;
+      ? current.unassignedRecords ?? 0
+      : (current.unassignedRecords ?? 0) + recordChange;
 
     // Never save negative totals; flag the snapshot for a fresh scan.
     if (
