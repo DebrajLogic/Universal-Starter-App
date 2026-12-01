@@ -246,8 +246,14 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
     try {
       const response = await setDatabaseProviderAvailability(key, enabling);
       if ("error" in response) throw new Error(response.error);
-      setNotice(DATABASE_LABELS[key] + (enabling ? " is now enabled." : " is now disabled. Assigned mini-apps are not switched automatically."));
-      await refreshCore();
+      // Update the provider switch in place; keep the current page mounted.
+      setAvailable(response.availableDatabases);
+      setNotice(
+        DATABASE_LABELS[key] +
+          (enabling
+            ? " is now enabled."
+            : " is now disabled. Assigned mini-apps are not switched automatically."),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not change database status.");
     } finally {
@@ -263,10 +269,33 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
       const response = await fetch("/api/control-center/database-health?provider=" + encodeURIComponent(key), { cache: "no-store" });
       const data = await response.json() as { ok?: boolean; error?: string; status?: string; stage?: string };
       if (!response.ok || !data.ok) throw new Error(data.error || "Connection test failed.");
-      setTestStates((current) => ({ ...current, [key]: { ok: true, message: "Connection test passed." } }));
-      await refreshCore();
+      setTestStates((current) => ({
+        ...current,
+        [key]: { ok: true, message: "Connection test passed." },
+      }));
+      // Keep the tested provider's live status in sync without reloading every card.
+      setInventory((current) =>
+        current.map((item) =>
+          item.key === key
+            ? { ...item, connected: true, detail: "Connection verified" }
+            : item,
+        ),
+      );
     } catch (cause) {
-      setTestStates((current) => ({ ...current, [key]: { ok: false, message: cause instanceof Error ? cause.message : "Connection test failed." } }));
+      const message =
+        cause instanceof Error ? cause.message : "Connection test failed.";
+      setTestStates((current) => ({
+        ...current,
+        [key]: { ok: false, message },
+      }));
+      // Mark only this provider as disconnected; leave the rest of the view alone.
+      setInventory((current) =>
+        current.map((item) =>
+          item.key === key
+            ? { ...item, connected: false, detail: message }
+            : item,
+        ),
+      );
     } finally {
       setBusy("");
     }
