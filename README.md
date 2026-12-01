@@ -400,27 +400,37 @@ The server database chooses the provider for the collection. The current options
 
 - `services.access.hasAccess(userRole, requiredRole)` — checks whether a user's role meets the required role level.
 
-### 11. Dashboard components use a separate import
+### 11. Shared dashboard building blocks
 
-The dashboard building blocks are available from `@/MainApp/ui`, not from the main `@/MainApp` entry.
+MainApp already contains shared dashboard pieces:
 
-```ts
-import {
-  DashboardShell,
-  DashboardStatCard,
-  DashboardCategoryTabs,
-} from "@/MainApp/ui";
-```
+- `DashboardShell` — the dashboard frame, navigation, header, and content area.
+- `DashboardStatCard` — a card for showing a key number.
+- `DashboardCategoryTabs` — tabs for switching between dashboard views.
 
-This entry also exports the related types: `DashboardNavigationItem`, `DashboardNavigationGroup`, `DashboardShellFeatures`, and `DashboardCategoryTab`.
+They live in `src/MainApp/shared/components/`. They are part of MainApp's
+shared code, but **they are not currently exported through a public mini-app
+import**. In other words, they exist and can be reused inside MainApp, but a
+mini-app should not assume it can import them from `@/MainApp`.
+
+The related types are also defined beside those components:
+`DashboardNavigationItem`, `DashboardNavigationGroup`,
+`DashboardShellFeatures`, and `DashboardCategoryTab`.
+
+If mini-apps should use these dashboard pieces directly, MainApp needs to add
+them to its public exports first. That gives every mini-app one clear, supported
+import instead of reaching into MainApp's internal folders.
 
 ### A few simple rules
 
 - Use `@/MainApp` for client-safe shared tools.
 - Use `@/MainApp/server` for server-side account and database work.
-- Use `@/MainApp/ui` for the shared dashboard building blocks.
-- Do not import provider files, database adapters, or MainApp's internal data files directly. Use the public imports above.
-- If a function is not listed here, check the public entry files before assuming a mini-app can import it.
+- Dashboard components exist inside MainApp, but are not yet part of its public
+  mini-app imports.
+- Do not import provider files, database adapters, or MainApp's internal data
+  files directly. Use the public imports above.
+- If a function is not listed here, check the public entry files before
+  assuming a mini-app can import it.
 
 ## Shared UI and theme tokens
 
