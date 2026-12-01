@@ -8,7 +8,7 @@ import {
   CircleAlert,
   Clock3,
   Database,
-  X,
+  RefreshCw,
   XCircle,
   Trash2,
 } from "lucide-react";
@@ -47,7 +47,7 @@ export type MigrationMonitorProps = {
   source: DatabaseKey | "";
   targets: DatabaseKey[];
   scopeLabel: string;
-  onDismiss: () => void;
+  onReset: () => void;
   confirmControl: ReactNode;
   scopeControl: ReactNode;
 };
@@ -62,7 +62,7 @@ export default function MigrationMonitor({
   source,
   targets,
   scopeLabel,
-  onDismiss,
+  onReset,
   confirmControl,
   scopeControl,
 }: MigrationMonitorProps) {
@@ -122,7 +122,7 @@ export default function MigrationMonitor({
               : result || error
                 ? <span className="rounded-full bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-600 dark:text-red-400">Needs attention</span>
                 : <span className="rounded-full bg-color_3 px-2.5 py-1 text-[11px] font-medium text-color_5">Ready</span>}
-          {!busy && (result || error) && <button type="button" onClick={onDismiss} aria-label="Dismiss migration result" title="Dismiss result" className="rounded-lg p-1.5 text-color_5 transition hover:bg-color_3 hover:text-color_4"><X size={15}/></button>}
+
         </div>
       </div>
 
@@ -292,9 +292,31 @@ export default function MigrationMonitor({
           steps={progressSteps}
           running={busy}
         />
-      ) : (
+      ) : null}
+
+      {!busy && (result || error) ? (
+        <div className="mb-4 min-w-0 rounded-xl border border-color_3 bg-color_2/60 p-3">
+          <button
+            type="button"
+            onClick={onReset}
+            className={
+              "flex w-full items-center justify-center gap-2 rounded-lg " +
+              "border border-color_3 bg-color_1 px-4 py-3 text-xs " +
+              "font-semibold text-color_4 transition hover:border-color_5 " +
+              "hover:bg-color_3 focus:outline-none focus:ring-2 " +
+              "focus:ring-color_6/30"
+            }
+          >
+            <RefreshCw size={14}/>
+            Reset
+          </button>
+          <p className="mt-2 text-center text-[10px] leading-4 text-color_5">
+            Clear the previous result and return to the confirmation slider.
+          </p>
+        </div>
+      ) : !busy ? (
         <div className="mb-4 min-w-0">{confirmControl}</div>
-      )}
+      ) : null}
 
       {(busy || result || error) && (
         <>
@@ -339,7 +361,7 @@ export default function MigrationMonitor({
       )}
 
       {!busy && (result || error) && (
-        <div className="mt-4 flex items-center gap-2 text-[11px] text-color_5"><Clock3 size={13}/> Result stays here until you dismiss it or start another operation.</div>
+        <div className="mt-4 flex items-center gap-2 text-[11px] text-color_5"><Clock3 size={13}/> Reset clears this result and restores the confirmation slider.</div>
       )}
     </aside>
   );
