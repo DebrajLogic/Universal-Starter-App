@@ -275,9 +275,6 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
                   <span>Secure database operation</span>
                 </div>
               </div>
-            </section>
-
-          </div>
       </>
     ),
     [canRun, operationLabel, selectedAction.color, selectedAction.soft, selectedAction.ink, dragPercent, trackWidth, busy, loading, updateDragFromPointer, finishDrag, mode, targets.length]
