@@ -326,9 +326,15 @@ export function MiniAppDatabases({
             const savedAppUsage = appUsage.find(
               (item) => item.appId === appId && item.database === assigned,
             );
-            const appStorageBytes = savedAppUsage?.bytes ?? null;
+            const databaseSnapshot = databaseSizes[assigned];
             const databaseStorageBytes =
-              databaseSizes[assigned]?.estimatedBytes ?? null;
+              databaseSnapshot?.estimatedBytes ?? null;
+            const snapshotReady =
+              databaseSnapshot?.status === "ready" &&
+              databaseStorageBytes !== null;
+            const appStorageBytes = snapshotReady
+              ? savedAppUsage?.bytes ?? 0
+              : null;
             const storageMismatch =
               appStorageBytes !== null &&
               databaseStorageBytes !== null &&
@@ -338,7 +344,7 @@ export function MiniAppDatabases({
               databaseStorageBytes !== null &&
               databaseStorageBytes > 0 &&
               !storageMismatch
-                ? Math.round(
+                ? Math.floor(
                     (appStorageBytes / databaseStorageBytes) * 100,
                   )
                 : 0;
@@ -460,9 +466,8 @@ export function MiniAppDatabases({
                   <p className="mt-2 text-[10px] text-color_5">
                     {storageMismatch
                       ? "Storage totals do not match. Recalculate database size."
-                      : appStorageBytes === null ||
-                          databaseStorageBytes === null
-                        ? "Storage share appears after a database scan."
+                      : !snapshotReady
+                        ? "Run a database scan to calculate storage share."
                         : "Share of this database’s measured record data, not its capacity."}
                   </p>
                 </section>
