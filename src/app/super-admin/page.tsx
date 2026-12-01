@@ -4,6 +4,9 @@ import { Header } from "@/shared/layout/Header";
 import { Footer } from "@/shared/layout/Footer";
 import { Dashboard } from "@/MainApp/features/super-admin/dashboard/Dashboard";
 
+// Session checks need request-time data, so this page is allowed to block.
+export const instant = false;
+
 export default async function SuperAdminPage() {
   const currentUser = await localJsonAuth.getCurrentUser();
 
