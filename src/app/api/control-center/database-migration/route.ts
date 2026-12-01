@@ -9,7 +9,9 @@ import {
   type ManagedMigrationMode,
   type ManagedMigrationScope,
 } from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/database-migration.actions";
-import type { DatabaseAdapterKey } from "@/MainApp/adapters/db";
+import type {
+  DatabaseAdapterKey,
+} from "@/MainApp/adapters/db";
 
 // ============================================================================
 // 1. REQUEST VALIDATION
