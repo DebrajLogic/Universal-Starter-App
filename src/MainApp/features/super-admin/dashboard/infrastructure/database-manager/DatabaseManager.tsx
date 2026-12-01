@@ -50,6 +50,7 @@ function formatCount(value: number) {
 type SavedDatabaseSize = {
   estimatedBytes: number | null;
   status?: string;
+  records?: number;
 };
 
 type SavedDatabaseUsageResponse = {
@@ -88,16 +89,16 @@ function DatabaseSizeCylinder({
 
   return (
     <div
-      className="flex w-[76px] shrink-0 flex-col items-center gap-2"
+      className="flex w-[112px] shrink-0 flex-col items-center gap-2"
       data-inspector-name="SA-DATABASE-MANAGER-SIZE-CYLINDER"
     >
       <div
-        className="relative h-[82px] w-[48px] overflow-hidden rounded-[25px] border border-color_3 bg-color_2/80 shadow-inner"
+        className="relative h-[150px] w-[82px] overflow-hidden rounded-[42px] border-2 border-color_3 bg-color_2/80 shadow-inner"
         role="img"
         aria-label={"Database size " + formatDatabaseBytes(bytes)}
       >
         <div
-          className="absolute inset-x-0 bottom-0 rounded-b-[22px]"
+          className="absolute inset-x-0 bottom-0 rounded-b-[39px]"
           style={{
             height: (ready ? fillLevel : 0) + "%",
             background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)",
@@ -105,10 +106,10 @@ function DatabaseSizeCylinder({
             transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
           }}
         >
-          <div className="absolute -top-1 left-[-3px] h-2.5 w-14 rounded-[50%] border border-white/30 bg-blue-400" />
+          <div className="absolute -top-2 left-[-4px] h-4 w-[90px] rounded-[50%] border border-white/40 bg-blue-400" />
         </div>
-        <div className="pointer-events-none absolute inset-x-2 top-2 h-1 rounded-full bg-white/40" />
-        <div className="pointer-events-none absolute bottom-2 left-2 top-4 w-1 rounded-full bg-white/15" />
+        <div className="pointer-events-none absolute inset-x-3 top-3 h-1.5 rounded-full bg-white/45" />
+        <div className="pointer-events-none absolute bottom-3 left-3 top-7 w-1.5 rounded-full bg-white/20" />
       </div>
       <span className="max-w-full text-center text-[11px] font-bold tabular-nums text-color_4">
         {formatDatabaseBytes(bytes)}
@@ -446,9 +447,14 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
               0,
               ...Object.values(databaseSizes).map((entry) => entry.estimatedBytes ?? 0)
             );
-            const fillLevel = sizeBytes === null || sizeBytes === undefined || sizeBytes <= 0 || largestSize <= 0
-              ? 0
-              : Math.max(12, Math.min(88, 12 + (sizeBytes / largestSize) * 76));
+            const largestRecordCount = Math.max(0, ...inventory.map((entry) => entry.recordCount));
+            const hasMeasuredSize = typeof sizeBytes === "number" && sizeBytes > 0;
+            const hasRecords = item.recordCount > 0;
+            const fillLevel = hasMeasuredSize && largestSize > 0
+              ? Math.max(18, Math.min(92, 18 + (sizeBytes / largestSize) * 74))
+              : hasRecords && largestRecordCount > 0
+                ? Math.max(18, Math.min(92, 18 + (item.recordCount / largestRecordCount) * 74))
+                : 0;
             const connected = enabled && item.connected;
             const isActive = item.key === activeDatabase;
 
@@ -497,9 +503,11 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                       <p className="mt-1 text-xs leading-5 text-color_5">
                         {savedSize?.status === "needs-recalculation"
                           ? "The saved estimate needs a fresh scan."
-                          : sizeBytes === null || sizeBytes === undefined
-                            ? "A size estimate appears after the first scan."
-                            : "Saved estimate · updates as database writes are tracked."}
+                          : hasMeasuredSize
+                            ? "Saved size estimate · updates as database writes are tracked."
+                            : hasRecords
+                              ? "Liquid shows detected records until the first size scan."
+                              : "A size estimate appears after the first scan."}
                       </p>
                     </div>
                   </div>
