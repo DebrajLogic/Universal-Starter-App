@@ -125,12 +125,20 @@ export default function MigrationStatus({
 
   return (
     <section
-      className="migration-status-shell mb-4 h-[112px] overflow-hidden rounded-xl border border-color_3 bg-color_2/60 px-3 py-3 sm:px-4"
+      className={
+        "migration-status-shell mb-4 h-[112px] overflow-hidden " +
+        "rounded-xl border border-color_3 bg-color_2/60 px-3 py-3 sm:px-4"
+      }
       aria-live="polite"
       aria-atomic="true"
     >
       <div className="flex h-full min-h-0 items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+        <div
+          className={
+            "flex h-9 w-9 shrink-0 items-center justify-center " +
+            "rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400"
+          }
+        >
           {running
             ? <LoaderCircle size={18} className="animate-spin"/>
             : <Check size={18}/>}
@@ -143,7 +151,7 @@ export default function MigrationStatus({
             "migration-status-step--" + phase
           }
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-color_5">
             {step ? "Step " + step.step + " of 5" : "Migration"}
           </p>
           <p className="mt-1 truncate text-sm font-semibold text-color_4">
@@ -157,7 +165,11 @@ export default function MigrationStatus({
           )}
           {typeof step?.current === "number" &&
             typeof step.total === "number" && (
-              <p className="mt-1 text-[11px] font-medium tabular-nums text-color_5">
+              <p
+                className={
+                  "mt-1 text-[11px] font-medium tabular-nums text-color_5"
+                }
+              >
                 {step.current.toLocaleString()} / {step.total.toLocaleString()}
                 {step.collection ? " · " + step.collection : ""}
               </p>
