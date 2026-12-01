@@ -1,14 +1,5 @@
 "use client";
 
-import {
-  Activity,
-  CheckCircle2,
-  CircleAlert,
-  Power,
-  PowerOff,
-  RefreshCw,
-  ShieldCheck,
-} from "lucide-react";
 import type {
   DatabaseInventoryItem,
   DatabaseKey,
@@ -94,7 +85,6 @@ export function Databases(props: Props) {
         </div>
 
         <button type="button" onClick={onRefresh} disabled={loading}>
-          <RefreshCw size={14} />
           Refresh
         </button>
       </div>
@@ -118,7 +108,6 @@ export function Databases(props: Props) {
             const assigned = assignedCount(item.key);
             const test = testStates[item.key];
             const sizeBytes = databaseSizes[item.key]?.estimatedBytes;
-            const connected = enabled && item.connected;
             const isActive = item.key === activeDatabase;
 
             return (
@@ -141,7 +130,6 @@ export function Databases(props: Props) {
                       disabled={busy !== "" || !item.configured}
                       aria-label="Test database connection"
                     >
-                      <Activity size={23} />
                       {busy === "test:" + item.key
                         ? "Testing..."
                         : "Test Connection"}
@@ -160,7 +148,6 @@ export function Databases(props: Props) {
                       }
                       aria-pressed={enabled}
                     >
-                      {enabled ? <Power size={23} /> : <PowerOff size={23} />}
                       {busy === item.key
                         ? "Saving..."
                         : "Power " + (enabled ? "ON" : "OFF")}
@@ -178,12 +165,7 @@ export function Databases(props: Props) {
 
                 {(isActive || (assigned > 0 && !enabled) || test) && (
                   <div>
-                    {isActive && (
-                      <p>
-                        <ShieldCheck size={14} />
-                        Active database for MainApp
-                      </p>
-                    )}
+                    {isActive && <p>Active database for MainApp</p>}
 
                     {assigned > 0 && !enabled && (
                       <div role="alert">
@@ -194,11 +176,7 @@ export function Databases(props: Props) {
 
                     {test && (
                       <p role="status">
-                        {test.ok ? (
-                          <CheckCircle2 size={14} />
-                        ) : (
-                          <CircleAlert size={14} />
-                        )}
+                        {test.ok ? "Success: " : "Error: "}
                         {test.message}
                       </p>
                     )}
