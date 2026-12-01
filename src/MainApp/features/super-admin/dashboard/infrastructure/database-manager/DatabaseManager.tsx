@@ -125,7 +125,7 @@ function DatabaseProviderCard({
         bg-[#202020] p-4 text-white shadow-sm sm:p-5
       "
     >
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_112px] gap-3 sm:gap-5">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_88px] gap-3 sm:grid-cols-[minmax(0,1fr)_112px] sm:gap-5">
         {/* The left side keeps the database name and actions easy to scan. */}
         <div className="flex min-w-0 flex-col justify-between gap-5">
           <div className="min-w-0">
@@ -152,7 +152,7 @@ function DatabaseProviderCard({
             <button
               type="button"
               onClick={onTest}
-              disabled={actionsDisabled}
+              disabled={testDisabled}
               aria-label="Test database connection"
               className="
                 group flex min-h-[72px] min-w-[76px] flex-col
@@ -176,7 +176,7 @@ function DatabaseProviderCard({
             <button
               type="button"
               onClick={onToggle}
-              disabled={actionsDisabled}
+              disabled={toggleDisabled}
               aria-label={enabled ? "Disable database" : "Enable database"}
               aria-pressed={enabled}
               className="
