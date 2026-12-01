@@ -8,18 +8,14 @@ import type { ReactNode } from "react";
 export type RightDrawerProps = {
   children: ReactNode;
   overlay?: boolean;
-  onClose?: () => void;
 };
 
-export function RightDrawer({ children, overlay = false, onClose }: RightDrawerProps) {
+export function RightDrawer({ children, overlay = false }: RightDrawerProps) {
   if (overlay) {
     return (
       <>
-        <button
-          type="button"
-          aria-label="Close mini-app command panel"
-          tabIndex={-1}
-          onClick={onClose}
+        <div
+          aria-hidden="true"
           className="absolute inset-0 z-30 hidden bg-black/10 backdrop-blur-[1px] xl:block"
         />
         <aside
