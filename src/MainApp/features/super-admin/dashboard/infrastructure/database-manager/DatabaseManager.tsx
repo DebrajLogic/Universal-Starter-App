@@ -97,10 +97,9 @@ function Notice({ children, danger = false }: { children: ReactNode; danger?: bo
 type Props = {
   activeTab: string;
   onMigrationMonitorChange?: (monitor: ReactNode | null) => void;
-  onMigrationConfirmControlChange?: (control: ReactNode | null) => void;
 };
 
-export function DatabaseManager({ activeTab, onMigrationMonitorChange, onMigrationConfirmControlChange }: Props) {
+export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) {
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [available, setAvailable] = useState<DatabaseKey[]>([]);
   const [activeDatabase, setActiveDatabase] = useState<DatabaseKey>("local-json");
@@ -293,7 +292,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange, onMigrati
     Object.entries(MINI_APP_SWITCHES).filter(([appId]) => (miniApps[appId]?.database ?? activeDatabase) === key).length;
 
   if (activeTab === "migration") {
-    return <div className="space-y-4"><MigrationStudio embedded onMonitorChange={onMigrationMonitorChange} onConfirmControlChange={onMigrationConfirmControlChange} /></div>;
+    return <div className="space-y-4"><MigrationStudio embedded onMonitorChange={onMigrationMonitorChange} /></div>;
   }
 
   if (activeTab === "usage") {
