@@ -2,8 +2,12 @@
 
 import { auth } from "@/MainApp/server";
 import { getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
-import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
-import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
+import {
+  getDbAdapterByKey,
+  isDatabaseAdapterConfigured,
+  resolveMiniAppIdForCollection,
+  type DatabaseAdapterKey,
+} from "@/MainApp/adapters/db";
 
 // =============================================================================
 // REQUEST METRICS (Summarize tracked database operations)
@@ -181,22 +185,19 @@ export async function calculateDatabaseSize() {
         // Every adapter must provide getPage(). Local JSON returns its full
         // collection in one page because its storage is a single JSON file.
         for (const collection of collections) {
-          const appId = Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
-            (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
-          )?.[0] ?? "main-app";
-          let collectionRecords = 0;
+          // Use the same collection owner as live record tracking.
+          const appId = resolveMiniAppIdForCollection(collection);
           let offset = 0;
 
           const addPage = (rows: Array<Record<string, unknown> & { id: string }>) => {
-            // Sum record payloads, not array punctuation. Incremental writes
-            // use this exact same UTF-8 JSON size formula.
+            // Measure each record once, then feed both totals from that size.
+            // Live writes use this same UTF-8 JSON size formula.
             const pageBytes = rows.reduce(
               (total, row) => total + Buffer.byteLength(JSON.stringify(row) ?? "null", "utf8"),
               0
             );
             bytes += pageBytes;
             records += rows.length;
-            collectionRecords += rows.length;
             byApp[appId] ??= { appId, bytes: 0, records: 0 };
             byApp[appId].bytes += pageBytes;
             byApp[appId].records += rows.length;
