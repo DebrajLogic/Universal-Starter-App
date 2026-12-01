@@ -119,6 +119,12 @@ export function Databases(props: Props) {
     (item) => available.includes(item.key) && item.connected,
   ).length;
 
+  // Scale every storage cylinder against the largest saved provider total.
+  const maxStorageBytes = Math.max(
+    0,
+    ...Object.values(databaseSizes).map((item) => item.estimatedBytes ?? 0),
+  );
+
   return (
     <div
       className="space-y-5 sm:space-y-6"
@@ -284,6 +290,12 @@ export function Databases(props: Props) {
               const assigned = assignedCount(item.key);
               const test = testStates[item.key];
               const sizeBytes = databaseSizes[item.key]?.estimatedBytes;
+              const storagePercent =
+                sizeBytes !== null &&
+                sizeBytes !== undefined &&
+                maxStorageBytes > 0
+                  ? Math.max(8, Math.round((sizeBytes / maxStorageBytes) * 100))
+                  : 0;
               const isActive = item.key === activeDatabase;
               const isTesting = busy === "test:" + item.key;
               const isSaving = busy === item.key;
@@ -360,68 +372,95 @@ export function Databases(props: Props) {
                         <HardDrive size={11} aria-hidden="true" />
                         Storage
                       </p>
-                      <p className="mt-1 truncate text-sm font-semibold tabular-nums text-color_4">
-                        {formatDatabaseBytes(sizeBytes)}
-                      </p>
+                      <div className="mt-1 flex items-center gap-2">
+                        <div
+                          className="relative h-8 w-4 shrink-0 overflow-hidden rounded-full border border-color_5/40 bg-color_3/40"
+                          aria-hidden="true"
+                        >
+                          <div
+                            className="absolute inset-x-0 bottom-0 rounded-b-full bg-color_6/70 transition-all duration-500"
+                            style={{ height: storagePercent + "%" }}
+                          />
+                        </div>
+                        <p className="truncate text-sm font-semibold tabular-nums text-color_4">
+                          {formatDatabaseBytes(sizeBytes)}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Protect the MainApp provider and explain its special role. */}
-                  {isActive && (
-                    <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-color_6">
-                      <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-                      <p>
-                        Active database for MainApp. Switch MainApp to another
-                        enabled provider before disabling this one.
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Warn before a disabled provider leaves apps without a route. */}
-                  {assigned > 0 && !enabled && (
-                    <div
-                      role="alert"
-                      className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2.5 text-xs leading-5 text-amber-400"
-                    >
-                      <AlertCircle
+                  {/* Keep this information row the same height on every card. */}
+                  <div
+                    className={
+                      "mt-3 flex min-h-[60px] items-center gap-2 rounded-lg border px-3 py-2.5 text-xs leading-5 " +
+                      (isActive
+                        ? "border-color_6/25 bg-color_6/5 text-color_6"
+                        : !enabled && assigned > 0
+                          ? "border-amber-500/25 bg-amber-500/5 text-amber-400"
+                          : "border-color_3 bg-color_1/40 text-color_5")
+                    }
+                    role={!enabled && assigned > 0 ? "alert" : "note"}
+                  >
+                    {isActive ? (
+                      <ShieldCheck
                         size={15}
-                        className="mt-0.5 shrink-0"
+                        className="shrink-0"
                         aria-hidden="true"
                       />
-                      <p>
-                        {assigned} mini-app(s) still point to this database.
-                        They stay assigned. Reassign them manually or re-enable this provider.
-                      </p>
-                    </div>
-                  )}
+                    ) : !enabled && assigned > 0 ? (
+                      <AlertCircle
+                        size={15}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Database
+                        size={15}
+                        className="shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <p>
+                      {isActive
+                        ? "Active database for MainApp. Switch MainApp to another enabled provider before disabling it."
+                        : !enabled && assigned > 0
+                          ? assigned +
+                            " mini-app(s) still use this provider. Reassign them or re-enable this provider."
+                          : enabled
+                            ? "Available for mini-app assignments."
+                            : "Disabled. Re-enable this provider before assigning mini-apps."}
+                    </p>
+                  </div>
 
-                  {/* Keep connection test feedback beside its matching provider. */}
-                  {test && (
-                    <div
-                      role="status"
-                      className={
-                        "mt-3 flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs leading-5 " +
-                        (test.ok
-                          ? "bg-emerald-500/5 text-emerald-400"
-                          : "bg-red-500/5 text-red-400")
-                      }
-                    >
-                      {test.ok ? (
-                        <CheckCircle2
-                          size={15}
-                          className="mt-0.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          size={15}
-                          className="mt-0.5 shrink-0"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <p>{test.message}</p>
-                    </div>
-                  )}
+                  {/* Keep test feedback in a reserved slot so cards do not jump. */}
+                  <div className="mt-3 min-h-10">
+                    {test && (
+                      <div
+                        role="status"
+                        className={
+                          "flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs leading-5 " +
+                          (test.ok
+                            ? "bg-emerald-500/5 text-emerald-400"
+                            : "bg-red-500/5 text-red-400")
+                        }
+                      >
+                        {test.ok ? (
+                          <CheckCircle2
+                            size={15}
+                            className="mt-0.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <XCircle
+                            size={15}
+                            className="mt-0.5 shrink-0"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <p>{test.message}</p>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Keep actions at the bottom so provider panels line up. */}
                   <div className="mt-4 flex flex-col gap-2 border-t border-color_3 pt-3 sm:flex-row">
