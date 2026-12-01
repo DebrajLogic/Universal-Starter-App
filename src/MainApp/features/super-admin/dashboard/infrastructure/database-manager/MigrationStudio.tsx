@@ -52,6 +52,56 @@ function formatCount(value: number) {
   return new Intl.NumberFormat().format(value);
 }
 
+type ConnectionState = "unknown" | "checking" | "connected" | "not-configured" | "offline" | "failed";
+
+type DatabaseHealthResponse = {
+  ok?: boolean;
+  stage?: string;
+  error?: string;
+  details?: { message?: string; code?: string | number | null };
+};
+
+function connectionStatusLabel(state: ConnectionState) {
+  switch (state) {
+    case "checking": return "Connecting…";
+    case "connected": return "Connected";
+    case "not-configured": return "Not configured";
+    case "offline": return "Offline";
+    case "failed": return "Connection failed";
+    default: return "Not checked";
+  }
+}
+
+function ConnectionStatusPill({ state }: { state: ConnectionState | "not-selected" }) {
+  const tone = state === "connected"
+    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+    : state === "checking"
+      ? "bg-blue-500/10 text-blue-700 dark:text-blue-400"
+      : state === "offline" || state === "failed"
+        ? "bg-red-500/10 text-red-700 dark:text-red-400"
+        : "bg-color_2 text-color_5";
+
+  return (
+    <span className={"inline-flex min-h-[22px] shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + tone}>
+      {state === "checking" ? <RefreshCw size={10} className="animate-spin"/> :
+        state === "connected" ? <Check size={10}/> :
+          state === "not-selected" || state === "unknown" ? <span className="h-1.5 w-1.5 rounded-full bg-current"/> :
+            <CircleAlert size={10}/>}
+      {state === "not-selected" ? "Not selected" : connectionStatusLabel(state)}
+    </span>
+  );
+}
+
+function aggregateConnectionState(keys: DatabaseKey[], states: Record<DatabaseKey, ConnectionState>): ConnectionState | "not-selected" {
+  if (!keys.length) return "not-selected";
+  const selectedStates = keys.map((key) => states[key] ?? "unknown");
+  if (selectedStates.includes("checking")) return "checking";
+  if (selectedStates.includes("not-configured")) return "not-configured";
+  if (selectedStates.includes("offline")) return "offline";
+  if (selectedStates.includes("failed")) return "failed";
+  return selectedStates.every((state) => state === "connected") ? "connected" : "unknown";
+}
+
 type MigrationConfirmSliderProps = {
   canRun: boolean;
   operationLabel: string;
@@ -147,6 +197,11 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const sourceCardRef = useRef<HTMLDivElement>(null);
   const destinationCardRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
+  const [connectionStates, setConnectionStates] = useState<Record<DatabaseKey, ConnectionState>>({
+    "local-json": "unknown",
+    appwrite: "unknown",
+    mongodb: "unknown",
+  });
   const [source, setSource] = useState<DatabaseKey | "">("");
   const [targets, setTargets] = useState<DatabaseKey[]>([]);
   const [mode, setMode] = useState<ManagedMigrationMode>("copy");
@@ -163,27 +218,66 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [appPickerOpen, setAppPickerOpen] = useState(false);
   const [missingSelection, setMissingSelection] = useState<"source" | "destination" | null>(null);
 
+  const checkConnection = useCallback(async (item: DatabaseInventoryItem) => {
+    if (!item.configured) {
+      setConnectionStates((current) => ({ ...current, [item.key]: "not-configured" }));
+      return;
+    }
+
+    setConnectionStates((current) => ({ ...current, [item.key]: "checking" }));
+    try {
+      const response = await fetch("/api/control-center/database-health?provider=" + encodeURIComponent(item.key), { cache: "no-store" });
+      const data = await response.json() as DatabaseHealthResponse;
+      let nextState: ConnectionState;
+
+      if (response.ok && data.ok) {
+        nextState = "connected";
+      } else if (data.stage === "configuration") {
+        nextState = "not-configured";
+      } else {
+        const message = [data.error, data.details?.message].filter(Boolean).join(" ").toLowerCase();
+        nextState = /(econnrefused|econnreset|etimedout|enotfound|eai_again|network|fetch failed|socket|timed out|timeout|dns|unreachable|connection refused)/.test(message)
+          ? "offline"
+          : "failed";
+      }
+
+      setConnectionStates((current) => ({ ...current, [item.key]: nextState }));
+    } catch {
+      setConnectionStates((current) => ({ ...current, [item.key]: "failed" }));
+    }
+  }, []);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      setInventory(await getDatabaseMigrationInventory());
+      const nextInventory = await getDatabaseMigrationInventory();
+      setInventory(nextInventory);
+      setConnectionStates((current) => {
+        const next = { ...current };
+        nextInventory.forEach((item) => { next[item.key] = item.configured ? "checking" : "not-configured"; });
+        return next;
+      });
+      setLoading(false);
+      await Promise.all(nextInventory.map((item) => checkConnection(item)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not check database adapters.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [checkConnection]);
 
   useEffect(() => { void refresh(); }, [refresh]);
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
-  const targetInfosConnected = targetInfos.every((item) => item.connected);
+  const sourceConnected = Boolean(source && connectionStates[source] === "connected");
+  const targetInfosConnected = targets.length > 0 && targets.every((key) => connectionStates[key] === "connected");
+  const destinationStatus = aggregateConnectionState(targets, connectionStates);
   const selectedAction = ACTIONS.find((item) => item.id === mode) ?? ACTIONS[0];
   const selectedIndex = ACTIONS.findIndex((item) => item.id === mode);
   const canRun = Boolean(
-    source && sourceInfo?.connected &&
+    source && sourceConnected &&
     (mode === "delete" || (
       targets.length > 0 &&
       targetInfos.length === targets.length &&
@@ -199,6 +293,8 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setDragPercent(0);
     setResult(null);
     setError("");
+    const selectedItem = inventory.find((item) => item.key === nextSource);
+    if (selectedItem) void checkConnection(selectedItem);
   }
 
   function toggleTarget(key: DatabaseKey, checked: boolean) {
@@ -210,6 +306,10 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setDragPercent(0);
     setResult(null);
     setError("");
+    if (checked) {
+      const selectedItem = inventory.find((item) => item.key === key);
+      if (selectedItem) void checkConnection(selectedItem);
+    }
   }
 
   const activateTransfer = useCallback(async () => {
@@ -240,7 +340,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   }, [canRun, source, mode, targets, scopeType, appId, switchActive, refresh, router]);
 
   const validateSelections = useCallback(() => {
-    const missing = !source || !sourceInfo?.connected
+    const missing = !source || !sourceConnected
       ? "source"
       : mode !== "delete" && (
           targets.length === 0 ||
@@ -258,7 +358,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
     card?.focus({ preventScroll: true });
     return true;
-  }, [source, sourceInfo?.connected, mode, targets, targetInfos.length, targetInfosConnected, loading, busy]);
+  }, [source, sourceConnected, mode, targets, targetInfos.length, targetInfosConnected, loading, busy]);
 
   const finishDrag = useCallback(() => {
     if (dragPercent >= 92) {
@@ -357,13 +457,10 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
           <div className="grid min-w-0 grid-cols-1">
             <section className="min-w-0 space-y-6 px-5 py-5 sm:px-7 sm:py-6 lg:px-7 lg:py-7">
               <div className="grid min-w-0 gap-4 md:grid-cols-2">
-                <div ref={sourceCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (sourceInfo?.connected ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "source" ? " migration-missing" : "")}>
+                <div ref={sourceCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (sourceConnected ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "source" ? " migration-missing" : "")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">FROM</span>
-                    <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (sourceInfo?.connected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
-                      <span className={"h-1.5 w-1.5 rounded-full " + (sourceInfo?.connected ? "bg-emerald-500" : "bg-color_5")}/>
-                      {sourceInfo?.connected ? "Connected" : sourceInfo ? "Unavailable" : "Not selected"}
-                    </span>
+                    <ConnectionStatusPill state={source ? connectionStates[source] : "not-selected"}/>
                   </div>
                   <div className="mt-5 flex min-w-0 items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5"><Database size={20}/></div>
@@ -379,23 +476,20 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                     </button>
                     {sourcePickerOpen && <div role="listbox" aria-label="Choose source database" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-60 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
                       {inventory.map((item) => {
-                        const disabled = loading || busy || !item.connected;
+                        const disabled = loading || busy;
                         return <button key={item.key} type="button" role="option" aria-selected={source === item.key} disabled={disabled} onClick={() => { chooseSource(item.key); setSourcePickerOpen(false); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (source === item.key ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
                           <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span className="truncate">{item.name}</span></span>
-                          <span className="shrink-0 text-[10px]">{item.connected ? (source === item.key ? "Selected" : "Connected") : "Unavailable"}</span>
+                          <ConnectionStatusPill state={connectionStates[item.key] ?? "unknown"}/>
                         </button>;
                       })}
                     </div>}
                   </div>
                 </div>
 
-                <div ref={destinationCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (targets.length ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "destination" ? " migration-missing" : "")}>
+                <div ref={destinationCardRef} tabIndex={-1} className={"relative flex min-h-[190px] min-w-0 flex-col rounded-2xl border p-4 outline-none transition-colors sm:min-h-[198px] sm:p-5 " + (destinationStatus === "connected" ? "border-emerald-500/35 bg-emerald-500/[0.045]" : "border-color_3 bg-color_1/50") + (missingSelection === "destination" ? " migration-missing" : "")}>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">TO</span>
-                    <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (targets.length ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_2 text-color_5")}>
-                      <span className={"h-1.5 w-1.5 rounded-full " + (targets.length ? "bg-emerald-500" : "bg-color_5")}/>
-                      {targets.length ? "Connected" : "Not selected"}
-                    </span>
+                    <ConnectionStatusPill state={destinationStatus}/>
                   </div>
                   {mode === "delete" ? <div className="mt-5 flex flex-1 items-center gap-3 rounded-xl border border-dashed border-color_3 bg-color_2/60 p-4 text-xs text-color_5"><Trash2 size={18} className="shrink-0"/>Delete runs on the source database only. No destination is needed.</div> : <>
                     <div className="mt-5 flex min-w-0 items-center gap-3">
@@ -418,13 +512,13 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                       {destinationPickerOpen && <div role="listbox" aria-label="Choose destination databases" className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
                         {inventory.map((item) => {
                           const checked = targets.includes(item.key);
-                          const disabled = loading || busy || !item.connected || item.key === source || (!checked && targets.length >= 2);
+                          const disabled = loading || busy || item.key === source || (!checked && targets.length >= 2);
                           return <button key={item.key} type="button" role="option" aria-selected={checked} disabled={disabled} onClick={() => { toggleTarget(item.key, !checked); setDestinationPickerOpen(false); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (checked ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4") + (disabled ? " cursor-not-allowed opacity-40" : "")}>
                             <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span className="truncate">{item.name}</span></span>
-                            <span className={"shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (!item.connected ? "bg-red-500/10 text-red-600 dark:text-red-400" : item.key === source ? "bg-color_3 text-color_5" : checked ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_3 text-color_5")}>{!item.connected ? "Unavailable" : item.key === source ? "Source" : checked ? "Selected" : "Connected"}</span>
+                            <ConnectionStatusPill state={connectionStates[item.key] ?? "unknown"}/>
                           </button>;
                         })}
-                        <p className="px-3 pb-1 pt-2 text-[10px] text-color_5">Select up to two connected databases. Select again to remove one.</p>
+                        <p className="px-3 pb-1 pt-2 text-[10px] text-color_5">Select up to two databases. Connection status is checked before migration.</p>
                       </div>}
                     </div>
                   </>}
