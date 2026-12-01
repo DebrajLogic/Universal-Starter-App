@@ -20,6 +20,8 @@ export async function GET() {
     estimatedBytes: number | null;
     records: number;
     collections: number;
+    unassignedBytes: number;
+    unassignedRecords: number;
     calculatedAt: number | null;
     updatedAt: number | null;
     status: string;
@@ -39,6 +41,8 @@ export async function GET() {
       estimatedBytes: size?.bytes ?? null,
       records: size?.records ?? 0,
       collections: size?.collections ?? 0,
+      unassignedBytes: size?.unassignedBytes ?? 0,
+      unassignedRecords: size?.unassignedRecords ?? 0,
       calculatedAt: size?.calculatedAt ?? null,
       updatedAt: size?.updatedAt ?? size?.calculatedAt ?? null,
       status: size?.status ?? "not-calculated",
@@ -47,7 +51,7 @@ export async function GET() {
         : size?.status === "needs-recalculation"
           ? "The saved total may be out of date. Run a full recalculation to repair it."
           : size
-            ? "Saved estimate of JSON record data. Provider indexes and internal storage overhead are not included."
+            ? "Database total includes mini-app and shared records. Provider indexes and internal storage overhead are not included."
             : "No saved size yet. Run the first calculation to create a baseline.",
     };
     for (const app of size?.byApp ?? []) {
