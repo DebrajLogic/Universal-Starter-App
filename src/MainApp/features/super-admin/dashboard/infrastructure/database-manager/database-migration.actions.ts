@@ -121,12 +121,11 @@ export async function runManagedDatabaseOperation(input: {
       if (!isDatabaseAdapterConfigured(key)) throw new Error(key + " is not configured.");
       return getDbAdapterByKey(key);
     }));
-    input.onProgress?.({
-      step: 3,
-      title: "Reading source collections",
-    });
-
     if (mode === "delete") {
+      input.onProgress?.({
+        step: 3,
+        title: "Reading source collections",
+      });
       const names = selectCollections(
         (await source.listCollections()).filter((name) => !name.startsWith("system.")),
         scope
@@ -157,25 +156,30 @@ export async function runManagedDatabaseOperation(input: {
           });
         }
         input.onProgress?.({
-          step: 5,
-          title: "Verifying deleted records",
+          step: 4,
+          title: "Deleting records",
           collection,
+          detail: "Verifying collection",
         });
         const remaining = await source.db.getAll<MigrationRecord>(collection);
         if (remaining.length) throw new Error("Delete verification failed for " + collection + ". " + remaining.length + " records remain.");
         summary.status = "cleared";
         deletedCollections += 1;
-        input.onProgress?.({
-          step: 5,
-          title: "Verifying deleted records",
-          detail: deletedCollections + " of " + names.length + " collections verified",
-          collection,
-        });
       }
+      input.onProgress?.({
+        step: 5,
+        title: "Verifying deleted records",
+        detail: deletedCollections + " of " + names.length +
+          " collections verified",
+      });
       return { ok: true, sourceKey, targetKeys, mode, scope, results };
     }
 
     await Promise.all(targetAdapters.map((target) => target.listCollections()));
+    input.onProgress?.({
+      step: 3,
+      title: "Reading source collections",
+    });
     const names = selectCollections(
       (await source.listCollections()).filter((name) => !name.startsWith("system.")),
       scope
