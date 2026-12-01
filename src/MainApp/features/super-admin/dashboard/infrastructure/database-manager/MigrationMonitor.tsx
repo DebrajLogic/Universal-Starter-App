@@ -78,6 +78,10 @@ export default function MigrationMonitor({
   const displayMode = result?.mode ?? mode;
   const displaySource = result?.sourceKey ?? source;
   const displayTargets = result?.targetKeys ?? targets;
+  const hasSourceDatabase = Boolean(displaySource);
+  const hasDestinationDatabase = displayTargets.length > 0;
+  const hasBothDatabases = hasSourceDatabase && hasDestinationDatabase;
+  const showConnectionPreview = !busy && !result && !error && (hasSourceDatabase || hasDestinationDatabase);
   const flowTargets: Array<DatabaseKey | ""> = displayMode === "delete"
     ? []
     : displayTargets.length ? displayTargets : [""];
@@ -114,33 +118,41 @@ export default function MigrationMonitor({
 
       <div className="my-5 border-t border-color_3" />
 
-      {busy && displaySource && (
+      {(busy || showConnectionPreview) && (hasSourceDatabase || hasDestinationDatabase) && (
         <div className="mb-1 rounded-2xl border border-color_3 bg-color_2/60 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
-              {displayMode === "delete" ? "Source cleanup" : "Data flow"}
+              {displayMode === "delete" ? "Source cleanup" : busy ? "Data flow" : "Database connections"}
             </p>
             <span className={`text-[10px] font-semibold ${flowTone}`}>
-              {busy ? flowLabel : result?.ok ? "Verified" : result || error ? "Stopped" : "Ready"}
+              {busy ? flowLabel : displayMode === "delete" ? "Source connected" : hasBothDatabases ? "Both connected" : "Waiting for database"}
             </span>
           </div>
           <div className={displayMode === "delete"
             ? "grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)] items-center gap-1.5 sm:gap-2"
             : "grid grid-cols-[minmax(0,1fr)_minmax(48px,0.8fr)_minmax(0,1fr)] items-center gap-1.5 sm:gap-2"}>
             <div
-              className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center ${displayMode === "delete" ? "migration-source-emptying" : ""}`}
+              className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center ${displaySource ? "border-color_3 bg-color_1" : "border-dashed border-color_3 bg-color_1/30"} ${displayMode === "delete" && displaySource ? "migration-source-emptying" : ""}`}
               style={flowTargets.length > 1 ? { gridRow: `1 / span ${flowTargets.length}` } : undefined}
             >
-              <Database size={19} className={`${flowTone} ${displayMode === "delete" ? "migration-source-icon" : ""}`}/>
-              <span className="w-full truncate text-[11px] font-semibold text-color_4">{displaySource ? LABELS[displaySource] : "Not selected"}</span>
-              <span className="text-[9px] uppercase tracking-wide text-color_5">{displayMode === "delete" ? "Deleting data" : "Source"}</span>
+              {displaySource && (
+                <>
+                  <Database size={19} className={`${flowTone} ${displayMode === "delete" ? "migration-source-icon" : ""}`}/>
+                  <span className="w-full truncate text-[11px] font-semibold text-color_4">{LABELS[displaySource]}</span>
+                  <span className="text-[9px] uppercase tracking-wide text-color_5">{displayMode === "delete" ? "Deleting data" : "Source"}</span>
+                </>
+              )}
             </div>
             {displayMode === "delete" ? (
               <div className="flex h-[66px] min-w-0 items-center justify-center text-red-600" aria-hidden="true">
                 <div className="migration-delete-lane relative h-8 w-full overflow-hidden">
-                  <span className="migration-delete-packet migration-delete-packet--two"/>
-                  <span className="migration-delete-packet migration-delete-packet--three"/>
-                  <span className="migration-delete-packet"/>
+                  {busy && (
+                    <>
+                      <span className="migration-delete-packet migration-delete-packet--two"/>
+                      <span className="migration-delete-packet migration-delete-packet--three"/>
+                      <span className="migration-delete-packet"/>
+                    </>
+                  )}
                 </div>
               </div>
             ) : flowTargets.map((targetKey, index) => (
@@ -158,18 +170,28 @@ export default function MigrationMonitor({
                     <ArrowRight size={15} strokeWidth={2.5} className="absolute right-0 top-1/2 -translate-y-1/2 bg-color_2"/>
                   </div>
                 </div>
-                <div className="flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border border-color_3 bg-color_1 px-1.5 py-2 text-center">
-                  <Database size={19} className={flowTone}/>
-                  <span className="w-full truncate text-[11px] font-semibold text-color_4">
-                    {targetKey ? LABELS[targetKey] : "Choose destination"}
-                  </span>
-                  <span className="text-[9px] uppercase tracking-wide text-color_5">
-                    {targetKey ? "Destination" : "Not selected"}
-                  </span>
+                <div className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 text-center ${targetKey ? "border-color_3 bg-color_1" : "border-dashed border-color_3 bg-color_1/30"}`}>
+                  {targetKey && (
+                    <>
+                      <Database size={19} className={flowTone}/>
+                      <span className="w-full truncate text-[11px] font-semibold text-color_4">{LABELS[targetKey]}</span>
+                      <span className="text-[9px] uppercase tracking-wide text-color_5">Destination</span>
+                    </>
+                  )}
                 </div>
               </Fragment>
             ))}
           </div>
+        </div>
+      )}
+
+      {showConnectionPreview && (
+        <div className="mb-4 mt-3 rounded-lg bg-color_2/60 px-3 py-2.5 text-xs text-color_5">
+          {displayMode === "delete"
+            ? "Source database loaded. The slider is ready for this source-only action."
+            : hasBothDatabases
+              ? "Both databases are loaded. Slide to start the operation."
+              : "Waiting for the other database to load. The slider stays locked until both sides are ready."}
         </div>
       )}
 
@@ -255,7 +277,7 @@ export default function MigrationMonitor({
           </h3>
           <p className="max-w-xs text-xs leading-5 text-color_5">{resultMessage || error}</p>
         </div>
-      ) : !busy ? (
+      ) : !busy && !showConnectionPreview ? (
         <div className="mb-1 rounded-2xl border border-color_3 bg-color_2/60 px-4 py-5 text-center">
           <h3 className="text-sm font-semibold text-color_4">Ready when you are</h3>
           <p className="mt-1 text-xs leading-5 text-color_5">Set up your migration and slide to confirm. The operation status appears here.</p>
