@@ -810,12 +810,13 @@ export default function DatabaseUsageView({
                     : "No full scan has run yet."}
                 </p>
 
-                {item.updatedAt && (
-                  <p className="mt-1 text-[11px] text-color_5">
-                    Last updated:{" "}
-                    {new Date(item.updatedAt).toLocaleString()}
-                  </p>
-                )}
+                {item.updatedAt &&
+                  item.updatedAt !== item.calculatedAt && (
+                    <p className="mt-1 text-[11px] text-color_5">
+                      Last updated:{" "}
+                      {new Date(item.updatedAt).toLocaleString()}
+                    </p>
+                  )}
 
                 <p className="mt-2 text-[11px] leading-5 text-color_5">
                   {item.note}
