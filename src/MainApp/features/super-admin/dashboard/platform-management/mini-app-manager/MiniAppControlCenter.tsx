@@ -732,8 +732,8 @@ export function MiniAppControlCenter({
                 Select where this mini-app reads and writes its data. MainApp checks the connection before saving.
               </p>
             </div>
-            <StatusPill tone="good">
-              Current: {DATABASE_OPTIONS.find((option) => option.key === selectedSetting.database)?.label ?? selectedSetting.database}
+            <StatusPill tone="neutral">
+              Assigned: {DATABASE_OPTIONS.find((option) => option.key === selectedSetting.database)?.label ?? selectedSetting.database}
             </StatusPill>
           </div>
 
@@ -854,7 +854,7 @@ export function MiniAppControlCenter({
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-color_2">
                   <Fingerprint size={19} />
                 </span>
-                <StatusPill tone="good">Active</StatusPill>
+                <StatusPill tone="neutral">Assigned</StatusPill>
               </div>
               <h4 className="mt-4 text-sm font-bold">MainApp Local JSON Auth</h4>
               <p className="mt-1 text-xs leading-5 text-color_5">Shared account store with server-side sessions. Select to verify the current connection.</p>
