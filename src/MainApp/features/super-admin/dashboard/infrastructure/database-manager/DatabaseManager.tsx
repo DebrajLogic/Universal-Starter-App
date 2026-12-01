@@ -371,6 +371,15 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
       onRefresh={() => void refreshCore()}
       onToggle={(key) => void toggleDatabase(key)}
       onTest={(key) => void testDatabase(key)}
+      onDismissNotice={() => setNotice("")}
+      onDismissError={() => setError("")}
+      onDismissTest={(key) =>
+        setTestStates((current) => {
+          const next = { ...current };
+          delete next[key];
+          return next;
+        })
+      }
       assignedCount={assignedCount}
     />
   );
