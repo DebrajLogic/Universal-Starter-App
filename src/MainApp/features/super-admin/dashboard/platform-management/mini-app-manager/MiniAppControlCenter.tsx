@@ -310,11 +310,12 @@ export function MiniAppControlCenter({
       if (!active) return;
       const databaseOk = databaseResult.ok && Boolean(databaseResult.body.ok);
       const authOk = !("error" in authResult);
+      const authMessage = "error" in authResult ? authResult.error : authResult.message;
       setConnectionStatus((current) => ({ ...current, [appId]: {
         database: databaseOk ? "connected" : "error",
         authentication: authOk ? "connected" : "error",
         databaseMessage: databaseOk ? (DATABASE_OPTIONS.find((option) => option.key === database)?.label ?? database) + " connection passed." : databaseResult.body.error ?? "Database connection check failed.",
-        authenticationMessage: authOk ? authResult.message : authResult.error,
+        authenticationMessage: authMessage,
       } }));
     }
     void verifyConnections();
