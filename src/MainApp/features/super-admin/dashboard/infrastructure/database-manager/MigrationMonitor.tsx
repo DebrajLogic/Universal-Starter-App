@@ -40,6 +40,7 @@ function formatCount(value: number) {
 export type MigrationMonitorProps = {
   busy: boolean;
   progress: MigrationProgress | null;
+  progressSteps: MigrationProgress[];
   error: string;
   result: ManagedDatabaseOperationResult | null;
   mode: ManagedMigrationMode;
@@ -54,6 +55,7 @@ export type MigrationMonitorProps = {
 export default function MigrationMonitor({
   busy,
   progress,
+  progressSteps,
   error,
   result,
   mode,
@@ -284,8 +286,12 @@ export default function MigrationMonitor({
         </div>
       ) : null}
 
-      {busy ? (
-        <MigrationStatus progress={progress} running={busy}/>
+      {busy || (progress && (result || error)) ? (
+        <MigrationStatus
+          progress={progress}
+          steps={progressSteps}
+          running={busy}
+        />
       ) : (
         <div className="mb-4 min-w-0">{confirmControl}</div>
       )}
