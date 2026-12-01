@@ -17,20 +17,20 @@ import {
   HardDrive,
   Layers,
   Library,
+  LoaderCircle,
   Newspaper,
-  PanelRightOpen,
   Play,
   Server,
   Settings2,
   ShieldCheck,
   ShoppingBag,
-  X,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
   getActiveProviderSettings,
   getMiniAppRuntimeSettings,
   updateMiniAppRuntimeSettings,
+  testMiniAppAuthConnection,
 } from "@/MainApp/data/provider.actions";
 
 type DatabaseKey = "local-json" | "appwrite" | "mongodb";
@@ -49,6 +49,7 @@ type UsageResponse = {
 };
 type Check = { label: string; ok: boolean; detail: string };
 type TestResult = { ok: boolean; checkedAt: number; checks: Check[]; message: string };
+type ConnectionFeedback = { type: "database" | "authentication"; provider: string; status: "connecting" | "connected" | "error"; message: string };
 
 const DATABASE_OPTIONS: Array<{
   key: DatabaseKey;
@@ -228,9 +229,11 @@ export function MiniAppControlCenter({
   const [availableDatabases, setAvailableDatabases] = useState<DatabaseKey[]>([]);
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [previewAppId, setPreviewAppId] = useState<string | null>(null);
   const [activeConfigTab, setActiveConfigTab] = useState<ConfigTab>("database");
   const [pendingDatabase, setPendingDatabase] = useState<DatabaseKey | null>(null);
+  const [authPanelOpen, setAuthPanelOpen] = useState(false);
+  const [connectionFeedback, setConnectionFeedback] = useState<ConnectionFeedback | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -242,6 +245,8 @@ export function MiniAppControlCenter({
   const apps = useMemo(() => Object.entries(MINI_APP_SWITCHES), []);
   const selectedApp = selectedAppId ? MINI_APP_SWITCHES[selectedAppId] : null;
   const selectedSetting = selectedAppId ? settings[selectedAppId] : null;
+  const previewApp = previewAppId ? MINI_APP_SWITCHES[previewAppId] : null;
+  const previewSetting = previewAppId ? settings[previewAppId] : null;
 
   const usageTotals = useMemo(() => {
     const rows = usage?.byApp ?? [];
@@ -270,6 +275,7 @@ export function MiniAppControlCenter({
         if ("error" in globalResult) throw new Error(globalResult.error);
         if (!active) return;
         setSettings(appResult.settings as Record<string, AppSetting>);
+        setPreviewAppId((current) => current ?? Object.keys(appResult.settings)[0] ?? null);
         setAvailableDatabases(globalResult.availableDatabases);
         if (usageResponse?.ok) setUsage(usageResponse);
       } catch (cause) {
@@ -382,58 +388,100 @@ export function MiniAppControlCenter({
 
   function selectApp(appId: string) {
     setSelectedAppId(appId);
-    setDrawerOpen(true);
+    setPreviewAppId(appId);
     setActiveConfigTab("database");
     setPendingDatabase(null);
+    setAuthPanelOpen(false);
+    setConnectionFeedback(null);
     setError("");
     setNotice("");
   }
 
   function backToApps() {
     setSelectedAppId(null);
-    setDrawerOpen(false);
     setPendingDatabase(null);
+    setAuthPanelOpen(false);
+    setConnectionFeedback(null);
     setError("");
     setNotice("");
   }
 
-  async function confirmDatabaseSwitch() {
+  async function connectDatabase() {
     if (!selectedAppId || !pendingDatabase) return;
-    await updateApp(selectedAppId, { database: pendingDatabase });
+    const provider = pendingDatabase;
+    const label = DATABASE_OPTIONS.find((option) => option.key === provider)?.label ?? provider;
+    setBusy("connect-db:" + selectedAppId);
+    setError("");
+    setNotice("");
+    setConnectionFeedback({ type: "database", provider, status: "connecting", message: "Connecting to " + label + "…" });
+    try {
+      const result = await updateMiniAppRuntimeSettings(selectedAppId, { database: provider });
+      if ("error" in result) throw new Error(result.error);
+      setSettings((current) => ({ ...current, [selectedAppId]: result.settings as AppSetting }));
+      setConnectionFeedback({
+        type: "database", provider, status: "connected",
+        message: label + " passed its server-side connection check. New requests now use this database. Existing records are not copied.",
+      });
+      setNotice(label + " connected for " + (MINI_APP_SWITCHES[selectedAppId]?.name ?? selectedAppId) + ".");
+      router.refresh();
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not connect to " + label + ".";
+      setConnectionFeedback({ type: "database", provider, status: "error", message });
+      setError(message);
+    } finally {
+      setBusy("");
+    }
   }
 
-  const selectedBytes = selectedAppId && usageTotals.total > 0
-    ? usageTotals.byApp[selectedAppId] ?? 0
+  async function connectAuthentication() {
+    if (!selectedAppId) return;
+    setBusy("connect-auth:" + selectedAppId);
+    setError("");
+    setConnectionFeedback({ type: "authentication", provider: "local_session", status: "connecting", message: "Connecting to MainApp Local JSON Auth…" });
+    try {
+      const result = await testMiniAppAuthConnection(selectedAppId);
+      if ("error" in result) throw new Error(result.error);
+      setConnectionFeedback({ type: "authentication", provider: "local_session", status: "connected", message: result.message });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not verify MainApp Local JSON Auth.";
+      setConnectionFeedback({ type: "authentication", provider: "local_session", status: "error", message });
+      setError(message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  const previewBytes = previewAppId && usageTotals.total > 0
+    ? usageTotals.byApp[previewAppId] ?? 0
     : null;
-  const selectedShare = usageTotals.total > 0 && selectedBytes !== null
-    ? (selectedBytes / usageTotals.total) * 100
+  const previewShare = usageTotals.total > 0 && previewBytes !== null
+    ? (previewBytes / usageTotals.total) * 100
     : null;
 
   const drawerContent = useMemo(() => {
-    if (!selectedAppId || !selectedApp || !selectedSetting) return null;
+    if (!previewAppId || !previewApp || !previewSetting) return null;
 
-    const test = testResults[selectedAppId];
-    const statusTone = selectedSetting.enabled ? "good" : "warning";
-    const currentDatabase = DATABASE_OPTIONS.find((option) => option.key === selectedSetting.database)?.label ?? selectedSetting.database;
+    const test = testResults[previewAppId];
+    const statusTone = previewSetting.enabled ? "good" : "warning";
+    const currentDatabase = DATABASE_OPTIONS.find((option) => option.key === previewSetting.database)?.label ?? previewSetting.database;
+    const openConfig = (tab: ConfigTab) => {
+      setSelectedAppId(previewAppId);
+      setActiveConfigTab(tab);
+      setPendingDatabase(null);
+      setAuthPanelOpen(false);
+      setConnectionFeedback(null);
+      setError("");
+      setNotice("");
+    };
 
     return (
       <div className="flex h-full min-h-0 flex-col text-color_4">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-5">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold tracking-tight">{selectedApp.name}</h2>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">Mini-app status</p>
+            <h2 className="mt-1 truncate text-lg font-bold tracking-tight">{previewApp.name}</h2>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <StatusPill tone={statusTone}>{selectedSetting.enabled ? "Enabled" : "Disabled"}</StatusPill>
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              aria-label="Close quick panel"
-              title="Back to all mini-apps"
-              className="rounded-lg p-2 text-color_5 transition hover:bg-color_2 hover:text-color_4 focus:outline-none focus:ring-2 focus:ring-color_6"
-            >
-              <X size={18} />
-            </button>
-          </div>
+          <StatusPill tone={statusTone}>{previewSetting.enabled ? "Enabled" : "Disabled"}</StatusPill>
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
@@ -457,16 +505,16 @@ export function MiniAppControlCenter({
               <Database size={17} className="text-color_5" />
             </div>
             <div className="mt-2 flex items-center gap-2">
-              <DatabaseCylinder percentage={selectedShare} bytes={selectedBytes} />
+              <DatabaseCylinder percentage={previewShare} bytes={previewBytes} />
               <div className="min-w-0 flex-1">
-                <p className="text-base font-bold">{selectedBytes === null ? "—" : formatBytes(selectedBytes)}</p>
+                <p className="text-base font-bold">{previewBytes === null ? "—" : formatBytes(previewBytes)}</p>
                 <p className="mt-0.5 text-xs text-color_5">Used by this app</p>
                 <div className="my-2 h-px bg-color_3" />
                 <p className="text-xs font-semibold">{usageTotals.total ? formatBytes(usageTotals.total) : "—"}</p>
                 <p className="mt-0.5 text-[10px] leading-4 text-color_5">Combined mini-app data</p>
               </div>
             </div>
-            {selectedShare === null && (
+            {previewShare === null && (
               <p className="mt-1 text-[10px] leading-4 text-color_5">
                 Storage appears after a database size scan has saved a baseline.
               </p>
@@ -479,14 +527,14 @@ export function MiniAppControlCenter({
               value={currentDatabase}
               detail="Current provider"
               Icon={Database}
-              onClick={() => { setActiveConfigTab("database"); setDrawerOpen(false); }}
+              onClick={() => openConfig("database")}
             />
             <ServiceSummaryCard
               title="Authentication"
               value="MainApp Local Auth"
               detail="Shared service"
               Icon={Fingerprint}
-              onClick={() => { setActiveConfigTab("authentication"); setDrawerOpen(false); }}
+              onClick={() => openConfig("authentication")}
             />
           </section>
 
@@ -498,12 +546,12 @@ export function MiniAppControlCenter({
               </div>
               <button
                 type="button"
-                onClick={() => void testApp(selectedAppId)}
+                onClick={() => void testApp(previewAppId)}
                 disabled={busy !== ""}
                 className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-color_6 px-3 py-2 text-[11px] font-bold text-white transition hover:brightness-110 disabled:opacity-50"
               >
                 <Activity size={14} />
-                {busy === "test:" + selectedAppId ? "Testing…" : "Test"}
+                {busy === "test:" + previewAppId ? "Testing…" : "Test"}
               </button>
             </div>
             {test ? (
@@ -532,15 +580,15 @@ export function MiniAppControlCenter({
               <QuickAction
                 Icon={ExternalLink}
                 detail="Open in a new tab"
-                onClick={() => openApp(selectedAppId)}
-                disabled={!selectedSetting.enabled || busy !== ""}
+                onClick={() => openApp(previewAppId)}
+                disabled={!previewSetting.enabled || busy !== ""}
               >
                 Open mini-app
               </QuickAction>
               <QuickAction
                 Icon={Settings2}
                 detail="Change database or auth service"
-                onClick={() => { setActiveConfigTab("database"); setDrawerOpen(false); }}
+                onClick={() => openConfig("database")}
               >
                 Configure connections
               </QuickAction>
@@ -550,21 +598,23 @@ export function MiniAppControlCenter({
       </div>
     );
   }, [
-    selectedAppId,
-    selectedApp,
-    selectedSetting,
-    selectedBytes,
-    selectedShare,
+    previewAppId,
+    previewApp,
+    previewSetting,
+    previewBytes,
+    previewShare,
     usageTotals.total,
     error,
     notice,
     testResults,
     busy,
+    testApp,
+    openApp,
   ]);
 
   useEffect(() => {
-    onDrawerChange?.(drawerOpen ? drawerContent : null);
-  }, [drawerContent, drawerOpen, onDrawerChange]);
+    onDrawerChange?.(drawerContent);
+  }, [drawerContent, onDrawerChange]);
 
   useEffect(() => () => {
     onDrawerChange?.(null);
@@ -604,16 +654,7 @@ export function MiniAppControlCenter({
         </div>
         <div className="flex items-center gap-2">
           <StatusPill tone={selectedSetting.enabled ? "good" : "warning"}>{selectedStatus}</StatusPill>
-          {!drawerOpen && (
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="hidden min-h-9 items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 hover:text-color_4 xl:inline-flex"
-            >
-              <PanelRightOpen size={15} />
-              Quick panel
-            </button>
-          )}
+
         </div>
       </div>
 
@@ -672,8 +713,8 @@ export function MiniAppControlCenter({
                 <button
                   key={key}
                   type="button"
-                  disabled={current || !ready || busy !== ""}
-                  onClick={() => setPendingDatabase(key)}
+                  disabled={!ready || busy !== ""}
+                  onClick={() => { setPendingDatabase(key); setConnectionFeedback(null); }}
                   className={
                     "flex min-h-40 flex-col rounded-xl border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-color_6 disabled:cursor-not-allowed " +
                     (current
@@ -709,33 +750,51 @@ export function MiniAppControlCenter({
           </div>
 
           {pendingDatabase && (
-            <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-              <div className="flex items-start gap-3">
-                <CircleAlert size={19} className="mt-0.5 shrink-0 text-amber-600" />
+            <div className="mt-5 rounded-xl border border-color_3 bg-color_2/30 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-sm font-bold">Switch to {DATABASE_OPTIONS.find((option) => option.key === pendingDatabase)?.label}?</h4>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-color_5">Selected provider</p>
+                  <h4 className="mt-1 text-sm font-bold">
+                    {DATABASE_OPTIONS.find((option) => option.key === pendingDatabase)?.label}
+                  </h4>
                   <p className="mt-1 text-xs leading-5 text-color_5">
-                    MainApp tests the new connection before saving. This changes where new requests read and write; it does not copy existing records. Migrate the app's data first if you need those records in the new database.
+                    Connect checks this provider on the server before saving. New requests use it after the check passes. Existing records are not copied.
                   </p>
-                  <div className="mt-3 flex flex-wrap justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPendingDatabase(null)}
-                      disabled={busy !== ""}
-                      className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 hover:text-color_4"
+                  {connectionFeedback?.type === "database" && connectionFeedback.provider === pendingDatabase && (
+                    <p
+                      role={connectionFeedback.status === "error" ? "alert" : "status"}
+                      className={"mt-3 rounded-lg p-3 text-xs leading-5 " + (
+                        connectionFeedback.status === "connected"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : connectionFeedback.status === "error"
+                            ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                            : "bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                      )}
                     >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void confirmDatabaseSwitch()}
-                      disabled={busy !== ""}
-                      className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50"
-                    >
-                      <Check size={14} />
-                      {busy === selectedAppId ? "Checking connection…" : "Confirm switch"}
-                    </button>
-                  </div>
+                      {connectionFeedback.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { setPendingDatabase(null); setConnectionFeedback(null); }}
+                    disabled={busy !== ""}
+                    className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 transition hover:bg-color_2 hover:text-color_4"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void connectDatabase()}
+                    disabled={busy !== ""}
+                    className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                  >
+                    {busy === "connect-db:" + selectedAppId
+                      ? <LoaderCircle size={14} className="animate-spin" />
+                      : <Check size={14} />}
+                    {busy === "connect-db:" + selectedAppId ? "Connecting…" : "Connect"}
+                  </button>
                 </div>
               </div>
             </div>
@@ -751,7 +810,11 @@ export function MiniAppControlCenter({
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-emerald-500/50 bg-emerald-500/5 p-4">
+            <button
+              type="button"
+              onClick={() => { setAuthPanelOpen(true); setConnectionFeedback(null); }}
+              className="rounded-xl border border-emerald-500/50 bg-emerald-500/5 p-4 text-left transition hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-color_6"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-color_2">
                   <Fingerprint size={19} />
@@ -759,8 +822,8 @@ export function MiniAppControlCenter({
                 <StatusPill tone="good">Active</StatusPill>
               </div>
               <h4 className="mt-4 text-sm font-bold">MainApp Local JSON Auth</h4>
-              <p className="mt-1 text-xs leading-5 text-color_5">Shared account store with secure server-side sessions.</p>
-            </div>
+              <p className="mt-1 text-xs leading-5 text-color_5">Shared account store with server-side sessions. Select to verify the current connection.</p>
+            </button>
 
             <div className="rounded-xl border border-color_3 bg-color_2/20 p-4 opacity-60">
               <div className="flex items-center justify-between gap-2">
@@ -774,8 +837,47 @@ export function MiniAppControlCenter({
             </div>
           </div>
 
+          {authPanelOpen && (
+            <div className="mt-4 rounded-xl border border-color_3 bg-color_2/30 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-color_5">Selected provider</p>
+                  <h4 className="mt-1 text-sm font-bold">MainApp Local JSON Auth</h4>
+                  <p className="mt-1 text-xs leading-5 text-color_5">
+                    This service is shared by all mini-apps. Connect verifies the current admin session against the server-side account store.
+                  </p>
+                  {connectionFeedback?.type === "authentication" && (
+                    <p
+                      role={connectionFeedback.status === "error" ? "alert" : "status"}
+                      className={"mt-3 rounded-lg p-3 text-xs leading-5 " + (
+                        connectionFeedback.status === "connected"
+                          ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : connectionFeedback.status === "error"
+                            ? "bg-red-500/10 text-red-700 dark:text-red-300"
+                            : "bg-sky-500/10 text-sky-700 dark:text-sky-300"
+                      )}
+                    >
+                      {connectionFeedback.message}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void connectAuthentication()}
+                  disabled={busy !== ""}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                >
+                  {busy === "connect-auth:" + selectedAppId
+                    ? <LoaderCircle size={14} className="animate-spin" />
+                    : <Check size={14} />}
+                  {busy === "connect-auth:" + selectedAppId ? "Connecting…" : "Connect"}
+                </button>
+              </div>
+            </div>
+          )}
+
           <div className="mt-4 rounded-xl border border-color_3 bg-color_2/30 p-3 text-xs leading-5 text-color_5">
-            Authentication is shared by MainApp today. A per-mini-app auth switch needs a real server-side provider adapter first, so this screen does not show a switch that would not change sign-in behavior.
+            Authentication is shared by MainApp today. OAuth remains unavailable until a real server-side provider adapter is added.
           </div>
         </section>
       )}
@@ -847,6 +949,8 @@ export function MiniAppControlCenter({
               return (
                 <article
                   key={appId}
+                  onMouseEnter={() => setPreviewAppId(appId)}
+                  onFocusCapture={() => setPreviewAppId(appId)}
                   className={
                     "group flex min-h-[218px] flex-col rounded-2xl border bg-color_1 p-4 transition-all duration-300 sm:p-5 " +
                     (greenFlashId === appId
