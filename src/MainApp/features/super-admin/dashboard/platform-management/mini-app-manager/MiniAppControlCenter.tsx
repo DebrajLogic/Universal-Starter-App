@@ -87,9 +87,11 @@ function formatGigabytes(value: number | null) {
 function StatusPill({
   children,
   tone = "neutral",
+  pulse = false,
 }: {
   children: ReactNode;
   tone?: "good" | "warning" | "neutral" | "info" | "danger";
+  pulse?: boolean;
 }) {
   const classes = tone === "good"
     ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
@@ -101,7 +103,7 @@ function StatusPill({
           ? "bg-sky-500/10 text-sky-700 dark:text-sky-400"
           : "bg-color_2 text-color_5";
   return (
-    <span className={"inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold " + classes}>
+    <span className={"inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold " + classes + (pulse ? " animate-pulse" : "")}>
       {children}
     </span>
   );
@@ -841,7 +843,7 @@ export function MiniAppControlCenter({
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-color_2 text-color_4">
                       <Icon size={22} />
                     </span>
-                    <StatusPill tone={statusTone}>{status}</StatusPill>
+                    <StatusPill tone={statusTone} pulse={testing}>{status}</StatusPill>
                   </div>
 
                   <button type="button" onClick={() => selectApp(appId)} className="mt-5 text-left">
