@@ -26,7 +26,7 @@ import type {
   ManagedDatabaseOperationResult,
   ManagedMigrationMode,
   MigrationProgress,
-} from "./database-migration.actions";
+} from "../actions/database-migration.actions";
 
 const ACTIONS: Array<{
   id: ManagedMigrationMode;
