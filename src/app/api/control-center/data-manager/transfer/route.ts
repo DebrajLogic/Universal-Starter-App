@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
 import { localJsonDb } from "@/MainApp/data/local-db";
 import { providerSettings } from "@/MainApp/data/provider-settings";
-import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
+import { getDbAdapterByKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
-import type { DbContract } from "@/DB/db/db_contract";
 import type { LocalStorageExportEntry } from "@/MainApp/utils/local-storage-export";
 
 type TransferGroup = {
@@ -55,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   const settings = await providerSettings.get();
   const destination = body.target;
-  const adapter: DbContract = destination === "appwrite" ? db_appwrite : localJsonDb as unknown as DbContract;
+  const adapter = await getDbAdapterByKey(destination);
   const transferred: Array<{ appId: string; collection: string; count: number; skipped: number }> = [];
 
   try {
@@ -69,7 +68,12 @@ export async function POST(request: NextRequest) {
       const collection = config ? config.tablePrefix + "legacy_storage" : "mainapp_legacy_storage";
       const transferRecord = { appId: group.appId, collection, count: 0, skipped: 0 };
       transferred.push(transferRecord);
-      const existingRows = await adapter.getAll<{ id: string; storageKey?: string; importedFrom?: string }>(collection);
+      // Read through the tracked adapter so transfer writes share one usage path.
+      const existingRows = await adapter.db.getAll<{
+        id: string;
+        storageKey?: string;
+        importedFrom?: string;
+      }>(collection);
       const existingKeys = new Set(
         existingRows
           .filter((row) => row.importedFrom === "browser-localStorage" && typeof row.storageKey === "string")
@@ -89,7 +93,7 @@ export async function POST(request: NextRequest) {
 
         if (existingKeys.has(entry.key)) { transferRecord.skipped += 1; continue; }
 
-        await adapter.insert(collection, {
+        await adapter.db.insert(collection, {
           storageKey: entry.key,
           data: entry.data,
           valueFormat: entry.valueFormat,
