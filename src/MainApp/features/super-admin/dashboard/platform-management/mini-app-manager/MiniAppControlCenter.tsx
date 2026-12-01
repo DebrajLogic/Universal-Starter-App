@@ -204,16 +204,16 @@ function QuickAction({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group flex min-w-0 items-center gap-3 rounded-xl border border-color_3 bg-color_1 px-3 py-3 text-left transition hover:border-color_5/60 hover:bg-color_2 focus:outline-none focus:ring-2 focus:ring-color_6 disabled:cursor-not-allowed disabled:opacity-40"
+      className="group relative flex min-h-[104px] min-w-0 flex-col items-start rounded-xl border border-color_3 bg-color_1 p-3 text-left transition hover:border-color_5/60 hover:bg-color_2 focus:outline-none focus:ring-2 focus:ring-color_6 disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_2 text-color_4 transition group-hover:bg-color_3">
-        <Icon size={17} />
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-color_2 text-color_4 transition group-hover:bg-color_3">
+        <Icon size={16} />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="mt-auto min-w-0 w-full pr-4">
         <span className="block truncate text-xs font-bold text-color_4">{children}</span>
         <span className="mt-0.5 block truncate text-[10px] text-color_5">{detail}</span>
       </span>
-      <ChevronRight size={14} className="shrink-0 text-color_5 transition group-hover:translate-x-0.5" />
+      <ChevronRight size={13} className="absolute right-3 top-4 text-color_5 transition group-hover:translate-x-0.5" />
     </button>
   );
 }
@@ -528,7 +528,7 @@ export function MiniAppControlCenter({
 
           <section className="space-y-2">
             <h3 className="px-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">Quick actions</h3>
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <QuickAction
                 Icon={ExternalLink}
                 detail="Open in a new tab"
