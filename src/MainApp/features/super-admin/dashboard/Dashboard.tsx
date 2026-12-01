@@ -98,12 +98,8 @@ export function Dashboard() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
-  const [migrationConfirmControl, setMigrationConfirmControl] = useState<ReactNode | null>(null);
   const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
     setMigrationMonitor(monitor);
-  }, []);
-  const handleMigrationConfirmControlChange = useCallback((control: ReactNode | null) => {
-    setMigrationConfirmControl(control);
   }, []);
 
   const requestedSection = searchParams.get("section");
@@ -125,7 +121,7 @@ export function Dashboard() {
   function renderSection() {
     switch (section) {
       case "database":
-        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} onMigrationConfirmControlChange={handleMigrationConfirmControlChange} />;
+        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
       case "authentication":
         return <AuthenticationManager activeTab={activeTab} />;
       case "mini-apps":
