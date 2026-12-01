@@ -216,6 +216,10 @@ type Props = {
     bytes: number;
     records: number;
   }>;
+  databaseSizes: Record<string, {
+    estimatedBytes: number | null;
+    status?: string;
+  }>;
   loading: boolean;
   busy: string;
   error: string;
@@ -232,6 +236,7 @@ export function MiniAppDatabases({
   activeDatabase,
   miniApps,
   appUsage,
+  databaseSizes,
   loading,
   busy,
   error,
@@ -246,12 +251,6 @@ export function MiniAppDatabases({
     enabled: available.includes(item.key),
     connected: item.connected,
   }));
-
-  // Scale each mini-app cylinder against the largest saved mini-app total.
-  const maxAppStorageBytes = Math.max(
-    0,
-    ...appUsage.map((item) => item.bytes),
-  );
 
   return (
     <div
@@ -328,11 +327,19 @@ export function MiniAppDatabases({
               (item) => item.appId === appId && item.database === assigned,
             );
             const appStorageBytes = savedAppUsage?.bytes ?? null;
+            const databaseStorageBytes =
+              databaseSizes[assigned]?.estimatedBytes ?? null;
+            const storageMismatch =
+              appStorageBytes !== null &&
+              databaseStorageBytes !== null &&
+              appStorageBytes > databaseStorageBytes;
             const storagePercent =
-              appStorageBytes !== null && maxAppStorageBytes > 0
-                ? Math.max(
-                    8,
-                    Math.round((appStorageBytes / maxAppStorageBytes) * 100),
+              appStorageBytes !== null &&
+              databaseStorageBytes !== null &&
+              databaseStorageBytes > 0 &&
+              !storageMismatch
+                ? Math.round(
+                    (appStorageBytes / databaseStorageBytes) * 100,
                   )
                 : 0;
 
@@ -410,16 +417,21 @@ export function MiniAppDatabases({
                         "bg-color_3"
                       }
                       role="progressbar"
-                      aria-label={app.name + " relative storage usage"}
+                      aria-label={
+                        app.name + " share of assigned database record data"
+                      }
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={
                         appStorageBytes === null ? 0 : storagePercent
                       }
                       aria-valuetext={
-                        appStorageBytes === null
-                          ? "Not calculated"
-                          : storagePercent + "% of the largest mini-app"
+                        storageMismatch
+                          ? "Storage totals need recalculation"
+                          : appStorageBytes === null ||
+                              databaseStorageBytes === null
+                            ? "Not calculated"
+                            : storagePercent + "% of assigned database data"
                       }
                       data-inspector-name="SA-MINI-APP-STORAGE-PROGRESS"
                     >
@@ -442,7 +454,9 @@ export function MiniAppDatabases({
                   </div>
 
                   <p className="mt-2 text-[10px] text-color_5">
-                    Compared with the mini-app using the most storage
+                    {storageMismatch
+                      ? "Storage totals do not match. Recalculate database size."
+                      : "Share of this database’s measured record data, not its capacity."}
                   </p>
                 </section>
 
