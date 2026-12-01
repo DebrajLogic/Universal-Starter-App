@@ -8,7 +8,6 @@ import {
   Database,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
-import { FeedbackMessage } from "@/shared/FeedbackMessage";
 import {
   getActiveProviderSettings,
   getMiniAppRuntimeSettings,
