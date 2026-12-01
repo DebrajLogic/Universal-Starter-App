@@ -13,10 +13,10 @@ import type {
   DatabaseInventoryItem,
   DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
-import { Notice, Panel, StatusPill } from "../shared/DatabaseManagerUI";
+import { Notice, StatusPill } from "../shared/DatabaseManagerUI";
 
 // =============================================================================
-// TYPES (Keep each mini-app assignment tied to a real provider)
+// TYPES (Keep every assignment linked to a supported database)
 // =============================================================================
 
 type MiniAppSetting = {
@@ -30,7 +30,6 @@ type DatabaseOption = {
   name: string;
   enabled: boolean;
   connected: boolean;
-  detail: string;
 };
 
 type DatabaseDropdownProps = {
@@ -41,10 +40,10 @@ type DatabaseDropdownProps = {
 };
 
 // =============================================================================
-// DATABASE PICKER (Show clear choices without a plain browser select menu)
+// DATABASE PICKER (Use the same clear selector style as Data Migration)
 // =============================================================================
 
-// Give admins a custom menu that shows provider names and connection state.
+// Show each provider's name and connection state before an admin selects it.
 function DatabaseDropdown({
   value,
   options,
@@ -56,7 +55,7 @@ function DatabaseDropdown({
   const selected = options.find((option) => option.key === value);
   const selectedName = selected?.name ?? value;
 
-  // Close the menu when the user clicks outside or presses Escape.
+  // Close the menu when the admin clicks outside or presses Escape.
   useEffect(() => {
     function closeOnOutsideClick(event: MouseEvent) {
       if (!dropdownRef.current?.contains(event.target as Node)) {
@@ -77,7 +76,7 @@ function DatabaseDropdown({
     };
   }, []);
 
-  // Save the chosen provider and close the menu right away.
+  // Save the selected provider and close the menu right away.
   function chooseDatabase(database: DatabaseKey) {
     onSelect(database);
     setOpen(false);
@@ -95,30 +94,27 @@ function DatabaseDropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_1 px-3.5 py-2.5 text-left text-sm text-color_4 shadow-sm transition hover:border-color_5 hover:bg-color_2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6/50 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className="flex min-w-0 items-center gap-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-color_2 text-color_5">
-            <Database size={16} aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate font-semibold">
-              {selectedName}
-            </span>
-            <span className="mt-0.5 block text-xs text-color_5">
-              {disabled ? "Saving assignment…" : "Choose a database"}
-            </span>
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <Database
+            size={15}
+            className="shrink-0 text-color_5"
+            aria-hidden="true"
+          />
+          <span className="truncate">
+            {disabled ? "Saving assignment…" : "Change database"}
           </span>
         </span>
         {disabled ? (
           <LoaderCircle
-            size={17}
+            size={15}
             className="shrink-0 animate-spin text-color_5"
             aria-hidden="true"
           />
         ) : (
           <ChevronDown
-            size={17}
+            size={15}
             className={
               "shrink-0 text-color_5 transition-transform " +
               (open ? "rotate-180" : "")
@@ -131,8 +127,8 @@ function DatabaseDropdown({
       {open && !disabled && (
         <div
           role="listbox"
-          aria-label="Available databases"
-          className="absolute inset-x-0 top-[calc(100%+8px)] z-30 max-h-72 overflow-y-auto rounded-xl border border-color_3 bg-color_1 p-1.5 shadow-xl"
+          aria-label={"Choose database for " + selectedName}
+          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl"
         >
           {options.map((option) => {
             const selectedOption = option.key === value;
@@ -151,24 +147,29 @@ function DatabaseDropdown({
                 aria-selected={selectedOption}
                 disabled={unavailable}
                 onClick={() => chooseDatabase(option.key)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-color_2 focus-visible:bg-color_2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+                className={
+                  "flex w-full items-center justify-between gap-3 rounded-lg " +
+                  "px-3 py-3 text-left text-xs transition " +
+                  (selectedOption
+                    ? "bg-color_3 font-semibold text-color_4"
+                    : "text-color_5 hover:bg-color_1 hover:text-color_4") +
+                  (unavailable ? " cursor-not-allowed opacity-40" : "")
+                }
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-color_3 bg-color_2 text-color_5">
-                    <Database size={15} aria-hidden="true" />
-                  </span>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Database size={15} className="shrink-0" aria-hidden="true" />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-color_4">
+                    <span className="block truncate font-semibold text-color_4">
                       {option.name}
                     </span>
-                    <span className="mt-0.5 block text-xs text-color_5">
+                    <span className="mt-1 block text-[10px] text-color_5">
                       {optionStatus}
                     </span>
                   </span>
                 </span>
                 {selectedOption && (
                   <Check
-                    size={17}
+                    size={16}
                     className="shrink-0 text-color_6"
                     aria-label="Currently assigned"
                   />
@@ -183,7 +184,7 @@ function DatabaseDropdown({
 }
 
 // =============================================================================
-// MAIN VIEW (Show every mini-app and its connected database at a glance)
+// MINI-APP DATABASE VIEW (Show each app's database in a familiar FROM / TO card)
 // =============================================================================
 
 type Props = {
@@ -200,7 +201,7 @@ type Props = {
   onDismissError: () => void;
 };
 
-// Keep mini-app assignments separate from provider controls for easier navigation.
+// Keep the current assignment flow and only change how each app is displayed.
 export function MiniAppDatabases({
   inventory,
   available,
@@ -219,7 +220,6 @@ export function MiniAppDatabases({
     name: item.name,
     enabled: available.includes(item.key),
     connected: item.connected,
-    detail: item.detail,
   }));
 
   return (
@@ -228,7 +228,7 @@ export function MiniAppDatabases({
       data-inspector-name="SA-DATABASE-MANAGER-MINI-APP-DATABASES-VIEW"
     >
       {/* ========================================================================= */}
-      {/* PAGE HEADER (Explain the task without technical descriptions)             */}
+      {/* PAGE HEADER (Keep the purpose clear without adding technical clutter)     */}
       {/* ========================================================================= */}
       <header>
         <p className="mb-2 text-xs font-medium uppercase tracking-[0.16em] text-color_5">
@@ -244,7 +244,7 @@ export function MiniAppDatabases({
       </header>
 
       {/* ========================================================================= */}
-      {/* FEEDBACK (Keep save results visible, then clear them automatically)       */}
+      {/* FEEDBACK (Show save results, then clear them at the right time)            */}
       {/* ========================================================================= */}
       {notice && (
         <FeedbackMessage
@@ -263,11 +263,11 @@ export function MiniAppDatabases({
       )}
 
       {/* ========================================================================= */}
-      {/* APP ASSIGNMENTS (Make the connected database the main focus of each card) */}
+      {/* APP CARDS (Use the same spacing, hierarchy, and selectors as FROM / TO)    */}
       {/* ========================================================================= */}
       {loading ? (
-        <Panel>
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-color_5">
+        <div className="rounded-2xl border border-color_3 bg-color_1 p-6">
+          <div className="flex items-center justify-center gap-2 py-5 text-sm text-color_5">
             <LoaderCircle
               size={18}
               className="animate-spin"
@@ -275,11 +275,12 @@ export function MiniAppDatabases({
             />
             Loading mini-app assignments…
           </div>
-        </Panel>
+        </div>
       ) : (
         <section
-          className="grid grid-cols-1 gap-3 xl:grid-cols-2"
+          className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2"
           aria-label="Mini-app database assignments"
+          data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARDS"
         >
           {Object.entries(MINI_APP_SWITCHES).map(([appId, app]) => {
             const setting = miniApps[appId];
@@ -293,59 +294,45 @@ export function MiniAppDatabases({
             const saving = busy === "app:" + appId;
 
             return (
-              <Panel
+              <article
                 key={appId}
                 className={
-                  "min-w-0 " +
+                  "relative flex min-h-[190px] min-w-0 flex-col rounded-2xl " +
+                  "border p-4 outline-none transition-colors sm:min-h-[198px] " +
+                  "sm:p-5 " +
                   (blocked
-                    ? "border-amber-500/40"
-                    : "transition-colors hover:border-color_5")
+                    ? "border-amber-500/40 bg-amber-500/[0.035]"
+                    : "border-color_3 bg-color_1/50 hover:border-color_5")
                 }
+                data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARD"
               >
-                {/* App name and health stay together for quick scanning. */}
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-color_4">
-                      {app.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-color_5">
-                      Database assignment
-                    </p>
-                  </div>
+                {/* Card heading keeps the app name and its live state together. */}
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">
+                    MINI-APP
+                  </span>
                   <StatusPill good={!blocked}>
                     {blocked ? "Action needed" : "Connected"}
                   </StatusPill>
                 </div>
 
-                {/* Show the assigned provider before asking the admin to change it. */}
-                <div className="mt-4 rounded-xl border border-color_3 bg-color_2/60 p-3.5 sm:p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-color_5">
-                    Connected database
-                  </p>
-                  <div className="mt-2 flex min-w-0 items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_1 text-color_4">
-                      <Database size={19} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-semibold text-color_4">
-                        {provider?.name ?? assigned}
-                      </p>
-                      <p className="mt-0.5 text-xs text-color_5">
-                        {providerConnected
-                          ? "Connection verified"
-                          : providerEnabled
-                            ? "Provider is not connected"
-                            : "Provider is disabled"}
-                      </p>
-                    </div>
+                {/* Make the assigned database the main detail, like the FROM card. */}
+                <div className="mt-5 flex min-w-0 items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-color_3 bg-color_2 text-color_5">
+                    <Database size={20} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-medium text-color_5">
+                      {app.name}
+                    </p>
+                    <p className="mt-1 truncate text-lg font-bold tracking-tight text-color_4">
+                      {provider?.name ?? assigned}
+                    </p>
                   </div>
                 </div>
 
-                {/* Keep provider changes clear and easy to use on small screens. */}
-                <div className="mt-4 space-y-2">
-                  <label className="block text-xs font-semibold text-color_5">
-                    Change database
-                  </label>
+                {/* Keep the selector anchored at the bottom on every screen size. */}
+                <div className="relative mt-auto pt-5">
                   <DatabaseDropdown
                     value={assigned}
                     options={databaseOptions}
@@ -354,19 +341,19 @@ export function MiniAppDatabases({
                   />
                 </div>
 
-                {/* Explain the exact issue and keep the existing safety rule. */}
+                {/* Explain the issue without hiding the current assignment. */}
                 {blocked && (
                   <div className="mt-3">
                     <Notice danger>
                       {providerEnabled
                         ? (provider?.name ?? assigned) + " is not connected."
                         : (provider?.name ?? assigned) + " is disabled."}{" "}
-                      This mini-app has no working database. Choose another
-                      enabled, connected provider.
+                      Choose another enabled, connected provider.
                     </Notice>
                   </div>
                 )}
 
+                {/* Show progress while the existing save action is running. */}
                 {saving && (
                   <p className="mt-3 flex items-center gap-2 text-xs text-color_5">
                     <LoaderCircle
@@ -377,14 +364,14 @@ export function MiniAppDatabases({
                     Saving this assignment…
                   </p>
                 )}
-              </Panel>
+              </article>
             );
           })}
         </section>
       )}
 
       {/* ========================================================================= */}
-      {/* SAFETY NOTE (Reassure admins that one app change never changes the others) */}
+      {/* SAFETY NOTE (Make it clear that each app keeps its own assignment)         */}
       {/* ========================================================================= */}
       <p className="text-xs leading-5 text-color_5">
         Changing one mini-app database does not change the database used by
