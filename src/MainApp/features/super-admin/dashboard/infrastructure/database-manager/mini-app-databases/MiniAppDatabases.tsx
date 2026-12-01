@@ -340,16 +340,17 @@ export function MiniAppDatabases({
               <article
                 key={appId}
                 className={
-                  "relative flex min-h-[250px] min-w-0 flex-col rounded-2xl " +
-                  "border p-4 outline-none transition-colors sm:min-h-[270px] " +
-                  "sm:p-5 " +
+                  "flex min-w-0 flex-col rounded-2xl border p-4 " +
+                  "outline-none transition-colors sm:p-5 " +
                   (blocked
                     ? "border-amber-500/40 bg-amber-500/[0.035]"
                     : "border-color_3 bg-color_1/50 hover:border-color_5")
                 }
                 data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARD"
               >
-                {/* Keep the app name first, with its database selector below. */}
+                {/* ========================================================================= */}
+                {/* APP IDENTITY (Give the app name and connection state their own clear row) */}
+                {/* ========================================================================= */}
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">
                     MINI-APP
@@ -359,54 +360,84 @@ export function MiniAppDatabases({
                   </StatusPill>
                 </div>
 
-                <div className="mt-3 grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-5">
-                  <div className="min-w-0">
-                    <h3 className="break-words text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
-                      {app.name}
-                    </h3>
+                <h3 className="mt-3 break-words text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
+                  {app.name}
+                </h3>
 
-                    {/* Show the active database inside the selector at all times. */}
-                    <div className="relative mt-4">
-                      <DatabaseDropdown
-                        value={assigned}
-                        options={databaseOptions}
-                        disabled={saving}
-                        onSelect={(database) => onAssign(appId, database)}
-                      />
-                    </div>
+                {/* ========================================================================= */}
+                {/* DATABASE ASSIGNMENT (Keep the active provider easy to see and change)    */}
+                {/* ========================================================================= */}
+                <section
+                  className="mt-5 border-t border-color_3 pt-4"
+                  data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-SECTION"
+                >
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">
+                    Assigned database
+                  </p>
+                  <div className="relative mt-2">
+                    <DatabaseDropdown
+                      value={assigned}
+                      options={databaseOptions}
+                      disabled={saving}
+                      onSelect={(database) => onAssign(appId, database)}
+                    />
+                  </div>
+                </section>
+
+                {/* ========================================================================= */}
+                {/* STORAGE PANEL (Separate the saved size from the capsule visual)          */}
+                {/* ========================================================================= */}
+                <section
+                  className="mt-4 flex min-w-0 items-center justify-between gap-4 rounded-xl border border-color_3 bg-color_2/50 p-4"
+                  aria-label={app.name + " storage usage"}
+                  data-inspector-name="SA-MINI-APP-STORAGE-PANEL"
+                >
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-2 text-xs font-medium text-color_5">
+                      <HardDrive size={14} aria-hidden="true" />
+                      Storage used
+                    </p>
+                    <p className="mt-2 break-words text-xl font-semibold tabular-nums text-color_4 sm:text-2xl">
+                      {formatStorageBytes(appStorageBytes)}
+                    </p>
+                    <p className="mt-2 max-w-[15rem] text-[11px] leading-5 text-color_5">
+                      Relative to the mini-app using the most storage
+                    </p>
                   </div>
 
-                  {/* Reuse the database tab's cylinder and saved-size display. */}
+                  {/* Keep the capsule tall and simple, with the percentage inside. */}
                   <div className="flex shrink-0 flex-col items-center gap-2">
                     <div
-                      className="relative h-28 w-20 overflow-hidden rounded-[50%/14%] border-2 border-color_5/50 bg-color_3/40 shadow-inner sm:h-32 sm:w-24"
+                      className="relative h-32 w-14 overflow-hidden rounded-full border-2 border-color_5/50 bg-color_3/50 p-1 shadow-inner sm:h-36 sm:w-16"
                       role="img"
                       aria-label={
                         "Storage used: " +
                         (appStorageBytes === null
                           ? "Not calculated"
                           : formatStorageBytes(appStorageBytes)) +
-                        (storagePercent ? ", " + storagePercent + "% of the largest mini-app" : "")
+                        (storagePercent
+                          ? ", " +
+                            storagePercent +
+                            "% relative to the largest mini-app"
+                          : "")
                       }
+                      data-inspector-name="SA-MINI-APP-STORAGE-CAPSULE"
                     >
                       <div
-                        className="absolute inset-x-0 bottom-0 rounded-b-[50%/18%] rounded-t-[50%/18%] bg-color_6/70 transition-all duration-500"
+                        className="absolute inset-x-1 bottom-1 rounded-full bg-color_6/75 transition-all duration-500"
                         style={{ height: storagePercent + "%" }}
                       />
-                      <div className="absolute inset-x-0 top-0 h-3 rounded-[50%] border-b border-color_5/50 bg-color_2/80" />
-                      <span className="absolute inset-0 z-10 flex items-center justify-center text-sm font-bold tabular-nums text-white drop-shadow sm:text-base">
+                      <div className="absolute inset-x-2 top-2 h-1.5 rounded-full bg-color_2/70" />
+                      <span className="absolute inset-0 z-10 flex items-center justify-center text-xs font-bold tabular-nums text-white drop-shadow sm:text-sm">
                         {appStorageBytes === null ? "—" : storagePercent + "%"}
                       </span>
                     </div>
-                    <span className="max-w-24 text-center text-xs font-semibold tabular-nums text-color_4">
-                      {formatStorageBytes(appStorageBytes)}
-                    </span>
                   </div>
-                </div>
+                </section>
 
-                {/* Explain the issue without hiding the current assignment. */}
+                {/* Show a clear warning when the assigned provider cannot be used. */}
                 {blocked && (
-                  <div className="mt-3">
+                  <div className="mt-4">
                     <Notice danger>
                       {providerEnabled
                         ? (provider?.name ?? assigned) + " is not connected."
