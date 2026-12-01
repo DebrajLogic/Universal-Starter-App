@@ -105,6 +105,7 @@ function aggregateConnectionState(keys: DatabaseKey[], states: Record<DatabaseKe
 type MigrationConfirmSliderProps = {
   canRun: boolean;
   canInteract: boolean;
+  scopeSelected: boolean;
   operationLabel: string;
   selectedAction: (typeof ACTIONS)[number];
   dragPercent: number;
@@ -119,6 +120,7 @@ type MigrationConfirmSliderProps = {
 function MigrationConfirmSlider({
   canRun,
   canInteract,
+  scopeSelected,
   operationLabel,
   selectedAction,
   dragPercent,
@@ -155,7 +157,7 @@ function MigrationConfirmSlider({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(dragPercent)}
-        aria-disabled={!canInteract}
+        aria-disabled={!canRun}
         tabIndex={canInteract ? 0 : -1}
         onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && canInteract) updateDragFromPointer(event.clientX); }}
         onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (canInteract) onFinishDrag(); }}
@@ -180,7 +182,7 @@ function MigrationConfirmSlider({
           <ArrowRight size={20}/>
         </div>
       </div>
-      <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : mode === "delete" ? "Load a connected source database to unlock the slider." : "Load both source and destination databases to unlock the slider."}</p>
+      <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : !scopeSelected ? "Choose what to migrate to unlock the slider." : mode === "delete" ? "Load a connected source database to unlock the slider." : "Load both source and destination databases to unlock the slider."}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
         <span>{mode === "delete" ? "Source only" : targetsLength + " destination" + (targetsLength === 1 ? "" : "s")}</span>
         <span>Secure database operation</span>
@@ -430,6 +432,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       <MigrationConfirmSlider
         canRun={canRun}
         canInteract={canInteract}
+        scopeSelected={scopeType === "all" || (scopeType === "app" && Boolean(appId))}
         operationLabel={operationLabel}
         selectedAction={selectedAction}
         dragPercent={dragPercent}
@@ -633,6 +636,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
               <MigrationConfirmSlider
                 canRun={canRun}
                 canInteract={canInteract}
+                scopeSelected={scopeType === "all" || (scopeType === "app" && Boolean(appId))}
                 operationLabel={operationLabel}
                 selectedAction={selectedAction}
                 dragPercent={dragPercent}
