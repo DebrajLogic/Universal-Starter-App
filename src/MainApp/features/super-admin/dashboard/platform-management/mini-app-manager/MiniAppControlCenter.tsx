@@ -305,7 +305,7 @@ export function MiniAppControlCenter({
         fetch("/api/control-center/database-health?provider=" + encodeURIComponent(database), { cache: "no-store", credentials: "same-origin" })
           .then(async (response) => ({ ok: response.ok, body: await response.json() as { ok?: boolean; error?: string } }))
           .catch((error: unknown) => ({ ok: false, body: { ok: false, error: error instanceof Error ? error.message : "Database check failed." } })),
-        testMiniAppAuthConnection(appId),
+        testMiniAppAuthConnection(appId).catch((error: unknown) => ({ ok: false as const, error: error instanceof Error ? error.message : "Authentication check failed." })),
       ]);
       if (!active) return;
       const databaseOk = databaseResult.ok && Boolean(databaseResult.body.ok);
