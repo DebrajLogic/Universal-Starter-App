@@ -112,7 +112,9 @@ export async function runManagedDatabaseOperation(input: {
     const source = await getDbAdapterByKey(sourceKey);
     input.onProgress?.({
       step: 2,
-      title: "Connecting to destination",
+      title: mode === "delete"
+        ? "Preparing source operation"
+        : "Connecting to destination",
       detail: targetKeys.join(", ") || "Source-only operation",
     });
     const targetAdapters = await Promise.all(targetKeys.map(async (key) => {
