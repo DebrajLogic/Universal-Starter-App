@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Activity, AlertTriangle, AppWindow, ArrowLeftRight, ChartNoAxesCombined,
-  CheckCircle2, CircleAlert, Database, Power, PowerOff, RefreshCw, ShieldCheck,
+  AppWindow,
+  ArrowLeftRight,
+  ChartNoAxesCombined,
+  Database,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -17,17 +19,19 @@ import {
   type DatabaseInventoryItem,
   type DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
-import MigrationStudio from "./MigrationStudio";
+import { Databases } from "./databases/Databases";
+import { MiniAppDatabases } from "./mini-app-databases/MiniAppDatabases";
+import { DataMigration } from "./data-migration/DataMigration";
 import DatabaseUsageView, {
   type DatabaseRequestMetrics,
   type DatabaseUsageResponse,
-} from "./DatabaseUsageView";
+} from "./usage/DatabaseUsageView";
 import {
   calculateDatabaseSize,
   getDatabaseUsageMetrics,
   getUsagePreference,
   updateUsagePreference,
-} from "./database-usage.actions";
+} from "./usage/database-usage.actions";
 
 export const DATABASE_TABS = [
   { id: "database-list", label: "Databases", value: "databases", icon: Database },
@@ -42,10 +46,11 @@ const DATABASE_LABELS: Record<DatabaseKey, string> = {
   mongodb: "MongoDB Atlas",
 };
 
-type MiniAppSetting = { enabled: boolean; database: DatabaseKey; auth: "local_session" };
-function formatCount(value: number) {
-  return new Intl.NumberFormat().format(value);
-}
+type MiniAppSetting = {
+  enabled: boolean;
+  database: DatabaseKey;
+  auth: "local_session";
+};
 
 type SavedDatabaseSize = {
   estimatedBytes: number | null;
@@ -58,92 +63,12 @@ type SavedDatabaseUsageResponse = {
   usage?: Record<string, SavedDatabaseSize>;
 };
 
-// Show saved storage in familiar units without scanning the provider.
-function formatDatabaseBytes(value: number | null | undefined) {
-  if (value === null || value === undefined) return "Not calculated";
-  if (value < 1024) return value + " B";
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let size = value / 1024;
-  let unit = "KB";
-
-  for (let index = 1; size >= 1024 && index < units.length; index += 1) {
-    size /= 1024;
-    unit = units[index] ?? unit;
-  }
-
-  return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
-}
-
-// Give each provider card a quick visual read of its saved database size.
-// Show the saved database size in a clear, easy-to-read cylinder.
-function DatabaseSizeCylinder({
-  bytes,
-  fillLevel,
-}: {
-  bytes: number | null | undefined;
-  fillLevel: number;
-}) {
-  const ready = bytes !== null && bytes !== undefined;
-
-  return (
-    <div
-      className="flex w-[76px] shrink-0 flex-col items-center"
-      data-inspector-name="SA-DATABASE-STORAGE-CYLINDER"
-    >
-      <div
-        className="relative h-[145px] w-[66px] overflow-hidden rounded-[50%] border-[5px] border-white bg-[#202020] sm:h-[180px] sm:w-[82px]"
-        role="img"
-        aria-label={"Database size " + formatDatabaseBytes(bytes)}
-      >
-        {/* The liquid rises only when a saved size estimate exists. */}
-        <div
-          className="absolute inset-x-0 bottom-0 rounded-b-[50%] bg-[#08BBD2] transition-all duration-700 ease-in-out"
-          style={{
-            height: (ready ? fillLevel : 0) + "%",
-            opacity: ready ? 1 : 0,
-          }}
-        />
-
-        {/* This bright edge makes the liquid level easy to see. */}
-        {ready && fillLevel > 0 && (
-          <div
-            className="absolute left-1 right-1 h-[7px] rounded-[50%] bg-cyan-300"
-            style={{
-              bottom: fillLevel + "%",
-              transform: "translateY(50%)",
-            }}
-          />
-        )}
-      </div>
-
-      {/* Keep the storage amount directly under its cylinder. */}
-      <span className="mt-3 whitespace-nowrap text-center text-2xl font-semibold leading-none tracking-tight text-[#08BBD2] sm:text-3xl">
-        {formatDatabaseBytes(bytes)}
-      </span>
-    </div>
-  );
-}
-
-function StatusPill({ children, good = false }: { children: ReactNode; good?: boolean }) {
-  return <span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-medium " + (good ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>{children}</span>;
-}
-
-function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={"rounded-xl border border-color_3 bg-color_1 p-4 sm:p-5 " + className}>{children}</section>;
-}
-
-function Notice({ children, danger = false }: { children: ReactNode; danger?: boolean }) {
-  return <div role="alert" className={"flex items-start gap-2 rounded-lg border p-3 text-sm " + (danger ? "border-red-500/40 bg-red-500/5 text-red-700 dark:text-red-300" : "border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300")}>
-    <AlertTriangle size={17} className="mt-0.5 shrink-0"/><div>{children}</div>
-  </div>;
-}
-
 type Props = {
   activeTab: string;
   onMigrationMonitorChange?: (monitor: ReactNode | null) => void;
 };
 
+// Keep shared data and actions here; each tab's screen lives in its own folder.
 export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) {
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [available, setAvailable] = useState<DatabaseKey[]>([]);
@@ -366,8 +291,9 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
   const assignedCount = (key: DatabaseKey) =>
     Object.entries(MINI_APP_SWITCHES).filter(([appId]) => (miniApps[appId]?.database ?? activeDatabase) === key).length;
 
+
   if (activeTab === "migration") {
-    return <div className="space-y-4"><MigrationStudio embedded onMonitorChange={onMigrationMonitorChange} /></div>;
+    return <DataMigration onMonitorChange={onMigrationMonitorChange} />;
   }
 
   if (activeTab === "usage") {
@@ -380,9 +306,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
         calculating={calculating}
         error={error}
         onRefresh={() => void refreshUsage()}
-        onChangeAutoCalculate={(enabled) => {
-          void changeAutoCalculate(enabled);
-        }}
+        onChangeAutoCalculate={(enabled) => void changeAutoCalculate(enabled)}
         onCalculate={() => void runManualCalculation()}
       />
     );
@@ -390,209 +314,35 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
 
   if (activeTab === "app-databases") {
     return (
-      <div className="space-y-4">
-        <div><h2 className="text-lg font-semibold text-color_4">App databases</h2><p className="mt-1 text-sm text-color_5">Choose which database each mini-app uses. The system never switches an app automatically.</p></div>
-        {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-        {error && <Notice danger>{error}</Notice>}
-        {loading ? <Panel>Loading mini-app assignments…</Panel> : (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            {Object.entries(MINI_APP_SWITCHES).map(([appId, app]) => {
-              const setting = miniApps[appId];
-              const assigned = setting?.database ?? activeDatabase;
-              const availableNow = available.includes(assigned);
-              const connected = inventory.find((item) => item.key === assigned)?.connected ?? false;
-              const blocked = !availableNow || !connected;
-              return (
-                <Panel key={appId} className={blocked ? "animate-pulse border-2 border-red-500 motion-reduce:animate-none" : ""}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div><h3 className="font-semibold text-color_4">{app.name}</h3><p className="mt-1 text-xs text-color_5">{app.description}</p></div>
-                    <StatusPill good={!blocked}>{blocked ? "Action needed" : "Ready"}</StatusPill>
-                  </div>
-                  {blocked && <div className="mt-3"><Notice danger>{!availableNow ? DATABASE_LABELS[assigned] + " is turned off." : DATABASE_LABELS[assigned] + " is not connected."} This mini-app has no working database. Choose another enabled database or turn this one on.</Notice></div>}
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-                    <label className="min-w-0 flex-1"><span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-color_5">Assigned database</span>
-                      <select value={assigned} disabled={busy === "app:" + appId} onChange={(event) => void assignDatabase(appId, event.target.value as DatabaseKey)}
-                        className="w-full rounded-lg border border-color_3 bg-color_1 px-3 py-2.5 text-sm text-color_4">
-                        {inventory.map((item) => <option key={item.key} value={item.key} disabled={!available.includes(item.key) || !item.connected}>{item.name}{!available.includes(item.key) ? " · disabled" : !item.connected ? " · unavailable" : ""}</option>)}
-                      </select>
-                    </label>
-                    <span className="text-xs text-color_5 sm:pt-5">{busy === "app:" + appId ? "Saving…" : "Saved assignment"}</span>
-                  </div>
-                </Panel>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <MiniAppDatabases
+        inventory={inventory}
+        available={available}
+        activeDatabase={activeDatabase}
+        miniApps={miniApps}
+        loading={loading}
+        busy={busy}
+        error={error}
+        notice={notice}
+        onAssign={(appId, database) => void assignDatabase(appId, database)}
+      />
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div><h2 className="text-lg font-semibold text-color_4">Connected databases</h2><p className="mt-1 text-sm text-color_5">Enable, disable and test the database providers available to this platform.</p></div>
-        <button type="button" onClick={refreshCore} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_4 hover:bg-color_2 disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""}/> Refresh</button>
-      </div>
-      <div className="rounded-lg border border-color_3 bg-color_2 px-3 py-2 text-xs text-color_5">
-        MainApp currently uses <strong className="text-color_4">{DATABASE_LABELS[activeDatabase]}</strong>. That provider cannot be disabled until MainApp is switched to another enabled database.
-      </div>
-      {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
-      {error && <Notice danger>{error}</Notice>}
-      {loading ? <Panel>Loading database connections…</Panel> : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {inventory.map((item) => {
-            const enabled = available.includes(item.key);
-            const assigned = assignedCount(item.key);
-            const test = testStates[item.key];
-            const savedSize = databaseSizes[item.key];
-            const sizeBytes = savedSize?.estimatedBytes;
-            const largestSize = Math.max(
-              0,
-              ...Object.values(databaseSizes).map((entry) => entry.estimatedBytes ?? 0)
-            );
-            const fillLevel =
-              sizeBytes === null || sizeBytes === undefined || sizeBytes <= 0 || largestSize <= 0
-                ? 0
-                : Math.max(12, Math.min(88, 12 + (sizeBytes / largestSize) * 76));
-            const connected = enabled && item.connected;
-            const isActive = item.key === activeDatabase;
-
-            return (
-              <section
-                key={item.key}
-                data-inspector-name="SA-DATABASE-PROVIDER-CARD"
-                className={
-                  "w-full min-w-0 max-w-[580px] rounded-lg border-[3px] border-white bg-[#202020] p-4 text-white shadow-sm sm:p-5 " +
-                  (isActive ? "ring-1 ring-color_6/40" : "")
-                }
-              >
-                {/* ========================================================================= */}
-                {/* DATABASE CARD HEADER (Puts the database name and connection status first) */}
-                {/* ========================================================================= */}
-                <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_76px] gap-3 sm:grid-cols-[minmax(0,1fr)_96px] sm:gap-5">
-                  {/* LEFT: Name, quick stats and the two database controls. */}
-                  <div className="flex min-w-0 flex-col justify-between gap-5">
-                    <div className="min-w-0">
-                      <h3 className="break-words text-3xl font-semibold leading-[1.05] tracking-tight text-white sm:text-4xl">
-                        {item.name}
-                      </h3>
-
-                      {/* These counts add context without competing with the name. */}
-                      <div className="mt-5 space-y-2 sm:mt-7">
-                        <p className="text-sm font-semibold text-white sm:text-base">
-                          {assigned} mini apps connected
-                        </p>
-                        <p className="text-sm font-medium text-slate-200">
-                          {formatCount(item.recordCount)} records
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Large labelled controls stay clear and easy to tap. */}
-                    <div className="flex items-end gap-4 sm:gap-6">
-                      <button
-                        type="button"
-                        onClick={() => void testDatabase(item.key)}
-                        disabled={busy !== "" || !item.configured}
-                        aria-label="Test database connection"
-                        className="group/test flex min-h-[76px] min-w-0 flex-col items-center gap-2 rounded-lg text-white transition hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white transition group-hover/test:border-cyan-300">
-                          <Activity size={23} />
-                        </span>
-                        <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">
-                          {busy === "test:" + item.key ? "Testing..." : "Test Connection"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void toggleDatabase(item.key)}
-                        disabled={
-                          busy !== "" ||
-                          (!item.configured && !enabled) ||
-                          (!enabled && isActive)
-                        }
-                        aria-label={enabled ? "Disable database" : "Enable database"}
-                        aria-pressed={enabled}
-                        className="group/power flex min-h-[76px] min-w-0 flex-col items-center gap-2 rounded-lg text-white transition hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full border-[3px] border-white bg-white text-[#202020] transition group-hover/power:border-cyan-300">
-                          {enabled ? <Power size={23} /> : <PowerOff size={23} />}
-                        </span>
-                        <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">
-                          {busy === item.key ? "Saving..." : "Power " + (enabled ? "ON" : "OFF")}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* RIGHT: Status at the top, one cylinder and its size below. */}
-                  <div className="flex min-w-0 flex-col items-center">
-                    <div className="flex w-full justify-end">
-                      <span className="shrink-0">
-                        <StatusPill good={connected}>
-                          {!enabled
-                            ? "Disabled"
-                            : item.connected
-                              ? "Connected"
-                              : "Not connected"}
-                        </StatusPill>
-                      </span>
-                    </div>
-
-                    <div className="mt-3 flex flex-1 items-start justify-center">
-                      <DatabaseSizeCylinder
-                        bytes={sizeBytes}
-                        fillLevel={fillLevel}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Warnings and test results stay below the compact control panel. */}
-                {(isActive || (assigned > 0 && !enabled) || test) && (
-                  <div className="mt-3 space-y-2 border-t border-white/20 pt-3">
-                    {isActive && (
-                      <p className="flex items-center gap-2 text-xs font-medium text-white">
-                        <ShieldCheck size={14} className="shrink-0" />
-                        Active database for MainApp
-                      </p>
-                    )}
-
-                    {assigned > 0 && !enabled && (
-                      <Notice danger>
-                        {assigned} mini-app(s) still point to this database.
-                        They remain assigned until you manually reassign them.
-                      </Notice>
-                    )}
-
-                    {test && (
-                      <p
-                        role="status"
-                        className={
-                          "flex items-start gap-1.5 text-xs " +
-                          (test.ok ? "text-emerald-300" : "text-red-300")
-                        }
-                      >
-                        {test.ok ? (
-                          <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
-                        ) : (
-                          <CircleAlert size={14} className="mt-0.5 shrink-0" />
-                        )}
-                        {test.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
-      <p className="text-[11px] text-color_5">
-        Turning a database off does not move or delete data. Mini-app assignments stay as they are until you change them.
-      </p>
-    </div>
+    <Databases
+      inventory={inventory}
+      available={available}
+      activeDatabase={activeDatabase}
+      databaseSizes={databaseSizes}
+      loading={loading}
+      busy={busy}
+      error={error}
+      notice={notice}
+      testStates={testStates}
+      onRefresh={() => void refreshCore()}
+      onToggle={(key) => void toggleDatabase(key)}
+      onTest={(key) => void testDatabase(key)}
+      assignedCount={assignedCount}
+    />
   );
 }
