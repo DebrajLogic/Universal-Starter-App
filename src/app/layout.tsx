@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import Script from 'next/script';
 import './globals.css';
 import { ToastProvider } from '@/shared/plugins/toast/ToastPlugin';
 import { ThemeProvider } from '@/shared/themes/ThemeProvider';
@@ -40,7 +41,11 @@ const themeBootScript = `(() => {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeBootScript }} /></head>
+      <head>
+        <Script id="theme-boot" strategy="beforeInteractive">
+          {themeBootScript}
+        </Script>
+      </head>
       <body className="bg-color_1 text-color_4 antialiased">
         <ThemeProvider>
           <ToastProvider />
