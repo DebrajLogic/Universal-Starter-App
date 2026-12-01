@@ -47,8 +47,16 @@ export async function updateCategory(
   await requireAdmin();
   if (!id) throw new Error("Choose a category first.");
 
+  const name = data.name.trim();
+  const categories = await db.getAll<{ id: string; name: string }>("categories");
+  if (categories.some((item) =>
+    item.id !== id && item.name.toLowerCase() === name.toLowerCase(),
+  )) {
+    throw new Error("That category name is already in use.");
+  }
+
   await db.update("categories", id, {
-    name: data.name.trim(),
+    name,
     description: data.description.trim(),
     color: data.color,
   });

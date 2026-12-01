@@ -134,7 +134,7 @@ export default async function ContentLibraryApp({
     if (!resource) notFound();
 
     const [reviews, savedIds, notes] = await Promise.all([
-      getPublicReviews(resource.id).catch(() => []),
+      getPublicReviews(resource.id, user?.id).catch(() => []),
       user ? getUserBookmarkIds(user.id) : Promise.resolve([]),
       user
         ? db.getAll<{

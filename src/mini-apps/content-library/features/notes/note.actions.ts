@@ -5,6 +5,7 @@
 // =============================================================================
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
+import { ResourceSchema } from "../content/content.types";
 
 async function requireReader() {
   const user = await auth.getCurrentUser();
@@ -14,10 +15,16 @@ async function requireReader() {
   return user;
 }
 
-// Save one private note for this reader and this resource.
+// Save one private note for this reader and a published resource.
 export async function saveResourceNote(contentId: string, body: string) {
   const user = await requireReader();
   if (!contentId) throw new Error("Choose a resource first.");
+
+  const resourceRow = await db.getById<unknown>("content", contentId);
+  const resource = ResourceSchema.safeParse(resourceRow);
+  if (!resource.success || !resource.data.isPublished) {
+    throw new Error("This resource is no longer available.");
+  }
 
   const cleanBody = body.trim();
   if (cleanBody.length > 5000) {

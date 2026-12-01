@@ -39,11 +39,15 @@ function normalizeReviews(rows: unknown[]): LibraryReview[] {
   });
 }
 
-// Only visible reviews appear beside public resources.
-export async function getPublicReviews(contentId?: string) {
+// Readers can see public feedback and their own hidden review.
+export async function getPublicReviews(
+  contentId?: string,
+  ownUserId?: string,
+) {
   const rows = await db.getAll<unknown>("reviews");
   return normalizeReviews(rows).filter((review) =>
-    review.isVisible && (!contentId || review.contentId === contentId),
+    (!contentId || review.contentId === contentId) &&
+    (review.isVisible || review.userId === ownUserId),
   );
 }
 

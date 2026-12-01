@@ -33,7 +33,7 @@ export function LibraryAccountMenu({
 
   if (!user) {
     return (
-      <div className="flex items-center gap-2">
+      <div data-inspector-name="INDEX-ACCOUNT-MENU" data-component="LibraryAccountMenu" className="flex items-center gap-2">
         <Link
           href="/login?next=%2Fcontent_library"
           className="rounded-full px-3 py-2 text-sm font-semibold text-color_5 hover:text-color_4"
@@ -51,7 +51,7 @@ export function LibraryAccountMenu({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div data-inspector-name="INDEX-ACCOUNT-MENU" data-component="LibraryAccountMenu" className="flex items-center gap-2">
       <span className="hidden max-w-32 truncate text-sm text-color_5 sm:block">
         {user.name}
       </span>

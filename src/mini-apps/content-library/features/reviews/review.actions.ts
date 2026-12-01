@@ -5,6 +5,7 @@
 // =============================================================================
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
+import { ResourceSchema } from "../content/content.types";
 
 async function requireReader() {
   const user = await auth.getCurrentUser();
@@ -14,7 +15,7 @@ async function requireReader() {
   return user;
 }
 
-// A reader can leave one review per resource.
+// A reader can leave one review on each published resource.
 export async function createReview(data: {
   contentId: string;
   rating: number;
@@ -28,6 +29,12 @@ export async function createReview(data: {
   }
   if (comment.length < 3 || comment.length > 1000) {
     throw new Error("Write a review between 3 and 1,000 characters.");
+  }
+
+  const resourceRow = await db.getById<unknown>("content", data.contentId);
+  const resource = ResourceSchema.safeParse(resourceRow);
+  if (!resource.success || !resource.data.isPublished) {
+    throw new Error("This resource is no longer available.");
   }
 
   const reviews = await db.getAll<{
