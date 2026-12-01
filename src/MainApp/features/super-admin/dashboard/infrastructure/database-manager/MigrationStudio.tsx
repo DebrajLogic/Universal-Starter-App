@@ -104,6 +104,7 @@ function aggregateConnectionState(keys: DatabaseKey[], states: Record<DatabaseKe
 
 type MigrationConfirmSliderProps = {
   canRun: boolean;
+  canInteract: boolean;
   operationLabel: string;
   selectedAction: (typeof ACTIONS)[number];
   dragPercent: number;
@@ -117,6 +118,7 @@ type MigrationConfirmSliderProps = {
 
 function MigrationConfirmSlider({
   canRun,
+  canInteract,
   operationLabel,
   selectedAction,
   dragPercent,
@@ -153,13 +155,13 @@ function MigrationConfirmSlider({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(dragPercent)}
-        aria-disabled={!canRun}
-        tabIndex={canRun ? 0 : -1}
-        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && canRun) updateDragFromPointer(event.clientX); }}
-        onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (canRun) onFinishDrag(); }}
+        aria-disabled={!canInteract}
+        tabIndex={canInteract ? 0 : -1}
+        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && canInteract) updateDragFromPointer(event.clientX); }}
+        onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (canInteract) onFinishDrag(); }}
         onPointerCancel={() => setDragPercent(0)}
         onKeyDown={(event) => {
-          if (!canRun) return;
+          if (!canInteract) return;
           if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
           if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
           if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
@@ -174,7 +176,7 @@ function MigrationConfirmSlider({
         <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
           {busy ? "Working…" : `Slide to ${operationLabel}`}
         </div>
-        <div onPointerDown={(event) => { if (!canRun) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
+        <div onPointerDown={(event) => { if (!canInteract) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
           <ArrowRight size={20}/>
         </div>
       </div>
@@ -196,6 +198,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const router = useRouter();
   const sourceCardRef = useRef<HTMLDivElement>(null);
   const destinationCardRef = useRef<HTMLDivElement>(null);
+  const scopePickerRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
   const [connectionStates, setConnectionStates] = useState<Record<DatabaseKey, ConnectionState>>({
     "local-json": "unknown",
@@ -205,8 +208,8 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [source, setSource] = useState<DatabaseKey | "">("");
   const [targets, setTargets] = useState<DatabaseKey[]>([]);
   const [mode, setMode] = useState<ManagedMigrationMode>("copy");
-  const [scopeType, setScopeType] = useState<"all" | "app">("all");
-  const [appId, setAppId] = useState(Object.keys(MINI_APP_SWITCHES)[0] ?? "");
+  const [scopeType, setScopeType] = useState<"" | "all" | "app">("");
+  const [appId, setAppId] = useState("");
   const [switchActive, setSwitchActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -216,7 +219,8 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
   const [appPickerOpen, setAppPickerOpen] = useState(false);
-  const [missingSelection, setMissingSelection] = useState<"source" | "destination" | null>(null);
+  const [scopePickerOpen, setScopePickerOpen] = useState(false);
+  const [missingSelection, setMissingSelection] = useState<"source" | "destination" | "scope" | null>(null);
 
   const checkConnection = useCallback(async (item: DatabaseInventoryItem) => {
     if (!item.configured) {
@@ -283,7 +287,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       targetInfos.length === targets.length &&
       targetInfosConnected
     )) &&
-    (scopeType === "all" || appId) && !busy && !loading
+    (scopeType === "all" || (scopeType === "app" && Boolean(appId))) && !busy && !loading
   );
 
   function chooseSource(value: string) {
@@ -348,17 +352,19 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
           !targetInfosConnected
         )
         ? "destination"
-        : null;
+        : scopeType === "" || (scopeType === "app" && !appId)
+          ? "scope"
+          : null;
 
     if (!missing) return false;
 
     setMissingSelection(missing);
     window.setTimeout(() => setMissingSelection((current) => current === missing ? null : current), 1800);
-    const card = missing === "source" ? sourceCardRef.current : destinationCardRef.current;
-    card?.scrollIntoView({ behavior: "smooth", block: "center" });
-    card?.focus({ preventScroll: true });
+    const target = missing === "source" ? sourceCardRef.current : missing === "destination" ? destinationCardRef.current : scopePickerRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.focus({ preventScroll: true });
     return true;
-  }, [source, sourceConnected, mode, targets, targetInfos.length, targetInfosConnected, loading, busy]);
+  }, [source, sourceConnected, mode, targets, targetInfos.length, targetInfosConnected, scopeType, appId]);
 
   const finishDrag = useCallback(() => {
     if (dragPercent >= 92) {
@@ -380,17 +386,50 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     ? "Full database"
     : resultScope?.type === "app"
       ? (MINI_APP_SWITCHES[resultScope.appId]?.name ?? resultScope.appId)
-      : scopeType === "all" ? "Full database" : (MINI_APP_SWITCHES[appId]?.name ?? appId);
+      : scopeType === "all" ? "Full database" : scopeType === "app" && appId ? (MINI_APP_SWITCHES[appId]?.name ?? appId) : "Not selected";
 
   const dismissResult = useCallback(() => {
     setResult(null);
     setError("");
   }, []);
 
+  const canInteract = !busy && !loading;
+
+  const scopeControl = (
+    <div ref={scopePickerRef} tabIndex={-1} className={"mb-4 mt-3 rounded-xl border p-3 outline-none transition-colors " + (missingSelection === "scope" ? "migration-missing border-red-500/40" : "border-color_3 bg-color_2/60")}>
+      <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">Choose what to migrate</label>
+      <div className="relative">
+        <button type="button" aria-haspopup="listbox" aria-expanded={scopePickerOpen} disabled={busy} onClick={() => setScopePickerOpen((open) => !open)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_1 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 focus:outline-none focus:ring-2 focus:ring-color_6/20 disabled:opacity-60">
+          <span className="flex min-w-0 items-center gap-2.5"><Layers size={15} className="shrink-0 text-color_5"/><span className="truncate">{scopeType === "all" ? "Full database" : scopeType === "app" && appId ? (MINI_APP_SWITCHES[appId]?.name ?? appId) : "Select database or mini-app…"}</span></span>
+          <ChevronDown size={15} className={"shrink-0 text-color_5 transition-transform " + (scopePickerOpen ? "rotate-180" : "")}/>
+        </button>
+        {scopePickerOpen && (
+          <div role="listbox" aria-label="Choose migration scope" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+            <button type="button" role="option" aria-selected={scopeType === "all"} onClick={() => { setScopeType("all"); setAppId(""); setScopePickerOpen(false); setDragPercent(0); setResult(null); setError(""); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (scopeType === "all" ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4")}>
+              <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span>Full database</span></span>
+              <span className="shrink-0 rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold text-color_5">All collections</span>
+            </button>
+            {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
+              const selected = scopeType === "app" && appId === id;
+              return (
+                <button key={id} type="button" role="option" aria-selected={selected} onClick={() => { setScopeType("app"); setAppId(id); setScopePickerOpen(false); setDragPercent(0); setResult(null); setError(""); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (selected ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4")}>
+                  <span className="flex min-w-0 items-center gap-2.5"><Layers size={15} className="shrink-0"/><span className="truncate">{app.name}</span></span>
+                  <span className={"shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (selected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_3 text-color_5")}>{selected ? <><Check size={11} className="mr-1 inline"/>Selected</> : "Available"}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <p className="mt-2 text-[10px] leading-4 text-color_5">Full database includes every collection. An app selection includes only that app’s mapped collections.</p>
+    </div>
+  );
+
   const confirmControl = useMemo(
     () => (
       <MigrationConfirmSlider
         canRun={canRun}
+        canInteract={canInteract}
         operationLabel={operationLabel}
         selectedAction={selectedAction}
         dragPercent={dragPercent}
@@ -417,6 +456,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         scopeLabel={scopeLabel}
         onDismiss={dismissResult}
         confirmControl={confirmControl}
+        scopeControl={scopeControl}
       />
     ),
     [busy, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl]
