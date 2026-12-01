@@ -8,8 +8,8 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FilePlus2, Pencil, Search, Trash2 } from "lucide-react";
-import type { LibraryResource, ResourceType } from "../../features/content/content.types";
-import { createResource, updateResource, deleteResource } from "../../features/content/content.actions";
+import type { LibraryResource, ResourceType } from "../../../features/content/content.types";
+import { createResource, updateResource, deleteResource } from "../../../features/content/content.actions";
 
 type CategoryOption = { id: string; name: string };
 

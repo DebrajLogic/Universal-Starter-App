@@ -12,8 +12,8 @@ import {
   Plus,
   Tags,
 } from "lucide-react";
-import type { LibraryResource } from "../../features/content/content.types";
-import type { LibraryReview } from "../../features/reviews/review.queries";
+import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryReview } from "../../../features/reviews/review.queries";
 
 export function AdminDashboardView({
   resources,

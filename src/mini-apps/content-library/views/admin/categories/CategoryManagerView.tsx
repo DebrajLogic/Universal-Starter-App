@@ -5,7 +5,7 @@
 // =============================================================================
 import { useState } from "react";
 import { Plus, Tags, Trash2, Pencil } from "lucide-react";
-import { createCategory, deleteCategory, updateCategory } from "../../features/categories/category.actions";
+import { createCategory, deleteCategory, updateCategory } from "../../../features/categories/category.actions";
 
 type Category = { id: string; name: string; description: string; color: string };
 

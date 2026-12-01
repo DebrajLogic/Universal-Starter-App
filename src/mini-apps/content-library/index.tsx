@@ -6,14 +6,14 @@ import { auth, db } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
 import { LibraryShell } from "./shared/components/LibraryShell";
 import { AdminNav } from "./shared/components/AdminNav";
-import { ExploreView } from "./views/public/ExploreView";
-import { ResourceDetailView } from "./views/public/ResourceDetailView";
-import { MyLibraryView } from "./views/user/MyLibraryView";
-import { CollectionsView } from "./views/user/CollectionsView";
-import { AdminDashboardView } from "./views/admin/AdminDashboardView";
-import { ContentManagerView } from "./views/admin/ContentManagerView";
-import { CategoryManagerView } from "./views/admin/CategoryManagerView";
-import { ReviewManagerView } from "./views/admin/ReviewManagerView";
+import { ExploreView } from "./views/public/explore/ExploreView";
+import { ResourceDetailView } from "./views/public/resource-detail/ResourceDetailView";
+import { MyLibraryView } from "./views/user/my-library/MyLibraryView";
+import { CollectionsView } from "./views/user/collections/CollectionsView";
+import { AdminDashboardView } from "./views/admin/overview/AdminDashboardView";
+import { ContentManagerView } from "./views/admin/resources/ContentManagerView";
+import { CategoryManagerView } from "./views/admin/categories/CategoryManagerView";
+import { ReviewManagerView } from "./views/admin/reviews/ReviewManagerView";
 import {
   getPublishedResources,
   getAllResources,

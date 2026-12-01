@@ -7,9 +7,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bookmark, BookOpenCheck, CheckCircle2, Search } from "lucide-react";
-import { updateBookmarkStatus } from "../../features/bookmarks/bookmark.actions";
-import type { LibraryBookmark } from "../../features/bookmarks/bookmark.queries";
-import type { LibraryResource } from "../../features/content/content.types";
+import { updateBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
+import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
+import type { LibraryResource } from "../../../features/content/content.types";
 
 export function MyLibraryView({
   bookmarks,

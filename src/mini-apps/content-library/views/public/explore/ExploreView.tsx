@@ -6,9 +6,9 @@
 import { useMemo, useState } from "react";
 import { Search, Sparkles, BookOpen, Layers3, Users } from "lucide-react";
 import type { AuthUser } from "@/MainApp/server";
-import type { LibraryResource } from "../../features/content/content.types";
-import type { LibraryReview } from "../../features/reviews/review.queries";
-import { ResourceCard } from "../../shared/components/ResourceCard";
+import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryReview } from "../../../features/reviews/review.queries";
+import { ResourceCard } from "../../../shared/components/ResourceCard";
 
 export function ExploreView({
   user,

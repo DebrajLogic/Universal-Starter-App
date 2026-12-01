@@ -5,8 +5,8 @@
 // =============================================================================
 import { useState } from "react";
 import { Eye, EyeOff, Star, Trash2 } from "lucide-react";
-import type { LibraryReview } from "../../features/reviews/review.queries";
-import { deleteReview, moderateReview } from "../../features/reviews/review.actions";
+import type { LibraryReview } from "../../../features/reviews/review.queries";
+import { deleteReview, moderateReview } from "../../../features/reviews/review.actions";
 
 export function ReviewManagerView({
   reviews,

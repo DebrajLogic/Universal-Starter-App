@@ -8,11 +8,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, Clock3, Star, NotebookPen } from "lucide-react";
 import type { AuthUser } from "@/MainApp/server";
-import type { LibraryResource } from "../../features/content/content.types";
-import type { LibraryReview } from "../../features/reviews/review.queries";
-import { createReview } from "../../features/reviews/review.actions";
-import { saveResourceNote } from "../../features/notes/note.actions";
-import { BookmarkButton } from "../../shared/components/BookmarkButton";
+import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryReview } from "../../../features/reviews/review.queries";
+import { createReview } from "../../../features/reviews/review.actions";
+import { saveResourceNote } from "../../../features/notes/note.actions";
+import { BookmarkButton } from "../../../shared/components/BookmarkButton";
 
 export function ResourceDetailView({
   resource,
@@ -163,6 +163,7 @@ export function ResourceDetailView({
             <button type="button" onClick={() => void submitReview()} disabled={busy || comment.trim().length < 3} className="mt-3 rounded-full bg-color_6 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Post review</button>
           </div>
         )}
+        {!user && <Link href={"/login?next=%2Fcontent_library%2Fresource%2F" + resource.id} className="mt-5 inline-flex rounded-full border border-color_3 px-4 py-2.5 text-sm font-semibold hover:bg-color_3">Sign in to leave a review</Link>}
         {message && <p role="status" className="mt-4 rounded-xl border border-color_3 bg-color_1 p-3 text-sm text-color_5">{message}</p>}
       </section>
     </div>
