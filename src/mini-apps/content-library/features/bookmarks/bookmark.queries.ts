@@ -1,7 +1,7 @@
 import "server-only";
 
 // =============================================================================
-// BOOKMARK QUERIES (Build the signed-in user's personal library)
+// BOOKMARK QUERIES (Build the signed-in reader's personal library)
 // =============================================================================
 import { auth, db } from "@/MainApp/server";
 import { ResourceSchema, type LibraryResource } from "../content/content.types";
@@ -14,19 +14,46 @@ export type LibraryBookmark = {
   created_at?: string;
 };
 
-// Read only the bookmark IDs needed by public cards and detail pages.
-export async function getUserBookmarkIds(userId: string): Promise<string[]> {
+// Read a reader's saved items once so pages can reuse their status.
+export async function getUserBookmarks(
+  userId: string,
+): Promise<LibraryBookmark[]> {
   if (!userId) return [];
 
-  const rows = await db.getAll<{
-    id: string;
-    userId: string;
-    contentId: string;
-  }>("bookmarks");
+  const rows = await db.getAll<unknown>("bookmarks");
 
-  return rows
-    .filter((item) => item.userId === userId)
-    .map((item) => item.contentId);
+  return rows.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+
+    if (
+      item.userId !== userId ||
+      typeof item.id !== "string" ||
+      typeof item.contentId !== "string"
+    ) {
+      return [];
+    }
+
+    const status = ["reading", "completed"].includes(String(item.status))
+      ? item.status as LibraryBookmark["status"]
+      : "saved";
+
+    return [{
+      id: item.id,
+      userId,
+      contentId: item.contentId,
+      status,
+      created_at: typeof item.created_at === "string"
+        ? item.created_at
+        : undefined,
+    }];
+  });
+}
+
+// Keep the small ID helper for pages that only need saved-state checks.
+export async function getUserBookmarkIds(userId: string): Promise<string[]> {
+  const bookmarks = await getUserBookmarks(userId);
+  return bookmarks.map((item) => item.contentId);
 }
 
 // Load saved resources and their progress for the reader's private library.
@@ -35,25 +62,15 @@ export async function getUserLibrary(): Promise<{
   resources: LibraryResource[];
 }> {
   const user = await auth.getCurrentUser();
+
   if (!user || !auth.hasAccess(user.role, "user")) {
     return { bookmarks: [], resources: [] };
   }
 
-  const [rawBookmarks, rawResources] = await Promise.all([
-    db.getAll<unknown>("bookmarks"),
+  const [bookmarks, rawResources] = await Promise.all([
+    getUserBookmarks(user.id),
     db.getAll<unknown>("content"),
   ]);
-
-  const bookmarks = rawBookmarks.flatMap((row) => {
-    if (!row || typeof row !== "object") return [];
-    const item = row as Record<string, unknown>;
-    if (item.userId !== user.id || typeof item.id !== "string") return [];
-    if (typeof item.contentId !== "string") return [];
-    const status = ["reading", "completed"].includes(String(item.status))
-      ? item.status as LibraryBookmark["status"]
-      : "saved";
-    return [{ id: item.id, userId: user.id, contentId: item.contentId, status }];
-  });
 
   const resources = rawResources.flatMap((row) => {
     const parsed = ResourceSchema.safeParse(row);

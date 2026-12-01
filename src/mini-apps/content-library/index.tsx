@@ -12,6 +12,7 @@ import { MyLibraryView } from "./views/user/my-library/MyLibraryView";
 import { CollectionsView } from "./views/user/collections/CollectionsView";
 import { AdminDashboardView } from "./views/admin/overview/AdminDashboardView";
 import { ContentManagerView } from "./views/admin/resources/ContentManagerView";
+import { ResourceEditor } from "./views/admin/resources/editor/ResourceEditor";
 import { CategoryManagerView } from "./views/admin/categories/CategoryManagerView";
 import { ReviewManagerView } from "./views/admin/reviews/ReviewManagerView";
 import {
@@ -21,7 +22,7 @@ import {
 } from "./features/content/content.queries";
 import {
   getUserLibrary,
-  getUserBookmarkIds,
+  getUserBookmarks,
 } from "./features/bookmarks/bookmark.queries";
 import {
   getPublicReviews,
@@ -108,13 +109,21 @@ export default async function ContentLibraryApp({
   }
 
   if (route === "explore" || route === "public") {
-    const [rawResources, reviews, categories, savedIds] = await Promise.all([
+    const [rawResources, reviews, categories, bookmarks] = await Promise.all([
       getPublishedResources(),
       getPublicReviews().catch(() => []),
       getCategories(),
-      user ? getUserBookmarkIds(user.id) : Promise.resolve([]),
+      user ? getUserBookmarks(user.id) : Promise.resolve([]),
     ]);
     const resources = addCategoryNames(rawResources, categories);
+    const resourceMap = new Map(resources.map((item) => [item.id, item]));
+    const readingItems = bookmarks.flatMap((bookmark) => {
+      const resource = resourceMap.get(bookmark.contentId);
+
+      return bookmark.status === "reading" && resource
+        ? [{ bookmark, resource }]
+        : [];
+    });
 
     return (
       <LibraryShell user={user}>
@@ -123,7 +132,8 @@ export default async function ContentLibraryApp({
           resources={resources}
           reviews={reviews}
           categories={categories}
-          savedIds={savedIds}
+          savedIds={bookmarks.map((item) => item.contentId)}
+          readingItems={readingItems}
         />
       </LibraryShell>
     );
@@ -133,9 +143,9 @@ export default async function ContentLibraryApp({
     const resource = await getResourceById(slug[1]);
     if (!resource) notFound();
 
-    const [reviews, savedIds, notes] = await Promise.all([
+    const [reviews, bookmarks, notes, rawResources, categories] = await Promise.all([
       getPublicReviews(resource.id, user?.id).catch(() => []),
-      user ? getUserBookmarkIds(user.id) : Promise.resolve([]),
+      user ? getUserBookmarks(user.id) : Promise.resolve([]),
       user
         ? db.getAll<{
             id: string;
@@ -144,6 +154,8 @@ export default async function ContentLibraryApp({
             body: string;
           }>("notes").catch(() => [])
         : Promise.resolve([]),
+      getPublishedResources(),
+      getCategories(),
     ]);
     const ownNote = notes.find(
       (item) => item.userId === user?.id && item.contentId === resource.id,
@@ -155,7 +167,10 @@ export default async function ContentLibraryApp({
         <ResourceDetailView
           resource={resource}
           user={user}
-          isSaved={savedIds.includes(resource.id)}
+          bookmarkStatus={
+            bookmarks.find((item) => item.contentId === resource.id)?.status || null
+          }
+          resources={addCategoryNames(rawResources, categories)}
           reviews={reviews}
           ownNote={ownNote}
           hasReviewed={hasReviewed}
@@ -238,12 +253,15 @@ export default async function ContentLibraryApp({
             reviews={reviews}
             categoryCount={categories.length}
           />
-        ) : (
-          <ContentManagerView
-            resources={resources}
+        ) : route === "admin/content/new" || isEditRoute ? (
+          <ResourceEditor
+            resource={isEditRoute
+              ? resources.find((item) => item.id === slug[2])
+              : undefined}
             categories={categories}
-            editingId={isEditRoute ? slug[2] : undefined}
           />
+        ) : (
+          <ContentManagerView resources={resources} />
         )}
       </LibraryShell>
     );

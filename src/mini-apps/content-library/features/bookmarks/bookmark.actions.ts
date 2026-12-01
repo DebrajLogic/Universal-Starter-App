@@ -9,19 +9,23 @@ import { ResourceSchema } from "../content/content.types";
 
 async function requireReader() {
   const user = await auth.getCurrentUser();
+
   if (!user || !auth.hasAccess(user.role, "user")) {
     throw new Error("Sign in to save resources to your library.");
   }
+
   return user;
 }
 
-// Add or remove one published resource without creating duplicate bookmarks.
+// Add or remove one published resource without duplicate bookmarks.
 export async function toggleBookmark(contentId: string) {
   const user = await requireReader();
+
   if (!contentId) throw new Error("Choose a resource first.");
 
   const resourceRow = await db.getById<unknown>("content", contentId);
   const resource = ResourceSchema.safeParse(resourceRow);
+
   if (!resource.success || !resource.data.isPublished) {
     throw new Error("This resource is no longer available.");
   }
@@ -49,7 +53,47 @@ export async function toggleBookmark(contentId: string) {
   revalidatePath("/content_library/my-library");
 }
 
-// Change a saved item's progress without changing who owns it.
+// Save a reader's current place without changing another account's bookmark.
+export async function setBookmarkStatus(
+  contentId: string,
+  status: "saved" | "reading" | "completed",
+) {
+  const user = await requireReader();
+
+  if (!contentId) throw new Error("Choose a resource first.");
+
+  const resourceRow = await db.getById<unknown>("content", contentId);
+  const resource = ResourceSchema.safeParse(resourceRow);
+
+  if (!resource.success || !resource.data.isPublished) {
+    throw new Error("This resource is no longer available.");
+  }
+
+  const bookmarks = await db.getAll<{
+    id: string;
+    userId: string;
+    contentId: string;
+  }>("bookmarks");
+  const existing = bookmarks.find(
+    (item) => item.userId === user.id && item.contentId === contentId,
+  );
+
+  if (existing) {
+    await db.update("bookmarks", existing.id, { status });
+  } else {
+    await db.insert("bookmarks", {
+      userId: user.id,
+      contentId,
+      status,
+    });
+  }
+
+  revalidatePath("/content_library");
+  revalidatePath("/content_library/my-library");
+  revalidatePath("/content_library/resource/" + contentId);
+}
+
+// Change saved progress only when the bookmark belongs to this reader.
 export async function updateBookmarkStatus(
   bookmarkId: string,
   status: "saved" | "reading" | "completed",
