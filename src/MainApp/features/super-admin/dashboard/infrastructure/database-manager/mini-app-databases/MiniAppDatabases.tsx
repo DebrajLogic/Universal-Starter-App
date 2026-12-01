@@ -348,9 +348,9 @@ export function MiniAppDatabases({
                 }
                 data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARD"
               >
-                {/* ========================================================================= */}
-                {/* APP IDENTITY (Name and connection state)                                 */}
-                {/* ========================================================================= */}
+                {/* ======================================================== */}
+                {/* APP IDENTITY (Name and connection state)                 */}
+                {/* ======================================================== */}
                 <div className="flex items-center justify-between gap-3">
                   <span
                     className={
@@ -374,9 +374,9 @@ export function MiniAppDatabases({
                   {app.name}
                 </h3>
 
-                {/* ========================================================================= */}
-                {/* DATABASE ASSIGNMENT (Show the active provider)                           */}
-                {/* ========================================================================= */}
+                {/* ======================================================== */}
+                {/* DATABASE ASSIGNMENT (Show the active provider)           */}
+                {/* ======================================================== */}
                 <section
                   className="mt-5 border-t border-color_3 pt-4"
                   data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-SECTION"
@@ -399,9 +399,9 @@ export function MiniAppDatabases({
                   </div>
                 </section>
 
-                {/* ========================================================================= */}
-                {/* STORAGE PANEL (Keep the size and capsule separate)                      */}
-                {/* ========================================================================= */}
+                {/* ======================================================== */}
+                {/* STORAGE PANEL (Keep the size and capsule separate)       */}
+                {/* ======================================================== */}
                 <section
                   className={
                     "mt-4 flex min-w-0 items-center justify-between gap-4 " +
@@ -428,7 +428,12 @@ export function MiniAppDatabases({
                     >
                       {formatStorageBytes(appStorageBytes)}
                     </p>
-                    <p className="mt-2 max-w-[15rem] text-[11px] leading-5 text-color_5">
+                    <p
+                      className={
+                        "mt-2 max-w-[15rem] text-[11px] leading-5 " +
+                        "text-color_5"
+                      }
+                    >
                       Relative to the mini-app using the most storage
                     </p>
                   </div>
@@ -481,7 +486,7 @@ export function MiniAppDatabases({
                   </div>
                 </section>
 
-                {/* Show a warning when the assigned provider cannot be used. */}
+                {/* Warn when the assigned provider cannot be used. */}
                 {blocked && (
                   <div className="mt-4">
                     <Notice danger>
