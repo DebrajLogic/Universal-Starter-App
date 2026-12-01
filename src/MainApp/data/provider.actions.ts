@@ -49,8 +49,8 @@ export async function setDatabaseProviderAvailability(database: ActiveProviderSe
     // The affected apps are blocked with a clear warning until an admin assigns
     // an enabled provider. The system never switches them automatically.
     const next = await providerSettings.setDatabaseAvailability(database, enabled);
+    // Refresh affected mini-app pages without refreshing the Control Center.
     revalidatePath("/[mini_app]/[[...slug]]", "page");
-    revalidatePath("/");
     return { ok: true as const, availableDatabases: next.availableDatabases };
   } catch (error) { return toActionError(error, "Could not update database availability."); }
 }
