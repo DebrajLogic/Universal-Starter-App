@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, LoaderCircle } from "lucide-react";
-import type { MigrationProgress } from "./database-migration.actions";
+import type { MigrationProgress } from "../actions/database-migration.actions";
 
 type Props = {
   progress: MigrationProgress | null;
