@@ -170,6 +170,7 @@ export default async function ContentLibraryApp({
           bookmarkStatus={
             bookmarks.find((item) => item.contentId === resource.id)?.status || null
           }
+          savedIds={bookmarks.map((item) => item.contentId)}
           resources={addCategoryNames(rawResources, categories)}
           reviews={reviews}
           ownNote={ownNote}

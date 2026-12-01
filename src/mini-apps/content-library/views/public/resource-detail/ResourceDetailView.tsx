@@ -35,6 +35,7 @@ export function ResourceDetailView({
   resource,
   user,
   bookmarkStatus,
+  savedIds,
   resources,
   reviews,
   ownNote,
@@ -43,6 +44,7 @@ export function ResourceDetailView({
   resource: LibraryResource;
   user: AuthUser | null;
   bookmarkStatus: LibraryBookmark["status"] | null;
+  savedIds: string[];
   resources: LibraryResource[];
   reviews: LibraryReview[];
   ownNote: string;
@@ -485,6 +487,7 @@ export function ResourceDetailView({
               <ResourceCard
                 key={item.id}
                 resource={item}
+                isSaved={savedIds.includes(item.id)}
                 signedIn={Boolean(user)}
               />
             ))}
