@@ -1,0 +1,151 @@
+"use client";
+
+// ============================================================================
+// MIGRATION STATUS
+// Purpose: Shows one live migration step in a fixed-height space.
+// ============================================================================
+
+import { useEffect, useRef, useState } from "react";
+import { Check, LoaderCircle } from "lucide-react";
+import type { MigrationProgress } from "./database-migration.actions";
+
+type Props = {
+  progress: MigrationProgress | null;
+  running: boolean;
+};
+
+// ============================================================================
+// 1. CURRENT STEP DISPLAY
+// ============================================================================
+
+export default function MigrationStatus({ progress, running }: Props) {
+  const [visibleProgress, setVisibleProgress] = useState(progress);
+  const [phase, setPhase] = useState<"idle" | "exit" | "enter">("idle");
+  const latestProgress = useRef(progress);
+  const previousStep = useRef(progress?.step ?? 0);
+  const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Keep the newest record count while a step transition is animating.
+  latestProgress.current = progress;
+
+  useEffect(() => {
+    if (!progress) {
+      setVisibleProgress(null);
+      previousStep.current = 0;
+      setPhase("idle");
+      return;
+    }
+
+    if (previousStep.current === 0) {
+      setVisibleProgress(progress);
+      previousStep.current = progress.step;
+      return;
+    }
+
+    if (previousStep.current === progress.step) {
+      setVisibleProgress(progress);
+      return;
+    }
+
+    if (transitionTimer.current) clearTimeout(transitionTimer.current);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+
+    setPhase("exit");
+    transitionTimer.current = setTimeout(() => {
+      const nextProgress = latestProgress.current;
+      setVisibleProgress(nextProgress);
+      previousStep.current = nextProgress?.step ?? 0;
+      setPhase("enter");
+
+      settleTimer.current = setTimeout(() => {
+        setPhase("idle");
+      }, 380);
+    }, 190);
+  }, [progress]);
+
+  useEffect(() => () => {
+    if (transitionTimer.current) clearTimeout(transitionTimer.current);
+    if (settleTimer.current) clearTimeout(settleTimer.current);
+  }, []);
+
+  if (!visibleProgress && !running) return null;
+
+  const step = visibleProgress;
+
+  return (
+    <section
+      className="migration-status-shell mb-4 overflow-hidden rounded-xl border border-color_3 bg-color_2/60 px-3 py-3 sm:px-4"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <div className="flex min-h-[66px] items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          {running
+            ? <LoaderCircle size={18} className="animate-spin"/>
+            : <Check size={18}/>}
+        </div>
+
+        <div
+          key={step?.step ?? "waiting"}
+          className={"min-w-0 flex-1 migration-status-step migration-status-step--" + phase}
+        >
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
+            {step ? "Step " + step.step + " of 5" : "Migration"}
+          </p>
+          <p className="mt-1 truncate text-sm font-semibold text-color_4">
+            {step?.title ?? "Preparing migration…"}
+          </p>
+          {(step?.detail || step?.collection) && (
+            <p className="mt-1 truncate text-[11px] text-color_5">
+              {step.detail ?? step.collection}
+            </p>
+          )}
+          {typeof step?.current === "number" &&
+            typeof step.total === "number" && (
+              <p className="mt-1 text-[11px] font-medium tabular-nums text-color_5">
+                {step.current.toLocaleString()} / {step.total.toLocaleString()}
+                {step.collection ? " · " + step.collection : ""}
+              </p>
+            )}
+        </div>
+      </div>
+
+      <style jsx>{`
+        .migration-status-step {
+          transform-origin: center bottom;
+          backface-visibility: hidden;
+        }
+        .migration-status-step--exit {
+          animation: migration-step-exit 190ms ease-in both;
+        }
+        .migration-status-step--enter {
+          animation: migration-step-enter 380ms
+            cubic-bezier(.2,.8,.2,1) both;
+        }
+        @keyframes migration-step-exit {
+          to {
+            opacity: 0;
+            transform: translateY(-18px) rotateX(-24deg) scale(.88);
+          }
+        }
+        @keyframes migration-step-enter {
+          from {
+            opacity: 0;
+            transform: translateY(18px) rotateX(20deg) scale(.9);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) rotateX(0) scale(1);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .migration-status-step--exit,
+          .migration-status-step--enter {
+            animation: none;
+          }
+        }
+      `}</style>
+    </section>
+  );
+}
