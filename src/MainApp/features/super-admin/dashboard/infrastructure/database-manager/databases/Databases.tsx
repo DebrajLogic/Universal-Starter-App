@@ -2,7 +2,6 @@
 
 import {
   AlertCircle,
-  CheckCircle2,
   Database,
   HardDrive,
   Layers3,
@@ -11,8 +10,8 @@ import {
   RefreshCw,
   ShieldCheck,
   Wifi,
-  XCircle,
 } from "lucide-react";
+import { FeedbackMessage } from "@/shared/FeedbackMessage";
 import type {
   DatabaseInventoryItem,
   DatabaseKey,
@@ -41,6 +40,9 @@ type Props = {
   onRefresh: () => void;
   onToggle: (key: DatabaseKey) => void;
   onTest: (key: DatabaseKey) => void;
+  onDismissNotice: () => void;
+  onDismissError: () => void;
+  onDismissTest: (key: DatabaseKey) => void;
   assignedCount: (key: DatabaseKey) => number;
 };
 
@@ -108,6 +110,9 @@ export function Databases(props: Props) {
     onRefresh,
     onToggle,
     onTest,
+    onDismissNotice,
+    onDismissError,
+    onDismissTest,
     assignedCount,
   } = props;
 
@@ -218,31 +223,21 @@ export function Databases(props: Props) {
       {/* FEEDBACK (Keep results close to the controls that caused them)            */}
       {/* ========================================================================= */}
       {notice && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-400"
-        >
-          <CheckCircle2
-            size={17}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          <p>{notice}</p>
-        </div>
+        <FeedbackMessage
+          type="success"
+          message={notice}
+          onDismiss={onDismissNotice}
+          className="text-sm"
+        />
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm text-red-400"
-        >
-          <AlertCircle
-            size={17}
-            className="mt-0.5 shrink-0"
-            aria-hidden="true"
-          />
-          <p>{error}</p>
-        </div>
+        <FeedbackMessage
+          type="error"
+          message={error}
+          onDismiss={onDismissError}
+          className="text-sm"
+        />
       )}
 
       {/* ========================================================================= */}
@@ -353,37 +348,45 @@ export function Databases(props: Props) {
                     </span>
                   </div>
 
-                  {/* These figures use existing data; they do not trigger new scans. */}
-                  <div className="mt-4 grid grid-cols-3 divide-x divide-color_3 rounded-lg border border-color_3 bg-color_1/60 py-3">
-                    <div className="min-w-0 px-3">
-                      <p className="text-[11px] text-color_5">Mini-apps</p>
-                      <p className="mt-1 truncate text-sm font-semibold tabular-nums text-color_4">
+                  {/* Keep the mini-app count clear and give storage the space it needs. */}
+                  <div className="mt-4 flex items-center justify-between gap-4 rounded-lg border border-color_3 bg-color_1/60 px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-color_5">
+                        Mini-apps assigned
+                      </p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums text-color_4">
                         {formatCount(assigned)}
                       </p>
-                    </div>
-                    <div className="min-w-0 px-3">
-                      <p className="text-[11px] text-color_5">Records</p>
-                      <p className="mt-1 truncate text-sm font-semibold tabular-nums text-color_4">
-                        {formatCount(item.recordCount)}
+                      <p className="mt-1 text-[11px] text-color_5">
+                        Using this provider
                       </p>
                     </div>
-                    <div className="min-w-0 px-3">
-                      <p className="flex items-center gap-1 text-[11px] text-color_5">
-                        <HardDrive size={11} aria-hidden="true" />
-                        Storage
-                      </p>
-                      <div className="mt-1 flex items-center gap-2">
+
+                    <div className="flex shrink-0 items-center gap-3">
+                      <div
+                        className="relative h-20 w-14 overflow-hidden rounded-[50%/14%] border-2 border-color_5/50 bg-color_3/40 shadow-inner"
+                        role="img"
+                        aria-label={
+                          "Storage used: " + formatDatabaseBytes(sizeBytes)
+                        }
+                      >
                         <div
-                          className="relative h-8 w-4 shrink-0 overflow-hidden rounded-full border border-color_5/40 bg-color_3/40"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className="absolute inset-x-0 bottom-0 rounded-b-full bg-color_6/70 transition-all duration-500"
-                            style={{ height: storagePercent + "%" }}
-                          />
-                        </div>
-                        <p className="truncate text-sm font-semibold tabular-nums text-color_4">
+                          className="absolute inset-x-0 bottom-0 rounded-b-[50%/18%] rounded-t-[50%/18%] bg-color_6/70 transition-all duration-500"
+                          style={{ height: storagePercent + "%" }}
+                        />
+                        <div className="absolute inset-x-0 top-0 h-3 rounded-[50%] border-b border-color_5/50 bg-color_2/80" />
+                      </div>
+
+                      <div className="min-w-0 text-right">
+                        <p className="flex items-center justify-end gap-1 text-xs font-medium text-color_5">
+                          <HardDrive size={13} aria-hidden="true" />
+                          Storage
+                        </p>
+                        <p className="mt-1 whitespace-nowrap text-sm font-semibold tabular-nums text-color_4">
                           {formatDatabaseBytes(sizeBytes)}
+                        </p>
+                        <p className="mt-1 text-[11px] text-color_5">
+                          Saved usage
                         </p>
                       </div>
                     </div>
@@ -432,33 +435,26 @@ export function Databases(props: Props) {
                     </p>
                   </div>
 
-                  {/* Keep test feedback in a reserved slot so cards do not jump. */}
+                  {/* Clear test results after the reader has time to see them. */}
                   <div className="mt-3 min-h-10">
-                    {test && (
-                      <div
-                        role="status"
-                        className={
-                          "flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs leading-5 " +
-                          (test.ok
-                            ? "bg-emerald-500/5 text-emerald-400"
-                            : "bg-red-500/5 text-red-400")
-                        }
-                      >
-                        {test.ok ? (
-                          <CheckCircle2
-                            size={15}
-                            className="mt-0.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <XCircle
-                            size={15}
-                            className="mt-0.5 shrink-0"
-                            aria-hidden="true"
-                          />
-                        )}
+                    {test && isTesting && (
+                      <div className="flex items-center gap-2 rounded-lg bg-color_1/60 px-3 py-2.5 text-xs text-color_5">
+                        <LoaderCircle
+                          size={14}
+                          className="animate-spin"
+                          aria-hidden="true"
+                        />
                         <p>{test.message}</p>
                       </div>
+                    )}
+
+                    {test && !isTesting && (
+                      <FeedbackMessage
+                        type={test.ok ? "success" : "error"}
+                        message={test.message}
+                        onDismiss={() => onDismissTest(item.key)}
+                        className="text-xs"
+                      />
                     )}
                   </div>
 
