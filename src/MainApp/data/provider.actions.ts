@@ -100,7 +100,6 @@ export async function updateMiniAppRuntimeSettings(
     }
     const settings = await providerSettings.setMiniApp(appId, patch, fallback);
     revalidatePath("/[mini_app]/[[...slug]]", "page");
-    revalidatePath("/");
     return { ok: true as const, settings };
   } catch (error) { return toActionError(error, "Could not update mini-app settings."); }
 }
