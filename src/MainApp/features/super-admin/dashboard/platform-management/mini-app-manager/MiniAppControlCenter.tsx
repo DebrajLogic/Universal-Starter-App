@@ -184,7 +184,7 @@ function ServiceSummaryCard({
       </div>
       <p className="mt-2 text-xs font-semibold text-color_5">{title}</p>
       <p className="mt-0.5 truncate text-sm font-bold text-color_4">{value}</p>
-      <p className="mt-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">{detail}</p>
+      <p className="mt-1 text-[10px] font-medium text-color_5">{detail}</p>
     </button>
   );
 }
@@ -560,14 +560,14 @@ export function MiniAppControlCenter({
             <ServiceSummaryCard
               title="Database"
               value={currentDatabase}
-              detail="Current provider"
+              detail="Assigned provider"
               Icon={Database}
               onClick={() => openConfig("database")}
             />
             <ServiceSummaryCard
               title="Authentication"
               value="MainApp Local Auth"
-              detail="Shared service"
+              detail="Shared identity service"
               Icon={Fingerprint}
               onClick={() => openConfig("authentication")}
             />
