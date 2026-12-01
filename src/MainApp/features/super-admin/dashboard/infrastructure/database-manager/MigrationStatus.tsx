@@ -24,8 +24,12 @@ export default function MigrationStatus({ progress, running }: Props) {
   const latestProgress = useRef(progress);
   const previousStep = useRef(progress?.step ?? 0);
   const pendingStep = useRef<number | null>(null);
-  const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const transitionTimer = useRef<
+    ReturnType<typeof setTimeout> | null
+  >(null);
+  const settleTimer = useRef<
+    ReturnType<typeof setTimeout> | null
+  >(null);
 
   // Keep the newest record count while a step transition is animating.
   latestProgress.current = progress;
@@ -94,7 +98,10 @@ export default function MigrationStatus({ progress, running }: Props) {
 
         <div
           key={step?.step ?? "waiting"}
-          className={"min-w-0 flex-1 migration-status-step migration-status-step--" + phase}
+          className={
+            "min-w-0 flex-1 migration-status-step " +
+            "migration-status-step--" + phase
+          }
         >
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">
             {step ? "Step " + step.step + " of 5" : "Migration"}
@@ -132,13 +139,15 @@ export default function MigrationStatus({ progress, running }: Props) {
         @keyframes migration-step-exit {
           to {
             opacity: 0;
-            transform: translateY(-18px) rotateX(-24deg) scale(.88);
+            transform: translateY(-18px)
+              rotateX(-24deg) scale(.88);
           }
         }
         @keyframes migration-step-enter {
           from {
             opacity: 0;
-            transform: translateY(18px) rotateX(20deg) scale(.9);
+            transform: translateY(18px)
+              rotateX(20deg) scale(.9);
           }
           to {
             opacity: 1;
