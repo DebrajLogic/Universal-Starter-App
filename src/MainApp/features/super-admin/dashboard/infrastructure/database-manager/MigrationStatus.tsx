@@ -23,6 +23,7 @@ export default function MigrationStatus({ progress, running }: Props) {
   const [phase, setPhase] = useState<"idle" | "exit" | "enter">("idle");
   const latestProgress = useRef(progress);
   const previousStep = useRef(progress?.step ?? 0);
+  const pendingStep = useRef<number | null>(null);
   const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -33,6 +34,7 @@ export default function MigrationStatus({ progress, running }: Props) {
     if (!progress) {
       setVisibleProgress(null);
       previousStep.current = 0;
+      pendingStep.current = null;
       setPhase("idle");
       return;
     }
@@ -48,6 +50,9 @@ export default function MigrationStatus({ progress, running }: Props) {
       return;
     }
 
+    if (pendingStep.current === progress.step) return;
+    pendingStep.current = progress.step;
+
     if (transitionTimer.current) clearTimeout(transitionTimer.current);
     if (settleTimer.current) clearTimeout(settleTimer.current);
 
@@ -56,6 +61,7 @@ export default function MigrationStatus({ progress, running }: Props) {
       const nextProgress = latestProgress.current;
       setVisibleProgress(nextProgress);
       previousStep.current = nextProgress?.step ?? 0;
+      pendingStep.current = null;
       setPhase("enter");
 
       settleTimer.current = setTimeout(() => {
