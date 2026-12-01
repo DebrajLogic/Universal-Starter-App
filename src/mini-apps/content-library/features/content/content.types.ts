@@ -43,7 +43,7 @@ export const ResourceTypeSchema = z.enum([
 ]);
 
 const resourceFields = {
-  title: z.string().trim().min(3).max(160),
+  title: z.string().trim().min(1).max(160),
   slug: z.string().trim().max(180).default(""),
   description: z.string().trim().max(2000).default(""),
   body: z.string().trim().max(20000).default(""),
@@ -65,14 +65,14 @@ export const ResourceSchema = z.preprocess(
   z.object({
     id: z.string().trim().min(1),
     ...resourceFields,
-    title: z.string().trim().min(1).max(160),
-    slug: z.string().trim().min(1),
     created_at: z.string().optional(),
     updated_at: z.string().optional(),
   }),
 );
 
-export const ResourceInputSchema = z.object(resourceFields);
+export const ResourceInputSchema = z.object(resourceFields).extend({
+  title: z.string().trim().min(3).max(160),
+});
 export const ResourceUpdateSchema = ResourceInputSchema.partial();
 
 export type LibraryResource = z.infer<typeof ResourceSchema>;
