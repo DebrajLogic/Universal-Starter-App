@@ -159,9 +159,8 @@ export function Dashboard() {
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
       rightDrawerSlot={section === "database" && activeTab === "migration" ? (
-        <div className="flex min-w-0 flex-col gap-5">
+        <div className="flex min-w-0 flex-col">
           {migrationMonitor}
-          {migrationConfirmControl}
         </div>
       ) : undefined}
       activeItemId={section}
