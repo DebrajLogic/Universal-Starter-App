@@ -3,6 +3,7 @@ import "server-only";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
 export type UsageProvider = "local-json" | "appwrite" | "mongodb";
 export type UsageOperation = "read" | "create" | "update" | "delete";
@@ -17,14 +18,22 @@ export type UsageEvent = {
   durationMs: number;
 };
 
+export type AppDatabaseSize = {
+  appId: string;
+  bytes: number;
+  records: number;
+};
+
 export type DatabaseSize = {
   bytes: number;
   records: number;
   collections: number;
+  unassignedBytes: number;
+  unassignedRecords: number;
   calculatedAt: number;
   updatedAt?: number;
   status: "ready" | "needs-recalculation";
-  byApp?: Array<{ appId: string; bytes: number; records: number }>;
+  byApp?: AppDatabaseSize[];
 };
 
 type UsageData = {
@@ -34,46 +43,66 @@ type UsageData = {
   sizes: Partial<Record<UsageProvider, DatabaseSize>>;
 };
 
-// Keep tracker data outside the measured providers so the tracker never counts itself.
-const FILE_PATH = path.join(process.cwd(), "src", "MainApp", "data", "database-usage.json");
+// Keep this file outside every measured provider so it never counts itself.
+const FILE_PATH = path.join(
+  process.cwd(),
+  "src",
+  "MainApp",
+  "data",
+  "database-usage.json",
+);
 const EMPTY: UsageData = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   autoCalculate: true,
   events: [],
   sizes: {},
 };
 
-const globalQueue = globalThis as typeof globalThis & { __databaseUsageQueue?: Promise<void> };
+const globalQueue = globalThis as typeof globalThis & {
+  __databaseUsageQueue?: Promise<void>;
+};
 let queue = globalQueue.__databaseUsageQueue ?? Promise.resolve();
 
-/** Serialize file updates so two simultaneous database calls cannot overwrite each other's totals. */
+// Keep simultaneous writes in order so one update cannot erase another.
 async function locked<T>(work: () => Promise<T>): Promise<T> {
   const previous = queue;
   let release!: () => void;
-  queue = new Promise<void>((resolve) => { release = resolve; });
+
+  queue = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   globalQueue.__databaseUsageQueue = queue;
   await previous;
-  try { return await work(); } finally { release(); }
+
+  try {
+    return await work();
+  } finally {
+    release();
+  }
 }
 
+// Read the saved table and flag old totals for one clean rebuild.
 async function readData(): Promise<UsageData> {
   await mkdir(path.dirname(FILE_PATH), { recursive: true });
+
   try {
-    const parsed = JSON.parse(await readFile(FILE_PATH, "utf8")) as Partial<UsageData>;
+    const parsed = JSON.parse(
+      await readFile(FILE_PATH, "utf8"),
+    ) as Partial<UsageData>;
     const sizes =
       parsed.sizes && typeof parsed.sizes === "object"
         ? parsed.sizes
         : {};
 
-    // Rebuild old snapshots once so app totals match their database totals.
-    if (parsed.schemaVersion !== 2) {
+    // Version 3 separates mini-app data from other database records.
+    if (parsed.schemaVersion !== 3) {
       for (const size of Object.values(sizes)) {
         if (size) size.status = "needs-recalculation";
       }
     }
 
     return {
-      schemaVersion: 2,
+      schemaVersion: 3,
       autoCalculate:
         typeof parsed.autoCalculate === "boolean"
           ? parsed.autoCalculate
@@ -82,16 +111,26 @@ async function readData(): Promise<UsageData> {
       sizes,
     };
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+
     return structuredClone(EMPTY);
   }
 }
 
+// Replace the saved table safely so a partial write cannot corrupt it.
 async function writeData(data: UsageData): Promise<void> {
   await mkdir(path.dirname(FILE_PATH), { recursive: true });
+
   const temp = FILE_PATH + "." + randomUUID() + ".tmp";
+
   try {
-    await writeFile(temp, JSON.stringify(data, null, 2), { encoding: "utf8", mode: 0o600, flag: "wx" });
+    await writeFile(temp, JSON.stringify(data, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+      flag: "wx",
+    });
     await rename(temp, FILE_PATH);
   } catch (error) {
     await unlink(temp).catch(() => undefined);
@@ -99,51 +138,91 @@ async function writeData(data: UsageData): Promise<void> {
   }
 }
 
-/** Save a request after the provider operation finishes, including failed attempts. */
+// Match a collection to its mini-app; shared data stays outside app totals.
+export function getUsageAppIdForCollection(
+  collection: string,
+): string | null {
+  return (
+    Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
+      (app.tablePrefix && collection.startsWith(app.tablePrefix)) ||
+      app.collections?.includes(collection),
+    )?.[0] ?? null
+  );
+}
+
+// Use one size formula for scans, app writes, and migration writes.
+function recordBytes(record: unknown): number {
+  return Buffer.byteLength(
+    JSON.stringify(record) ?? "null",
+    "utf8",
+  );
+}
+
+// Save each database request so dashboard history survives restarts.
 export async function trackRequest(event: UsageEvent): Promise<void> {
   await locked(async () => {
     const data = await readData();
     data.events.push(event);
-    // Keep the latest 10,000 events so the file stays small and fast to read.
-    if (data.events.length > 10000) data.events.splice(0, data.events.length - 10000);
+
+    // Keep the latest 10,000 events so this file stays small.
+    if (data.events.length > 10000) {
+      data.events.splice(0, data.events.length - 10000);
+    }
+
     await writeData(data);
   });
 }
 
-/** Keep the database total and its owning app total in sync after a write. */
-export async function trackSize(
+// Update the database total and its app or shared-data total together.
+export async function trackRecordChange(
   provider: UsageProvider,
-  appId: string,
-  byteChange: number,
-  recordChange: number,
+  collection: string,
+  before: unknown | null,
+  after: unknown | null,
 ): Promise<void> {
-  if (!Number.isFinite(byteChange) || !Number.isFinite(recordChange)) return;
+  const byteChange =
+    (after ? recordBytes(after) : 0) -
+    (before ? recordBytes(before) : 0);
+  const recordChange = (after ? 1 : 0) - (before ? 1 : 0);
+
+  if (!Number.isFinite(byteChange) || !Number.isFinite(recordChange)) {
+    return;
+  }
 
   await locked(async () => {
     const data = await readData();
     const current = data.sizes[provider];
 
+    // A first scan creates the baseline; changes before it are included there.
     if (!current || current.status !== "ready") return;
 
-    // A saved total without app details cannot be updated safely.
-    if (!current.byApp) {
-      current.status = "needs-recalculation";
-      current.updatedAt = Date.now();
-      await writeData(data);
-      return;
-    }
+    const appId = getUsageAppIdForCollection(collection);
+    const appEntry = appId
+      ? current.byApp?.find((item) => item.appId === appId)
+      : undefined;
 
-    const appUsage = current.byApp;
-    const appEntry = appUsage.find((item) => item.appId === appId);
+    const nextDatabaseBytes = current.bytes + byteChange;
+    const nextDatabaseRecords = current.records + recordChange;
+    const nextAppBytes = appEntry
+      ? appEntry.bytes + byteChange
+      : byteChange;
+    const nextAppRecords = appEntry
+      ? appEntry.records + recordChange
+      : recordChange;
+    const nextUnassignedBytes = appId
+      ? current.unassignedBytes
+      : current.unassignedBytes + byteChange;
+    const nextUnassignedRecords = appId
+      ? current.unassignedRecords
+      : current.unassignedRecords + recordChange;
 
-    // A negative change needs an existing app row to subtract from.
+    // Never save negative totals; flag the snapshot for a fresh scan.
     if (
-      (!appEntry && recordChange <= 0) ||
-      current.bytes + byteChange < 0 ||
-      current.records + recordChange < 0 ||
-      (appEntry &&
-        (appEntry.bytes + byteChange < 0 ||
-          appEntry.records + recordChange < 0))
+      nextDatabaseBytes < 0 ||
+      nextDatabaseRecords < 0 ||
+      (appId && (nextAppBytes < 0 || nextAppRecords < 0)) ||
+      nextUnassignedBytes < 0 ||
+      nextUnassignedRecords < 0
     ) {
       current.status = "needs-recalculation";
       current.updatedAt = Date.now();
@@ -151,44 +230,63 @@ export async function trackSize(
       return;
     }
 
-    // Apply the same record change to both totals in one saved update.
-    current.bytes += byteChange;
-    current.records += recordChange;
+    // The database total includes every record, not just mini-app records.
+    current.bytes = nextDatabaseBytes;
+    current.records = nextDatabaseRecords;
 
-    if (appEntry) {
-      appEntry.bytes += byteChange;
-      appEntry.records += recordChange;
+    if (appId) {
+      current.byApp ??= [];
+
+      if (appEntry) {
+        appEntry.bytes = nextAppBytes;
+        appEntry.records = nextAppRecords;
+      } else {
+        current.byApp.push({
+          appId,
+          bytes: byteChange,
+          records: recordChange,
+        });
+      }
+
+      current.byApp = current.byApp.filter(
+        (item) => item.bytes > 0 || item.records > 0,
+      );
     } else {
-      appUsage.push({
-        appId,
-        bytes: byteChange,
-        records: recordChange,
-      });
+      current.unassignedBytes = nextUnassignedBytes;
+      current.unassignedRecords = nextUnassignedRecords;
     }
 
-    current.byApp = appUsage.filter(
-      (item) => item.bytes > 0 || item.records > 0,
-    );
     current.updatedAt = Date.now();
     await writeData(data);
   });
 }
 
-/** Replace the saved baseline after a complete scan of a provider. */
-export async function saveDatabaseSize(provider: UsageProvider, size: Omit<DatabaseSize, "calculatedAt" | "status">): Promise<void> {
+// Save one complete scan containing total, app, and shared-data sizes.
+export async function saveDatabaseSize(
+  provider: UsageProvider,
+  size: Omit<DatabaseSize, "calculatedAt" | "status">,
+): Promise<void> {
   await locked(async () => {
     const data = await readData();
     const now = Date.now();
-    data.sizes[provider] = { ...size, calculatedAt: now, updatedAt: now, status: "ready" };
+
+    data.sizes[provider] = {
+      ...size,
+      calculatedAt: now,
+      updatedAt: now,
+      status: "ready",
+    };
+
     await writeData(data);
   });
 }
 
-/** Read the saved snapshot; dashboard visits do not scan provider data. */
+// Read the saved snapshot without scanning provider records.
 export async function getUsageData(): Promise<UsageData> {
   return locked(readData);
 }
 
+// Save the admin's choice for automatic first-time calculation.
 export async function setAutoCalculate(enabled: boolean): Promise<void> {
   await locked(async () => {
     const data = await readData();
@@ -197,14 +295,18 @@ export async function setAutoCalculate(enabled: boolean): Promise<void> {
   });
 }
 
-
-/** Mark a saved total as uncertain when an incremental change could not be measured. */
-export async function markSizeNeedsRecalculation(provider: UsageProvider): Promise<void> {
+// Mark totals as uncertain when a record change could not be measured.
+export async function markSizeNeedsRecalculation(
+  provider: UsageProvider,
+): Promise<void> {
   await locked(async () => {
     const data = await readData();
     const current = data.sizes[provider];
+
     if (!current) return;
+
     current.status = "needs-recalculation";
+    current.updatedAt = Date.now();
     await writeData(data);
   });
 }
