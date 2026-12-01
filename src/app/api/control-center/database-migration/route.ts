@@ -3,7 +3,7 @@
 // Purpose: Streams real migration steps to the Control Center monitor.
 // ============================================================================
 
-import { NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import {
   runManagedDatabaseOperation,
   type ManagedMigrationMode,
@@ -69,11 +69,18 @@ export async function POST(request: NextRequest) {
 
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      // Send one JSON event per line so the browser can read progress.
+      let streamOpen = true;
+
+      // A closed browser connection must not stop the database operation.
       const send = (event: Record<string, unknown>) => {
-        controller.enqueue(
-          encoder.encode(JSON.stringify(event) + "\n")
-        );
+        if (!streamOpen) return;
+
+        try {
+          const line = JSON.stringify(event) + "\n";
+          controller.enqueue(encoder.encode(line));
+        } catch {
+          streamOpen = false;
+        }
       };
 
       try {
@@ -99,7 +106,13 @@ export async function POST(request: NextRequest) {
             : "Database operation failed.",
         });
       } finally {
-        if (streamOpen) controller.close();
+        if (streamOpen) {
+          try {
+            controller.close();
+          } catch {
+            streamOpen = false;
+          }
+        }
       }
     },
   });
