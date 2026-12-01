@@ -11,6 +11,7 @@ import type { MigrationProgress } from "./database-migration.actions";
 
 type Props = {
   progress: MigrationProgress | null;
+  steps: MigrationProgress[];
   running: boolean;
 };
 
@@ -18,61 +19,100 @@ type Props = {
 // 1. CURRENT STEP DISPLAY
 // ============================================================================
 
-export default function MigrationStatus({ progress, running }: Props) {
+export default function MigrationStatus({
+  progress,
+  steps,
+  running,
+}: Props) {
   const [visibleProgress, setVisibleProgress] = useState(progress);
   const [phase, setPhase] = useState<"idle" | "exit" | "enter">("idle");
-  const latestProgress = useRef(progress);
-  const previousStep = useRef(progress?.step ?? 0);
-  const pendingStep = useRef<number | null>(null);
-  const transitionTimer = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
-  const settleTimer = useRef<
-    ReturnType<typeof setTimeout> | null
-  >(null);
-
-  // Keep the newest record count while a step transition is animating.
-  latestProgress.current = progress;
+  const currentStep = useRef(0);
+  const processedSteps = useRef(0);
+  const stepQueue = useRef<MigrationProgress[]>([]);
+  const transitioning = useRef(false);
+  const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!progress) {
+    // Reset the queue when a new migration starts.
+    if (!progress && steps.length === 0) {
+      processedSteps.current = 0;
+      currentStep.current = 0;
+      stepQueue.current = [];
+      transitioning.current = false;
       setVisibleProgress(null);
-      previousStep.current = 0;
-      pendingStep.current = null;
       setPhase("idle");
       return;
     }
 
-    if (previousStep.current === 0) {
-      setVisibleProgress(progress);
-      previousStep.current = progress.step;
-      return;
+    // Queue each new step, even when the server sends them together.
+    const newSteps = steps.slice(processedSteps.current);
+    processedSteps.current = steps.length;
+
+    newSteps.forEach((nextStep) => {
+      if (currentStep.current === 0) {
+        currentStep.current = nextStep.step;
+        setVisibleProgress(nextStep);
+        return;
+      }
+
+      if (nextStep.step === currentStep.current) {
+        setVisibleProgress(nextStep);
+        return;
+      }
+
+      const last = stepQueue.current[stepQueue.current.length - 1];
+
+      if (last?.step === nextStep.step) {
+        stepQueue.current[stepQueue.current.length - 1] = nextStep;
+      } else {
+        stepQueue.current.push(nextStep);
+      }
+    });
+
+    // Keep the visible or queued step in sync with the latest record count.
+    if (progress) {
+      if (progress.step === currentStep.current) {
+        setVisibleProgress(progress);
+      } else {
+        const last = stepQueue.current[stepQueue.current.length - 1];
+
+        if (last?.step === progress.step) {
+          stepQueue.current[stepQueue.current.length - 1] = progress;
+        }
+      }
     }
 
-    if (previousStep.current === progress.step) {
-      setVisibleProgress(progress);
-      return;
-    }
+    // Animate each queued step in order.
+    const advanceQueue = () => {
+      if (transitioning.current || stepQueue.current.length === 0) {
+        return;
+      }
 
-    if (pendingStep.current === progress.step) return;
-    pendingStep.current = progress.step;
+      transitioning.current = true;
+      setPhase("exit");
 
-    if (transitionTimer.current) clearTimeout(transitionTimer.current);
-    if (settleTimer.current) clearTimeout(settleTimer.current);
+      transitionTimer.current = setTimeout(() => {
+        const nextStep = stepQueue.current.shift();
 
-    setPhase("exit");
-    transitionTimer.current = setTimeout(() => {
-      const nextProgress = latestProgress.current;
-      setVisibleProgress(nextProgress);
-      previousStep.current = nextProgress?.step ?? 0;
-      pendingStep.current = null;
-      setPhase("enter");
+        if (nextStep) {
+          currentStep.current = nextStep.step;
+          setVisibleProgress(nextStep);
+          setPhase("enter");
+        }
 
-      settleTimer.current = setTimeout(() => {
-        setPhase("idle");
-      }, 380);
-    }, 190);
-  }, [progress]);
+        settleTimer.current = setTimeout(() => {
+          setPhase("idle");
+          transitioning.current = false;
+          advanceQueue();
+        }, 380);
+      }, 190);
+    };
+
+    advanceQueue();
+  }, [progress, steps]);
 
   useEffect(() => () => {
     if (transitionTimer.current) clearTimeout(transitionTimer.current);
@@ -109,7 +149,8 @@ export default function MigrationStatus({ progress, running }: Props) {
           <p className="mt-1 truncate text-sm font-semibold text-color_4">
             {step?.title ?? "Preparing migration…"}
           </p>
-          {(step?.detail || (step?.collection && typeof step.current !== "number")) && (
+          {(step?.detail ||
+            (step?.collection && typeof step.current !== "number")) && (
             <p className="mt-1 truncate text-[11px] text-color_5">
               {step.detail ?? step.collection}
             </p>
