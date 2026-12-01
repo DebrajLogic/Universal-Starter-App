@@ -138,7 +138,7 @@ export async function trackSize(
 
     // A negative change needs an existing app row to subtract from.
     if (
-      (!appEntry && (byteChange < 0 || recordChange < 0)) ||
+      (!appEntry && recordChange <= 0) ||
       current.bytes + byteChange < 0 ||
       current.records + recordChange < 0 ||
       (appEntry &&
