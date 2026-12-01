@@ -60,7 +60,6 @@ type Props = {
 
 export default function MigrationStudio({ embedded = false, onMonitorChange, onConfirmControlChange }: Props) {
   const router = useRouter();
-  const trackRef = useRef<HTMLDivElement>(null);
   const sourceCardRef = useRef<HTMLDivElement>(null);
   const destinationCardRef = useRef<HTMLDivElement>(null);
   const [inventory, setInventory] = useState<DatabaseInventoryItem[]>([]);
@@ -75,13 +74,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
   const [error, setError] = useState("");
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
   const [dragPercent, setDragPercent] = useState(0);
-  const [trackWidth, setTrackWidth] = useState(0);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
   const [appPickerOpen, setAppPickerOpen] = useState(false);
   const [missingSelection, setMissingSelection] = useState<"source" | "destination" | null>(null);
 
-  const refresh = useCallback(async () => {
+  async function refresh() {
     setLoading(true);
     setError("");
     try {
@@ -91,13 +89,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     } finally {
       setLoading(false);
     }
-  }, []);
+  }
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, []);
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
-  const targetInfosConnected = targetInfos.every((item) => item.connected);
   const selectedAction = ACTIONS.find((item) => item.id === mode) ?? ACTIONS[0];
   const selectedIndex = ACTIONS.findIndex((item) => item.id === mode);
   const canRun = Boolean(
@@ -105,7 +102,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     (mode === "delete" || (
       targets.length > 0 &&
       targetInfos.length === targets.length &&
-      targetInfosConnected
+      targetInfos.every((item) => item.connected)
     )) &&
     (scopeType === "all" || appId) && !busy && !loading
   );
@@ -128,7 +125,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     setResult(null);
   }
 
-  const activateTransfer = useCallback(async () => {
+  async function activateTransfer() {
     if (!canRun || !source) return;
     setError("");
     setResult(null);
@@ -153,25 +150,15 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     } finally {
       setBusy(false);
     }
-  }, [canRun, source, mode, targets, scopeType, appId, switchActive, refresh, router]);
+  }
 
-  const updateDragFromPointer = useCallback((clientX: number) => {
-    const bounds = trackRef.current?.getBoundingClientRect();
-    if (!bounds) return;
-    setTrackWidth(bounds.width);
-    const handleWidth = 48;
-    const usableWidth = Math.max(1, bounds.width - handleWidth - 8);
-    const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2 - 4) / usableWidth) * 100));
-    setDragPercent(next);
-  }, []);
-
-  const validateSelections = useCallback(() => {
+  function validateSelections() {
     const missing = !source || !sourceInfo?.connected
       ? "source"
       : mode !== "delete" && (
           targets.length === 0 ||
           targetInfos.length !== targets.length ||
-          !targetInfosConnected
+          !targetInfos.every((item) => item.connected)
         )
         ? "destination"
         : null;
@@ -184,9 +171,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
     card?.focus({ preventScroll: true });
     return true;
-  }, [source, sourceInfo?.connected, mode, targets, targetInfos.length, targetInfosConnected, loading, busy]);
+  }
 
-  const finishDrag = useCallback(() => {
+  function finishDrag() {
     if (dragPercent >= 92) {
       if (!canRun) {
         if (!loading && !busy) validateSelections();
@@ -198,7 +185,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     } else {
       setDragPercent(0);
     }
-  }, [dragPercent, canRun, loading, busy, validateSelections, activateTransfer]);
+  }
 
   const operationLabel = mode === "delete" ? "delete" : mode;
   const resultScope = result?.scope;
@@ -231,62 +218,33 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
 
   const confirmControl = useMemo(
     () => (
-      <>
-              <div className="border-t border-color_3 pt-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-color_4">{canRun ? `Ready to ${operationLabel}?` : "Ready to confirm?"}</h2>
-                  <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ color: selectedAction.ink, backgroundColor: selectedAction.soft }}>{selectedAction.label} selected</span>
-                </div>
-                <div
-                  ref={trackRef}
-                  role="slider"
-                  aria-label={`Slide to ${operationLabel} data`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(dragPercent)}
-                  aria-disabled={!canRun}
-                  tabIndex={!busy && !loading ? 0 : -1}
-                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && !busy && !loading) updateDragFromPointer(event.clientX); }}
-                  onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); finishDrag(); }}
-                  onPointerCancel={() => setDragPercent(0)}
-                  onKeyDown={(event) => {
-                    if (busy || loading) return;
-                    if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
-                    if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
-                    if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
-                    if (event.key === "Home") setDragPercent(0);
-                    if (event.key === "End") setDragPercent(100);
-                    if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); finishDrag(); }
-                  }}
-                  className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (busy || loading ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing")}
-                  style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
-                >
-                  <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }}/>
-                  <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
-                    {busy ? "Working…" : `Slide to ${operationLabel}`}
-                  </div>
-                  <div onPointerDown={(event) => { if (busy || loading) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
-                    <ArrowRight size={20}/>
-                  </div>
-                </div>
-                <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : "Complete the missing database selection, then slide to continue."}</p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
-                  <span>{mode === "delete" ? "Source only" : targets.length + " destination" + (targets.length === 1 ? "" : "s")}</span>
-                  <span>Secure database operation</span>
-                </div>
-              </div>
-      </>
+      <MigrationConfirmSlider
+        canRun={canRun}
+        operationLabel={operationLabel}
+        selectedAction={selectedAction}
+        dragPercent={dragPercent}
+        setDragPercent={setDragPercent}
+        busy={busy}
+        loading={loading}
+        mode={mode}
+        targetsLength={targets.length}
+        onFinishDrag={finishDrag}
+      />
     ),
-    [canRun, operationLabel, selectedAction.color, selectedAction.soft, selectedAction.ink, dragPercent, trackWidth, busy, loading, updateDragFromPointer, finishDrag, mode, targets.length]
+    [canRun, operationLabel, selectedAction, dragPercent, busy, loading, mode, targets.length, finishDrag]
   );
-
-  useEffect(() => {
-    onMonitorChange?.(monitor);
-  }, [monitor, onMonitorChange]);
 
   useEffect(() => {
     onConfirmControlChange?.(confirmControl);
   }, [confirmControl, onConfirmControlChange]);
+
+  useEffect(() => () => {
+    onConfirmControlChange?.(null);
+  }, [onConfirmControlChange]);
+
+  useEffect(() => {
+    onMonitorChange?.(monitor);
+  }, [monitor, onMonitorChange]);
 
   useEffect(() => () => {
     onMonitorChange?.(null);
@@ -458,13 +416,23 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
                   Also make the destination the active MainApp database
                 </label>}
               </div>
+
+              <MigrationConfirmSlider
+                canRun={canRun}
+                operationLabel={operationLabel}
+                selectedAction={selectedAction}
+                dragPercent={dragPercent}
+                setDragPercent={setDragPercent}
+                busy={busy}
+                loading={loading}
+                mode={mode}
+                targetsLength={targets.length}
+                onFinishDrag={finishDrag}
+              />
             </section>
 
-            <div className="border-t border-color_3 bg-color_1/40 xl:hidden">
-              {monitor}
-              {confirmControl}
-            </div>
           </div>
+          <div className="border-t border-color_3 bg-color_1/40 xl:hidden">{monitor}</div>
         </div>
       </div>
     </div>
