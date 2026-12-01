@@ -199,6 +199,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     if (nextSource) setTargets((current) => current.filter((key) => key !== nextSource));
     setDragPercent(0);
     setResult(null);
+    setError("");
   }
 
   function toggleTarget(key: DatabaseKey, checked: boolean) {
@@ -209,6 +210,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     });
     setDragPercent(0);
     setResult(null);
+    setError("");
   }
 
   const activateTransfer = useCallback(async () => {
