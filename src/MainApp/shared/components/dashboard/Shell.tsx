@@ -61,6 +61,8 @@ export type ShellProps = {
   sidebarFooter?: ReactNode;
   bannerSlot?: ReactNode;
   rightDrawerSlot?: ReactNode;
+  /** Keep the supporting drawer fixed when its content has its own scroll area. */
+  rightDrawerScrollable?: boolean;
   footerSlot?: ReactNode;
   features?: DashboardFeatures;
   /** Responsive padding inside the main content area. Defaults to the existing spacing. */
@@ -114,6 +116,7 @@ export function Shell({
   sidebarFooter,
   bannerSlot,
   rightDrawerSlot,
+  rightDrawerScrollable = true,
   footerSlot,
   features,
   contentPadding = "default",
@@ -203,7 +206,13 @@ export function Shell({
 
           <MainContent
             padding={contentPadding}
-            rightDrawer={showRightDrawer ? <RightDrawer>{rightDrawerSlot}</RightDrawer> : undefined}
+            rightDrawer={
+              showRightDrawer ? (
+                <RightDrawer scrollable={rightDrawerScrollable}>
+                  {rightDrawerSlot}
+                </RightDrawer>
+              ) : undefined
+            }
           >
             {children}
           </MainContent>
