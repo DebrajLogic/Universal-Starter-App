@@ -273,8 +273,27 @@ export async function calculateDatabaseSize(
       }
     }
 
+    // A second automatic check can find that another request already built
+    // every baseline. Treat that no-op as success instead of showing an error.
+    if (
+      !Object.keys(results).length &&
+      options.onlyNeedsCalculation &&
+      !Object.keys(errors).length
+    ) {
+      return {
+        ok: true as const,
+        results,
+        errors,
+        note: "All configured databases already have a saved usage baseline.",
+      };
+    }
+
     if (!Object.keys(results).length) {
-      return { ok: false as const, error: Object.values(errors).join(" ") || "No connected database could be scanned." };
+      return {
+        ok: false as const,
+        error: Object.values(errors).join(" ") ||
+          "No connected database could be scanned.",
+      };
     }
 
     return {
