@@ -61,6 +61,8 @@ export type ShellProps = {
   sidebarFooter?: ReactNode;
   bannerSlot?: ReactNode;
   rightDrawerSlot?: ReactNode;
+  rightDrawerOverlay?: boolean;
+  onRightDrawerClose?: () => void;
   footerSlot?: ReactNode;
   features?: DashboardFeatures;
   /** Responsive padding inside the main content area. Defaults to the existing spacing. */
@@ -114,6 +116,8 @@ export function Shell({
   sidebarFooter,
   bannerSlot,
   rightDrawerSlot,
+  rightDrawerOverlay = false,
+  onRightDrawerClose,
   footerSlot,
   features,
   contentPadding = "default",
@@ -203,7 +207,10 @@ export function Shell({
 
           <MainContent
             padding={contentPadding}
-            rightDrawer={showRightDrawer ? <RightDrawer>{rightDrawerSlot}</RightDrawer> : undefined}
+            rightDrawerOverlay={rightDrawerOverlay}
+            rightDrawer={showRightDrawer
+              ? <RightDrawer overlay={rightDrawerOverlay} onClose={onRightDrawerClose}>{rightDrawerSlot}</RightDrawer>
+              : undefined}
           >
             {children}
           </MainContent>
