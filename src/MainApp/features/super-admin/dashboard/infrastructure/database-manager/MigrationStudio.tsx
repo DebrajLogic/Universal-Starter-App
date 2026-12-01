@@ -55,9 +55,10 @@ function formatCount(value: number) {
 type Props = {
   embedded?: boolean;
   onMonitorChange?: (monitor: ReactNode | null) => void;
+  onConfirmControlChange?: (control: ReactNode | null) => void;
 };
 
-export default function MigrationStudio({ embedded = false, onMonitorChange }: Props) {
+export default function MigrationStudio({ embedded = false, onMonitorChange, onConfirmControlChange }: Props) {
   const router = useRouter();
   const trackRef = useRef<HTMLDivElement>(null);
   const sourceCardRef = useRef<HTMLDivElement>(null);
@@ -80,7 +81,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [appPickerOpen, setAppPickerOpen] = useState(false);
   const [missingSelection, setMissingSelection] = useState<"source" | "destination" | null>(null);
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -90,9 +91,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
@@ -126,7 +127,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setResult(null);
   }
 
-  async function activateTransfer() {
+  const activateTransfer = useCallback(async () => {
     if (!canRun || !source) return;
     setError("");
     setResult(null);
@@ -151,9 +152,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     } finally {
       setBusy(false);
     }
-  }
+  }, [canRun, source, mode, targets, scopeType, appId, switchActive, refresh, router]);
 
-  function updateDragFromPointer(clientX: number) {
+  const updateDragFromPointer = useCallback((clientX: number) => {
     const bounds = trackRef.current?.getBoundingClientRect();
     if (!bounds) return;
     setTrackWidth(bounds.width);
@@ -161,9 +162,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     const usableWidth = Math.max(1, bounds.width - handleWidth - 8);
     const next = Math.min(100, Math.max(0, ((clientX - bounds.left - handleWidth / 2 - 4) / usableWidth) * 100));
     setDragPercent(next);
-  }
+  }, []);
 
-  function validateSelections() {
+  const validateSelections = useCallback(() => {
     const missing = !source || !sourceInfo?.connected
       ? "source"
       : mode !== "delete" && (
@@ -182,9 +183,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
     card?.focus({ preventScroll: true });
     return true;
-  }
+  }, [source, sourceInfo?.connected, mode, targets, targetInfos.length, targetInfos.every((item) => item.connected), loading, busy]);
 
-  function finishDrag() {
+  const finishDrag = useCallback(() => {
     if (dragPercent >= 92) {
       if (!canRun) {
         if (!loading && !busy) validateSelections();
@@ -196,7 +197,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     } else {
       setDragPercent(0);
     }
-  }
+  }, [dragPercent, canRun, loading, busy, validateSelections, activateTransfer]);
 
   const operationLabel = mode === "delete" ? "delete" : mode;
   const resultScope = result?.scope;
@@ -227,13 +228,72 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     [busy, error, result, mode, source, targets, scopeLabel, dismissResult]
   );
 
+  const confirmControl = useMemo(
+    () => (
+      <>
+              <div className="border-t border-color_3 pt-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-color_4">{canRun ? `Ready to ${operationLabel}?` : "Ready to confirm?"}</h2>
+                  <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ color: selectedAction.ink, backgroundColor: selectedAction.soft }}>{selectedAction.label} selected</span>
+                </div>
+                <div
+                  ref={trackRef}
+                  role="slider"
+                  aria-label={`Slide to ${operationLabel} data`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(dragPercent)}
+                  aria-disabled={!canRun}
+                  tabIndex={!busy && !loading ? 0 : -1}
+                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && !busy && !loading) updateDragFromPointer(event.clientX); }}
+                  onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); finishDrag(); }}
+                  onPointerCancel={() => setDragPercent(0)}
+                  onKeyDown={(event) => {
+                    if (busy || loading) return;
+                    if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
+                    if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
+                    if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
+                    if (event.key === "Home") setDragPercent(0);
+                    if (event.key === "End") setDragPercent(100);
+                    if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); finishDrag(); }
+                  }}
+                  className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (busy || loading ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing")}
+                  style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
+                >
+                  <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }}/>
+                  <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
+                    {busy ? "Working…" : `Slide to ${operationLabel}`}
+                  </div>
+                  <div onPointerDown={(event) => { if (busy || loading) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
+                    <ArrowRight size={20}/>
+                  </div>
+                </div>
+                <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : "Complete the missing database selection, then slide to continue."}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
+                  <span>{mode === "delete" ? "Source only" : targets.length + " destination" + (targets.length === 1 ? "" : "s")}</span>
+                  <span>Secure database operation</span>
+                </div>
+              </div>
+            </section>
+
+          </div>
+      </>
+    ),
+    [canRun, operationLabel, selectedAction.color, selectedAction.soft, selectedAction.ink, dragPercent, trackWidth, busy, loading, updateDragFromPointer, finishDrag, mode, targets.length]
+  );
+
   useEffect(() => {
     onMonitorChange?.(monitor);
   }, [monitor, onMonitorChange]);
 
+  useEffect(() => {
+    onConfirmControlChange?.(confirmControl);
+  }, [confirmControl, onConfirmControlChange]);
+
   useEffect(() => () => {
     onMonitorChange?.(null);
-  }, [onMonitorChange]);
+    onConfirmControlChange?.(null);
+  }, [onMonitorChange, onConfirmControlChange]);
 
   return (
     <div className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
@@ -401,53 +461,11 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                 </label>}
               </div>
 
-              <div className="border-t border-color_3 pt-5">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold text-color_4">{canRun ? `Ready to ${operationLabel}?` : "Ready to confirm?"}</h2>
-                  <span className="rounded-full px-2.5 py-1 text-[10px] font-semibold" style={{ color: selectedAction.ink, backgroundColor: selectedAction.soft }}>{selectedAction.label} selected</span>
-                </div>
-                <div
-                  ref={trackRef}
-                  role="slider"
-                  aria-label={`Slide to ${operationLabel} data`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(dragPercent)}
-                  aria-disabled={!canRun}
-                  tabIndex={!busy && !loading ? 0 : -1}
-                  onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && !busy && !loading) updateDragFromPointer(event.clientX); }}
-                  onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); finishDrag(); }}
-                  onPointerCancel={() => setDragPercent(0)}
-                  onKeyDown={(event) => {
-                    if (busy || loading) return;
-                    if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
-                    if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
-                    if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
-                    if (event.key === "Home") setDragPercent(0);
-                    if (event.key === "End") setDragPercent(100);
-                    if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); finishDrag(); }
-                  }}
-                  className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (busy || loading ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing")}
-                  style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
-                >
-                  <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }}/>
-                  <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
-                    {busy ? "Working…" : `Slide to ${operationLabel}`}
-                  </div>
-                  <div onPointerDown={(event) => { if (busy || loading) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
-                    <ArrowRight size={20}/>
-                  </div>
-                </div>
-                <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : "Complete the missing database selection, then slide to continue."}</p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
-                  <span>{mode === "delete" ? "Source only" : targets.length + " destination" + (targets.length === 1 ? "" : "s")}</span>
-                  <span>Secure database operation</span>
-                </div>
-              </div>
-            </section>
 
+          <div className="border-t border-color_3 bg-color_1/40 xl:hidden">
+            {monitor}
+            {confirmControl}
           </div>
-          <div className="border-t border-color_3 bg-color_1/40 xl:hidden">{monitor}</div>
         </div>
       </div>
     </div>
