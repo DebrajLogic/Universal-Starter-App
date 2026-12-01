@@ -471,9 +471,13 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       ? (MINI_APP_SWITCHES[resultScope.appId]?.name ?? resultScope.appId)
       : scopeType === "all" ? "Full database" : scopeType === "app" && appId ? (MINI_APP_SWITCHES[appId]?.name ?? appId) : "Not selected";
 
-  const dismissResult = useCallback(() => {
+  // Reset the monitor without changing the selected databases or migration scope.
+  const resetMigrationMonitor = useCallback(() => {
     setResult(null);
     setError("");
+    setProgress(null);
+    setProgressSteps([]);
+    setDragPercent(0);
   }, []);
 
   const canInteract = !busy && !loading;
@@ -549,7 +553,8 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
               aria-label="Choose migration scope"
               className={
                 "absolute left-0 right-0 top-full z-50 mt-2 " +
-                "max-h-64 overflow-y-auto rounded-xl border " +
+                "max-h-64 overflow-y-auto overscroll-y-contain " +
+                "touch-pan-y rounded-xl border " +
                 "border-color_3 bg-color_2 p-2 shadow-xl"
               }
             >
@@ -703,12 +708,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         source={source}
         targets={targets}
         scopeLabel={scopeLabel}
-        onDismiss={dismissResult}
+        onReset={resetMigrationMonitor}
         confirmControl={confirmControl}
         scopeControl={scopeControl}
       />
     ),
-    [busy, progress, progressSteps, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
+    [busy, progress, progressSteps, error, result, mode, source, targets, scopeLabel, resetMigrationMonitor, confirmControl, scopeControl]
   );
 
   useEffect(() => {
