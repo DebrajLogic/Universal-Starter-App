@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
-import { localJsonDb } from "@/MainApp/data/local-db";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
