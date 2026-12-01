@@ -85,11 +85,11 @@ export default function MigrationStatus({ progress, running }: Props) {
 
   return (
     <section
-      className="migration-status-shell mb-4 overflow-hidden rounded-xl border border-color_3 bg-color_2/60 px-3 py-3 sm:px-4"
+      className="migration-status-shell mb-4 h-[112px] overflow-hidden rounded-xl border border-color_3 bg-color_2/60 px-3 py-3 sm:px-4"
       aria-live="polite"
       aria-atomic="true"
     >
-      <div className="flex min-h-[66px] items-center gap-3">
+      <div className="flex h-full min-h-0 items-center gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
           {running
             ? <LoaderCircle size={18} className="animate-spin"/>
@@ -109,7 +109,7 @@ export default function MigrationStatus({ progress, running }: Props) {
           <p className="mt-1 truncate text-sm font-semibold text-color_4">
             {step?.title ?? "Preparing migration…"}
           </p>
-          {(step?.detail || step?.collection) && (
+          {(step?.detail || (step?.collection && typeof step.current !== "number")) && (
             <p className="mt-1 truncate text-[11px] text-color_5">
               {step.detail ?? step.collection}
             </p>
