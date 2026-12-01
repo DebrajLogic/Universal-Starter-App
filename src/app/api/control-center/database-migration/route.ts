@@ -99,7 +99,7 @@ export async function POST(request: NextRequest) {
             : "Database operation failed.",
         });
       } finally {
-        controller.close();
+        if (streamOpen) controller.close();
       }
     },
   });
