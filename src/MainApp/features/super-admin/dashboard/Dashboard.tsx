@@ -98,8 +98,12 @@ export function Dashboard() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
+  const [migrationConfirmControl, setMigrationConfirmControl] = useState<ReactNode | null>(null);
   const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
     setMigrationMonitor(monitor);
+  }, []);
+  const handleMigrationConfirmControlChange = useCallback((control: ReactNode | null) => {
+    setMigrationConfirmControl(control);
   }, []);
 
   const requestedSection = searchParams.get("section");
@@ -121,7 +125,7 @@ export function Dashboard() {
   function renderSection() {
     switch (section) {
       case "database":
-        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} />;
+        return <DatabaseManager activeTab={activeTab} onMigrationMonitorChange={handleMigrationMonitorChange} onMigrationConfirmControlChange={handleMigrationConfirmControlChange} />;
       case "authentication":
         return <AuthenticationManager activeTab={activeTab} />;
       case "mini-apps":
@@ -154,7 +158,12 @@ export function Dashboard() {
       tabParam="section"
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
-      rightDrawerSlot={section === "database" && activeTab === "migration" ? migrationMonitor : undefined}
+      rightDrawerSlot={section === "database" && activeTab === "migration" ? (
+        <div className="flex min-w-0 flex-col gap-5">
+          {migrationMonitor}
+          {migrationConfirmControl}
+        </div>
+      ) : undefined}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
