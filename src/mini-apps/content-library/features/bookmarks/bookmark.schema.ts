@@ -9,6 +9,7 @@ const bookmarkRecord = z.object({
   userId: z.string().trim().min(1),
   contentId: z.string().trim().min(1),
   status: z.enum(["saved", "reading", "completed"]).default("saved"),
+  progressPercent: z.number().int().min(0).max(100).default(0),
   created_at: z.string().optional(),
 });
 
@@ -18,9 +19,11 @@ const bookmarkSchema: CollectionSchema = {
     userId: z.string().trim().min(1),
     contentId: z.string().trim().min(1),
     status: z.enum(["saved", "reading", "completed"]).default("saved"),
+    progressPercent: z.number().int().min(0).max(100).default(0),
   }),
   update: z.object({
     status: z.enum(["saved", "reading", "completed"]).optional(),
+    progressPercent: z.number().int().min(0).max(100).optional(),
   }),
   record: bookmarkRecord,
 };

@@ -59,6 +59,16 @@ export async function updateResource(id: string, data: unknown) {
   const parsed = ResourceUpdateSchema.safeParse(data);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
 
+  const previous = await db.getById<Record<string, unknown>>("content", id);
+  if (previous) {
+    await db.insert("content_revisions", {
+      contentId: id,
+      savedBy: (await auth.getCurrentUser())?.id || "admin",
+      snapshot: previous,
+      savedAt: new Date().toISOString(),
+    });
+  }
+
   const result = await db.update("content", id, {
     ...parsed.data,
     ...(parsed.data.title
@@ -77,11 +87,12 @@ export async function deleteResource(id: string) {
   await requireAdmin();
   if (!id) throw new Error("Choose a resource first.");
 
-  const [bookmarks, notes, reviews, collections] = await Promise.all([
+  const [bookmarks, notes, reviews, collections, revisions] = await Promise.all([
     db.getAll<{ id: string; contentId?: string }>("bookmarks").catch(() => []),
     db.getAll<{ id: string; contentId?: string }>("notes").catch(() => []),
     db.getAll<{ id: string; contentId?: string }>("reviews").catch(() => []),
     db.getAll<{ id: string; contentIds?: string[] }>("collections").catch(() => []),
+    db.getAll<{ id: string; contentId?: string }>("content_revisions").catch(() => []),
   ]);
 
   await Promise.all([
@@ -93,6 +104,9 @@ export async function deleteResource(id: string) {
     ),
     ...reviews.filter((item) => item.contentId === id).map((item) =>
       db.remove("reviews", item.id),
+    ),
+    ...revisions.filter((item) => item.contentId === id).map((item) =>
+      db.remove("content_revisions", item.id),
     ),
     ...collections.filter((item) => item.contentIds?.includes(id)).map((item) =>
       db.update("collections", item.id, {

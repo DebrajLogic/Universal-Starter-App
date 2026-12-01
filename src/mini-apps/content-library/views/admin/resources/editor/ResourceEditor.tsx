@@ -3,7 +3,7 @@
 // =============================================================================
 // RESOURCE EDITOR (Create, preview, and publish useful library resources)
 // =============================================================================
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -22,6 +22,13 @@ import { ResourceMarkdown } from "../../../../shared/components/ResourceMarkdown
 type CategoryOption = {
   id: string;
   name: string;
+};
+
+type ResourceRevision = {
+  id: string;
+  savedAt: string;
+  savedBy: string;
+  snapshot: Record<string, unknown>;
 };
 
 type EditorValues = {
@@ -57,9 +64,11 @@ const emptyValues: EditorValues = {
 export function ResourceEditor({
   resource,
   categories,
+  revisions = [],
 }: {
   resource?: LibraryResource;
   categories: CategoryOption[];
+  revisions?: ResourceRevision[];
 }) {
   const router = useRouter();
 
@@ -86,6 +95,37 @@ export function ResourceEditor({
   // Keep save feedback close to the buttons that control publishing.
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  const draftKey = "index-resource-draft-" + (resource?.id || "new");
+
+  // Recover the last browser draft before autosave starts.
+  useEffect(() => {
+    try {
+      const savedDraft = window.localStorage.getItem(draftKey);
+      if (savedDraft) {
+        const parsed = JSON.parse(savedDraft) as { values?: EditorValues };
+        if (parsed.values && typeof parsed.values.title === "string") {
+          setValues(parsed.values);
+          setDraftRestored(true);
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(draftKey);
+    }
+    setDraftLoaded(true);
+  }, [draftKey]);
+
+  // Keep a local safety copy so a closed tab does not erase fresh writing.
+  useEffect(() => {
+    if (!draftLoaded) return;
+    const saveTimer = window.setTimeout(() => {
+      window.localStorage.setItem(draftKey, JSON.stringify({ values, savedAt: new Date().toISOString() }));
+      setDraftReady(true);
+    }, 700);
+    return () => window.clearTimeout(saveTimer);
+  }, [values, draftKey, draftLoaded]);
 
   // Update one field while keeping the rest of the draft untouched.
   function changeField<K extends keyof EditorValues>(
@@ -117,10 +157,14 @@ export function ResourceEditor({
     try {
       if (resource) {
         await updateResource(resource.id, payload);
+        window.localStorage.removeItem(draftKey);
+        setDraftReady(false);
         setMessage(isPublished ? "Resource published." : "Draft saved.");
         router.refresh();
       } else {
         await createResource(payload);
+        window.localStorage.removeItem(draftKey);
+        setDraftReady(false);
         setMessage(isPublished ? "Resource published." : "Draft saved.");
         router.push("/content_library/admin/content");
         router.refresh();
@@ -171,6 +215,7 @@ export function ResourceEditor({
           <p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">
             Shape the story, check the preview, then save a draft or publish it.
           </p>
+          <p role="status" className="mt-2 text-xs text-color_5">{draftRestored ? "Recovered a draft from this device." : draftReady ? "A safety copy is saved on this device." : "Your writing is saved on this device as you work."}</p>
         </div>
         <span className="rounded-full border border-color_3 bg-color_2 px-3 py-2 text-xs font-semibold text-color_5">
           {resource?.isPublished ? "Published resource" : "Draft workspace"}
@@ -395,6 +440,20 @@ export function ResourceEditor({
               </div>
             </section>
 
+            {resource && revisions.length > 0 && (
+              <section className="rounded-2xl border border-color_3 bg-color_2 p-5">
+                <h2 className="text-sm font-semibold">Version history</h2>
+                <p className="mt-1 text-xs text-color_5">Earlier versions are kept before each update.</p>
+                <div className="mt-3 space-y-3">
+                  {revisions.map((revision) => (
+                    <div key={revision.id} className="border-t border-color_3 pt-3">
+                      <p className="text-xs font-semibold">{String(revision.snapshot.title || "Previous version")}</p>
+                      <p className="mt-1 text-[11px] text-color_5">{revision.savedAt ? new Date(revision.savedAt).toLocaleString() : "Saved earlier"}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
             <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
               <p className="text-sm font-semibold">Ready to save?</p>
               <p className="mt-1 text-xs leading-5 text-color_5">

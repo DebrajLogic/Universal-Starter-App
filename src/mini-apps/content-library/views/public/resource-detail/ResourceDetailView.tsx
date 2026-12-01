@@ -3,7 +3,7 @@
 // =============================================================================
 // RESOURCE DETAIL VIEW (Help readers learn, save, and return with ease)
 // =============================================================================
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -24,7 +24,7 @@ import type { LibraryReview } from "../../../features/reviews/review.queries";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
 import { createReview } from "../../../features/reviews/review.actions";
 import { saveResourceNote } from "../../../features/notes/note.actions";
-import { setBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
+import { saveBookmarkProgress, setBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
 import { ResourceCard } from "../../../shared/components/ResourceCard";
 import {
   getResourceHeadings,
@@ -35,6 +35,7 @@ export function ResourceDetailView({
   resource,
   user,
   bookmarkStatus,
+  initialProgressPercent,
   savedIds,
   resources,
   reviews,
@@ -44,6 +45,7 @@ export function ResourceDetailView({
   resource: LibraryResource;
   user: AuthUser | null;
   bookmarkStatus: LibraryBookmark["status"] | null;
+  initialProgressPercent: number;
   savedIds: string[];
   resources: LibraryResource[];
   reviews: LibraryReview[];
@@ -59,9 +61,48 @@ export function ResourceDetailView({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [readingStatus, setReadingStatus] = useState(bookmarkStatus);
+  const [progressPercent, setProgressPercent] = useState(initialProgressPercent);
+  const [readingMode, setReadingMode] = useState(false);
+  const [textScale, setTextScale] = useState(100);
+  const lastSavedProgress = useRef(initialProgressPercent);
 
   // Build a short reading guide from the headings in the resource body.
   const headings = getResourceHeadings(resource.body);
+
+  // Restore the reader close to the last saved position when the page opens.
+  useEffect(() => {
+    if (initialProgressPercent > 0 && initialProgressPercent < 100) {
+      const restore = window.setTimeout(() => {
+        const available = document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollTo({ top: available * initialProgressPercent / 100, behavior: "auto" });
+      }, 250);
+      return () => window.clearTimeout(restore);
+    }
+  }, [initialProgressPercent]);
+
+  // Save only meaningful reading changes to avoid a database call on every scroll.
+  useEffect(() => {
+    if (!user) return;
+    let frame = 0;
+    const trackProgress = () => {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(() => {
+        const available = document.documentElement.scrollHeight - window.innerHeight;
+        const next = available > 0 ? Math.min(100, Math.round(window.scrollY / available * 100)) : 0;
+        setProgressPercent(next);
+        if (Math.abs(next - lastSavedProgress.current) >= 5 || next === 100) {
+          lastSavedProgress.current = next;
+          void saveBookmarkProgress(resource.id, next).catch(() => undefined);
+        }
+      });
+    };
+    window.addEventListener("scroll", trackProgress, { passive: true });
+    trackProgress();
+    return () => {
+      window.removeEventListener("scroll", trackProgress);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [resource.id, user]);
 
   // Find resources in the same topic or with matching tags.
   const relatedResources = resources
@@ -190,6 +231,7 @@ export function ResourceDetailView({
         {/* ========================================================================= */}
         {/* READING LAYOUT (Keep the content calm and easy to navigate)               */}
         {/* ========================================================================= */}
+        <div className="h-1.5 w-full bg-color_3" aria-label={"Reading progress " + progressPercent + "%"}><div className="h-full bg-color_6 transition-all" style={{ width: progressPercent + "%" }} /></div>
         <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3 text-xs text-color_5">
@@ -227,10 +269,16 @@ export function ResourceDetailView({
               </nav>
             )}
 
-            <div className="mt-7">
-              <ResourceMarkdown
-                body={resource.body || resource.description || "This resource is ready to explore."}
-              />
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_1 p-3">
+              <span className="text-xs text-color_5">{progressPercent}% read</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setTextScale((size) => Math.max(85, size - 5))} className="rounded-lg border border-color_3 px-3 py-1.5 text-xs font-semibold" aria-label="Decrease text size">A−</button>
+                <button type="button" onClick={() => setTextScale((size) => Math.min(130, size + 5))} className="rounded-lg border border-color_3 px-3 py-1.5 text-xs font-semibold" aria-label="Increase text size">A+</button>
+                <button type="button" onClick={() => setReadingMode((value) => !value)} className="rounded-lg border border-color_3 px-3 py-1.5 text-xs font-semibold">{readingMode ? "Exit focus" : "Focus mode"}</button>
+              </div>
+            </div>
+            <div className={readingMode ? "mx-auto mt-7 max-w-2xl" : "mt-7"} style={{ fontSize: textScale + "%" }}>
+              <ResourceMarkdown body={resource.body || resource.description || "This resource is ready to explore."} />
             </div>
 
             {resource.tags.length > 0 && (

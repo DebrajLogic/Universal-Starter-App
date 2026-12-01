@@ -29,6 +29,17 @@ export async function getAllResources(): Promise<LibraryResource[]> {
     .sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
 }
 
+// Load recent editor snapshots so admins can review earlier versions.
+export async function getResourceRevisions(contentId: string): Promise<Array<{ id: string; savedAt: string; savedBy: string; snapshot: Record<string, unknown> }>> {
+  const rows = await db.getAll<unknown>("content_revisions").catch(() => []);
+  return rows.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+    if (item.contentId !== contentId || typeof item.id !== "string" || !item.snapshot || typeof item.snapshot !== "object") return [];
+    return [{ id: item.id, savedAt: typeof item.savedAt === "string" ? item.savedAt : "", savedBy: typeof item.savedBy === "string" ? item.savedBy : "Admin", snapshot: item.snapshot as Record<string, unknown> }];
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt)).slice(0, 10);
+}
+
 // Resource detail pages never expose drafts to public visitors.
 export async function getResourceById(
   id: string,

@@ -11,6 +11,7 @@ export type LibraryBookmark = {
   userId: string;
   contentId: string;
   status: "saved" | "reading" | "completed";
+  progressPercent: number;
   created_at?: string;
 };
 
@@ -43,6 +44,7 @@ export async function getUserBookmarks(
       userId,
       contentId: item.contentId,
       status,
+      progressPercent: typeof item.progressPercent === "number" ? Math.max(0, Math.min(100, Math.round(item.progressPercent))) : 0,
       created_at: typeof item.created_at === "string"
         ? item.created_at
         : undefined,

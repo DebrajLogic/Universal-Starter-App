@@ -19,6 +19,7 @@ import {
   getPublishedResources,
   getAllResources,
   getResourceById,
+  getResourceRevisions,
 } from "./features/content/content.queries";
 import {
   getUserLibrary,
@@ -170,6 +171,7 @@ export default async function ContentLibraryApp({
           bookmarkStatus={
             bookmarks.find((item) => item.contentId === resource.id)?.status || null
           }
+          initialProgressPercent={bookmarks.find((item) => item.contentId === resource.id)?.progressPercent || 0}
           savedIds={bookmarks.map((item) => item.contentId)}
           resources={addCategoryNames(rawResources, categories)}
           reviews={reviews}
@@ -233,10 +235,11 @@ export default async function ContentLibraryApp({
     route === "admin/content/new" ||
     isEditRoute
   ) {
-    const [rawResources, reviews, categories] = await Promise.all([
+    const [rawResources, reviews, categories, revisions] = await Promise.all([
       getAllResources(),
       route === "admin" ? getAllReviews().catch(() => []) : Promise.resolve([]),
       getCategories(),
+      isEditRoute ? getResourceRevisions(slug[2]) : Promise.resolve([]),
     ]);
     const resources = addCategoryNames(rawResources, categories);
     const active = route === "admin" ? "Overview" : "Resources";
@@ -260,6 +263,7 @@ export default async function ContentLibraryApp({
               ? resources.find((item) => item.id === slug[2])
               : undefined}
             categories={categories}
+            revisions={revisions}
           />
         ) : (
           <ContentManagerView resources={resources} />

@@ -93,6 +93,24 @@ export async function setBookmarkStatus(
   revalidatePath("/content_library/resource/" + contentId);
 }
 
+// Save the reader’s position so the next visit starts close to the same place.
+export async function saveBookmarkProgress(contentId: string, progressPercent: number) {
+  const user = await requireReader();
+  if (!contentId) throw new Error("Choose a resource first.");
+  const progress = Math.max(0, Math.min(100, Math.round(progressPercent)));
+  const resourceRow = await db.getById<unknown>("content", contentId);
+  const resource = ResourceSchema.safeParse(resourceRow);
+  if (!resource.success || !resource.data.isPublished) throw new Error("This resource is no longer available.");
+  const bookmarks = await db.getAll<{ id: string; userId: string; contentId: string }>("bookmarks");
+  const existing = bookmarks.find((item) => item.userId === user.id && item.contentId === contentId);
+  if (existing) {
+    await db.update("bookmarks", existing.id, { progressPercent: progress, ...(progress >= 100 ? { status: "completed" } : progress > 0 ? { status: "reading" } : {}) });
+  } else if (progress > 0) {
+    await db.insert("bookmarks", { userId: user.id, contentId, status: progress >= 100 ? "completed" : "reading", progressPercent: progress });
+  }
+  revalidatePath("/content_library/my-library");
+}
+
 // Change saved progress only when the bookmark belongs to this reader.
 export async function updateBookmarkStatus(
   bookmarkId: string,
