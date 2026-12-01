@@ -177,17 +177,6 @@ function getStorageStatus(
   return "Not calculated";
 }
 
-// Match each storage row to request counts from the same database.
-function getAppRequestCount(
-  metrics: DatabaseRequestMetrics | null,
-  provider: DatabaseKey,
-  appId: string
-) {
-  return metrics?.byApp.find(
-    (item) => item.provider === provider && item.appId === appId
-  )?.total ?? 0;
-}
-
 // =============================================================================
 // MAIN COMPONENT
 // =============================================================================
@@ -249,11 +238,14 @@ export default function DatabaseUsageView({
     <div
       className="space-y-4"
       data-inspector-name="SA-MAINAPP-DATABASE-USAGE-VIEW"
-      data-source="src/MainApp/features/super-admin/dashboard/infrastructure/database-manager/DatabaseUsageView.tsx"
+      data-source={
+        "src/MainApp/features/super-admin/dashboard/infrastructure/" +
+        "database-manager/DatabaseUsageView.tsx"
+      }
     >
-      {/* ========================================================================= */}
-      {/* HEADER BAR (Keeps the current title and refresh action)                    */}
-      {/* ========================================================================= */}
+      {/* ================================================================ */}
+      {/* HEADER BAR (Title and refresh action) */}
+      {/* ================================================================ */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-color_4">
@@ -297,9 +289,9 @@ export default function DatabaseUsageView({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* AUTO SIZE CONTROL (Keeps the existing calculation settings)                */}
-      {/* ========================================================================= */}
+      {/* ================================================================ */}
+      {/* AUTO SIZE CONTROL (Existing calculation settings) */}
+      {/* ================================================================ */}
       <section
         className="
           rounded-xl border border-color_3
@@ -380,9 +372,9 @@ export default function DatabaseUsageView({
         )}
       </section>
 
-      {/* ========================================================================= */}
-      {/* REQUEST SUMMARY (Makes success, failure and speed clear)                   */}
-      {/* ========================================================================= */}
+      {/* ================================================================ */}
+      {/* REQUEST SUMMARY (Success, failure and speed) */}
+      {/* ================================================================ */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <section
           className="
@@ -459,7 +451,12 @@ export default function DatabaseUsageView({
               ? requestMetrics.averageMs + " ms"
               : "No data"}
           </p>
-          <p className={`mt-1 text-xs font-semibold ${responseHealth.className}`}>
+          <p
+            className={`
+              mt-1 text-xs font-semibold
+              ${responseHealth.className}
+            `}
+          >
             {requestMetrics?.total
               ? responseHealth.label
               : "Waiting for requests"}
@@ -478,9 +475,9 @@ export default function DatabaseUsageView({
         up to 1,000 ms, and Slow above 1,000 ms.
       </p>
 
-      {/* ========================================================================= */}
-      {/* REQUEST CHART (Shows successful and failed calls by hour)                  */}
-      {/* ========================================================================= */}
+      {/* ================================================================ */}
+      {/* REQUEST CHART (Successful and failed calls by hour) */}
+      {/* ================================================================ */}
       <section
         className="
           rounded-xl border border-color_3
@@ -502,11 +499,21 @@ export default function DatabaseUsageView({
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-color_5">
+            <span
+              className="
+                inline-flex items-center gap-1.5
+                text-[11px] text-color_5
+              "
+            >
               <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
               Successful
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-color_5">
+            <span
+              className="
+                inline-flex items-center gap-1.5
+                text-[11px] text-color_5
+              "
+            >
               <span className="h-2.5 w-2.5 rounded-sm bg-red-500" />
               Failed
             </span>
@@ -601,7 +608,7 @@ export default function DatabaseUsageView({
                 <th className="py-2 pr-3">Failed</th>
                 <th className="py-2 pr-3">Average</th>
                 <th className="py-2 pr-3">P95</th>
-                <th className="py-2">Health</th>
+                <th className="py-2">P95 health</th>
               </tr>
             </thead>
             <tbody>
@@ -609,7 +616,7 @@ export default function DatabaseUsageView({
                 const item = requestMetrics?.byDatabase[key];
                 const health = getProviderHealth(
                   key,
-                  item?.averageMs ?? 0
+                  item?.p95Ms ?? 0
                 );
 
                 return (
@@ -670,11 +677,21 @@ export default function DatabaseUsageView({
             )
           )}
         </div>
+        <p className="mt-3 text-[11px] text-color_5">
+          Health uses P95 time. Guides: Local JSON is Healthy up to
+          100 ms and Slow above 300 ms; Appwrite is Healthy up to
+          500 ms and Slow above 1,500 ms; MongoDB is Healthy up to
+          250 ms and Slow above 750 ms. Values between those limits
+          need attention.
+        </p>
+        <p className="mt-2 text-[11px] text-color_5">
+          Times include provider lookup and size-tracking work.
+        </p>
       </section>
 
-      {/* ========================================================================= */}
-      {/* STORAGE CARDS (Makes database size the main visual number)                 */}
-      {/* ========================================================================= */}
+      {/* ================================================================ */}
+      {/* STORAGE CARDS (Database size is the main visual number) */}
+      {/* ================================================================ */}
       <section
         className="
           rounded-xl border border-color_3
@@ -727,7 +744,8 @@ export default function DatabaseUsageView({
                       inline-flex rounded-full px-2.5 py-1
                       text-xs font-medium
                       ${item.enabled && item.configured
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        ? "bg-emerald-500/10 text-emerald-700 " +
+                          "dark:text-emerald-400"
                         : "bg-amber-500/10 text-amber-700 dark:text-amber-400"}
                     `}
                   >
@@ -801,8 +819,12 @@ export default function DatabaseUsageView({
         {usage?.byApp && usage.byApp.length > 0 && (
           <div className="mt-5 overflow-x-auto">
             <h4 className="mb-2 text-sm font-semibold text-color_4">
-              Record data by mini-app
+              Record data by app
             </h4>
+            <p className="mb-2 text-[11px] text-color_5">
+              App storage reflects the last full scan. Request counts
+              cover the last 24 hours.
+            </p>
 
             <table className="w-full min-w-[560px] text-left text-xs">
               <thead
