@@ -294,7 +294,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setResult(null);
     setError("");
     const selectedItem = inventory.find((item) => item.key === nextSource);
-    if (selectedItem) void checkConnection(selectedItem);
+    if (selectedItem && connectionStates[nextSource] !== "checking") void checkConnection(selectedItem);
   }
 
   function toggleTarget(key: DatabaseKey, checked: boolean) {
@@ -308,7 +308,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setError("");
     if (checked) {
       const selectedItem = inventory.find((item) => item.key === key);
-      if (selectedItem) void checkConnection(selectedItem);
+      if (selectedItem && connectionStates[key] !== "checking") void checkConnection(selectedItem);
     }
   }
 
