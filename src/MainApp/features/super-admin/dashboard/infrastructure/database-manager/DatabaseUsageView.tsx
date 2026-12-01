@@ -225,6 +225,13 @@ export default function DatabaseUsageView({
     requestMetrics?.averageMs ?? 0
   );
 
+  // Show the share of operations that finish without an error.
+  const successRate = requestMetrics?.total
+    ? Math.round(
+        (requestMetrics.successful / requestMetrics.total) * 100
+      )
+    : 0;
+
   // Build one request lookup for every app and database pair.
   const requestCounts = new Map<string, number>();
   for (const item of requestMetrics?.byApp ?? []) {
@@ -389,7 +396,9 @@ export default function DatabaseUsageView({
             {formatCount(requestMetrics?.total ?? 0)}
           </p>
           <p className="mt-1 text-xs text-color_5">
-            Saved database operations
+            {requestMetrics?.total
+              ? successRate + "% success rate"
+              : "No requests yet"}
           </p>
         </section>
 
