@@ -159,16 +159,16 @@ MainApp gives mini-apps a set of ready-to-use tools. Instead of building sign-in
 
 There are two places to import from:
 
-- **\`@/MainApp\`** — the client-safe toolbox. Use it in client components and other browser-safe code.
-- **\`@/MainApp/server\`** — the server toolbox. Use it in Server Components, server queries, and Server Actions. Never import it into a client component.
+- **`@/MainApp`** — the client-safe toolbox. Use it in client components and other browser-safe code.
+- **`@/MainApp/server`** — the server toolbox. Use it in Server Components, server queries, and Server Actions. Never import it into a client component.
 
 Think of them as two doors to the same platform. Pick the door that matches where your code runs.
 
-### 1. The main import: \`@/MainApp\`
+### 1. The main import: `@/MainApp`
 
 Here is the full set of named imports currently available from the main entry:
 
-\`\`\`ts
+```ts
 import {
   auth,
   db,
@@ -191,11 +191,11 @@ import {
   Skeleton,
   Breadcrumbs,
 } from "@/MainApp";
-\`\`\`
+```
 
 You can also import the shared types:
 
-\`\`\`ts
+```ts
 import type {
   AuthUser,
   BaseRecord,
@@ -207,107 +207,107 @@ import type {
   ActionButtonProps,
   BreadcrumbItem,
 } from "@/MainApp";
-\`\`\`
+```
 
-### 2. Accounts and sign-in — \`auth\`
+### 2. Accounts and sign-in — `auth`
 
-No need to build a new sign-in system for every mini-app. The shared \`auth\` object handles the common account actions.
-
-| Function | What it does |
-|---|---|
-| \`auth.getCurrentUser()\` | Gets the signed-in user's account details. |
-| \`auth.signUp(name, email, password)\` | Creates a new account. |
-| \`auth.register(name, email, password)\` | Same as \`signUp\`. |
-| \`auth.signIn(email, password)\` | Signs a user in. |
-| \`auth.login(email, password)\` | Same as \`signIn\`. |
-| \`auth.signOut()\` | Signs the user out. |
-| \`auth.logout()\` | Same as \`signOut\`. |
-| \`auth.changePassword(currentPassword, newPassword)\` | Changes the user's password. |
-| \`auth.deleteAccount()\` | Deletes the signed-in user's account. |
-| \`auth.hasAccess(userRole, requiredRole)\` | Checks whether a role meets the role level a page needs. |
-
-The role levels are \`public\`, \`user\`, \`admin\`, and \`super_admin\`. This is a simple role-level check, not a full permission system.
-
-### 3. Database — \`db\`
-
-The client-safe \`db\` import gives browser-side code a shared way to work with records.
+No need to build a new sign-in system for every mini-app. The shared `auth` object handles the common account actions.
 
 | Function | What it does |
 |---|---|
-| \`db.getAll(collection)\` | Gets every record in a collection. |
-| \`db.getById(collection, id)\` | Finds one record by its ID. |
-| \`db.insert(collection, data)\` | Adds a new record. |
-| \`db.update(collection, id, data)\` | Updates an existing record. |
-| \`db.remove(collection, id)\` | Removes a record. |
-| \`db.upsert(collection, record)\` | Adds or replaces a record while keeping its ID. This is optional in the shared database contract. |
+| `auth.getCurrentUser()` | Gets the signed-in user's account details. |
+| `auth.signUp(name, email, password)` | Creates a new account. |
+| `auth.register(name, email, password)` | Same as `signUp`. |
+| `auth.signIn(email, password)` | Signs a user in. |
+| `auth.login(email, password)` | Same as `signIn`. |
+| `auth.signOut()` | Signs the user out. |
+| `auth.logout()` | Same as `signOut`. |
+| `auth.changePassword(currentPassword, newPassword)` | Changes the user's password. |
+| `auth.deleteAccount()` | Deletes the signed-in user's account. |
+| `auth.hasAccess(userRole, requiredRole)` | Checks whether a role meets the role level a page needs. |
+
+The role levels are `public`, `user`, `admin`, and `super_admin`. This is a simple role-level check, not a full permission system.
+
+### 3. Database — `db`
+
+The client-safe `db` import gives browser-side code a shared way to work with records.
+
+| Function | What it does |
+|---|---|
+| `db.getAll(collection)` | Gets every record in a collection. |
+| `db.getById(collection, id)` | Finds one record by its ID. |
+| `db.insert(collection, data)` | Adds a new record. |
+| `db.update(collection, id, data)` | Updates an existing record. |
+| `db.remove(collection, id)` | Removes a record. |
+| `db.upsert(collection, record)` | Adds or replaces a record while keeping its ID. This is optional in the shared database contract. |
 
 Example:
 
-\`\`\`ts
+```ts
 import { db } from "@/MainApp";
 
 const products = await db.getAll("ecom_products");
 const product = await db.getById("ecom_products", productId);
-\`\`\`
+```
 
-**A useful distinction:** this \`@/MainApp\` database import uses the browser-side database setup. For server-side data work, use the server import below. The project convention is to keep database reads in server queries and writes in Server Actions.
+**A useful distinction:** this `@/MainApp` database import uses the browser-side database setup. For server-side data work, use the server import below. The project convention is to keep database reads in server queries and writes in Server Actions.
 
-### 4. Notifications — \`notifications\`
+### 4. Notifications — `notifications`
 
 Send updates to a user's notification list. The same tools work across mini-apps.
 
 | Function | What it does |
 |---|---|
-| \`notifications.create(data)\` | Creates a notification. Pass \`user_id\`, \`title\`, and \`message\`. |
-| \`notifications.getForUser(userId)\` | Gets a user's notifications. |
-| \`notifications.markRead(id)\` | Marks a notification as read. |
-| \`notifications.remove(id)\` | Deletes one notification. |
-| \`notifications.deleteForUser(userId)\` | Deletes all notifications for a user. |
+| `notifications.create(data)` | Creates a notification. Pass `user_id`, `title`, and `message`. |
+| `notifications.getForUser(userId)` | Gets a user's notifications. |
+| `notifications.markRead(id)` | Marks a notification as read. |
+| `notifications.remove(id)` | Deletes one notification. |
+| `notifications.deleteForUser(userId)` | Deletes all notifications for a user. |
 
-You can also use the same notification tools through \`services.notifications\`.
+You can also use the same notification tools through `services.notifications`.
 
-The \`AppNotification\` type describes a notification. It includes fields such as the user ID, title, message, and read date.
+The `AppNotification` type describes a notification. It includes fields such as the user ID, title, message, and read date.
 
-### 5. Quick messages — \`notify\`
+### 5. Quick messages — `notify`
 
 Need to tell someone that a save worked, a payment failed, or a warning needs attention? Use the shared toast messages.
 
 | Function | What it shows |
 |---|---|
-| \`notify.success(message)\` | A success message. |
-| \`notify.error(message)\` | An error message. |
-| \`notify.warning(message)\` | A warning message. |
-| \`notify.info(message)\` | A general update. |
+| `notify.success(message)` | A success message. |
+| `notify.error(message)` | An error message. |
+| `notify.warning(message)` | A warning message. |
+| `notify.info(message)` | A general update. |
 
 Example:
 
-\`\`\`ts
+```ts
 import { notify } from "@/MainApp";
 
 notify.success("Product saved.");
 notify.error("We couldn't save your changes.");
-\`\`\`
+```
 
 The toast plugin must be enabled for these messages to appear.
 
-### 6. Themes — \`useThemeMode\` and \`ThemeStudio\`
+### 6. Themes — `useThemeMode` and `ThemeStudio`
 
 Let your mini-app use the site's active theme instead of creating its own color settings.
 
-Import \`useThemeMode\` inside a client component. It gives you:
+Import `useThemeMode` inside a client component. It gives you:
 
 | Value or function | What it does |
 |---|---|
-| \`mode\` | Shows whether the site is in light or dark mode. |
-| \`toggleMode()\` | Switches between light and dark mode. |
-| \`theme\` | Gives you the active theme. |
-| \`setTheme(name)\` | Selects a theme by name. |
-| \`themes\` | Lists the available built-in and custom themes. |
-| \`customThemes\` | Lists the themes users have saved. |
-| \`saveCustomTheme(theme, replaceName?)\` | Saves a custom theme. |
-| \`deleteCustomTheme(name)\` | Removes a saved custom theme. |
+| `mode` | Shows whether the site is in light or dark mode. |
+| `toggleMode()` | Switches between light and dark mode. |
+| `theme` | Gives you the active theme. |
+| `setTheme(name)` | Selects a theme by name. |
+| `themes` | Lists the available built-in and custom themes. |
+| `customThemes` | Lists the themes users have saved. |
+| `saveCustomTheme(theme, replaceName?)` | Saves a custom theme. |
+| `deleteCustomTheme(name)` | Removes a saved custom theme. |
 
-\`ThemeStudio\` is the ready-made screen for working with themes. Both the hook and the screen use the shared ThemeProvider.
+`ThemeStudio` is the ready-made screen for working with themes. Both the hook and the screen use the shared ThemeProvider.
 
 ### 7. Ready-made components
 
@@ -315,28 +315,28 @@ MainApp also exports reusable pieces of the interface. Import them instead of re
 
 | Component | What it gives you |
 |---|---|
-| \`AuthForm\` | A shared sign-in and account form. |
-| \`AuthGate\` | A gate for content that needs a signed-in user. |
-| \`AccountSecurity\` | Shared account security controls. |
-| \`AuthSignOutButton\` | A ready-made sign-out button. |
-| \`Header\` | The shared site header. |
-| \`Footer\` | The shared site footer. |
-| \`ThemeStudio\` | The shared theme editor. |
-| \`ActionButton\` | A button that handles loading while an async action runs. |
-| \`Skeleton\` | A loading placeholder. |
-| \`Breadcrumbs\` | A navigation trail that shows where the user is. |
+| `AuthForm` | A shared sign-in and account form. |
+| `AuthGate` | A gate for content that needs a signed-in user. |
+| `AccountSecurity` | Shared account security controls. |
+| `AuthSignOutButton` | A ready-made sign-out button. |
+| `Header` | The shared site header. |
+| `Footer` | The shared site footer. |
+| `ThemeStudio` | The shared theme editor. |
+| `ActionButton` | A button that handles loading while an async action runs. |
+| `Skeleton` | A loading placeholder. |
+| `Breadcrumbs` | A navigation trail that shows where the user is. |
 
-### 8. Account cleanup — \`registerAccountCleanup\`
+### 8. Account cleanup — `registerAccountCleanup`
 
 Does your mini-app save records that belong to a user? Register a cleanup task so those records can be handled when the user deletes their account.
 
-\`\`\`ts
+```ts
 import { registerAccountCleanup } from "@/MainApp";
 
 registerAccountCleanup("ecommerce", async (user) => {
   // Remove this user's mini-app records here.
 });
-\`\`\`
+```
 
 The function takes a mini-app name and a cleanup task. It returns a function that can unregister that task.
 
@@ -346,79 +346,79 @@ These two helpers collect browser LocalStorage data into a JSON export. They do 
 
 | Function | What it returns |
 |---|---|
-| \`exportLocalStorageToJson()\` | A structured export, grouped by mini-app, shared data, and unassigned data. |
-| \`stringifyLocalStorageExport()\` | The same export as a formatted JSON string. |
+| `exportLocalStorageToJson()` | A structured export, grouped by mini-app, shared data, and unassigned data. |
+| `stringifyLocalStorageExport()` | The same export as a formatted JSON string. |
 
 Both functions can also take a Storage-like object, which is useful when testing.
 
-### 10. Server-side imports: \`@/MainApp/server\`
+### 10. Server-side imports: `@/MainApp/server`
 
 When code runs on the server, use this entry instead:
 
-\`\`\`ts
+```ts
 import { auth, db, services } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
-\`\`\`
+```
 
 This entry is server-only. Keep it out of client components.
 
 **Server-side account tools**
 
-The server \`auth\` object provides:
+The server `auth` object provides:
 
-- \`auth.getCurrentUser()\`
-- \`auth.register(name, email, password)\` or \`auth.signUp(name, email, password)\`
-- \`auth.login(email, password)\` or \`auth.signIn(email, password)\`
-- \`auth.logout()\` or \`auth.signOut()\`
-- \`auth.changePassword(currentPassword, newPassword)\`
-- \`auth.deleteAccount()\`
-- \`auth.hasAccess(userRole, requiredRole)\`
+- `auth.getCurrentUser()`
+- `auth.register(name, email, password)` or `auth.signUp(name, email, password)`
+- `auth.login(email, password)` or `auth.signIn(email, password)`
+- `auth.logout()` or `auth.signOut()`
+- `auth.changePassword(currentPassword, newPassword)`
+- `auth.deleteAccount()`
+- `auth.hasAccess(userRole, requiredRole)`
 
 **Server-side database tools**
 
-The server \`db\` object provides:
+The server `db` object provides:
 
-- \`db.getAll(collection)\`
-- \`db.getById(collection, id)\`
-- \`db.insert(collection, data)\`
-- \`db.update(collection, id, data)\`
-- \`db.remove(collection, id)\`
+- `db.getAll(collection)`
+- `db.getById(collection, id)`
+- `db.insert(collection, data)`
+- `db.update(collection, id, data)`
+- `db.remove(collection, id)`
 
-It also supports a collection-style shortcut. Replace \`products\` with your collection name:
+It also supports a collection-style shortcut. Replace `products` with your collection name:
 
-\`\`\`ts
+```ts
 const products = await db.products.get();
 const product = await db.products.getById(productId);
 await db.products.create({ name: "Product A" });
 await db.products.update(productId, { name: "Updated name" });
 await db.products.delete(productId);
-\`\`\`
+```
 
 The server database chooses the provider for the collection. The current options are Local JSON, Appwrite, and MongoDB.
 
 **Server-side access check**
 
-- \`services.access.hasAccess(userRole, requiredRole)\` — checks whether a user's role meets the required role level.
+- `services.access.hasAccess(userRole, requiredRole)` — checks whether a user's role meets the required role level.
 
 ### 11. Dashboard components use a separate import
 
-The dashboard building blocks are available from \`@/MainApp/ui\`, not from the main \`@/MainApp\` entry.
+The dashboard building blocks are available from `@/MainApp/ui`, not from the main `@/MainApp` entry.
 
-\`\`\`ts
+```ts
 import {
   DashboardShell,
   DashboardStatCard,
   DashboardCategoryTabs,
 } from "@/MainApp/ui";
-\`\`\`
+```
 
-This entry also exports the related types: \`DashboardNavigationItem\`, \`DashboardNavigationGroup\`, \`DashboardShellFeatures\`, and \`DashboardCategoryTab\`.
+This entry also exports the related types: `DashboardNavigationItem`, `DashboardNavigationGroup`, `DashboardShellFeatures`, and `DashboardCategoryTab`.
 
 ### A few simple rules
 
-- Use \`@/MainApp\` for client-safe shared tools.
-- Use \`@/MainApp/server\` for server-side account and database work.
-- Use \`@/MainApp/ui\` for the shared dashboard building blocks.
+- Use `@/MainApp` for client-safe shared tools.
+- Use `@/MainApp/server` for server-side account and database work.
+- Use `@/MainApp/ui` for the shared dashboard building blocks.
 - Do not import provider files, database adapters, or MainApp's internal data files directly. Use the public imports above.
 - If a function is not listed here, check the public entry files before assuming a mini-app can import it.
 
