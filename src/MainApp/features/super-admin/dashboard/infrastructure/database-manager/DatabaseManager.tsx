@@ -61,6 +61,12 @@ type SavedDatabaseSize = {
 type SavedDatabaseUsageResponse = {
   ok?: boolean;
   usage?: Record<string, SavedDatabaseSize>;
+  byApp?: Array<{
+    database: DatabaseKey;
+    appId: string;
+    bytes: number;
+    records: number;
+  }>;
 };
 
 type Props = {
@@ -80,6 +86,9 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
   const [notice, setNotice] = useState("");
   const [testStates, setTestStates] = useState<Record<string, { ok: boolean; message: string }>>({});
   const [databaseSizes, setDatabaseSizes] = useState<Record<string, SavedDatabaseSize>>({});
+  const [miniAppUsage, setMiniAppUsage] = useState<
+    NonNullable<SavedDatabaseUsageResponse["byApp"]>
+  >([]);
   const [usage, setUsage] = useState<DatabaseUsageResponse | null>(null);
   const [requestMetrics, setRequestMetrics] = useState<DatabaseRequestMetrics | null>(null);
   const [usageLoading, setUsageLoading] = useState(false);
@@ -139,6 +148,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
 
       const snapshot = await response.json() as SavedDatabaseUsageResponse;
       if (snapshot.ok && snapshot.usage) setDatabaseSizes(snapshot.usage);
+      if (snapshot.ok && snapshot.byApp) setMiniAppUsage(snapshot.byApp);
     } catch {
       // Keep the last known size visible if a background refresh fails.
     }
@@ -150,7 +160,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
   }, [activeTab, refreshCore]);
   // Keep the cylinder liquid in step with saved size changes, without extra provider reads.
   useEffect(() => {
-    if (activeTab !== "databases") return;
+    if (activeTab !== "databases" && activeTab !== "app-databases") return;
     void refreshDatabaseSizes();
     const interval = window.setInterval(() => {
       void refreshDatabaseSizes();
@@ -348,6 +358,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
         available={available}
         activeDatabase={activeDatabase}
         miniApps={miniApps}
+        appUsage={miniAppUsage}
         loading={loading}
         busy={busy}
         error={error}
