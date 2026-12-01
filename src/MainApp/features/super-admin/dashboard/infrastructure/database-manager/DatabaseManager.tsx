@@ -79,46 +79,38 @@ function formatDatabaseBytes(value: number | null | undefined) {
 function DatabaseSizeCylinder({
   bytes,
   fillLevel,
-  status,
 }: {
   bytes: number | null | undefined;
   fillLevel: number;
-  status?: string;
 }) {
-  const hasLiquid = fillLevel > 0;
+  const ready = bytes !== null && bytes !== undefined;
 
   return (
     <div
-      className="flex w-[112px] shrink-0 flex-col items-center gap-2"
+      className="flex w-[58px] shrink-0 flex-col items-center gap-1"
       data-inspector-name="SA-DATABASE-MANAGER-SIZE-CYLINDER"
     >
       <div
-        className="relative h-[150px] w-[82px] overflow-hidden rounded-[42px] border-2 border-color_3 bg-color_2/80 shadow-inner"
+        className="relative h-[58px] w-[34px] overflow-hidden rounded-[18px] border border-color_3 bg-color_2/80 shadow-inner"
         role="img"
         aria-label={"Database size " + formatDatabaseBytes(bytes)}
       >
         <div
-          className="absolute inset-x-0 bottom-0 rounded-b-[39px]"
+          className="absolute inset-x-0 bottom-0 rounded-b-[16px]"
           style={{
-            height: fillLevel + "%",
-            background: "linear-gradient(180deg, #60A5FA 0%, #2563EB 100%)",
-            opacity: hasLiquid ? 0.88 : 0,
+            height: (ready ? fillLevel : 0) + "%",
+            backgroundColor: "#3B82F6",
+            opacity: ready ? 0.82 : 0,
             transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
           }}
         >
-          <div className="absolute -top-2 left-[-4px] h-4 w-[90px] rounded-[50%] border border-white/40 bg-blue-400" />
+          <div className="absolute -top-1 left-[-3px] h-2 w-10 rounded-[50%] border border-white/30 bg-blue-500" />
         </div>
-        <div className="pointer-events-none absolute inset-x-3 top-3 h-1.5 rounded-full bg-white/45" />
-        <div className="pointer-events-none absolute bottom-3 left-3 top-7 w-1.5 rounded-full bg-white/20" />
+        <div className="pointer-events-none absolute inset-x-1 top-1 h-1 rounded-full bg-white/35" />
       </div>
-      <span className="max-w-full text-center text-[11px] font-bold tabular-nums text-color_4">
+      <span className="max-w-full text-center text-[10px] font-bold tabular-nums text-color_4">
         {formatDatabaseBytes(bytes)}
       </span>
-      {status === "needs-recalculation" && (
-        <span className="text-center text-[9px] leading-tight text-amber-600 dark:text-amber-400">
-          Estimate may be stale
-        </span>
-      )}
     </div>
   );
 }
@@ -448,14 +440,10 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
               0,
               ...Object.values(databaseSizes).map((entry) => entry.estimatedBytes ?? 0)
             );
-            const largestRecordCount = Math.max(0, ...inventory.map((entry) => entry.recordCount));
-            const hasMeasuredSize = typeof sizeBytes === "number" && sizeBytes > 0;
-            const hasRecords = item.recordCount > 0;
-            const fillLevel = hasMeasuredSize && largestSize > 0
-              ? Math.max(18, Math.min(92, 18 + (sizeBytes / largestSize) * 74))
-              : hasRecords && largestRecordCount > 0
-                ? Math.max(18, Math.min(92, 18 + (item.recordCount / largestRecordCount) * 74))
-                : 0;
+            const fillLevel =
+              sizeBytes === null || sizeBytes === undefined || sizeBytes <= 0 || largestSize <= 0
+                ? 0
+                : Math.max(12, Math.min(88, 12 + (sizeBytes / largestSize) * 76));
             const connected = enabled && item.connected;
             const isActive = item.key === activeDatabase;
 
@@ -470,7 +458,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                     : "border-color_3 hover:border-color_5/60 hover:shadow-md")
                 }
               >
-                <div className="flex items-start justify-between gap-3 border-b border-color_3 px-4 py-4 sm:px-5">
+                <div className="flex items-start justify-between gap-3 border-b border-color_3 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-3">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-color_2 text-color_4">
                       <Database size={21} />
@@ -487,30 +475,12 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                   </StatusPill>
                 </div>
 
-                <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
-                  <div className="flex items-center gap-4 rounded-xl bg-color_2/70 p-3 sm:gap-5 sm:p-4">
+                <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
+                  <div className="flex items-center justify-center rounded-xl bg-color_2/50 py-2">
                     <DatabaseSizeCylinder
                       bytes={sizeBytes}
                       fillLevel={fillLevel}
-                      status={savedSize?.status}
                     />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-color_5">
-                        Stored data
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-color_4">
-                        {formatDatabaseBytes(sizeBytes)}
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-color_5">
-                        {savedSize?.status === "needs-recalculation"
-                          ? "The saved estimate needs a fresh scan."
-                          : hasMeasuredSize
-                            ? "Saved size estimate · updates as database writes are tracked."
-                            : hasRecords
-                              ? "Liquid shows detected records until the first size scan."
-                              : "A size estimate appears after the first scan."}
-                      </p>
-                    </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
