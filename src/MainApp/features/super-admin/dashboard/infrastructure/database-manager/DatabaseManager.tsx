@@ -91,7 +91,8 @@ type DatabaseProviderCardProps = {
   fillPercent: number;
   testBusy: boolean;
   toggleBusy: boolean;
-  actionsDisabled: boolean;
+  testDisabled: boolean;
+  toggleDisabled: boolean;
   onTest: () => void;
   onToggle: () => void;
   children?: ReactNode;
@@ -109,7 +110,8 @@ function DatabaseProviderCard({
   fillPercent,
   testBusy,
   toggleBusy,
-  actionsDisabled,
+  testDisabled,
+  toggleDisabled,
   onTest,
   onToggle,
   children,
@@ -210,7 +212,9 @@ function DatabaseProviderCard({
               ${
                 connected
                   ? "bg-emerald-500/15 text-emerald-400"
-                  : "bg-red-500/15 text-red-400"
+                  : statusLabel === "Disabled"
+                    ? "bg-slate-500/20 text-slate-300"
+                    : "bg-red-500/15 text-red-400"
               }
             `}>
               {statusLabel}
@@ -221,7 +225,7 @@ function DatabaseProviderCard({
           <div
             data-inspector-name="SA-DATABASE-STORAGE-CYLINDER"
             className="
-              relative mt-3 h-[132px] w-[62px]
+              relative mt-3 h-[132px] w-[56px]
               overflow-hidden rounded-[50%]
               border-[5px] border-white bg-[#202020]
               sm:h-[160px] sm:w-[72px]
@@ -617,9 +621,10 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                 }
                 testBusy={busy === "test:" + item.key}
                 toggleBusy={busy === item.key}
-                actionsDisabled={
+                testDisabled={busy !== "" || !item.configured}
+                toggleDisabled={
                   busy !== "" ||
-                  !item.configured ||
+                  (!item.configured && !enabled) ||
                   (!enabled && item.key === activeDatabase)
                 }
                 onTest={() => void testDatabase(item.key)}
