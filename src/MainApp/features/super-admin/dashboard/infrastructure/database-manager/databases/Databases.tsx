@@ -203,7 +203,7 @@ export function Databases(props: Props) {
             {DATABASE_LABELS[activeDatabase]}
           </p>
           <p className="mt-1 text-xs text-color_5">
-            Primary provider · Protected
+            MainApp uses this provider · Protected
           </p>
         </div>
       </section>
@@ -368,9 +368,12 @@ export function Databases(props: Props) {
 
                   {/* Protect the MainApp provider and explain its special role. */}
                   {isActive && (
-                    <div className="mt-3 flex items-center gap-2 text-xs text-color_6">
-                      <ShieldCheck size={14} aria-hidden="true" />
-                      Active database for MainApp
+                    <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-color_6">
+                      <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <p>
+                        Active database for MainApp. Switch MainApp to another
+                        enabled provider before disabling this one.
+                      </p>
                     </div>
                   )}
 
@@ -387,7 +390,7 @@ export function Databases(props: Props) {
                       />
                       <p>
                         {assigned} mini-app(s) still point to this database.
-                        Reassign them manually before relying on this provider.
+                        They stay assigned. Reassign them manually or re-enable this provider.
                       </p>
                     </div>
                   )}
@@ -443,7 +446,7 @@ export function Databases(props: Props) {
                       disabled={
                         busy !== "" ||
                         (!item.configured && !enabled) ||
-                        (!enabled && isActive)
+                        (enabled && isActive)
                       }
                       aria-label={
                         (enabled ? "Disable " : "Enable ") + item.name
