@@ -158,7 +158,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
   useEffect(() => {
     if (activeTab === "databases" || activeTab === "app-databases") void refreshCore();
   }, [activeTab, refreshCore]);
-  // Keep the cylinder liquid in step with saved size changes, without extra provider reads.
+  // Keep storage bars current without scanning the database again.
   useEffect(() => {
     if (activeTab !== "databases" && activeTab !== "app-databases") return;
     void refreshDatabaseSizes();
@@ -359,6 +359,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
         activeDatabase={activeDatabase}
         miniApps={miniApps}
         appUsage={miniAppUsage}
+        databaseSizes={databaseSizes}
         loading={loading}
         busy={busy}
         error={error}
