@@ -42,6 +42,87 @@ const ACTIONS: Array<{
   { id: "delete", label: "Delete", color: "#DC2626", soft: "#FEE2E2", ink: "#991B1B", icon: Trash2 },
 ];
 
+// Read the same saved byte totals shown in Database Usage; this never scans a provider.
+type SavedDatabaseSize = {
+  estimatedBytes: number | null;
+  status?: string;
+};
+
+type SavedDatabaseUsageResponse = {
+  ok?: boolean;
+  usage?: Record<string, SavedDatabaseSize>;
+};
+
+// Keep the size label exact while choosing a unit people can scan quickly.
+function formatDatabaseBytes(value: number | null | undefined) {
+  if (value === null || value === undefined) return "Not calculated";
+  if (value < 1024) return value + " B";
+
+  const units = ["KB", "MB", "GB", "TB"];
+  let size = value / 1024;
+  let unit = "KB";
+
+  for (let index = 1; size >= 1024 && index < units.length; index += 1) {
+    size /= 1024;
+    unit = units[index] ?? unit;
+  }
+
+  return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
+}
+
+// Add a live tank without changing the existing database selectors.
+function DatabaseSizeCylinder({
+  bytes,
+  fillLevel,
+  accent,
+  status,
+}: {
+  bytes: number | null | undefined;
+  fillLevel: number;
+  accent: "blue" | "green";
+  status?: string;
+}) {
+  const liquidColor = accent === "blue" ? "#3B82F6" : "#10B981";
+  const ready = bytes !== null && bytes !== undefined;
+
+  return (
+    <div
+      className="flex w-[58px] shrink-0 flex-col items-center gap-1"
+      data-inspector-name="SA-MIGRATION-DATABASE-SIZE-CYLINDER"
+    >
+      <div
+        className="relative h-[58px] w-[34px] overflow-hidden rounded-[18px] border border-color_3 bg-color_2/80 shadow-inner"
+        role="img"
+        aria-label={"Database size " + formatDatabaseBytes(bytes)}
+      >
+        <div
+          className="absolute inset-x-0 bottom-0 rounded-b-[16px]"
+          style={{
+            height: (ready ? fillLevel : 0) + "%",
+            backgroundColor: liquidColor,
+            opacity: ready ? 0.82 : 0,
+            transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
+          }}
+        >
+          <div
+            className="absolute -top-1 left-[-3px] h-2 w-10 rounded-[50%] border border-white/30"
+            style={{ backgroundColor: liquidColor }}
+          />
+        </div>
+        <div className="pointer-events-none absolute inset-x-1 top-1 h-1 rounded-full bg-white/35" />
+      </div>
+      <span className="max-w-full text-center text-[10px] font-bold tabular-nums text-color_4">
+        {formatDatabaseBytes(bytes)}
+      </span>
+      {status === "needs-recalculation" && (
+        <span className="text-[8px] leading-none text-amber-600 dark:text-amber-400">
+          Estimate may be stale
+        </span>
+      )}
+    </div>
+  );
+}
+
 const LABELS: Record<DatabaseKey, string> = {
   "local-json": "Local JSON",
   appwrite: "Appwrite",
@@ -225,6 +306,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [appPickerOpen, setAppPickerOpen] = useState(false);
   const [scopePickerOpen, setScopePickerOpen] = useState(false);
   const [missingSelection, setMissingSelection] = useState<"source" | "destination" | "scope" | null>(null);
+  const [databaseSizes, setDatabaseSizes] = useState<Record<string, SavedDatabaseSize>>({});
 
   const checkConnection = useCallback(async (item: DatabaseInventoryItem) => {
     if (!item.configured) {
@@ -276,6 +358,61 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   }, [checkConnection]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  // Reuse saved estimates so the tanks follow successful writes without
+  // adding provider reads or full database scans to the migration screen.
+  const refreshDatabaseSizes = useCallback(async () => {
+    try {
+      const response = await fetch("/api/control-center/database-usage", {
+        cache: "no-store",
+      });
+      if (!response.ok) return;
+
+      const snapshot = await response.json() as SavedDatabaseUsageResponse;
+      if (snapshot.ok && snapshot.usage) {
+        setDatabaseSizes(snapshot.usage);
+      }
+    } catch {
+      // Keep the last known size visible if a background refresh fails.
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshDatabaseSizes();
+    const interval = window.setInterval(() => {
+      void refreshDatabaseSizes();
+    }, 10000);
+
+    return () => window.clearInterval(interval);
+  }, [refreshDatabaseSizes]);
+
+  const sourceSize = source ? databaseSizes[source] : undefined;
+  const destinationSize = targets.length
+    ? targets.reduce<number | null>((total, key) => {
+        const bytes = databaseSizes[key]?.estimatedBytes;
+        if (bytes === null || bytes === undefined || total === null) {
+          return null;
+        }
+        return total + bytes;
+      }, 0)
+    : null;
+  const destinationSizeStatus = targets.some(
+    (key) => databaseSizes[key]?.status === "needs-recalculation"
+  )
+    ? "needs-recalculation"
+    : "ready";
+  const largestSavedSize = Math.max(
+    0,
+    ...Object.values(databaseSizes).map((item) => item.estimatedBytes ?? 0)
+  );
+  const getTankFillLevel = (bytes: number | null | undefined) => {
+    if (bytes === null || bytes === undefined || bytes <= 0 || largestSavedSize <= 0) {
+      return 0;
+    }
+
+    // This is only a relative visual scale; the exact byte size stays below.
+    return Math.max(12, Math.min(88, 12 + (bytes / largestSavedSize) * 76));
+  };
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
@@ -416,7 +553,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       }
 
       if (completed.ok) {
-        await refresh();
+        await Promise.all([refresh(), refreshDatabaseSizes()]);
         router.refresh();
       }
     } catch (cause) {
@@ -424,7 +561,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     } finally {
       setBusy(false);
     }
-  }, [canRun, source, mode, targets, scopeType, appId, switchActive, refresh, router]);
+  }, [canRun, source, mode, targets, scopeType, appId, switchActive, refresh, refreshDatabaseSizes, router]);
 
   const validateSelections = useCallback(() => {
     const missing = !source || !sourceConnected
@@ -762,6 +899,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                       <p className="text-[11px] font-medium text-color_5">Source database</p>
                       <p className="mt-1 truncate text-lg font-bold tracking-tight text-color_4">{sourceInfo?.name ?? "Choose a database"}</p>
                     </div>
+                    <DatabaseSizeCylinder
+                      bytes={sourceSize?.estimatedBytes}
+                      fillLevel={getTankFillLevel(sourceSize?.estimatedBytes)}
+                      accent="blue"
+                      status={sourceSize?.status}
+                    />
                   </div>
                   <div className="relative mt-auto pt-5">
                     <button type="button" aria-expanded={sourcePickerOpen} onClick={() => { setSourcePickerOpen((open) => !open); setDestinationPickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
@@ -797,6 +940,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
                           })}
                         </div> : <p className="mt-1 text-lg font-bold tracking-tight text-color_4">Choose a database</p>}
                       </div>
+                      <DatabaseSizeCylinder
+                        bytes={destinationSize}
+                        fillLevel={getTankFillLevel(destinationSize)}
+                        accent="green"
+                        status={destinationSizeStatus}
+                      />
                     </div>
                     <div className="relative mt-auto pt-5">
                       <button type="button" aria-expanded={destinationPickerOpen} onClick={() => { setDestinationPickerOpen((open) => !open); setSourcePickerOpen(false); }} disabled={loading || busy} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_2 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 disabled:opacity-60">
