@@ -162,7 +162,7 @@ export function Dashboard() {
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
       rightDrawerSlot={isMiniAppCommandCenter ? miniAppDrawer : section === "database" && activeTab === "migration" ? migrationMonitor : undefined}
-      rightDrawerOverlay={false}
+      rightDrawerOverlay={true}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
