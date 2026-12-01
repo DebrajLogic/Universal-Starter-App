@@ -231,12 +231,15 @@ export default function DatabaseUsageView({
     requestMetrics?.averageMs ?? 0
   );
 
-  // Show the share of operations that finish without an error.
-  const successRate = requestMetrics?.total
-    ? Math.round(
-        (requestMetrics.successful / requestMetrics.total) * 100
-      )
-    : 0;
+  // Reuse the two visible request counts so all three cards agree.
+  const successfulRequests = requestMetrics?.successful ?? 0;
+  const failedRequests = requestMetrics?.failed ?? 0;
+  const totalRequests = successfulRequests + failedRequests;
+
+  // Show no percentage until at least one request has been counted.
+  const successRate = totalRequests
+    ? Math.round((successfulRequests / totalRequests) * 100)
+    : null;
 
   // Build one request lookup for every app and database pair.
   const requestCounts = new Map<string, number>();
@@ -399,10 +402,10 @@ export default function DatabaseUsageView({
             Requests · Last 24 hours
           </p>
           <p className="mt-2 text-2xl font-semibold text-color_4">
-            {formatCount(requestMetrics?.total ?? 0)}
+            {formatCount(totalRequests)}
           </p>
           <p className="mt-1 text-xs text-color_5">
-            {requestMetrics?.total
+            {totalRequests
               ? successRate + "% success rate"
               : "No requests yet"}
           </p>
