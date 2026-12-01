@@ -400,41 +400,314 @@ The server database chooses the provider for the collection. The current options
 
 - `services.access.hasAccess(userRole, requiredRole)` — checks whether a user's role meets the required role level.
 
+
 ### 11. Shared dashboard building blocks
 
-MainApp already contains shared dashboard pieces:
+Mini-apps can import MainApp's shared dashboard components from **`@/MainApp/ui`**. This is a separate, client-safe UI entry point. It is not the same as `@/MainApp`.
 
-- `DashboardShell` — the dashboard frame, navigation, header, and content area.
-- `DashboardStatCard` — a card for showing a key number.
-- `DashboardCategoryTabs` — tabs for switching between dashboard views.
+```tsx
+import {
+  DashboardShell,
+  DashboardStatCard,
+  DashboardCategoryTabs,
+} from "@/MainApp/ui";
 
-They live in `src/MainApp/shared/components/`. They are part of MainApp's
-shared code, but **they are not currently exported through a public mini-app
-import**. In other words, they exist and can be reused inside MainApp, but a
-mini-app should not assume it can import them from `@/MainApp`.
+import type {
+  DashboardNavigationItem,
+  DashboardNavigationGroup,
+  DashboardShellFeatures,
+  DashboardCategoryTab,
+} from "@/MainApp/ui";
+```
 
-The related types are also defined beside those components:
-`DashboardNavigationItem`, `DashboardNavigationGroup`,
-`DashboardShellFeatures`, and `DashboardCategoryTab`.
+The public UI entry exports three components and four supporting types:
 
-If mini-apps should use these dashboard pieces directly, MainApp needs to add
-them to its public exports first. That gives every mini-app one clear, supported
-import instead of reaching into MainApp's internal folders.
+| Export | What it gives you |
+|---|---|
+| `DashboardShell` | A responsive dashboard frame with navigation, header, content, and optional slots. |
+| `DashboardStatCard` | A themed card for one key number or value. |
+| `DashboardCategoryTabs` | A horizontal, scrollable set of category buttons with optional counts. |
+| `DashboardNavigationItem` | The type for one navigation item. |
+| `DashboardNavigationGroup` | The type for a labelled group of navigation items. |
+| `DashboardShellFeatures` | The type for turning dashboard sections on or off. |
+| `DashboardCategoryTab` | The type for one category tab. |
+
+#### DashboardShell — build the frame once
+
+Use `DashboardShell` when a mini-app needs a shared admin or workspace layout. Put the mini-app's own screens and feature components inside its children.
+
+**Main props**
+
+| Prop | Type | Purpose |
+|---|---|---|
+| `brandName` | `string` | Name shown in the sidebar. Defaults to `Workspace`. |
+| `brandSubtitle` | `string` | Short line below the brand name. |
+| `brandIcon` | `LucideIcon` | Brand icon. Defaults to `LayoutDashboard`. |
+| `eyebrow` | `string` | Small label above the page title. |
+| `title` | `string` | Main page heading. |
+| `description` | `string` | Short explanation below the heading. |
+| `roleLabel` | `string` | Role badge shown in the header. |
+| `navGroups` | `DashboardNavigationGroup[]` | Sidebar navigation groups. |
+| `activeItemId` | `string` | ID of the selected navigation item. |
+| `onNavigate` | `(id: string) => void` | Handles items that switch client-side views. |
+| `canAccessNavigationItem` | `(item) => boolean` | Client-side visibility check for role-based items. |
+| `features` | `DashboardShellFeatures` | Turns parts of the shell on or off. |
+| `wrapperClassName` | `string` | Extra classes for the outer frame. |
+| `heightMode` | `"viewport" | "parent"` | Chooses the frame height behavior. |
+| `children` | `ReactNode` | The mini-app's dashboard content. |
+
+**Navigation item fields**
+
+Each item in `navGroups` can use:
+
+| Field | Purpose |
+|---|---|
+| `id` | Stable item ID. |
+| `label` | Text shown in the navigation. |
+| `icon` | Optional Lucide icon. |
+| `href` | Optional URL. When set, the item is a Next.js link. |
+| `badge` | Optional React content, such as a count. |
+| `requiredRole` | Marks an item as needing an access check. |
+| `visible` | Set to `false` to hide the item. |
+
+Use `href` for a real page route. Leave it out and use `onNavigate` when the item switches a view inside the current client workspace.
+
+When `activeItemId` is set, it controls the selected item. Without it, the shell can detect the active link from the current URL.
+
+**Optional content slots**
+
+| Slot | Where it appears |
+|---|---|
+| `sidebarTop` | Near the top of the sidebar. |
+| `sidebarSlot` | Below the sidebar's top area. |
+| `sidebarStatus` | Status panel in the sidebar. |
+| `sidebarFooter` | Bottom area of the sidebar. |
+| `profileSlot` | Header profile area. |
+| `headerActions` | Header action area. |
+| `statusSlot` | Strip below the main content. |
+| `footerSlot` | Footer area below the main content. |
+
+Pass React content to a slot. If a slot is not needed, leave it out.
+
+**Feature switches**
+
+Every feature is enabled by default except `mobileDrawer`.
+
+| Feature | What it controls |
+|---|---|
+| `sidebar` | Shows or hides the sidebar. |
+| `navigation` | Shows or hides navigation groups. |
+| `header` | Shows or hides the header. |
+| `roleBadge` | Shows or hides the role badge. |
+| `sidebarTop` | Shows or hides the `sidebarTop` slot. |
+| `sidebarSlot` | Shows or hides the `sidebarSlot` slot. |
+| `sidebarStatus` | Shows or hides the `sidebarStatus` slot. |
+| `sidebarFooter` | Shows or hides the `sidebarFooter` slot. |
+| `headerActions` | Shows or hides the `headerActions` slot. |
+| `profileSlot` | Shows or hides the `profileSlot` slot. |
+| `statusSlot` | Shows or hides the `statusSlot` slot. |
+| `footerSlot` | Shows or hides the `footerSlot` slot. |
+| `mobileDrawer` | Uses a left-side slide-out navigation drawer on small screens. |
+
+Example:
+
+```tsx
+<DashboardShell
+  brandName="ShopCraft"
+  brandSubtitle="Store workspace"
+  eyebrow="Store management"
+  title="Admin dashboard"
+  description="Manage products, orders, and store performance."
+  roleLabel="Store administrator"
+  navGroups={[
+    {
+      label: "Workspace",
+      items: [
+        { id: "products", label: "Products", icon: Package },
+        { id: "orders", label: "Orders", icon: ShoppingBag },
+        { id: "account", label: "My account", href: "/ecommerce/dashboard" },
+      ],
+    },
+  ]}
+  activeItemId={activeTab}
+  onNavigate={setActiveTab}
+  features={{ mobileDrawer: true }}
+>
+  {/* Put this mini-app's dashboard content here. */}
+</DashboardShell>
+```
+
+**Mobile behavior**
+
+The shell already responds to small screens:
+
+- With the default `mobileDrawer: false`, navigation becomes a horizontal, scrollable row on small screens and a sidebar on larger screens.
+- With `mobileDrawer: true`, navigation opens in a **left-side** slide-out drawer. The drawer has a backdrop and close controls.
+- The main content area scrolls inside the dashboard frame.
+
+The shared dashboard API does **not** include a right-side drawer. The mobile navigation drawer opens from the left.
+
+**Height behavior**
+
+- `heightMode="viewport"` is the default. It uses the shell's built-in viewport-based height.
+- `heightMode="parent"` makes the shell fill a parent that already has a constrained height. Use this when another layout owns the available height.
+
+**Access check warning:** `requiredRole` and `canAccessNavigationItem` only control what appears in the client navigation. They do not protect a page or action. Check the user's access on the server before returning protected data or running protected actions.
+
+The navigation and feature types are public exports. The full `DashboardShellProps` type is currently internal and is not exported.
+
+#### DashboardStatCard — show one key value
+
+Use this card for totals such as products, orders, revenue, or active users.
+
+```tsx
+<DashboardStatCard
+  label="Products"
+  value={products.length}
+  icon={Package}
+/>
+```
+
+Props:
+
+- `label: string` — the name of the metric.
+- `value: string | number` — the value to show.
+- `icon: LucideIcon` — the icon beside the metric.
+
+#### DashboardCategoryTabs — switch between categories
+
+Use these tabs when a page needs a compact category filter. The row scrolls horizontally when the tabs do not fit.
+
+```tsx
+const tabs = [
+  { id: "all", label: "All", count: 20 },
+  { id: "active", label: "Active", count: 12 },
+];
+
+<DashboardCategoryTabs
+  items={tabs}
+  value={activeCategory}
+  onChange={setActiveCategory}
+  ariaLabel="Product status"
+/>
+```
+
+Each tab has:
+
+- `id: string`
+- `label: string`
+- `count?: number`
+
+The component also accepts:
+
+- `items` — the tab list.
+- `value` — the selected tab ID.
+- `onChange` — called with the selected tab ID.
+- `ariaLabel?` — accessible label for the tab group.
+
+#### How a mini-app should use the dashboard
+
+Keep data loading and screen layout in separate places:
+
+1. The **server view** loads the data with the mini-app's server queries.
+2. The server view passes the results as props to a **client workspace**.
+3. The client workspace uses `DashboardShell` for the shared frame.
+4. The client workspace uses `DashboardStatCard` and `DashboardCategoryTabs` where they fit.
+5. The mini-app keeps its own forms, tables, charts, and feature components inside the shell.
+
+This keeps database work on the server and interactive state in the client.
+
+**Server view example**
+
+```tsx
+import { getAdminProducts } from "../../features/products/products.queries";
+import { AdminWorkspaceClient } from "./AdminWorkspaceClient";
+
+export async function AdminDashboardView() {
+  const products = await getAdminProducts();
+
+  return <AdminWorkspaceClient products={products} />;
+}
+```
+
+**Client workspace example**
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import { Package, ShoppingBag } from "lucide-react";
+import {
+  DashboardShell,
+  DashboardStatCard,
+} from "@/MainApp/ui";
+
+type Product = { id: string; name: string };
+
+export function AdminWorkspaceClient({
+  products,
+}: {
+  products: Product[];
+}) {
+  const [activeTab, setActiveTab] = useState("products");
+
+  return (
+    <DashboardShell
+      brandName="My Mini-App"
+      brandSubtitle="Admin workspace"
+      title="Dashboard"
+      navGroups={[
+        {
+          label: "Workspace",
+          items: [
+            { id: "products", label: "Products", icon: Package },
+            { id: "orders", label: "Orders", icon: ShoppingBag },
+          ],
+        },
+      ]}
+      activeItemId={activeTab}
+      onNavigate={setActiveTab}
+      features={{ mobileDrawer: true }}
+    >
+      <DashboardStatCard
+        label="Products"
+        value={products.length}
+        icon={Package}
+      />
+
+      {activeTab === "products" && (
+        <section className="mt-6">
+          {/* Render the mini-app's product management component here. */}
+        </section>
+      )}
+    </DashboardShell>
+  );
+}
+```
+
+#### Existing working example: Ecommerce
+
+Ecommerce already follows this pattern:
+
+- `src/mini-apps/ecommerce/views/admin/AdminDashboardView.tsx` loads products, orders, analytics, categories, prompts, and reviews with server queries.
+- It passes that data into `AdminWorkspaceClient`.
+- `src/mini-apps/ecommerce/views/admin/AdminWorkspaceClient.tsx` imports `DashboardShell` and `DashboardStatCard` from `@/MainApp/ui`, then renders the products, orders, reviews, and analytics views inside the shared shell.
+
+Use these files as the real project example when building another mini-app dashboard.
 
 ### A few simple rules
 
-- Use `@/MainApp` for client-safe shared tools.
+- Use `@/MainApp` for the main client-safe platform tools.
+- Use `@/MainApp/ui` for the shared dashboard components and their public types.
 - Use `@/MainApp/server` for server-side account and database work.
-- Dashboard components exist inside MainApp, but are not yet part of its public
-  mini-app imports.
-- Do not import provider files, database adapters, or MainApp's internal data
-  files directly. Use the public imports above.
-- If a function is not listed here, check the public entry files before
-  assuming a mini-app can import it.
+- Keep database reads in server queries and writes in Server Actions.
+- Protect admin pages and actions on the server. A hidden navigation item is not a security check.
+- Do not import provider files, database adapters, or MainApp's internal data files directly.
+- If a function or component is not listed here, check the public entry files before assuming a mini-app can import it.
 
 ## Shared UI and theme tokens
 
-MainApp components live in `src/MainApp/ui/` and are exported through `src/MainApp/index.ts`.
+The small shared primitives live in `src/MainApp/ui/` and are exported through `@/MainApp`. The dashboard components live in `src/MainApp/shared/components/` and are exported through the separate `@/MainApp/ui` entry point.
 
 Current shared primitives:
 - `ActionButton`: async loading, spinner, and disabled handling.
