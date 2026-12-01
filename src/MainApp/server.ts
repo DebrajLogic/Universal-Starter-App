@@ -8,7 +8,7 @@ import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { resolveMiniAppIdForCollection } from "@/MainApp/adapters/db";
-import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
+import { markSizeNeedsRecalculation, trackRecordChange, trackRequest, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
 type CollectionFacade = {
   get<T extends BaseRecord>(): Promise<T[]>;
@@ -35,26 +35,21 @@ function recordDatabaseUsage(event: DatabaseUsageEvent & { collection: string })
   });
 }
 
-function recordBytes(record: unknown): number {
-  return Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
-}
-
+// Keep MainApp writes on the same size path as migration writes.
 async function updateTrackedSize(
   provider: DatabaseUsageEvent["provider"],
-  appId: string,
+  collection: string,
   before: BaseRecord | null,
-  after: BaseRecord | null
+  after: BaseRecord | null,
 ) {
   try {
-    await trackSize(
-      provider,
-      appId,
-      (after ? recordBytes(after) : 0) - (before ? recordBytes(before) : 0),
-      (after ? 1 : 0) - (before ? 1 : 0)
-    );
+    await trackRecordChange(provider, collection, before, after);
   } catch (error) {
-    // Keep the real database operation successful, but flag the total for a full repair scan.
-    console.error("[MainApp] Could not update the saved database size.", error);
+    // Keep the real database operation successful and repair the saved total.
+    console.error(
+      "[MainApp] Could not update the saved database size.",
+      error,
+    );
     await markSizeNeedsRecalculation(provider).catch(() => undefined);
   }
 }
@@ -135,7 +130,7 @@ async function runDatabaseOperation<T>(
       ? result as BaseRecord
       : null;
     if (operation === "create" || (operation !== "read" && couldMeasureOldRecord && before)) {
-      await updateTrackedSize(provider, appId, before, after);
+      await updateTrackedSize(provider, collection, before, after);
     } else if ((operation === "update" || operation === "delete") && !couldMeasureOldRecord) {
       await markSizeNeedsRecalculation(provider).catch(() => undefined);
     }
@@ -183,7 +178,7 @@ async function runUpsertOperation<T extends BaseRecord>(collection: string, reco
         ? await resolved.db.update(collection, record.id, validated)
         : await resolved.db.insert(collection, validated);
 
-    if (measured) await updateTrackedSize(provider, appId, before, saved);
+    if (measured) await updateTrackedSize(provider, collection, before, saved);
     else await markSizeNeedsRecalculation(provider).catch(() => undefined);
 
     recordDatabaseUsage({
