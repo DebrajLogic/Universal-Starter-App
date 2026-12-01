@@ -16,30 +16,44 @@ export async function getDatabaseUsageMetrics() {
   // Read saved request history so dashboard metrics survive server restarts.
   const savedUsage = await getUsageData();
   const events = savedUsage.events.filter((event) => event.timestamp >= windowStart);
+  // Keep provider names in one list so every database gets a row.
   const providers = ["local-json", "appwrite", "mongodb"] as const;
+
+  // Split each hour into successful and failed operations for the chart.
   const series = Array.from({ length: 24 }, (_, index) => {
     const start = windowStart + index * 60 * 60 * 1000;
     const end = start + 60 * 60 * 1000;
-    const bucketEvents = events.filter((event) => event.timestamp >= start && event.timestamp < end);
+    const bucketEvents = events.filter((event) =>
+      event.timestamp >= start && event.timestamp < end
+    );
+
     return {
       hour: new Date(start).toLocaleTimeString([], { hour: "numeric" }),
       total: bucketEvents.length,
-      counts: Object.fromEntries(providers.map((provider) => [
-        provider,
-        bucketEvents.filter((event) => event.provider === provider).length,
-      ])) as Record<(typeof providers)[number], number>,
+      successful: bucketEvents.filter((event) => event.ok).length,
+      failed: bucketEvents.filter((event) => !event.ok).length,
     };
   });
 
+  // Calculate average and 95th-percentile time for each database.
   const byDatabase = Object.fromEntries(providers.map((provider) => {
     const matching = events.filter((event) => event.provider === provider);
+    const durations = matching
+      .map((event) => event.durationMs)
+      .sort((first, second) => first - second);
+    const p95Index = Math.max(0, Math.ceil(durations.length * 0.95) - 1);
+
     return [provider, {
       total: matching.length,
       successful: matching.filter((event) => event.ok).length,
       failed: matching.filter((event) => !event.ok).length,
       averageMs: matching.length
-        ? Math.round(matching.reduce((sum, event) => sum + event.durationMs, 0) / matching.length)
+        ? Math.round(
+            matching.reduce((sum, event) => sum + event.durationMs, 0) /
+            matching.length
+          )
         : 0,
+      p95Ms: durations[p95Index] ?? 0,
     }];
   }));
 
@@ -48,12 +62,24 @@ export async function getDatabaseUsageMetrics() {
     events.filter((event) => event.operation === operation).length,
   ]));
 
-  const byApp = Object.entries(
-    events.reduce<Record<string, number>>((totals, event) => {
-      totals[event.appId] = (totals[event.appId] ?? 0) + 1;
-      return totals;
-    }, {})
-  ).map(([appId, total]) => ({ appId, total })).sort((a, b) => b.total - a.total);
+  // Keep app and database together so request counts match storage rows.
+  const appTotals = events.reduce<Record<string, {
+    appId: string;
+    provider: (typeof providers)[number];
+    total: number;
+  }>>((totals, event) => {
+    const key = event.provider + ":" + event.appId;
+    totals[key] ??= {
+      appId: event.appId,
+      provider: event.provider,
+      total: 0,
+    };
+    totals[key].total += 1;
+    return totals;
+  }, {});
+
+  const byApp = Object.values(appTotals)
+    .sort((first, second) => second.total - first.total);
 
   return {
     ok: true as const,
@@ -61,7 +87,17 @@ export async function getDatabaseUsageMetrics() {
     successful: events.filter((event) => event.ok).length,
     failed: events.filter((event) => !event.ok).length,
     averageMs: events.length
-      ? Math.round(events.reduce((sum, event) => sum + event.durationMs, 0) / events.length)
+      ? Math.round(
+          events.reduce((sum, event) => sum + event.durationMs, 0) /
+          events.length
+        )
+      : 0,
+    p95Ms: events.length
+      ? [...events]
+          .map((event) => event.durationMs)
+          .sort((first, second) => first - second)[
+            Math.max(0, Math.ceil(events.length * 0.95) - 1)
+          ] ?? 0
       : 0,
     series,
     byDatabase,
