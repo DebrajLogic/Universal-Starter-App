@@ -104,12 +104,12 @@ function MigrationConfirmSlider({
         aria-valuemax={100}
         aria-valuenow={Math.round(dragPercent)}
         aria-disabled={!canRun}
-        tabIndex={!busy && !loading ? 0 : -1}
-        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && !busy && !loading) updateDragFromPointer(event.clientX); }}
-        onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); onFinishDrag(); }}
+        tabIndex={canRun ? 0 : -1}
+        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId) && canRun) updateDragFromPointer(event.clientX); }}
+        onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); if (canRun) onFinishDrag(); }}
         onPointerCancel={() => setDragPercent(0)}
         onKeyDown={(event) => {
-          if (busy || loading) return;
+          if (!canRun) return;
           if (trackRef.current) setTrackWidth(trackRef.current.getBoundingClientRect().width);
           if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); setDragPercent((value) => Math.min(100, value + 10)); }
           if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); setDragPercent((value) => Math.max(0, value - 10)); }
@@ -117,18 +117,18 @@ function MigrationConfirmSlider({
           if (event.key === "End") setDragPercent(100);
           if ((event.key === "Enter" || event.key === " ") && dragPercent >= 92) { event.preventDefault(); onFinishDrag(); }
         }}
-        className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (busy || loading ? "cursor-not-allowed opacity-50" : "cursor-grab active:cursor-grabbing")}
+        className={"relative h-14 select-none overflow-hidden rounded-full p-1 outline-none ring-offset-2 focus-visible:ring-2 " + (!canRun ? "cursor-not-allowed opacity-40 grayscale" : "cursor-grab active:cursor-grabbing")}
         style={{ backgroundColor: selectedAction.soft, touchAction: "pan-y" }}
       >
         <div className="absolute inset-y-1 left-1 rounded-full transition-[width] duration-75" style={{ width: `${dragPercent > 0 ? 48 + Math.max(0, trackWidth - 56) * dragPercent / 100 : 0}px`, backgroundColor: selectedAction.color, opacity: dragPercent > 0 ? 1 : 0 }}/>
         <div className="absolute inset-0 flex items-center justify-center px-14 text-xs font-semibold transition-opacity" style={{ color: selectedAction.ink, opacity: Math.max(.15, 1 - dragPercent / 65) }}>
           {busy ? "Working…" : `Slide to ${operationLabel}`}
         </div>
-        <div onPointerDown={(event) => { if (busy || loading) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
+        <div onPointerDown={(event) => { if (!canRun) return; event.stopPropagation(); trackRef.current?.setPointerCapture(event.pointerId); updateDragFromPointer(event.clientX); }} className="absolute bottom-1 left-1 top-1 flex w-12 cursor-grab touch-none items-center justify-center rounded-full text-white shadow-md transition-transform duration-75 active:cursor-grabbing" style={{ backgroundColor: selectedAction.color, transform: `translateX(${Math.max(0, trackWidth - 56) * dragPercent / 100}px)` }}>
           <ArrowRight size={20}/>
         </div>
       </div>
-      <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : "Complete the missing database selection, then slide to continue."}</p>
+      <p className="mt-2 text-center text-[10px] text-color_5">{busy ? "Working…" : loading ? "Checking database connections…" : canRun ? "Drag the handle across to start. Release early and it returns to the start." : mode === "delete" ? "Load a connected source database to unlock the slider." : "Load both source and destination databases to unlock the slider."}</p>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-color_5">
         <span>{mode === "delete" ? "Source only" : targetsLength + " destination" + (targetsLength === 1 ? "" : "s")}</span>
         <span>Secure database operation</span>
