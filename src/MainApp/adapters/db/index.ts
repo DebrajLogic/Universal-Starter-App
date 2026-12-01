@@ -4,7 +4,7 @@ import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
 import { db_appwrite, listAppwriteCollections, countAppwriteRecords, canStoreAppwriteRecordId } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb, listMongoCollections, countMongoRecords, canStoreMongoRecordId } from "@/DB/db/db_services/db_mongodb";
 import { localJsonDb, listLocalJsonCollections, getLocalJsonCollectionStats } from "@/MainApp/data/local-db";
-import { markSizeNeedsRecalculation, trackRequest, trackSize, type UsageOperation, type UsageProvider } from "./usage-tracker";
+import { markSizeNeedsRecalculation, trackRecordChange, trackRequest, type UsageOperation, type UsageProvider } from "./usage-tracker";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { validateInsert, validateUpdate } from "@/DB/validation";
 
@@ -35,9 +35,6 @@ export type MainAppDatabaseAdapter = {
  * migration reads and writes in the same usage and size tracking system.
  */
 function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
-  const bytes = (record: unknown) =>
-    Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
-
   async function run<T>(
     collection: string,
     operation: UsageOperation,
@@ -57,11 +54,11 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
       if (operation !== "read") {
         const after = operation === "create" || operation === "update" ? result as BaseRecord : null;
         if (operation === "create" || (measured && before)) {
-          await trackSize(
+          await trackRecordChange(
             key as UsageProvider,
-            appId,
-            (after ? bytes(after) : 0) - (before ? bytes(before) : 0),
-            (after ? 1 : 0) - (before ? 1 : 0)
+            collection,
+            before,
+            after,
           ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
         } else if (!measured) {
           await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
@@ -111,11 +108,11 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
             const saved = await raw.upsert!(collection, record);
             const operation: UsageOperation = before ? "update" : "create";
             if (measured) {
-              await trackSize(
+              await trackRecordChange(
                 key as UsageProvider,
-                appId,
-                bytes(saved) - (before ? bytes(before) : 0),
-                before ? 0 : 1
+                collection,
+                before,
+                saved,
               ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
             } else {
               await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
