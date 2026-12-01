@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import type { LucideIcon } from "lucide-react";
 import {
   Activity,
   ArrowLeft,
@@ -52,7 +53,7 @@ const DATABASE_OPTIONS: Array<{
   key: DatabaseKey;
   label: string;
   description: string;
-  Icon: typeof Database;
+  Icon: LucideIcon;
 }> = [
   { key: "local-json", label: "Local JSON", description: "Local file database", Icon: HardDrive },
   { key: "appwrite", label: "Appwrite Cloud", description: "Hosted database", Icon: Cloud },
@@ -162,7 +163,7 @@ function ServiceSummaryCard({
   title: string;
   value: string;
   detail: string;
-  Icon: typeof Database;
+  Icon: LucideIcon;
   onClick: () => void;
 }) {
   return (
@@ -191,7 +192,7 @@ function QuickAction({
 }: {
   children: ReactNode;
   detail: string;
-  Icon: typeof ExternalLink;
+  Icon: LucideIcon;
   onClick: () => void;
   disabled?: boolean;
 }) {
@@ -553,10 +554,6 @@ export function MiniAppControlCenter({
     notice,
     testResults,
     busy,
-    activeConfigTab,
-    settings,
-    availableDatabases,
-    usage,
   ]);
 
   useEffect(() => {
