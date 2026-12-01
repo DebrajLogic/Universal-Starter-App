@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, AppWindow, ArrowLeftRight, ChartNoAxesCombined,
-  CheckCircle2, CircleAlert, Database, RefreshCw, ShieldCheck,
+  CheckCircle2, CircleAlert, Database, RefreshCw, ShieldCheck, ToggleLeft, ToggleRight,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
