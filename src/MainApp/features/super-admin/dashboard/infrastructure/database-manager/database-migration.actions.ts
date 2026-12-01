@@ -209,7 +209,7 @@ export async function runManagedDatabaseOperation(input: {
     const totalRecords = snapshots.reduce(
       (sum, item) => sum + item.records.length,
       0
-    );
+    ) * targetAdapters.length;
     let processedRecords = 0;
     input.onProgress?.({
       step: 4,
