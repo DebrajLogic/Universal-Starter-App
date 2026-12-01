@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity, AlertTriangle, AppWindow, ArrowLeftRight, ChartNoAxesCombined,
-  CheckCircle2, CircleAlert, Database, RefreshCw, ShieldCheck, ToggleLeft, ToggleRight,
+  CheckCircle2, CircleAlert, Database, Power, PowerOff, RefreshCw, ShieldCheck,
 } from "lucide-react";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import {
@@ -75,48 +75,198 @@ function formatDatabaseBytes(value: number | null | undefined) {
   return size.toFixed(size >= 100 ? 0 : 1) + " " + unit;
 }
 
-// Give each provider card a quick visual read of its saved database size.
-function DatabaseSizeCylinder({
-  bytes,
-  fillLevel,
-}: {
-  bytes: number | null | undefined;
-  fillLevel: number;
-}) {
-  const ready = bytes !== null && bytes !== undefined;
-
-  return (
-    <div
-      className="flex w-[76px] shrink-0 flex-col items-center gap-2"
-      data-inspector-name="SA-DATABASE-MANAGER-SIZE-CYLINDER"
-    >
-      <div
-        className="relative h-[104px] w-[58px] overflow-hidden rounded-[50%] border-[3px] border-color_3 bg-color_2/80 shadow-inner"
-        role="img"
-        aria-label={"Database size " + formatDatabaseBytes(bytes)}
-      >
-        <div
-          className="absolute inset-x-0 bottom-0 rounded-b-[50%]"
-          style={{
-            height: (ready ? fillLevel : 0) + "%",
-            backgroundColor: "#08BBD2",
-            opacity: ready ? 0.82 : 0,
-            transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
-          }}
-        >
-          <div className="absolute -top-1 left-[-3px] h-3 w-[64px] rounded-[50%] border border-white/30 bg-cyan-400" />
-        </div>
-        <div className="pointer-events-none absolute inset-x-2 top-2 h-1.5 rounded-full bg-white/45" />
-      </div>
-      <span className="max-w-full text-center text-lg font-semibold tabular-nums text-cyan-500">
-        {formatDatabaseBytes(bytes)}
-      </span>
-    </div>
-  );
-}
-
 function StatusPill({ children, good = false }: { children: ReactNode; good?: boolean }) {
   return <span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-medium " + (good ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>{children}</span>;
+}
+
+
+type DatabaseProviderCardProps = {
+  name: string;
+  connected: boolean;
+  statusLabel: string;
+  enabled: boolean;
+  assigned: number;
+  recordCount: number;
+  sizeLabel: string;
+  fillPercent: number;
+  testBusy: boolean;
+  toggleBusy: boolean;
+  actionsDisabled: boolean;
+  onTest: () => void;
+  onToggle: () => void;
+  children?: ReactNode;
+};
+
+// Keep the provider name, controls and saved storage size visible in one compact card.
+function DatabaseProviderCard({
+  name,
+  connected,
+  statusLabel,
+  enabled,
+  assigned,
+  recordCount,
+  sizeLabel,
+  fillPercent,
+  testBusy,
+  toggleBusy,
+  actionsDisabled,
+  onTest,
+  onToggle,
+  children,
+}: DatabaseProviderCardProps) {
+  // Clamp saved usage so the liquid can never spill outside the cylinder.
+  const safeFill = Math.min(100, Math.max(0, fillPercent));
+
+  return (
+    <section
+      data-inspector-name="SA-DATABASE-PROVIDER-CARD"
+      className="
+        w-full min-w-0 rounded-lg border-[3px] border-white
+        bg-[#202020] p-4 text-white shadow-sm sm:p-5
+      "
+    >
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_112px] gap-3 sm:gap-5">
+        {/* The left side keeps the database name and actions easy to scan. */}
+        <div className="flex min-w-0 flex-col justify-between gap-5">
+          <div className="min-w-0">
+            <h3 className="
+              break-words text-3xl font-semibold leading-[1.05]
+              tracking-tight text-white sm:text-4xl
+            ">
+              {name}
+            </h3>
+
+            {/* Supporting counts stay visible without competing with the name. */}
+            <div className="mt-5 space-y-2 sm:mt-6">
+              <p className="text-sm font-semibold text-white sm:text-base">
+                {assigned} mini apps connected
+              </p>
+              <p className="text-xs font-medium text-slate-200 sm:text-sm">
+                {formatCount(recordCount)} records
+              </p>
+            </div>
+          </div>
+
+          {/* Large labelled controls make the two database actions easy to use. */}
+          <div className="flex flex-wrap items-end gap-4 sm:gap-6">
+            <button
+              type="button"
+              onClick={onTest}
+              disabled={actionsDisabled}
+              aria-label="Test database connection"
+              className="
+                group flex min-h-[72px] min-w-[76px] flex-col
+                items-center gap-2 rounded-lg text-white
+                transition hover:text-cyan-300
+                disabled:cursor-not-allowed disabled:opacity-40
+              "
+            >
+              <span className="
+                flex h-11 w-11 items-center justify-center
+                rounded-full border-[3px] border-white
+                transition group-hover:border-cyan-300
+              ">
+                <Activity size={23} />
+              </span>
+              <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">
+                {testBusy ? "Testing..." : "Test Connection"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggle}
+              disabled={actionsDisabled}
+              aria-label={enabled ? "Disable database" : "Enable database"}
+              aria-pressed={enabled}
+              className="
+                group flex min-h-[72px] min-w-[76px] flex-col
+                items-center gap-2 rounded-lg text-white
+                transition hover:text-cyan-300
+                disabled:cursor-not-allowed disabled:opacity-40
+              "
+            >
+              <span className="
+                flex h-11 w-11 items-center justify-center
+                rounded-full border-[3px] border-white
+                bg-white text-[#202020]
+                transition group-hover:border-cyan-300
+              ">
+                {enabled ? <Power size={23} /> : <PowerOff size={23} />}
+              </span>
+              <span className="whitespace-nowrap text-[11px] font-semibold sm:text-xs">
+                {toggleBusy ? "Saving..." : `Power ${enabled ? "ON" : "OFF"}`}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* The right side keeps status above one visible storage cylinder. */}
+        <div className="flex min-w-0 flex-col items-center">
+          <div className="flex w-full justify-end">
+            <span className={`
+              whitespace-nowrap rounded-full px-2 py-1
+              text-[9px] font-semibold sm:px-2.5 sm:text-[10px]
+              ${
+                connected
+                  ? "bg-emerald-500/15 text-emerald-400"
+                  : "bg-red-500/15 text-red-400"
+              }
+            `}>
+              {statusLabel}
+            </span>
+          </div>
+
+          {/* The thick white rim and cyan liquid make storage usage easy to see. */}
+          <div
+            data-inspector-name="SA-DATABASE-STORAGE-CYLINDER"
+            className="
+              relative mt-3 h-[132px] w-[62px]
+              overflow-hidden rounded-[50%]
+              border-[5px] border-white bg-[#202020]
+              sm:h-[160px] sm:w-[72px]
+            "
+            role="img"
+            aria-label={`Storage usage: ${sizeLabel}, ${safeFill}%`}
+          >
+            <div
+              className="
+                absolute inset-x-0 bottom-0 rounded-b-[50%]
+                bg-[#08BBD2]
+                transition-all duration-700 ease-in-out
+              "
+              style={{ height: `${safeFill}%` }}
+            />
+
+            {safeFill > 0 && (
+              <div
+                className="
+                  absolute left-1 right-1 rounded-[50%]
+                  bg-cyan-300 transition-all duration-700
+                "
+                style={{
+                  height: "7px",
+                  bottom: `${safeFill}%`,
+                  transform: "translateY(50%)",
+                }}
+              />
+            )}
+          </div>
+
+          {/* The exact saved size sits directly below its cylinder. */}
+          <p className="
+            mt-3 whitespace-nowrap text-center text-xl
+            font-semibold leading-none tracking-tight
+            tabular-nums text-[#08BBD2] sm:text-2xl
+          ">
+            {sizeLabel}
+          </p>
+        </div>
+      </div>
+
+      {children}
+    </section>
+  );
 }
 
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -448,109 +598,38 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
             const isActive = item.key === activeDatabase;
 
             return (
-              <section
-                key={item.key}
-                data-inspector-name="SA-DATABASE-PROVIDER-CARD"
-                className={
-                  "min-w-0 rounded-xl border bg-color_1 p-4 shadow-sm transition " +
-                  (isActive
-                    ? "border-color_6/50 ring-1 ring-color_6/15"
-                    : "border-color_3 hover:border-color_5/60")
+              <DatabaseProviderCard
+                name={item.name}
+                connected={connected}
+                statusLabel={
+                  !enabled
+                    ? "Disabled"
+                    : item.connected
+                      ? "Connected"
+                      : "Not connected"
                 }
+                enabled={enabled}
+                assigned={assigned}
+                recordCount={item.recordCount}
+                sizeLabel={formatDatabaseBytes(sizeBytes)}
+                fillPercent={
+                  sizeBytes === null || sizeBytes === undefined ? 0 : fillLevel
+                }
+                testBusy={busy === "test:" + item.key}
+                toggleBusy={busy === item.key}
+                actionsDisabled={
+                  busy !== "" ||
+                  !item.configured ||
+                  (!enabled && item.key === activeDatabase)
+                }
+                onTest={() => void testDatabase(item.key)}
+                onToggle={() => void toggleDatabase(item.key)}
               >
-                {/* ========================================================================= */}
-                {/* DATABASE CONTROL PANEL (Keeps the name, stats, controls and size in one compact view) */}
-                {/* ========================================================================= */}
-                <div className="flex min-w-0 items-stretch gap-3 sm:gap-4">
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <h3 className="min-w-0 truncate text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
-                        {item.name}
-                      </h3>
-                      <span className="shrink-0">
-                        <StatusPill good={connected}>
-                          {!enabled
-                            ? "Disabled"
-                            : item.connected
-                              ? "Connected"
-                              : "Not connected"}
-                        </StatusPill>
-                      </span>
-                    </div>
-
-                    <div className="mt-2 space-y-1">
-                      <p className="text-sm font-semibold text-color_4">
-                        {assigned} mini apps assigned
-                      </p>
-                      <p className="text-xs tabular-nums text-color_5">
-                        {formatCount(item.recordCount)} records
-                      </p>
-                    </div>
-
-                    {/* Large icon controls stay easy to spot and tap. */}
-                    <div className="mt-auto flex items-end gap-5 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => void testDatabase(item.key)}
-                        disabled={busy !== "" || !item.configured}
-                        aria-label="Test database connection"
-                        className="group/test inline-flex min-h-[76px] min-w-[82px] flex-col items-center justify-end gap-1.5 text-color_4 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-color_4 bg-color_1 transition group-hover/test:bg-color_2">
-                          <Activity size={22} />
-                        </span>
-                        <span className="text-center text-[11px] font-semibold leading-tight">
-                          {busy === "test:" + item.key
-                            ? "Testing…"
-                            : "Test connection"}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void toggleDatabase(item.key)}
-                        disabled={
-                          busy !== "" ||
-                          (!item.configured && !enabled) ||
-                          (!enabled && item.key === activeDatabase)
-                        }
-                        aria-label={
-                          enabled ? "Disable database" : "Enable database"
-                        }
-                        className="group/power inline-flex min-h-[76px] min-w-[82px] flex-col items-center justify-end gap-1.5 text-color_4 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-color_6 text-white shadow-sm transition group-hover/power:scale-105">
-                          {enabled ? (
-                            <ToggleRight size={27} />
-                          ) : (
-                            <ToggleLeft size={27} />
-                          )}
-                        </span>
-                        <span className="text-center text-[11px] font-semibold leading-tight">
-                          {busy === item.key
-                            ? "Saving…"
-                            : enabled
-                              ? "Power ON"
-                              : "Power OFF"}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* One tall cylinder shows saved storage size on the right. */}
-                  <div className="flex w-[76px] shrink-0 items-center justify-center">
-                    <DatabaseSizeCylinder
-                      bytes={sizeBytes}
-                      fillLevel={fillLevel}
-                    />
-                  </div>
-                </div>
-
-                {/* Warnings and test results appear only when they need attention. */}
+                {/* Keep active-provider warnings and test feedback below the controls. */}
                 {(isActive || (assigned > 0 && !enabled) || test) && (
-                  <div className="mt-3 space-y-2 border-t border-color_3 pt-3">
+                  <div className="mt-4 space-y-2 border-t border-white/15 pt-3">
                     {isActive && (
-                      <p className="flex items-center gap-2 text-xs font-medium text-color_4">
+                      <p className="flex items-center gap-2 text-xs font-medium text-slate-200">
                         <ShieldCheck size={14} className="shrink-0" />
                         Active database for MainApp
                       </p>
@@ -568,7 +647,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                         role="status"
                         className={
                           "flex items-start gap-1.5 text-xs " +
-                          (test.ok ? "text-emerald-600" : "text-red-600")
+                          (test.ok ? "text-emerald-400" : "text-red-400")
                         }
                       >
                         {test.ok ? (
@@ -587,7 +666,8 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                     )}
                   </div>
                 )}
-              </section>
+              </DatabaseProviderCard>
+            );
             );
           })}
         </div>
