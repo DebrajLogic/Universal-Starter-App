@@ -349,10 +349,15 @@ export function MiniAppDatabases({
                 data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-CARD"
               >
                 {/* ========================================================================= */}
-                {/* APP IDENTITY (Give the app name and connection state their own clear row) */}
+                {/* APP IDENTITY (Name and connection state)                                 */}
                 {/* ========================================================================= */}
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-extrabold tracking-[0.2em] text-color_5">
+                  <span
+                    className={
+                      "text-[11px] font-extrabold tracking-[0.2em] " +
+                      "text-color_5"
+                    }
+                  >
                     MINI-APP
                   </span>
                   <StatusPill good={!blocked}>
@@ -360,18 +365,28 @@ export function MiniAppDatabases({
                   </StatusPill>
                 </div>
 
-                <h3 className="mt-3 break-words text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
+                <h3
+                  className={
+                    "mt-3 break-words text-xl font-bold tracking-tight " +
+                    "text-color_4 sm:text-2xl"
+                  }
+                >
                   {app.name}
                 </h3>
 
                 {/* ========================================================================= */}
-                {/* DATABASE ASSIGNMENT (Keep the active provider easy to see and change)    */}
+                {/* DATABASE ASSIGNMENT (Show the active provider)                           */}
                 {/* ========================================================================= */}
                 <section
                   className="mt-5 border-t border-color_3 pt-4"
                   data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-SECTION"
                 >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-color_5">
+                  <p
+                    className={
+                      "text-[10px] font-semibold uppercase " +
+                      "tracking-[0.16em] text-color_5"
+                    }
+                  >
                     Assigned database
                   </p>
                   <div className="relative mt-2">
@@ -385,19 +400,32 @@ export function MiniAppDatabases({
                 </section>
 
                 {/* ========================================================================= */}
-                {/* STORAGE PANEL (Separate the saved size from the capsule visual)          */}
+                {/* STORAGE PANEL (Keep the size and capsule separate)                      */}
                 {/* ========================================================================= */}
                 <section
-                  className="mt-4 flex min-w-0 items-center justify-between gap-4 rounded-xl border border-color_3 bg-color_2/50 p-4"
+                  className={
+                    "mt-4 flex min-w-0 items-center justify-between gap-4 " +
+                    "rounded-xl border border-color_3 bg-color_2/50 p-4"
+                  }
                   aria-label={app.name + " storage usage"}
                   data-inspector-name="SA-MINI-APP-STORAGE-PANEL"
                 >
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-xs font-medium text-color_5">
+                    <p
+                      className={
+                        "flex items-center gap-2 text-xs font-medium " +
+                        "text-color_5"
+                      }
+                    >
                       <HardDrive size={14} aria-hidden="true" />
                       Storage used
                     </p>
-                    <p className="mt-2 break-words text-xl font-semibold tabular-nums text-color_4 sm:text-2xl">
+                    <p
+                      className={
+                        "mt-2 break-words text-xl font-semibold " +
+                        "tabular-nums text-color_4 sm:text-2xl"
+                      }
+                    >
                       {formatStorageBytes(appStorageBytes)}
                     </p>
                     <p className="mt-2 max-w-[15rem] text-[11px] leading-5 text-color_5">
@@ -405,10 +433,14 @@ export function MiniAppDatabases({
                     </p>
                   </div>
 
-                  {/* Keep the capsule tall and simple, with the percentage inside. */}
+                  {/* Keep the capsule tall, with the percentage inside. */}
                   <div className="flex shrink-0 flex-col items-center gap-2">
                     <div
-                      className="relative h-32 w-14 overflow-hidden rounded-full border-2 border-color_5/50 bg-color_3/50 p-1 shadow-inner sm:h-36 sm:w-16"
+                      className={
+                        "relative h-32 w-14 overflow-hidden rounded-full " +
+                        "border-2 border-color_5/50 bg-color_3/50 p-1 " +
+                        "shadow-inner sm:h-36 sm:w-16"
+                      }
                       role="img"
                       aria-label={
                         "Storage used: " +
@@ -424,18 +456,32 @@ export function MiniAppDatabases({
                       data-inspector-name="SA-MINI-APP-STORAGE-CAPSULE"
                     >
                       <div
-                        className="absolute inset-x-1 bottom-1 rounded-full bg-color_6/75 transition-all duration-500"
+                        className={
+                          "absolute inset-x-1 bottom-1 rounded-full " +
+                          "bg-color_6/75 transition-all duration-500"
+                        }
                         style={{ height: storagePercent + "%" }}
                       />
-                      <div className="absolute inset-x-2 top-2 h-1.5 rounded-full bg-color_2/70" />
-                      <span className="absolute inset-0 z-10 flex items-center justify-center text-xs font-bold tabular-nums text-white drop-shadow sm:text-sm">
+                      <div
+                        className={
+                          "absolute inset-x-2 top-2 h-1.5 rounded-full " +
+                          "bg-color_2/70"
+                        }
+                      />
+                      <span
+                        className={
+                          "absolute inset-0 z-10 flex items-center " +
+                          "justify-center text-xs font-bold tabular-nums " +
+                          "text-white drop-shadow sm:text-sm"
+                        }
+                      >
                         {appStorageBytes === null ? "—" : storagePercent + "%"}
                       </span>
                     </div>
                   </div>
                 </section>
 
-                {/* Show a clear warning when the assigned provider cannot be used. */}
+                {/* Show a warning when the assigned provider cannot be used. */}
                 {blocked && (
                   <div className="mt-4">
                     <Notice danger>
@@ -449,7 +495,11 @@ export function MiniAppDatabases({
 
                 {/* Show progress while the existing save action is running. */}
                 {saving && (
-                  <p className="mt-3 flex items-center gap-2 text-xs text-color_5">
+                  <p
+                    className={
+                      "mt-3 flex items-center gap-2 text-xs text-color_5"
+                    }
+                  >
                     <LoaderCircle
                       size={13}
                       className="animate-spin"
