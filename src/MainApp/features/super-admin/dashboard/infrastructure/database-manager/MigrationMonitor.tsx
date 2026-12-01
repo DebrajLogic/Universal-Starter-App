@@ -17,7 +17,9 @@ import type { DatabaseKey } from "@/MainApp/shared/db-migration.actions";
 import type {
   ManagedDatabaseOperationResult,
   ManagedMigrationMode,
+  MigrationProgress,
 } from "./database-migration.actions";
+import MigrationStatus from "./MigrationStatus";
 
 const ACTIONS: Array<{ id: ManagedMigrationMode; label: string }> = [
   { id: "copy", label: "Copy" },
@@ -38,6 +40,7 @@ function formatCount(value: number) {
 
 export type MigrationMonitorProps = {
   busy: boolean;
+  progress: MigrationProgress | null;
   error: string;
   result: ManagedDatabaseOperationResult | null;
   mode: ManagedMigrationMode;
@@ -51,6 +54,7 @@ export type MigrationMonitorProps = {
 
 export default function MigrationMonitor({
   busy,
+  progress,
   error,
   result,
   mode,
@@ -282,9 +286,7 @@ export default function MigrationMonitor({
       ) : null}
 
       {busy ? (
-        <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-500/5 px-3 py-2.5 text-xs text-blue-600 dark:text-blue-400">
-          <LoaderCircle size={14} className="animate-spin shrink-0"/> Operation is running. Waiting for the database to finish…
-        </div>
+        <MigrationStatus progress={progress} running={busy}/>
       ) : (
         <div className="mb-4 min-w-0">{confirmControl}</div>
       )}
