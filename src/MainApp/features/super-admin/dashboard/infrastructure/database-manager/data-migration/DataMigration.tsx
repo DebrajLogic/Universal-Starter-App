@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import MigrationStudio from "./MigrationStudio";
+import MigrationStudio from "./components/MigrationStudio";
 
 // Keep migration controls and their live monitor in the migration feature folder.
 export function DataMigration({
