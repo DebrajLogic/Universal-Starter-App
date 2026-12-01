@@ -87,28 +87,28 @@ function DatabaseSizeCylinder({
 
   return (
     <div
-      className="flex w-[58px] shrink-0 flex-col items-center gap-1"
+      className="flex w-[76px] shrink-0 flex-col items-center gap-2"
       data-inspector-name="SA-DATABASE-MANAGER-SIZE-CYLINDER"
     >
       <div
-        className="relative h-[58px] w-[34px] overflow-hidden rounded-[18px] border border-color_3 bg-color_2/80 shadow-inner"
+        className="relative h-[104px] w-[58px] overflow-hidden rounded-[50%] border-[3px] border-color_3 bg-color_2/80 shadow-inner"
         role="img"
         aria-label={"Database size " + formatDatabaseBytes(bytes)}
       >
         <div
-          className="absolute inset-x-0 bottom-0 rounded-b-[16px]"
+          className="absolute inset-x-0 bottom-0 rounded-b-[50%]"
           style={{
             height: (ready ? fillLevel : 0) + "%",
-            backgroundColor: "#3B82F6",
+            backgroundColor: "#08BBD2",
             opacity: ready ? 0.82 : 0,
             transition: "height 900ms cubic-bezier(.22,1,.36,1), opacity 300ms ease",
           }}
         >
-          <div className="absolute -top-1 left-[-3px] h-2 w-10 rounded-[50%] border border-white/30 bg-blue-500" />
+          <div className="absolute -top-1 left-[-3px] h-3 w-[64px] rounded-[50%] border border-white/30 bg-cyan-400" />
         </div>
-        <div className="pointer-events-none absolute inset-x-1 top-1 h-1 rounded-full bg-white/35" />
+        <div className="pointer-events-none absolute inset-x-2 top-2 h-1.5 rounded-full bg-white/45" />
       </div>
-      <span className="max-w-full text-center text-[10px] font-bold tabular-nums text-color_4">
+      <span className="max-w-full text-center text-lg font-semibold tabular-nums text-cyan-500">
         {formatDatabaseBytes(bytes)}
       </span>
     </div>
@@ -429,7 +429,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
       {notice && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-sm text-emerald-700 dark:text-emerald-300">{notice}</div>}
       {error && <Notice danger>{error}</Notice>}
       {loading ? <Panel>Loading database connections…</Panel> : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
           {inventory.map((item) => {
             const enabled = available.includes(item.key);
             const assigned = assignedCount(item.key);
@@ -452,98 +452,141 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
                 key={item.key}
                 data-inspector-name="SA-DATABASE-PROVIDER-CARD"
                 className={
-                  "group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-color_1 shadow-sm transition " +
+                  "min-w-0 rounded-xl border bg-color_1 p-4 shadow-sm transition " +
                   (isActive
                     ? "border-color_6/50 ring-1 ring-color_6/15"
-                    : "border-color_3 hover:border-color_5/60 hover:shadow-md")
+                    : "border-color_3 hover:border-color_5/60")
                 }
               >
-                <div className="flex items-start justify-between gap-3 border-b border-color_3 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-color_2 text-color_4">
-                      <Database size={21} />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-bold text-color_4">{item.name}</h3>
-                      <p className="mt-1 text-xs text-color_5">
-                        {item.configured ? item.detail : "Provider credentials are missing."}
+                {/* ========================================================================= */}
+                {/* DATABASE CONTROL PANEL (Keeps the name, stats, controls and size in one compact view) */}
+                {/* ========================================================================= */}
+                <div className="flex min-w-0 items-stretch gap-3 sm:gap-4">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <h3 className="min-w-0 truncate text-xl font-bold tracking-tight text-color_4 sm:text-2xl">
+                        {item.name}
+                      </h3>
+                      <span className="shrink-0">
+                        <StatusPill good={connected}>
+                          {!enabled
+                            ? "Disabled"
+                            : item.connected
+                              ? "Connected"
+                              : "Not connected"}
+                        </StatusPill>
+                      </span>
+                    </div>
+
+                    <div className="mt-2 space-y-1">
+                      <p className="text-sm font-semibold text-color_4">
+                        {assigned} mini apps assigned
+                      </p>
+                      <p className="text-xs tabular-nums text-color_5">
+                        {formatCount(item.recordCount)} records
                       </p>
                     </div>
-                  </div>
-                  <StatusPill good={connected}>
-                    {!enabled ? "Disabled" : item.connected ? "Connected" : "Not connected"}
-                  </StatusPill>
-                </div>
 
-                <div className="flex flex-1 flex-col gap-3 p-3 sm:p-4">
-                  <div className="flex items-center justify-center rounded-xl bg-color_2/50 py-2">
+                    {/* Large icon controls stay easy to spot and tap. */}
+                    <div className="mt-auto flex items-end gap-5 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => void testDatabase(item.key)}
+                        disabled={busy !== "" || !item.configured}
+                        aria-label="Test database connection"
+                        className="group/test inline-flex min-h-[76px] min-w-[82px] flex-col items-center justify-end gap-1.5 text-color_4 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-color_4 bg-color_1 transition group-hover/test:bg-color_2">
+                          <Activity size={22} />
+                        </span>
+                        <span className="text-center text-[11px] font-semibold leading-tight">
+                          {busy === "test:" + item.key
+                            ? "Testing…"
+                            : "Test connection"}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void toggleDatabase(item.key)}
+                        disabled={
+                          busy !== "" ||
+                          (!item.configured && !enabled) ||
+                          (!enabled && item.key === activeDatabase)
+                        }
+                        aria-label={
+                          enabled ? "Disable database" : "Enable database"
+                        }
+                        className="group/power inline-flex min-h-[76px] min-w-[82px] flex-col items-center justify-end gap-1.5 text-color_4 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-color_6 text-white shadow-sm transition group-hover/power:scale-105">
+                          {enabled ? (
+                            <ToggleRight size={27} />
+                          ) : (
+                            <ToggleLeft size={27} />
+                          )}
+                        </span>
+                        <span className="text-center text-[11px] font-semibold leading-tight">
+                          {busy === item.key
+                            ? "Saving…"
+                            : enabled
+                              ? "Power ON"
+                              : "Power OFF"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* One tall cylinder shows saved storage size on the right. */}
+                  <div className="flex w-[76px] shrink-0 items-center justify-center">
                     <DatabaseSizeCylinder
                       bytes={sizeBytes}
                       fillLevel={fillLevel}
                     />
                   </div>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-color_3 p-3">
-                      <p className="text-[11px] text-color_5">Mini-apps assigned</p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums text-color_4">
-                        {assigned}
+                {/* Warnings and test results appear only when they need attention. */}
+                {(isActive || (assigned > 0 && !enabled) || test) && (
+                  <div className="mt-3 space-y-2 border-t border-color_3 pt-3">
+                    {isActive && (
+                      <p className="flex items-center gap-2 text-xs font-medium text-color_4">
+                        <ShieldCheck size={14} className="shrink-0" />
+                        Active database for MainApp
                       </p>
-                    </div>
-                    <div className="rounded-xl border border-color_3 p-3">
-                      <p className="text-[11px] text-color_5">Records detected</p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums text-color_4">
-                        {formatCount(item.recordCount)}
+                    )}
+
+                    {assigned > 0 && !enabled && (
+                      <Notice danger>
+                        {assigned} mini-app(s) still point to this database.
+                        They remain assigned until you manually reassign them.
+                      </Notice>
+                    )}
+
+                    {test && (
+                      <p
+                        role="status"
+                        className={
+                          "flex items-start gap-1.5 text-xs " +
+                          (test.ok ? "text-emerald-600" : "text-red-600")
+                        }
+                      >
+                        {test.ok ? (
+                          <CheckCircle2
+                            size={14}
+                            className="mt-0.5 shrink-0"
+                          />
+                        ) : (
+                          <CircleAlert
+                            size={14}
+                            className="mt-0.5 shrink-0"
+                          />
+                        )}
+                        {test.message}
                       </p>
-                    </div>
+                    )}
                   </div>
-
-                  {isActive && (
-                    <div className="flex items-center gap-2 rounded-lg border border-color_6/30 bg-color_6/5 px-3 py-2 text-xs font-medium text-color_4">
-                      <ShieldCheck size={14} className="shrink-0" />
-                      Active database for MainApp
-                    </div>
-                  )}
-
-                  {assigned > 0 && !enabled && (
-                    <Notice danger>
-                      {assigned} mini-app(s) still point to this database. They remain assigned and show a warning until you manually reassign them.
-                    </Notice>
-                  )}
-
-                  {test && (
-                    <p
-                      role="status"
-                      className={"flex items-start gap-1.5 text-xs " + (test.ok ? "text-emerald-600" : "text-red-600")}
-                    >
-                      {test.ok
-                        ? <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
-                        : <CircleAlert size={14} className="mt-0.5 shrink-0" />}
-                      {test.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="mt-auto flex flex-col gap-2 border-t border-color_3 bg-color_2/30 p-4 sm:flex-row sm:p-5">
-                  <button
-                    type="button"
-                    onClick={() => void testDatabase(item.key)}
-                    disabled={busy !== "" || !item.configured}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-color_3 bg-color_1 px-3 py-2.5 text-xs font-semibold text-color_4 transition hover:bg-color_2 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Activity size={14} />
-                    {busy === "test:" + item.key ? "Testing…" : "Test connection"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void toggleDatabase(item.key)}
-                    disabled={busy !== "" || (!item.configured && !enabled) || (!enabled && item.key === activeDatabase)}
-                    className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-color_6 px-3 py-2.5 text-xs font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    {enabled ? <ToggleRight size={15} /> : <ToggleLeft size={15} />}
-                    {busy === item.key ? "Saving…" : enabled ? "Disable database" : "Enable database"}
-                  </button>
-                </div>
+                )}
               </section>
             );
           })}
