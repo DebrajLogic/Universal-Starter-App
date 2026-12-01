@@ -53,17 +53,17 @@ export async function createResource(data: unknown) {
 
 // Update only fields the editor is allowed to change.
 export async function updateResource(id: string, data: unknown) {
-  await requireAdmin();
+  const user = await requireAdmin();
   if (!id) throw new Error("Choose a resource first.");
 
   const parsed = ResourceUpdateSchema.safeParse(data);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
 
-  const previous = await db.getById<Record<string, unknown>>("content", id);
+  const previous = await db.getById<{ id: string } & Record<string, unknown>>("content", id);
   if (previous) {
     await db.insert("content_revisions", {
       contentId: id,
-      savedBy: (await auth.getCurrentUser())?.id || "admin",
+      savedBy: user.id,
       snapshot: previous,
       savedAt: new Date().toISOString(),
     });

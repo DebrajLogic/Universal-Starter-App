@@ -65,6 +65,7 @@ export function ResourceDetailView({
   const [readingMode, setReadingMode] = useState(false);
   const [textScale, setTextScale] = useState(100);
   const lastSavedProgress = useRef(initialProgressPercent);
+  const articleBodyRef = useRef<HTMLDivElement>(null);
 
   // Build a short reading guide from the headings in the resource body.
   const headings = getResourceHeadings(resource.body);
@@ -73,8 +74,10 @@ export function ResourceDetailView({
   useEffect(() => {
     if (initialProgressPercent > 0 && initialProgressPercent < 100) {
       const restore = window.setTimeout(() => {
-        const available = document.documentElement.scrollHeight - window.innerHeight;
-        window.scrollTo({ top: available * initialProgressPercent / 100, behavior: "auto" });
+        const body = articleBodyRef.current;
+        if (!body) return;
+        const available = Math.max(0, body.offsetHeight - window.innerHeight);
+        window.scrollTo({ top: body.offsetTop + available * initialProgressPercent / 100, behavior: "auto" });
       }, 250);
       return () => window.clearTimeout(restore);
     }
@@ -87,8 +90,11 @@ export function ResourceDetailView({
     const trackProgress = () => {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
-        const available = document.documentElement.scrollHeight - window.innerHeight;
-        const next = available > 0 ? Math.min(100, Math.round(window.scrollY / available * 100)) : 0;
+        const body = articleBodyRef.current;
+        if (!body) return;
+        const available = Math.max(0, body.offsetHeight - window.innerHeight);
+        const relativeScroll = Math.max(0, window.scrollY - body.offsetTop);
+        const next = available > 0 ? Math.min(100, Math.round(relativeScroll / available * 100)) : 0;
         setProgressPercent(next);
         if (Math.abs(next - lastSavedProgress.current) >= 5 || next === 100) {
           lastSavedProgress.current = next;
@@ -276,7 +282,7 @@ export function ResourceDetailView({
                 <button type="button" onClick={() => setReadingMode((value) => !value)} className="rounded-lg border border-color_3 px-3 py-1.5 text-xs font-semibold">{readingMode ? "Exit focus" : "Focus mode"}</button>
               </div>
             </div>
-            <div className={readingMode ? "mx-auto mt-7 max-w-2xl" : "mt-7"} style={{ fontSize: textScale + "%" }}>
+            <div ref={articleBodyRef} className={readingMode ? "mx-auto mt-7 max-w-2xl" : "mt-7"} style={{ fontSize: textScale + "%" }}>
               <ResourceMarkdown body={resource.body || resource.description || "This resource is ready to explore."} />
             </div>
 

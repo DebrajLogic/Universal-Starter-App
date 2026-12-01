@@ -446,10 +446,12 @@ export function ResourceEditor({
                 <p className="mt-1 text-xs text-color_5">Earlier versions are kept before each update.</p>
                 <div className="mt-3 space-y-3">
                   {revisions.map((revision) => (
-                    <div key={revision.id} className="border-t border-color_3 pt-3">
-                      <p className="text-xs font-semibold">{String(revision.snapshot.title || "Previous version")}</p>
+                    <details key={revision.id} className="border-t border-color_3 pt-3">
+                      <summary className="cursor-pointer text-xs font-semibold">{String(revision.snapshot.title || "Previous version")}</summary>
                       <p className="mt-1 text-[11px] text-color_5">{revision.savedAt ? new Date(revision.savedAt).toLocaleString() : "Saved earlier"}</p>
-                    </div>
+                      <p className="mt-2 text-xs leading-5 text-color_5">{String(revision.snapshot.description || "No description in this version.")}</p>
+                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-color_1 p-3 text-xs leading-5">{String(revision.snapshot.body || "No body content in this version.")}</pre>
+                    </details>
                   ))}
                 </div>
               </section>
