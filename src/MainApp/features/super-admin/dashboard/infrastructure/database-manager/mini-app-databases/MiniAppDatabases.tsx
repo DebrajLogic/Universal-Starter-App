@@ -375,42 +375,14 @@ export function MiniAppDatabases({
                 </h3>
 
                 {/* ======================================================== */}
-                {/* DATABASE ASSIGNMENT (Show the active provider)           */}
+                {/* STORAGE USAGE (Compare every app with one compact bar)  */}
                 {/* ======================================================== */}
                 <section
                   className="mt-5 border-t border-color_3 pt-4"
-                  data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-SECTION"
-                >
-                  <p
-                    className={
-                      "text-[10px] font-semibold uppercase " +
-                      "tracking-[0.16em] text-color_5"
-                    }
-                  >
-                    Assigned database
-                  </p>
-                  <div className="relative mt-2">
-                    <DatabaseDropdown
-                      value={assigned}
-                      options={databaseOptions}
-                      disabled={saving}
-                      onSelect={(database) => onAssign(appId, database)}
-                    />
-                  </div>
-                </section>
-
-                {/* ======================================================== */}
-                {/* STORAGE PANEL (Keep the size and capsule separate)       */}
-                {/* ======================================================== */}
-                <section
-                  className={
-                    "mt-4 flex min-w-0 items-center justify-between gap-4 " +
-                    "rounded-xl border border-color_3 bg-color_2/50 p-4"
-                  }
                   aria-label={app.name + " storage usage"}
                   data-inspector-name="SA-MINI-APP-STORAGE-PANEL"
                 >
-                  <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-3">
                     <p
                       className={
                         "flex items-center gap-2 text-xs font-medium " +
@@ -422,71 +394,57 @@ export function MiniAppDatabases({
                     </p>
                     <p
                       className={
-                        "mt-2 break-words text-xl font-semibold " +
-                        "tabular-nums text-color_4 sm:text-2xl"
+                        "shrink-0 text-sm font-semibold tabular-nums " +
+                        "text-color_4"
                       }
                     >
                       {formatStorageBytes(appStorageBytes)}
                     </p>
-                    <p
-                      className={
-                        "mt-2 max-w-[15rem] text-[11px] leading-5 " +
-                        "text-color_5"
-                      }
-                    >
-                      Relative to the mini-app using the most storage
-                    </p>
                   </div>
 
-                  {/* Keep the capsule tall, with the percentage inside. */}
-                  <div className="flex shrink-0 flex-col items-center gap-2">
+                  {/* Keep the amount and percentage easy to compare at a glance. */}
+                  <div className="mt-3 flex items-center gap-3">
                     <div
                       className={
-                        "relative h-32 w-14 overflow-hidden rounded-full " +
-                        "border-2 border-color_5/50 bg-color_3/50 p-1 " +
-                        "shadow-inner sm:h-36 sm:w-16"
+                        "h-2.5 min-w-0 flex-1 overflow-hidden rounded-full " +
+                        "bg-color_3"
                       }
-                      role="img"
-                      aria-label={
-                        "Storage used: " +
-                        (appStorageBytes === null
+                      role="progressbar"
+                      aria-label={app.name + " relative storage usage"}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={appStorageBytes === null ? 0 : storagePercent}
+                      aria-valuetext={
+                        appStorageBytes === null
                           ? "Not calculated"
-                          : formatStorageBytes(appStorageBytes)) +
-                        (storagePercent
-                          ? ", " +
-                            storagePercent +
-                            "% relative to the largest mini-app"
-                          : "")
+                          : storagePercent + "% of the largest mini-app"
                       }
-                      data-inspector-name="SA-MINI-APP-STORAGE-CAPSULE"
+                      data-inspector-name="SA-MINI-APP-STORAGE-PROGRESS"
                     >
                       <div
                         className={
-                          "absolute inset-x-1 bottom-1 rounded-full " +
-                          "bg-color_6/75 transition-all duration-500"
+                          "h-full rounded-full bg-color_6 " +
+                          "transition-all duration-500"
                         }
-                        style={{ height: storagePercent + "%" }}
+                        style={{ width: storagePercent + "%" }}
                       />
-                      <div
-                        className={
-                          "absolute inset-x-2 top-2 h-1.5 rounded-full " +
-                          "bg-color_2/70"
-                        }
-                      />
-                      <span
-                        className={
-                          "absolute inset-0 z-10 flex items-center " +
-                          "justify-center text-xs font-bold tabular-nums " +
-                          "text-white drop-shadow sm:text-sm"
-                        }
-                      >
-                        {appStorageBytes === null ? "—" : storagePercent + "%"}
-                      </span>
                     </div>
+                    <span
+                      className={
+                        "w-10 shrink-0 text-right text-xs font-bold " +
+                        "tabular-nums text-color_4"
+                      }
+                    >
+                      {appStorageBytes === null ? "—" : storagePercent + "%"}
+                    </span>
                   </div>
+
+                  <p className="mt-2 text-[10px] text-color_5">
+                    Compared with the mini-app using the most storage
+                  </p>
                 </section>
 
-                {/* Warn when the assigned provider cannot be used. */}
+                {/* Warn before the selector when its current provider is unavailable. */}
                 {blocked && (
                   <div className="mt-4">
                     <Notice danger>
@@ -498,21 +456,28 @@ export function MiniAppDatabases({
                   </div>
                 )}
 
-                {/* Show progress while the existing save action is running. */}
-                {saving && (
+                {/* ======================================================== */}
+                {/* DATABASE PICKER (Keep the change action at the bottom)   */}
+                {/* ======================================================== */}
+                <section
+                  className="mt-4 border-t border-color_3 pt-4"
+                  data-inspector-name="SA-MINI-APP-DATABASE-ASSIGNMENT-SECTION"
+                >
                   <p
                     className={
-                      "mt-3 flex items-center gap-2 text-xs text-color_5"
+                      "mb-2 text-[10px] font-semibold uppercase " +
+                      "tracking-[0.16em] text-color_5"
                     }
                   >
-                    <LoaderCircle
-                      size={13}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                    Saving this assignment…
+                    Assigned database
                   </p>
-                )}
+                  <DatabaseDropdown
+                    value={assigned}
+                    options={databaseOptions}
+                    disabled={saving}
+                    onSelect={(database) => onAssign(appId, database)}
+                  />
+                </section>
               </article>
             );
           })}
