@@ -104,3 +104,18 @@ export async function updateMiniAppRuntimeSettings(
     return { ok: true as const, settings };
   } catch (error) { return toActionError(error, "Could not update mini-app settings."); }
 }
+
+/** Verify the shared Local JSON Auth service through the current admin session. */
+export async function testMiniAppAuthConnection(appId: string) {
+  try {
+    const user = await requireAdmin();
+    if (!MINI_APP_SWITCHES[appId]) throw new Error("Unknown mini-app.");
+    return {
+      ok: true as const,
+      provider: "local_session" as const,
+      message: "MainApp Local JSON Auth accepted the current " + user.role.replace("_", " ") + " session.",
+    };
+  } catch (error) {
+    return toActionError(error, "Could not verify the authentication service.");
+  }
+}
