@@ -478,33 +478,184 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
 
   const canInteract = !busy && !loading;
 
-  const scopeControl = (
-    <div ref={scopePickerRef} tabIndex={-1} className={"mb-4 mt-3 rounded-xl border p-3 outline-none transition-colors " + (missingSelection === "scope" ? "migration-missing border-red-500/40" : "border-color_3 bg-color_2/60")}>
-      <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-color_5">Choose what to migrate</label>
-      <div className="relative">
-        <button type="button" aria-haspopup="listbox" aria-expanded={scopePickerOpen} disabled={busy} onClick={() => setScopePickerOpen((open) => !open)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-color_3 bg-color_1 px-3.5 py-3 text-left text-xs font-semibold text-color_4 shadow-sm transition hover:border-color_5 focus:outline-none focus:ring-2 focus:ring-color_6/20 disabled:opacity-60">
-          <span className="flex min-w-0 items-center gap-2.5"><Layers size={15} className="shrink-0 text-color_5"/><span className="truncate">{scopeType === "all" ? "Full database" : scopeType === "app" && appId ? (MINI_APP_SWITCHES[appId]?.name ?? appId) : "Select database or mini-app…"}</span></span>
-          <ChevronDown size={15} className={"shrink-0 text-color_5 transition-transform " + (scopePickerOpen ? "rotate-180" : "")}/>
-        </button>
-        {scopePickerOpen && (
-          <div role="listbox" aria-label="Choose migration scope" className="absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
-            <button type="button" role="option" aria-selected={scopeType === "all"} onClick={() => { setScopeType("all"); setAppId(""); setScopePickerOpen(false); setDragPercent(0); setResult(null); setError(""); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (scopeType === "all" ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4")}>
-              <span className="flex min-w-0 items-center gap-2.5"><Database size={15} className="shrink-0"/><span>Full database</span></span>
-              <span className="shrink-0 rounded-full bg-color_3 px-2.5 py-1 text-[10px] font-semibold text-color_5">All collections</span>
-            </button>
-            {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
-              const selected = scopeType === "app" && appId === id;
-              return (
-                <button key={id} type="button" role="option" aria-selected={selected} onClick={() => { setScopeType("app"); setAppId(id); setScopePickerOpen(false); setDragPercent(0); setResult(null); setError(""); }} className={"flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-xs transition " + (selected ? "bg-color_3 font-semibold text-color_4" : "text-color_5 hover:bg-color_1 hover:text-color_4")}>
-                  <span className="flex min-w-0 items-center gap-2.5"><Layers size={15} className="shrink-0"/><span className="truncate">{app.name}</span></span>
-                  <span className={"shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold " + (selected ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-color_3 text-color_5")}>{selected ? <><Check size={11} className="mr-1 inline"/>Selected</> : "Available"}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+  // ===========================================================================
+  // SCOPE PICKER (Keeps the dropdown stable between dashboard updates)
+  // ===========================================================================
+  const scopeControl = useMemo(
+    () => (
+      <div
+        ref={scopePickerRef}
+        tabIndex={-1}
+        className={
+          "mb-4 mt-3 rounded-xl border p-3 outline-none " +
+          "transition-colors " +
+          (missingSelection === "scope"
+            ? "migration-missing border-red-500/40"
+            : "border-color_3 bg-color_2/60")
+        }
+      >
+        <label
+          className={
+            "mb-2 block text-[10px] font-semibold uppercase " +
+            "tracking-[0.14em] text-color_5"
+          }
+        >
+          Choose what to migrate
+        </label>
+
+        <div className="relative">
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={scopePickerOpen}
+            disabled={busy}
+            onClick={() => setScopePickerOpen((open) => !open)}
+            className={
+              "flex w-full items-center justify-between gap-3 " +
+              "rounded-xl border border-color_3 bg-color_1 px-3.5 " +
+              "py-3 text-left text-xs font-semibold text-color_4 " +
+              "shadow-sm transition hover:border-color_5 " +
+              "focus:outline-none focus:ring-2 focus:ring-color_6/20 " +
+              "disabled:opacity-60"
+            }
+          >
+            <span className="flex min-w-0 items-center gap-2.5">
+              <Layers
+                size={15}
+                className="shrink-0 text-color_5"
+              />
+              <span className="truncate">
+                {scopeType === "all"
+                  ? "Full database"
+                  : scopeType === "app" && appId
+                    ? (MINI_APP_SWITCHES[appId]?.name ?? appId)
+                    : "Select database or mini-app…"}
+              </span>
+            </span>
+
+            <ChevronDown
+              size={15}
+              className={
+                "shrink-0 text-color_5 transition-transform " +
+                (scopePickerOpen ? "rotate-180" : "")
+              }
+            />
+          </button>
+
+          {/* Show the choices only while the dropdown is open. */}
+          {scopePickerOpen && (
+            <div
+              role="listbox"
+              aria-label="Choose migration scope"
+              className={
+                "absolute left-0 right-0 top-full z-50 mt-2 " +
+                "max-h-64 overflow-y-auto rounded-xl border " +
+                "border-color_3 bg-color_2 p-2 shadow-xl"
+              }
+            >
+              <button
+                type="button"
+                role="option"
+                aria-selected={scopeType === "all"}
+                onClick={() => {
+                  setScopeType("all");
+                  setAppId("");
+                  setScopePickerOpen(false);
+                  setDragPercent(0);
+                  setResult(null);
+                  setError("");
+                }}
+                className={
+                  "flex w-full items-center justify-between gap-3 " +
+                  "rounded-lg px-3 py-3 text-left text-xs transition " +
+                  (scopeType === "all"
+                    ? "bg-color_3 font-semibold text-color_4"
+                    : "text-color_5 hover:bg-color_1 hover:text-color_4")
+                }
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Database size={15} className="shrink-0" />
+                  <span>Full database</span>
+                </span>
+
+                <span
+                  className={
+                    "shrink-0 rounded-full bg-color_3 px-2.5 py-1 " +
+                    "text-[10px] font-semibold text-color_5"
+                  }
+                >
+                  All collections
+                </span>
+              </button>
+
+              {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
+                const selected =
+                  scopeType === "app" && appId === id;
+
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    onClick={() => {
+                      setScopeType("app");
+                      setAppId(id);
+                      setScopePickerOpen(false);
+                      setDragPercent(0);
+                      setResult(null);
+                      setError("");
+                    }}
+                    className={
+                      "flex w-full items-center justify-between gap-3 " +
+                      "rounded-lg px-3 py-3 text-left text-xs transition " +
+                      (selected
+                        ? "bg-color_3 font-semibold text-color_4"
+                        : "text-color_5 hover:bg-color_1 hover:text-color_4")
+                    }
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Layers size={15} className="shrink-0" />
+                      <span className="truncate">{app.name}</span>
+                    </span>
+
+                    <span
+                      className={
+                        "shrink-0 rounded-full px-2.5 py-1 " +
+                        "text-[10px] font-semibold " +
+                        (selected
+                          ? "bg-emerald-500/10 text-emerald-700 " +
+                            "dark:text-emerald-400"
+                          : "bg-color_3 text-color_5")
+                      }
+                    >
+                      {selected
+                        ? (
+                          <>
+                            <Check
+                              size={11}
+                              className="mr-1 inline"
+                            />
+                            Selected
+                          </>
+                        )
+                        : "Available"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    ),
+    [
+      missingSelection,
+      scopePickerOpen,
+      scopeType,
+      appId,
+      busy,
+    ]
   );
 
   const confirmControl = useMemo(
@@ -524,7 +675,20 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         onFinishDrag={finishDrag}
       />
     ),
-    [canRun, operationLabel, selectedAction, dragPercent, busy, loading, mode, targets.length, finishDrag]
+    [
+      canRun,
+      canInteract,
+      scopeType,
+      appId,
+      operationLabel,
+      selectedAction,
+      dragPercent,
+      busy,
+      loading,
+      mode,
+      targets.length,
+      finishDrag,
+    ]
   );
 
   const monitor = useMemo(
