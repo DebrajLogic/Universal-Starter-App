@@ -22,10 +22,10 @@ import {
   type DatabaseKey,
 } from "@/MainApp/shared/db-migration.actions";
 import MigrationMonitor from "./MigrationMonitor";
-import {
-  runManagedDatabaseOperation,
-  type ManagedDatabaseOperationResult,
-  type ManagedMigrationMode,
+import type {
+  ManagedDatabaseOperationResult,
+  ManagedMigrationMode,
+  MigrationProgress,
 } from "./database-migration.actions";
 
 const ACTIONS: Array<{
@@ -217,6 +217,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ManagedDatabaseOperationResult | null>(null);
+  const [progress, setProgress] = useState<MigrationProgress | null>(null);
   const [dragPercent, setDragPercent] = useState(0);
   const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
   const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
@@ -325,16 +326,83 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     setBusy(true);
     setDragPercent(0);
     try {
-      const response = await runManagedDatabaseOperation({
-        sourceKey: source,
-        targetKeys: mode === "delete" ? [] : targets,
-        mode,
-        scope: scopeType === "all" ? { type: "all" } : { type: "app", appId },
-        switchActive: switchActive && mode !== "delete" && targets.length === 1,
+      setProgress(null);
+      const response = await fetch("/api/control-center/database-migration", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          sourceKey: source,
+          targetKeys: mode === "delete" ? [] : targets,
+          mode,
+          scope: scopeType === "all"
+            ? { type: "all" }
+            : { type: "app", appId },
+          switchActive: switchActive && mode !== "delete" &&
+            targets.length === 1,
+        }),
       });
-      setResult(response);
-      if (!response.ok) setError(response.error || "The operation stopped. Review the collection results.");
-      if (response.ok) {
+
+      if (!response.ok) {
+        const data = await response.json() as { error?: string };
+        throw new Error(data.error || "Could not start the migration.");
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("The migration progress stream is unavailable.");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let operationResult: ManagedDatabaseOperationResult | null = null;
+
+      // Read each progress event as the server sends it.
+      const handleEvent = (line: string) => {
+        if (!line.trim()) return;
+        const event = JSON.parse(line) as {
+          type: string;
+          progress?: MigrationProgress;
+          result?: ManagedDatabaseOperationResult;
+          error?: string;
+        };
+
+        if (event.type === "progress" && event.progress) {
+          setProgress(event.progress);
+        }
+
+        if (event.type === "result" && event.result) {
+          operationResult = event.result;
+        }
+
+        if (event.type === "error") {
+          throw new Error(event.error || "Database operation failed.");
+        }
+      };
+
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, { stream: true });
+        const lines = buffer.split("\\n");
+        buffer = lines.pop() ?? "";
+        lines.forEach(handleEvent);
+      }
+
+      buffer += decoder.decode();
+      if (buffer.trim()) handleEvent(buffer);
+
+      if (!operationResult) {
+        throw new Error("The migration ended before returning a result.");
+      }
+
+      const completed = operationResult as ManagedDatabaseOperationResult;
+      setResult(completed);
+
+      if (!completed.ok) {
+        setError(completed.error ||
+          "The operation stopped. Review the collection results.");
+      }
+
+      if (completed.ok) {
         await refresh();
         router.refresh();
       }
@@ -450,6 +518,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
     () => (
       <MigrationMonitor
         busy={busy}
+        progress={progress}
         error={error}
         result={result}
         mode={mode}
@@ -461,7 +530,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         scopeControl={scopeControl}
       />
     ),
-    [busy, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
+    [busy, progress, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
   );
 
   useEffect(() => {
