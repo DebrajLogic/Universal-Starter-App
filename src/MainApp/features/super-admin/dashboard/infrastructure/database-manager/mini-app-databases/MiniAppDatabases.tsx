@@ -402,7 +402,7 @@ export function MiniAppDatabases({
                     </p>
                   </div>
 
-                  {/* Keep the amount and percentage easy to compare at a glance. */}
+                  {/* Make each app's storage easy to compare. */}
                   <div className="mt-3 flex items-center gap-3">
                     <div
                       className={
@@ -413,7 +413,9 @@ export function MiniAppDatabases({
                       aria-label={app.name + " relative storage usage"}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      aria-valuenow={appStorageBytes === null ? 0 : storagePercent}
+                      aria-valuenow={
+                        appStorageBytes === null ? 0 : storagePercent
+                      }
                       aria-valuetext={
                         appStorageBytes === null
                           ? "Not calculated"
@@ -444,7 +446,7 @@ export function MiniAppDatabases({
                   </p>
                 </section>
 
-                {/* Warn before the selector when its current provider is unavailable. */}
+                {/* Warn when the current provider is unavailable. */}
                 {blocked && (
                   <div className="mt-4">
                     <Notice danger>
