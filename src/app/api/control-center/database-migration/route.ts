@@ -8,7 +8,7 @@ import {
   runManagedDatabaseOperation,
   type ManagedMigrationMode,
   type ManagedMigrationScope,
-} from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/database-migration.actions";
+} from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/data-migration/actions/database-migration.actions";
 import type {
   DatabaseAdapterKey,
 } from "@/MainApp/adapters/db";
