@@ -35,7 +35,9 @@ import {
 
 type DatabaseKey = "local-json" | "appwrite" | "mongodb";
 type AppSetting = { enabled: boolean; database: DatabaseKey; auth: "local_session" };
-type ConfigTab = "database" | "authentication";
+type ConfigTab = "database" | "authentication" | null;
+type ConnectionCheckState = "unknown" | "checking" | "connected" | "error";
+type AppConnectionState = { database: ConnectionCheckState; authentication: ConnectionCheckState; databaseMessage?: string; authenticationMessage?: string };
 type UsageResponse = {
   ok: boolean;
   byApp?: Array<{ database: DatabaseKey; appId: string; bytes: number; records: number }>;
@@ -230,7 +232,8 @@ export function MiniAppControlCenter({
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [previewAppId, setPreviewAppId] = useState<string | null>(null);
-  const [activeConfigTab, setActiveConfigTab] = useState<ConfigTab>("database");
+  const [activeConfigTab, setActiveConfigTab] = useState<ConfigTab>(null);
+  const [connectionStatus, setConnectionStatus] = useState<Record<string, AppConnectionState>>({});
   const [pendingDatabase, setPendingDatabase] = useState<DatabaseKey | null>(null);
   const [authPanelOpen, setAuthPanelOpen] = useState(false);
   const [connectionFeedback, setConnectionFeedback] = useState<ConnectionFeedback | null>(null);
@@ -291,6 +294,32 @@ export function MiniAppControlCenter({
     };
   }, []);
 
+  useEffect(() => {
+    if (!selectedAppId || !selectedSetting) return;
+    let active = true;
+    const appId = selectedAppId;
+    const database = selectedSetting.database;
+    setConnectionStatus((current) => ({ ...current, [appId]: { database: "checking", authentication: "checking" } }));
+    async function verifyConnections() {
+      const [databaseResult, authResult] = await Promise.all([
+        fetch("/api/control-center/database-health?provider=" + encodeURIComponent(database), { cache: "no-store", credentials: "same-origin" })
+          .then(async (response) => ({ ok: response.ok, body: await response.json() as { ok?: boolean; error?: string } }))
+          .catch((error: unknown) => ({ ok: false, body: { ok: false, error: error instanceof Error ? error.message : "Database check failed." } })),
+        testMiniAppAuthConnection(appId),
+      ]);
+      if (!active) return;
+      const databaseOk = databaseResult.ok && Boolean(databaseResult.body.ok);
+      const authOk = !("error" in authResult);
+      setConnectionStatus((current) => ({ ...current, [appId]: {
+        database: databaseOk ? "connected" : "error",
+        authentication: authOk ? "connected" : "error",
+        databaseMessage: databaseOk ? (DATABASE_OPTIONS.find((option) => option.key === database)?.label ?? database) + " connection passed." : databaseResult.body.error ?? "Database connection check failed.",
+        authenticationMessage: authOk ? authResult.message : authResult.error,
+      } }));
+    }
+    void verifyConnections();
+    return () => { active = false; };
+  }, [selectedAppId, selectedSetting?.database, selectedSetting?.auth]);
   async function updateApp(appId: string, patch: Partial<AppSetting>) {
     setBusy(appId);
     setError("");
@@ -389,7 +418,7 @@ export function MiniAppControlCenter({
   function selectApp(appId: string) {
     setSelectedAppId(appId);
     setPreviewAppId(appId);
-    setActiveConfigTab("database");
+    setActiveConfigTab(null);
     setPendingDatabase(null);
     setAuthPanelOpen(false);
     setConnectionFeedback(null);
@@ -399,6 +428,7 @@ export function MiniAppControlCenter({
 
   function backToApps() {
     setSelectedAppId(null);
+    setActiveConfigTab(null);
     setPendingDatabase(null);
     setAuthPanelOpen(false);
     setConnectionFeedback(null);
@@ -418,6 +448,7 @@ export function MiniAppControlCenter({
       const result = await updateMiniAppRuntimeSettings(selectedAppId, { database: provider });
       if ("error" in result) throw new Error(result.error);
       setSettings((current) => ({ ...current, [selectedAppId]: result.settings as AppSetting }));
+      setConnectionStatus((current) => ({ ...current, [selectedAppId]: { ...(current[selectedAppId] ?? { database: "unknown", authentication: "unknown" }), database: "connected", databaseMessage: label + " connection passed." } }));
       setConnectionFeedback({
         type: "database", provider, status: "connected",
         message: label + " passed its server-side connection check. New requests now use this database. Existing records are not copied.",
@@ -426,6 +457,7 @@ export function MiniAppControlCenter({
       router.refresh();
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Could not connect to " + label + ".";
+      setConnectionStatus((current) => ({ ...current, [selectedAppId]: { ...(current[selectedAppId] ?? { database: "unknown", authentication: "unknown" }), database: "error", databaseMessage: message } }));
       setConnectionFeedback({ type: "database", provider, status: "error", message });
       setError(message);
     } finally {
@@ -441,9 +473,11 @@ export function MiniAppControlCenter({
     try {
       const result = await testMiniAppAuthConnection(selectedAppId);
       if ("error" in result) throw new Error(result.error);
+      setConnectionStatus((current) => ({ ...current, [selectedAppId]: { ...(current[selectedAppId] ?? { database: "unknown", authentication: "unknown" }), authentication: "connected", authenticationMessage: result.message } }));
       setConnectionFeedback({ type: "authentication", provider: "local_session", status: "connected", message: result.message });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "Could not verify MainApp Local JSON Auth.";
+      setConnectionStatus((current) => ({ ...current, [selectedAppId]: { ...(current[selectedAppId] ?? { database: "unknown", authentication: "unknown" }), authentication: "error", authenticationMessage: message } }));
       setConnectionFeedback({ type: "authentication", provider: "local_session", status: "error", message });
       setError(message);
     } finally {
@@ -613,8 +647,8 @@ export function MiniAppControlCenter({
   ]);
 
   useEffect(() => {
-    onDrawerChange?.(drawerContent);
-  }, [drawerContent, onDrawerChange]);
+    onDrawerChange?.(selectedAppId ? null : drawerContent);
+  }, [drawerContent, onDrawerChange, selectedAppId]);
 
   useEffect(() => () => {
     onDrawerChange?.(null);
@@ -669,24 +703,24 @@ export function MiniAppControlCenter({
         </div>
       )}
 
-      <div className="inline-flex rounded-xl border border-color_3 bg-color_2/50 p-1">
-        <button
-          type="button"
-          onClick={() => setActiveConfigTab("database")}
-          className={"inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition " + (activeConfigTab === "database" ? "bg-color_1 text-color_4 shadow-sm" : "text-color_5 hover:text-color_4")}
-        >
-          <Database size={16} />
-          Database
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Mini-app service connections">
+        <button type="button" aria-expanded={activeConfigTab === "database"} onClick={() => { setActiveConfigTab(activeConfigTab === "database" ? null : "database"); setPendingDatabase(null); setConnectionFeedback(null); }} className={"rounded-2xl border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-color_6 " + (activeConfigTab === "database" ? "border-color_6 bg-color_2/60" : "border-color_3 bg-color_1 hover:border-color_5/60 hover:bg-color_2/40")}>
+          <div className="flex items-center justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_2"><Database size={19}/></span>
+            <StatusPill tone={connectionStatus[selectedAppId]?.database === "connected" ? "good" : connectionStatus[selectedAppId]?.database === "checking" ? "info" : connectionStatus[selectedAppId]?.database === "error" ? "danger" : "neutral"}>{connectionStatus[selectedAppId]?.database === "connected" ? "Connected" : connectionStatus[selectedAppId]?.database === "checking" ? "Checking…" : connectionStatus[selectedAppId]?.database === "error" ? "Needs attention" : "Not checked"}</StatusPill>
+          </div><h3 className="mt-4 text-base font-bold">Database</h3>
+          <p className="mt-1 text-sm font-semibold text-color_4">{DATABASE_OPTIONS.find((option) => option.key === selectedSetting.database)?.label ?? selectedSetting.database}</p>
+          <p className="mt-1 text-xs leading-5 text-color_5">{connectionStatus[selectedAppId]?.databaseMessage ?? "Assigned provider. Select to view and change the connection."}</p>
+          <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-color_5">{activeConfigTab === "database" ? "Hide providers" : "Manage database"} <ChevronRight size={14}/></span>
         </button>
-        <button
-          type="button"
-          onClick={() => setActiveConfigTab("authentication")}
-          className={"inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition " + (activeConfigTab === "authentication" ? "bg-color_1 text-color_4 shadow-sm" : "text-color_5 hover:text-color_4")}
-        >
-          <Fingerprint size={16} />
-          Authentication
+        <button type="button" aria-expanded={activeConfigTab === "authentication"} onClick={() => { setActiveConfigTab(activeConfigTab === "authentication" ? null : "authentication"); setAuthPanelOpen(false); setConnectionFeedback(null); }} className={"rounded-2xl border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-color_6 " + (activeConfigTab === "authentication" ? "border-color_6 bg-color_2/60" : "border-color_3 bg-color_1 hover:border-color_5/60 hover:bg-color_2/40")}>
+          <div className="flex items-center justify-between gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-color_2"><Fingerprint size={19}/></span>
+            <StatusPill tone={connectionStatus[selectedAppId]?.authentication === "connected" ? "good" : connectionStatus[selectedAppId]?.authentication === "checking" ? "info" : connectionStatus[selectedAppId]?.authentication === "error" ? "danger" : "neutral"}>{connectionStatus[selectedAppId]?.authentication === "connected" ? "Connected" : connectionStatus[selectedAppId]?.authentication === "checking" ? "Checking…" : connectionStatus[selectedAppId]?.authentication === "error" ? "Needs attention" : "Not checked"}</StatusPill>
+          </div><h3 className="mt-4 text-base font-bold">Authentication</h3>
+          <p className="mt-1 text-sm font-semibold text-color_4">MainApp Local JSON Auth</p>
+          <p className="mt-1 text-xs leading-5 text-color_5">{connectionStatus[selectedAppId]?.authenticationMessage ?? "Shared identity service. Select to view and verify the connection."}</p>
+          <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-color_5">{activeConfigTab === "authentication" ? "Hide providers" : "Manage authentication"} <ChevronRight size={14}/></span>
         </button>
-      </div>
+      </section>
 
       {activeConfigTab === "database" ? (
         <section className="rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-6">
@@ -800,7 +834,7 @@ export function MiniAppControlCenter({
             </div>
           )}
         </section>
-      ) : (
+      ) : activeConfigTab === "authentication" ? (
         <section className="rounded-2xl border border-color_3 bg-color_1 p-4 sm:p-6">
           <div>
             <h3 className="text-lg font-bold">Authentication service</h3>
@@ -880,7 +914,7 @@ export function MiniAppControlCenter({
             Authentication is shared by MainApp today. OAuth remains unavailable until a real server-side provider adapter is added.
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   ) : null;
 
