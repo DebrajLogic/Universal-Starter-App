@@ -1,11 +1,10 @@
 "use server";
 
 import { auth } from "@/MainApp/server";
-import { getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
+import { getUsageAppIdForCollection, getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
 import {
   getDbAdapterByKey,
   isDatabaseAdapterConfigured,
-  resolveMiniAppIdForCollection,
   type DatabaseAdapterKey,
 } from "@/MainApp/adapters/db";
 
@@ -180,13 +179,15 @@ export async function calculateDatabaseSize() {
 
         let bytes = 0;
         let records = 0;
+        let unassignedBytes = 0;
+        let unassignedRecords = 0;
         const byApp: Record<string, { appId: string; bytes: number; records: number }> = {};
 
         // Every adapter must provide getPage(). Local JSON returns its full
         // collection in one page because its storage is a single JSON file.
         for (const collection of collections) {
-          // Use the same collection owner as live record tracking.
-          const appId = resolveMiniAppIdForCollection(collection);
+          // Use the same mini-app match as live writes and migrations.
+          const appId = getUsageAppIdForCollection(collection);
           let offset = 0;
 
           const addPage = (rows: Array<Record<string, unknown> & { id: string }>) => {
@@ -198,9 +199,14 @@ export async function calculateDatabaseSize() {
             );
             bytes += pageBytes;
             records += rows.length;
-            byApp[appId] ??= { appId, bytes: 0, records: 0 };
-            byApp[appId].bytes += pageBytes;
-            byApp[appId].records += rows.length;
+            if (appId) {
+              byApp[appId] ??= { appId, bytes: 0, records: 0 };
+              byApp[appId].bytes += pageBytes;
+              byApp[appId].records += rows.length;
+            } else {
+              unassignedBytes += pageBytes;
+              unassignedRecords += rows.length;
+            }
           };
 
           if (typeof adapter.db.getPage !== "function") {
@@ -218,7 +224,14 @@ export async function calculateDatabaseSize() {
           }
         }
 
-        const saved = { bytes, records, collections: collections.length, byApp: Object.values(byApp) };
+        const saved = {
+          bytes,
+          records,
+          collections: collections.length,
+          unassignedBytes,
+          unassignedRecords,
+          byApp: Object.values(byApp),
+        };
         await saveDatabaseSize(provider as UsageProvider, saved);
         results[provider] = { ...saved, calculatedAt: Date.now(), status: "ready" };
       } catch (error) {
