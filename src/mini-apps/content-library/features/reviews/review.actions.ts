@@ -1,66 +1,82 @@
 "use server";
 
+// =============================================================================
+// REVIEW ACTIONS (Keep reader feedback useful and safe)
+// =============================================================================
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import type { LibraryReview } from "./review.types";
 
-async function requireReviewUser() {
+async function requireReader() {
   const user = await auth.getCurrentUser();
   if (!user || !auth.hasAccess(user.role, "user")) {
-    throw new Error("Sign in to write a review.");
+    throw new Error("Sign in to leave a review.");
   }
   return user;
 }
 
-function validateReview(input: { rating: number; comment: string }) {
-  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
-    throw new Error("Choose a rating from 1 to 5.");
-  }
-  const comment = input.comment.trim();
-  if (comment.length < 3 || comment.length > 1000) {
-    throw new Error("Review must be between 3 and 1,000 characters.");
-  }
-  return comment;
-}
+// A reader can leave one review per resource.
+export async function createReview(data: {
+  contentId: string;
+  rating: number;
+  comment: string;
+}) {
+  const user = await requireReader();
+  const comment = data.comment.trim();
 
-export async function createLibraryReview(input: { rating: number; comment: string }) {
-  const user = await requireReviewUser();
-  const comment = validateReview(input);
-  const review = await db.reviews.create<LibraryReview>({
+  if (!data.contentId || data.rating < 1 || data.rating > 5) {
+    throw new Error("Choose a rating and resource.");
+  }
+  if (comment.length < 3 || comment.length > 1000) {
+    throw new Error("Write a review between 3 and 1,000 characters.");
+  }
+
+  const reviews = await db.getAll<{
+    id: string;
+    userId: string;
+    contentId?: string;
+  }>("reviews");
+  if (reviews.some((item) =>
+    item.userId === user.id && item.contentId === data.contentId,
+  )) {
+    throw new Error("You have already reviewed this resource.");
+  }
+
+  await db.insert("reviews", {
     userId: user.id,
     userName: user.name,
-    rating: input.rating,
+    contentId: data.contentId,
+    rating: data.rating,
     comment,
+    isVisible: true,
     createdAt: new Date().toISOString(),
   });
-  revalidatePath("/content_library");
-  return review;
+
+  revalidatePath("/content_library/resource/" + data.contentId);
+  revalidatePath("/content_library/admin/reviews");
 }
 
-export async function updateLibraryReview(id: string, input: { rating: number; comment: string }) {
-  const user = await requireReviewUser();
-  const existing = await db.reviews.getById<LibraryReview>(id);
-  if (!existing) throw new Error("Review not found.");
-  if (existing.userId !== user.id && !auth.hasAccess(user.role, "admin")) {
-    throw new Error("You can only edit your own review.");
+// Only admins can hide or remove a review.
+export async function moderateReview(
+  id: string,
+  isVisible: boolean,
+) {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "admin")) {
+    throw new Error("Only a library admin can moderate reviews.");
   }
-  const comment = validateReview(input);
-  const updated = await db.reviews.update<Partial<LibraryReview>>(id, {
-    rating: input.rating,
-    comment,
-    updatedAt: new Date().toISOString(),
-  });
+
+  await db.update("reviews", id, { isVisible });
+  revalidatePath("/content_library/admin/reviews");
   revalidatePath("/content_library");
-  return updated;
 }
 
-export async function deleteLibraryReview(id: string) {
-  const user = await requireReviewUser();
-  const existing = await db.reviews.getById<LibraryReview>(id);
-  if (!existing) return;
-  if (existing.userId !== user.id && !auth.hasAccess(user.role, "admin")) {
-    throw new Error("You can only delete your own review.");
+// Remove a review after confirming the admin role.
+export async function deleteReview(id: string) {
+  const user = await auth.getCurrentUser();
+  if (!user || !auth.hasAccess(user.role, "admin")) {
+    throw new Error("Only a library admin can delete reviews.");
   }
-  await db.reviews.delete(id);
-  revalidatePath("/content_library");
+
+  await db.remove("reviews", id);
+  revalidatePath("/content_library/admin/reviews");
 }

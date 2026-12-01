@@ -1,68 +1,300 @@
-// ============================================================================
-// CONTENT LIBRARY — SERVER ENTRY
-// Resolves routes and role access before loading each full-screen view.
-// ============================================================================
-
-import { notFound } from "next/navigation";
-import { auth } from "@/MainApp/server";
+// =============================================================================
+// INDEX APP ENTRY (Route each visitor to the right library workspace)
+// =============================================================================
+import { notFound, redirect } from "next/navigation";
+import { auth, db } from "@/MainApp/server";
 import type { AuthUser } from "@/MainApp/server";
-import { getLibraryContent, getAllLibraryContent } from "./features/content/content.queries";
-import { getLibraryReviews } from "./features/reviews/review.queries";
-import { getUserBookmarks } from "./features/bookmarks/bookmark.queries";
-import { PublicHomeView } from "./views/public/PublicHomeView";
-import { MyBookmarksView } from "./views/user/MyBookmarksView";
-import { AdminDashboardView } from "./views/admin/AdminDashboardView";
 import { LibraryShell } from "./shared/components/LibraryShell";
+import { AdminNav } from "./shared/components/AdminNav";
+import { ExploreView } from "./views/public/ExploreView";
+import { ResourceDetailView } from "./views/public/ResourceDetailView";
+import { MyLibraryView } from "./views/user/MyLibraryView";
+import { CollectionsView } from "./views/user/CollectionsView";
+import { AdminDashboardView } from "./views/admin/AdminDashboardView";
+import { ContentManagerView } from "./views/admin/ContentManagerView";
+import { CategoryManagerView } from "./views/admin/CategoryManagerView";
+import { ReviewManagerView } from "./views/admin/ReviewManagerView";
+import {
+  getPublishedResources,
+  getAllResources,
+  getResourceById,
+} from "./features/content/content.queries";
+import {
+  getUserLibrary,
+  getUserBookmarkIds,
+} from "./features/bookmarks/bookmark.queries";
+import {
+  getPublicReviews,
+  getAllReviews,
+} from "./features/reviews/review.queries";
 
+// The route table keeps every page's access level clear and predictable.
 type RequiredRole = "public" | "user" | "admin";
-type ViewName = "public" | "user" | "admin";
-
-const ROUTES: Record<string, { requiredRole: RequiredRole; view: ViewName }> = {
-  public: { requiredRole: "public", view: "public" },
-  "my-library": { requiredRole: "user", view: "user" },
-  admin: { requiredRole: "admin", view: "admin" },
+const routeRoles: Record<string, RequiredRole> = {
+  explore: "public",
+  public: "public",
+  "my-library": "user",
+  "my-library/collections": "user",
+  admin: "admin",
+  "admin/content": "admin",
+  "admin/content/new": "admin",
+  "admin/categories": "admin",
+  "admin/reviews": "admin",
 };
 
-export default async function ContentLibraryApp({ slug = [] }: { slug?: string[] }) {
-  const route = slug.join("/") || "public";
-  const routeConfig = ROUTES[route];
-  if (!routeConfig) notFound();
+// Keep one safe read helper so a missing category collection never breaks Explore.
+async function getCategories(): Promise<Array<{
+  id: string;
+  name: string;
+  description: string;
+  color: string;
+}>> {
+  const rows = await db.getAll<unknown>("categories").catch(() => []);
+  return rows.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+    if (typeof item.id !== "string" || typeof item.name !== "string") return [];
+    return [{
+      id: item.id,
+      name: item.name,
+      description: typeof item.description === "string" ? item.description : "",
+      color: typeof item.color === "string" ? item.color : "indigo",
+    }];
+  });
+}
+
+// Use the current category name so renames appear on every resource card.
+function addCategoryNames<T extends {
+  categoryId?: string;
+  categoryName?: string;
+}>(resources: T[], categories: Array<{ id: string; name: string }>): T[] {
+  const names = new Map(categories.map((item) => [item.id, item.name]));
+  return resources.map((resource) => ({
+    ...resource,
+    categoryName: names.get(resource.categoryId || "") || resource.categoryName || "",
+  }));
+}
+
+// Load the correct page once on the server, then pass its data to the view.
+export default async function ContentLibraryApp({
+  slug = [],
+}: {
+  slug?: string[];
+}) {
+  const route = slug.join("/") || "explore";
+  const isResourceRoute = slug[0] === "resource" && Boolean(slug[1]);
+  const isEditRoute =
+    slug[0] === "admin" &&
+    slug[1] === "content" &&
+    Boolean(slug[2]) &&
+    slug[2] !== "new";
+  const roleRoute = isResourceRoute
+    ? "explore"
+    : isEditRoute
+      ? "admin/content"
+      : route;
+  const requiredRole = routeRoles[roleRoute];
+
+  if (!requiredRole) notFound();
 
   const user: AuthUser | null = await auth.getCurrentUser();
-  // MainApp's role hierarchy lets admins inherit every user-level route.
-  const hasAccess = auth.hasAccess(user?.role, routeConfig.requiredRole);
 
-  if (routeConfig.view === "public") {
-    const [resources, reviews] = await Promise.all([
-      getLibraryContent(),
-      getLibraryReviews().catch(() => []),
+  // Send signed-out readers to sign in before opening private workspaces.
+  if (requiredRole !== "public" && !auth.hasAccess(user?.role, requiredRole)) {
+    if (!user) {
+      redirect("/login?next=%2Fcontent_library%2F" + route);
+    }
+    notFound();
+  }
+
+  if (route === "explore" || route === "public") {
+    const [rawResources, reviews, categories, savedIds] = await Promise.all([
+      getPublishedResources(),
+      getPublicReviews().catch(() => []),
+      getCategories(),
+      user ? getUserBookmarkIds(user.id) : Promise.resolve([]),
     ]);
+    const resources = addCategoryNames(rawResources, categories);
+
     return (
       <LibraryShell user={user}>
-        <PublicHomeView user={user} resources={resources} reviews={reviews} />
+        <ExploreView
+          user={user}
+          resources={resources}
+          reviews={reviews}
+          categories={categories}
+          savedIds={savedIds}
+        />
       </LibraryShell>
     );
   }
 
-  if (routeConfig.view === "user") {
-    const [bookmarks, resources] = hasAccess && user
-      ? await Promise.all([
-          getUserBookmarks(user.id).catch(() => []),
-          getAllLibraryContent(),
-        ])
-      : [[], []];
+  if (isResourceRoute) {
+    const resource = await getResourceById(slug[1]);
+    if (!resource) notFound();
+
+    const [reviews, savedIds, notes] = await Promise.all([
+      getPublicReviews(resource.id).catch(() => []),
+      user ? getUserBookmarkIds(user.id) : Promise.resolve([]),
+      user
+        ? db.getAll<{
+            id: string;
+            userId: string;
+            contentId: string;
+            body: string;
+          }>("notes").catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    const ownNote = notes.find(
+      (item) => item.userId === user?.id && item.contentId === resource.id,
+    )?.body || "";
+    const hasReviewed = reviews.some((item) => item.userId === user?.id);
 
     return (
       <LibraryShell user={user}>
-        <MyBookmarksView user={user} checkingUser={false} bookmarks={bookmarks} resources={resources} hasAccess={hasAccess} />
+        <ResourceDetailView
+          resource={resource}
+          user={user}
+          isSaved={savedIds.includes(resource.id)}
+          reviews={reviews}
+          ownNote={ownNote}
+          hasReviewed={hasReviewed}
+        />
       </LibraryShell>
     );
   }
 
-  const resources = hasAccess ? await getAllLibraryContent() : [];
-  return (
-    <LibraryShell user={user}>
-      <AdminDashboardView user={user} checkingUser={false} resources={resources} />
-    </LibraryShell>
-  );
+  if (route === "my-library") {
+    const library = await getUserLibrary();
+    return (
+      <LibraryShell user={user}>
+        <MyLibraryView
+          bookmarks={library.bookmarks}
+          resources={library.resources}
+        />
+      </LibraryShell>
+    );
+  }
+
+  if (route === "my-library/collections") {
+    const [library, rawCollections] = await Promise.all([
+      getUserLibrary(),
+      db.getAll<unknown>("collections").catch(() => []),
+    ]);
+    const collections = rawCollections.flatMap((row) => {
+      if (!row || typeof row !== "object") return [];
+      const item = row as Record<string, unknown>;
+      if (
+        item.userId !== user?.id ||
+        typeof item.id !== "string" ||
+        typeof item.name !== "string"
+      ) {
+        return [];
+      }
+      return [{
+        id: item.id,
+        name: item.name,
+        description: typeof item.description === "string" ? item.description : "",
+        contentIds: Array.isArray(item.contentIds)
+          ? item.contentIds.filter((id): id is string => typeof id === "string")
+          : [],
+      }];
+    });
+
+    return (
+      <LibraryShell user={user}>
+        <CollectionsView
+          collections={collections}
+          resources={library.resources}
+        />
+      </LibraryShell>
+    );
+  }
+
+  if (
+    route === "admin" ||
+    route === "admin/content" ||
+    route === "admin/content/new" ||
+    isEditRoute
+  ) {
+    const [rawResources, reviews, categories] = await Promise.all([
+      getAllResources(),
+      route === "admin" ? getAllReviews().catch(() => []) : Promise.resolve([]),
+      getCategories(),
+    ]);
+    const resources = addCategoryNames(rawResources, categories);
+    const active = route === "admin" ? "Overview" : "Resources";
+
+    if (isEditRoute && !resources.some((item) => item.id === slug[2])) {
+      notFound();
+    }
+
+    return (
+      <LibraryShell user={user}>
+        <AdminNav active={active} />
+        {route === "admin" ? (
+          <AdminDashboardView
+            resources={resources}
+            reviews={reviews}
+            categoryCount={categories.length}
+          />
+        ) : (
+          <ContentManagerView
+            resources={resources}
+            categories={categories}
+            editingId={isEditRoute ? slug[2] : undefined}
+          />
+        )}
+      </LibraryShell>
+    );
+  }
+
+  if (route === "admin/categories") {
+    const [categories, rawResources] = await Promise.all([
+      getCategories(),
+      getAllResources(),
+    ]);
+    const resources = addCategoryNames(rawResources, categories);
+    const resourceCounts = resources.reduce<Record<string, number>>(
+      (counts, item) => {
+        if (item.categoryId) {
+          counts[item.categoryId] = (counts[item.categoryId] || 0) + 1;
+        }
+        return counts;
+      },
+      {},
+    );
+
+    return (
+      <LibraryShell user={user}>
+        <AdminNav active="Categories" />
+        <CategoryManagerView
+          categories={categories}
+          resourceCounts={resourceCounts}
+        />
+      </LibraryShell>
+    );
+  }
+
+  if (route === "admin/reviews") {
+    const [reviews, rawResources] = await Promise.all([
+      getAllReviews(),
+      getAllResources(),
+    ]);
+    const resourceTitles = Object.fromEntries(
+      rawResources.map((item) => [item.id, item.title]),
+    );
+
+    return (
+      <LibraryShell user={user}>
+        <AdminNav active="Reviews" />
+        <ReviewManagerView
+          reviews={reviews}
+          resourceTitles={resourceTitles}
+        />
+      </LibraryShell>
+    );
+  }
+
+  notFound();
 }

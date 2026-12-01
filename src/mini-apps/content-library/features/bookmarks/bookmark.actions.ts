@@ -1,40 +1,62 @@
 "use server";
 
-// ============================================================================
-// CONTENT LIBRARY — BOOKMARK SERVER ACTIONS
-// Location: features/bookmarks/bookmark.actions.ts
-// Purpose: Let signed-in users manage only their own bookmarks.
-// ============================================================================
-
+// =============================================================================
+// BOOKMARK ACTIONS (Let each reader manage their own saved resources)
+// =============================================================================
 import { revalidatePath } from "next/cache";
-import { auth, db, services } from "@/MainApp/server";
-import type { LibraryBookmark } from "./bookmark.types";
+import { auth, db } from "@/MainApp/server";
 
-async function requireUser() {
+async function requireReader() {
   const user = await auth.getCurrentUser();
-  if (!user || !services.access.hasAccess(user.role, "user")) throw new Error("Sign in to save bookmarks.");
+  if (!user || !auth.hasAccess(user.role, "user")) {
+    throw new Error("Sign in to save resources to your library.");
+  }
   return user;
 }
 
-export async function addBookmark(contentId: string) {
-  const user = await requireUser();
-  const content = await db.content.getById(contentId);
-  if (!content) throw new Error("This resource no longer exists.");
-  const existing = (await db.bookmarks.get<LibraryBookmark>()).find(
-    (bookmark) => bookmark.userId === user.id && bookmark.contentId === contentId
+// Add or remove one saved resource without creating duplicate bookmarks.
+export async function toggleBookmark(contentId: string) {
+  const user = await requireReader();
+  if (!contentId) throw new Error("Choose a resource first.");
+
+  const bookmarks = await db.getAll<{
+    id: string;
+    userId: string;
+    contentId: string;
+  }>("bookmarks");
+  const existing = bookmarks.find(
+    (item) => item.userId === user.id && item.contentId === contentId,
   );
-  if (existing) return existing;
-  const bookmark = await db.bookmarks.create<LibraryBookmark>({ userId: user.id, contentId });
-  revalidatePath("/content-library");
+
+  if (existing) {
+    await db.remove("bookmarks", existing.id);
+  } else {
+    await db.insert("bookmarks", {
+      userId: user.id,
+      contentId,
+      status: "saved",
+    });
+  }
+
   revalidatePath("/content_library");
-  return bookmark;
+  revalidatePath("/content_library/my-library");
 }
 
-export async function removeBookmark(bookmarkId: string) {
-  const user = await requireUser();
-  const bookmark = await db.bookmarks.getById<LibraryBookmark>(bookmarkId);
-  if (!bookmark || bookmark.userId !== user.id) throw new Error("Bookmark not found.");
-  await db.bookmarks.delete(bookmarkId);
-  revalidatePath("/content-library");
-  revalidatePath("/content_library");
+// Change a saved item's progress without changing who owns it.
+export async function updateBookmarkStatus(
+  bookmarkId: string,
+  status: "saved" | "reading" | "completed",
+) {
+  const user = await requireReader();
+  const bookmark = await db.getById<{
+    id: string;
+    userId: string;
+  }>("bookmarks", bookmarkId);
+
+  if (!bookmark || bookmark.userId !== user.id) {
+    throw new Error("This saved item does not belong to your account.");
+  }
+
+  await db.update("bookmarks", bookmarkId, { status });
+  revalidatePath("/content_library/my-library");
 }

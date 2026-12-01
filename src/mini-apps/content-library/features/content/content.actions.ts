@@ -1,73 +1,106 @@
 "use server";
 
-// ============================================================================
-// CONTENT LIBRARY — CONTENT SERVER ACTIONS
-// Location: features/content/content.actions.ts
-// Purpose: Validate access, write resources, and refresh library routes.
-// ============================================================================
-
+// =============================================================================
+// CONTENT ACTIONS (Only admins can publish or change library resources)
+// =============================================================================
 import { revalidatePath } from "next/cache";
-import { auth, db, services } from "@/MainApp/server";
-import type { LibraryResource, ResourceType } from "./content.types";
+import { auth, db } from "@/MainApp/server";
+import { ResourceInputSchema, ResourceUpdateSchema } from "./content.types";
 
-const TYPES: ResourceType[] = ["article", "link", "video", "note", "file"];
-
-async function requireUser() {
+// Keep drafts and published resources safe from public edits.
+async function requireAdmin() {
   const user = await auth.getCurrentUser();
-  if (!user || !auth.hasAccess(user.role, "user")) throw new Error("Sign in to manage library resources.");
+  if (!user || !auth.hasAccess(user.role, "admin")) {
+    throw new Error("Only a library admin can manage resources.");
+  }
   return user;
 }
 
-export async function createLibraryResource(input: {
-  title: string;
-  description?: string;
-  type: ResourceType;
-  url?: string;
-  tags?: string[];
-  isPublished?: boolean;
-}) {
-  const user = await requireUser();
-  const title = input.title.trim();
-  if (!title || title.length > 160) throw new Error("Title must be between 1 and 160 characters.");
-  if (!TYPES.includes(input.type)) throw new Error("Choose a valid resource type.");
-  const tags = (input.tags ?? []).map((tag) => tag.trim()).filter(Boolean).slice(0, 20);
-  const record = await db.content.create<LibraryResource>({
-    title,
-    description: input.description?.trim().slice(0, 2000),
-    type: input.type,
-    url: input.url?.trim(),
-    tags,
-    categoryId: undefined,
-    isPublished: Boolean(input.isPublished) && services.access.hasAccess(user.role, "admin"),
+// Turn a title into a clean URL name that is easy to share.
+function makeSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+// Refresh every screen that can show a changed resource.
+function refreshLibrary() {
+  revalidatePath("/content_library");
+  revalidatePath("/content_library/explore");
+  revalidatePath("/content_library/admin");
+  revalidatePath("/content_library/admin/content");
+}
+
+// Validate and save a new resource as a draft or published item.
+export async function createResource(data: unknown) {
+  const user = await requireAdmin();
+  const parsed = ResourceInputSchema.safeParse(data);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
+
+  const slug = makeSlug(parsed.data.slug || parsed.data.title);
+  const result = await db.insert("content", {
+    ...parsed.data,
+    slug,
     createdBy: user.id,
+    authorName: parsed.data.authorName || user.name,
   });
-  revalidatePath("/content-library");
-  revalidatePath("/content_library");
-  return record;
+
+  refreshLibrary();
+  return result;
 }
 
-export async function updateLibraryResource(id: string, input: Partial<LibraryResource>) {
-  const user = await requireUser();
-  const existing = await db.content.getById<LibraryResource>(id);
-  if (!existing) throw new Error("Resource not found.");
-  if (existing.createdBy !== user.id && !auth.hasAccess(user.role, "admin")) throw new Error("You cannot edit this resource.");
-  if (input.type && !TYPES.includes(input.type)) throw new Error("Choose a valid resource type.");
-  const updated = await db.content.update<Partial<LibraryResource>>(id, {
-    ...input,
-    title: input.title?.trim(),
-    isPublished: input.isPublished === undefined ? existing.isPublished : Boolean(input.isPublished) && services.access.hasAccess(user.role, "admin"),
+// Update only fields the editor is allowed to change.
+export async function updateResource(id: string, data: unknown) {
+  await requireAdmin();
+  if (!id) throw new Error("Choose a resource first.");
+
+  const parsed = ResourceUpdateSchema.safeParse(data);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
+
+  const result = await db.update("content", id, {
+    ...parsed.data,
+    ...(parsed.data.title
+      ? { slug: makeSlug(parsed.data.slug || parsed.data.title) }
+      : {}),
+    updated_at: new Date().toISOString(),
   });
-  revalidatePath("/content-library");
-  revalidatePath("/content_library");
-  return updated;
+
+  refreshLibrary();
+  revalidatePath("/content_library/resource/" + id);
+  return result;
 }
 
-export async function deleteLibraryResource(id: string) {
-  const user = await requireUser();
-  const existing = await db.content.getById<LibraryResource>(id);
-  if (!existing) return;
-  if (existing.createdBy !== user.id && !auth.hasAccess(user.role, "admin")) throw new Error("You cannot delete this resource.");
-  await db.content.delete(id);
-  revalidatePath("/content-library");
-  revalidatePath("/content_library");
+// Remove related personal records before removing the resource itself.
+export async function deleteResource(id: string) {
+  await requireAdmin();
+  if (!id) throw new Error("Choose a resource first.");
+
+  const [bookmarks, notes, reviews, collections] = await Promise.all([
+    db.getAll<{ id: string; contentId?: string }>("bookmarks").catch(() => []),
+    db.getAll<{ id: string; contentId?: string }>("notes").catch(() => []),
+    db.getAll<{ id: string; contentId?: string }>("reviews").catch(() => []),
+    db.getAll<{ id: string; contentIds?: string[] }>("collections").catch(() => []),
+  ]);
+
+  await Promise.all([
+    ...bookmarks.filter((item) => item.contentId === id).map((item) =>
+      db.remove("bookmarks", item.id),
+    ),
+    ...notes.filter((item) => item.contentId === id).map((item) =>
+      db.remove("notes", item.id),
+    ),
+    ...reviews.filter((item) => item.contentId === id).map((item) =>
+      db.remove("reviews", item.id),
+    ),
+    ...collections.filter((item) => item.contentIds?.includes(id)).map((item) =>
+      db.update("collections", item.id, {
+        contentIds: item.contentIds?.filter((contentId) => contentId !== id) || [],
+      }),
+    ),
+  ]);
+
+  await db.remove("content", id);
+  refreshLibrary();
 }
