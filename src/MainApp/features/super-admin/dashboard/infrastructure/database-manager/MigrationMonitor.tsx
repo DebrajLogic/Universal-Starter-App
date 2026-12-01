@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import type { ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -44,6 +45,7 @@ export type MigrationMonitorProps = {
   targets: DatabaseKey[];
   scopeLabel: string;
   onDismiss: () => void;
+  confirmControl: ReactNode;
 };
 
 export default function MigrationMonitor({
@@ -55,6 +57,7 @@ export default function MigrationMonitor({
   targets,
   scopeLabel,
   onDismiss,
+  confirmControl,
 }: MigrationMonitorProps) {
   const completedCount = result?.results.reduce((sum, item) => sum + item.transferredCount, 0) ?? 0;
   const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
@@ -284,10 +287,12 @@ export default function MigrationMonitor({
         </div>
       ) : null}
 
-      {busy && (
+      {busy ? (
         <div className="mb-4 flex items-center gap-2 rounded-lg bg-blue-500/5 px-3 py-2.5 text-xs text-blue-600 dark:text-blue-400">
           <LoaderCircle size={14} className="animate-spin shrink-0"/> Operation is running. Waiting for the database to finish…
         </div>
+      ) : (
+        <div className="mb-4 min-w-0">{confirmControl}</div>
       )}
 
       {(busy || result || error) && (
