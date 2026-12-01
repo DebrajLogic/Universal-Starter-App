@@ -46,6 +46,7 @@ export type MigrationMonitorProps = {
   scopeLabel: string;
   onDismiss: () => void;
   confirmControl: ReactNode;
+  scopeControl: ReactNode;
 };
 
 export default function MigrationMonitor({
@@ -58,6 +59,7 @@ export default function MigrationMonitor({
   scopeLabel,
   onDismiss,
   confirmControl,
+  scopeControl,
 }: MigrationMonitorProps) {
   const completedCount = result?.results.reduce((sum, item) => sum + item.transferredCount, 0) ?? 0;
   const failedCollections = result?.results.filter((item) => item.status === "failed") ?? [];
@@ -188,15 +190,7 @@ export default function MigrationMonitor({
         </div>
       )}
 
-      {showConnectionPreview && (
-        <div className="mb-4 mt-3 rounded-lg bg-color_2/60 px-3 py-2.5 text-xs text-color_5">
-          {displayMode === "delete"
-            ? "Source database loaded. The slider is ready for this source-only action."
-            : hasBothDatabases
-              ? "Both databases are loaded. Slide to start the operation."
-              : "Waiting for the other database to load. The slider stays locked until both sides are ready."}
-        </div>
-      )}
+      {showConnectionPreview && scopeControl}
 
       <style jsx>{`
         .migration-flow-packet {
