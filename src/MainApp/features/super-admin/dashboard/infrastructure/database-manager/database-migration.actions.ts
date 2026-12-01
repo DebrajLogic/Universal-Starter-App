@@ -1,3 +1,5 @@
+import "server-only";
+
 import { auth } from "@/MainApp/server";
 import { providerSettings } from "@/MainApp/data/provider-settings";
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
