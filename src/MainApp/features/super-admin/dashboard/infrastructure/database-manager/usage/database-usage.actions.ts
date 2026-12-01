@@ -1,7 +1,14 @@
 "use server";
 
 import { auth } from "@/MainApp/server";
-import { getUsageAppIdForCollection, getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalculate, type UsageProvider } from "@/MainApp/adapters/db/usage-tracker";
+import {
+  getUsageAppIdForCollection,
+  getUsageData,
+  markSizeNeedsRecalculation,
+  saveDatabaseSize,
+  setAutoCalculate,
+  type UsageProvider,
+} from "@/MainApp/adapters/db/usage-tracker";
 import {
   getDbAdapterByKey,
   isDatabaseAdapterConfigured,
@@ -164,7 +171,20 @@ export async function calculateDatabaseSize() {
   try {
     await requireUsageAdmin();
     const providers: DatabaseAdapterKey[] = ["local-json", "appwrite", "mongodb"];
-    const results: Record<string, { bytes: number; records: number; collections: number; calculatedAt: number; status: string; byApp: Array<{ appId: string; bytes: number; records: number }> }> = {};
+    const results: Record<string, {
+      bytes: number;
+      records: number;
+      collections: number;
+      unassignedBytes: number;
+      unassignedRecords: number;
+      calculatedAt: number;
+      status: string;
+      byApp: Array<{
+        appId: string;
+        bytes: number;
+        records: number;
+      }>;
+    }> = {};
     const errors: Record<string, string> = {};
 
     for (const provider of providers) {
@@ -249,7 +269,8 @@ export async function calculateDatabaseSize() {
       ok: true as const,
       results,
       errors,
-      note: "The estimate counts JSON record data in collections the connected adapter can list and read. Provider indexes and internal storage overhead are not included.",
+      note: "The database total includes mini-app and shared records. " +
+        "Provider indexes and internal storage overhead are not included.",
     };
   } catch (error) {
     return { ok: false as const, error: error instanceof Error ? error.message : "Database size calculation failed." };
