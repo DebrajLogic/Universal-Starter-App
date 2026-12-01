@@ -351,7 +351,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
       }
 
       const reader = response.body?.getReader();
-      if (!reader) throw new Error("The migration progress stream is unavailable.");
+      if (!reader) {
+        throw new Error("The migration progress stream is unavailable.");
+      }
 
       const decoder = new TextDecoder();
       let buffer = "";
