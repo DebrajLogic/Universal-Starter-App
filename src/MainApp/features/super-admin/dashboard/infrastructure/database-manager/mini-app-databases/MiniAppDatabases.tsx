@@ -465,10 +465,12 @@ export function MiniAppDatabases({
 
                   <p className="mt-2 text-[10px] text-color_5">
                     {storageMismatch
-                      ? "Storage totals do not match. Recalculate database size."
+                      ? "Storage totals do not match. " +
+                        "Recalculate database size."
                       : !snapshotReady
                         ? "Run a database scan to calculate storage share."
-                        : "Share of this database’s measured record data, not its capacity."}
+                        : "Share of this database’s measured record data, " +
+                          "not its capacity."}
                   </p>
                 </section>
 
