@@ -461,12 +461,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
             </section>
 
             <div className="border-t border-color_3 bg-color_1/40 xl:hidden">
-            {monitor}
-            {confirmControl}
+              {monitor}
+              {confirmControl}
+            </div>
           </div>
         </div>
       </div>
-    </div>
     </div>
   );
 }
