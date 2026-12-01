@@ -266,6 +266,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
         if (!result.ok) setError(result.error);
         else {
           await refreshUsage();
+          await refreshDatabaseSizes();
           if (result.errors && Object.keys(result.errors).length) {
             setError("Some databases could not be scanned: " + Object.entries(result.errors).map(([key, message]) => DATABASE_LABELS[key as DatabaseKey] + ": " + message).join(" · "));
           }
