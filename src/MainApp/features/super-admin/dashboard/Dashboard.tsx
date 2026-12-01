@@ -159,7 +159,6 @@ export function Dashboard() {
           {migrationMonitor}
         </div>
       ) : undefined}
-      rightDrawerScrollable={!(section === "database" && activeTab === "migration")}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
