@@ -459,7 +459,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         scopeControl={scopeControl}
       />
     ),
-    [busy, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl]
+    [busy, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl, scopeControl]
   );
 
   useEffect(() => {
@@ -632,6 +632,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
 
               <MigrationConfirmSlider
                 canRun={canRun}
+                canInteract={canInteract}
                 operationLabel={operationLabel}
                 selectedAction={selectedAction}
                 dragPercent={dragPercent}
