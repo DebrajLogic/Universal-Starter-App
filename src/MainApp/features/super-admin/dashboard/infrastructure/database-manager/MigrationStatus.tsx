@@ -122,6 +122,9 @@ export default function MigrationStatus({
   if (!visibleProgress && !running) return null;
 
   const step = visibleProgress;
+  const isActive = running ||
+    transitioning.current ||
+    stepQueue.current.length > 0;
 
   return (
     <section
@@ -139,9 +142,12 @@ export default function MigrationStatus({
             "rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400"
           }
         >
-          {running
-            ? <LoaderCircle size={18} className="animate-spin"/>
-            : <Check size={18}/>}
+          {isActive
+            ? <LoaderCircle
+                size={18}
+                className="animate-spin motion-reduce:animate-none"
+              />
+            : <Check size={18}/>} 
         </div>
 
         <div
