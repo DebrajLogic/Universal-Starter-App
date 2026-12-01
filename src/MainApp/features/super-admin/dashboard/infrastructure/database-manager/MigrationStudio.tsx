@@ -97,6 +97,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
 
   const sourceInfo = inventory.find((item) => item.key === source);
   const targetInfos = targets.map((key) => inventory.find((item) => item.key === key)).filter(Boolean) as DatabaseInventoryItem[];
+  const targetInfosConnected = targetInfos.every((item) => item.connected);
   const selectedAction = ACTIONS.find((item) => item.id === mode) ?? ACTIONS[0];
   const selectedIndex = ACTIONS.findIndex((item) => item.id === mode);
   const canRun = Boolean(
@@ -104,7 +105,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     (mode === "delete" || (
       targets.length > 0 &&
       targetInfos.length === targets.length &&
-      targetInfos.every((item) => item.connected)
+      targetInfosConnected
     )) &&
     (scopeType === "all" || appId) && !busy && !loading
   );
@@ -170,7 +171,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
       : mode !== "delete" && (
           targets.length === 0 ||
           targetInfos.length !== targets.length ||
-          !targetInfos.every((item) => item.connected)
+          !targetInfosConnected
         )
         ? "destination"
         : null;
@@ -183,7 +184,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     card?.scrollIntoView({ behavior: "smooth", block: "center" });
     card?.focus({ preventScroll: true });
     return true;
-  }, [source, sourceInfo?.connected, mode, targets, targetInfos.length, targetInfos.every((item) => item.connected), loading, busy]);
+  }, [source, sourceInfo?.connected, mode, targets, targetInfos.length, targetInfosConnected, loading, busy]);
 
   const finishDrag = useCallback(() => {
     if (dragPercent >= 92) {
