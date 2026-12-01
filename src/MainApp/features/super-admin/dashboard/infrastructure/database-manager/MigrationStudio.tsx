@@ -140,10 +140,9 @@ function MigrationConfirmSlider({
 type Props = {
   embedded?: boolean;
   onMonitorChange?: (monitor: ReactNode | null) => void;
-  onConfirmControlChange?: (control: ReactNode | null) => void;
 };
 
-export default function MigrationStudio({ embedded = false, onMonitorChange, onConfirmControlChange }: Props) {
+export default function MigrationStudio({ embedded = false, onMonitorChange }: Props) {
   const router = useRouter();
   const sourceCardRef = useRef<HTMLDivElement>(null);
   const destinationCardRef = useRef<HTMLDivElement>(null);
@@ -324,17 +323,12 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
   );
 
   useEffect(() => {
-    onConfirmControlChange?.(confirmControl);
-  }, [confirmControl, onConfirmControlChange]);
-
-  useEffect(() => {
     onMonitorChange?.(monitor);
   }, [monitor, onMonitorChange]);
 
   useEffect(() => () => {
     onMonitorChange?.(null);
-    onConfirmControlChange?.(null);
-  }, [onMonitorChange, onConfirmControlChange]);
+  }, [onMonitorChange]);
 
   return (
     <div className={embedded ? "w-full min-w-0 text-color_4" : "min-h-screen bg-color_1 px-3 py-5 text-color_4 sm:px-6 sm:py-8"}>
