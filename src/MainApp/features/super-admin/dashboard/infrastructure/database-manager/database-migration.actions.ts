@@ -256,10 +256,10 @@ export async function runManagedDatabaseOperation(input: {
           if (mode === "update") updatedIds.add(record.id);
         }
         input.onProgress?.({
-          step: 5,
-          title: "Verifying copied records",
+          step: 4,
+          title: mode === "update" ? "Updating records" : "Copying records",
           collection,
-          detail: "Checking " + target.key,
+          detail: "Verifying " + target.key,
         });
         const copied = await target.db.getAll<MigrationRecord>(collection);
         const byId = new Map(copied.map((record) => [record.id, record]));
@@ -281,13 +281,13 @@ export async function runManagedDatabaseOperation(input: {
         summary.transferredCount = Math.max(summary.transferredCount, changed);
       }
       summary.status = mode === "copy" ? "copied" : mode === "update" ? "updated" : "verified";
-      input.onProgress?.({
-        step: 5,
-        title: "Verifying copied records",
-        collection,
-        detail: "Collection verified",
-      });
     }
+
+    input.onProgress?.({
+      step: 5,
+      title: "Verifying copied records",
+      detail: "All destination collections verified",
+    });
 
     if (mode === "move") {
       input.onProgress?.({
