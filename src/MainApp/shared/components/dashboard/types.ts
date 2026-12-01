@@ -1,9 +1,13 @@
-// ============================================================================
-// DASHBOARD TYPES
-// Shared shapes used by the shell, navigation, and dashboard playground.
-// ============================================================================
+// =============================================================================
+// SECTION: IMPORTS (Load shared React and icon types)
+// =============================================================================
+
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+
+// =============================================================================
+// SECTION: NAVIGATION TYPES (Describe links and tab groups)
+// =============================================================================
 
 export type NavigationItem = {
   id: string;
@@ -25,6 +29,10 @@ export type SubTab = {
   href: string;
   icon?: LucideIcon;
 };
+
+// =============================================================================
+// SECTION: DASHBOARD DATA TYPES (Reuse the Ecommerce data shapes)
+// =============================================================================
 
 // Ecommerce dashboard data now lives with the Ecommerce feature.
 export type {
