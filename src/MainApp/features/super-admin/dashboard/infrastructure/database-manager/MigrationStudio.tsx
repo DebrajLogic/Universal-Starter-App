@@ -382,7 +382,7 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
         const chunk = await reader.read();
         if (chunk.done) break;
         buffer += decoder.decode(chunk.value, { stream: true });
-        const lines = buffer.split("\\n");
+        const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
         lines.forEach(handleEvent);
       }
