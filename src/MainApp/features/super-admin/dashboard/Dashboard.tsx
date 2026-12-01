@@ -99,11 +99,13 @@ export function Dashboard() {
   const searchParams = useSearchParams();
   const [migrationMonitor, setMigrationMonitor] = useState<ReactNode | null>(null);
   const [miniAppDrawer, setMiniAppDrawer] = useState<ReactNode | null>(null);
+  const [miniAppDrawerDismissed, setMiniAppDrawerDismissed] = useState(false);
   const handleMigrationMonitorChange = useCallback((monitor: ReactNode | null) => {
     setMigrationMonitor(monitor);
   }, []);
   const handleMiniAppDrawerChange = useCallback((content: ReactNode | null) => {
     setMiniAppDrawer(content);
+    if (content) setMiniAppDrawerDismissed(false);
   }, []);
 
   const requestedSection = searchParams.get("section");
