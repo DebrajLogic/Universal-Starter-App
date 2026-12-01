@@ -23,7 +23,7 @@ export async function getDatabaseUsageMetrics() {
   // Keep provider names in one list so every database gets a row.
   const providers = ["local-json", "appwrite", "mongodb"] as const;
 
-  // Split each hour into successful and failed operations for the chart.
+  // Count each provider's requests in every hour of the 24-hour window.
   const series = Array.from({ length: 24 }, (_, index) => {
     const start = windowStart + index * 60 * 60 * 1000;
     const end = start + 60 * 60 * 1000;
@@ -34,8 +34,14 @@ export async function getDatabaseUsageMetrics() {
     return {
       hour: new Date(start).toLocaleTimeString([], { hour: "numeric" }),
       total: bucketEvents.length,
-      successful: bucketEvents.filter((event) => event.ok).length,
-      failed: bucketEvents.filter((event) => !event.ok).length,
+      counts: Object.fromEntries(
+        providers.map((provider) => [
+          provider,
+          bucketEvents.filter(
+            (event) => event.provider === provider
+          ).length,
+        ])
+      ) as Record<(typeof providers)[number], number>,
     };
   });
 
