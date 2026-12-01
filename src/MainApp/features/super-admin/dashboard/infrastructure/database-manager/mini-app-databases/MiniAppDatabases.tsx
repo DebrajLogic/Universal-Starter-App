@@ -449,14 +449,21 @@ export function MiniAppDatabases({
                         "tabular-nums text-color_4"
                       }
                     >
-                      {appStorageBytes === null ? "—" : storagePercent + "%"}
+                      {appStorageBytes === null ||
+                      databaseStorageBytes === null ||
+                      storageMismatch
+                        ? "—"
+                        : storagePercent + "%"}
                     </span>
                   </div>
 
                   <p className="mt-2 text-[10px] text-color_5">
                     {storageMismatch
                       ? "Storage totals do not match. Recalculate database size."
-                      : "Share of this database’s measured record data, not its capacity."}
+                      : appStorageBytes === null ||
+                          databaseStorageBytes === null
+                        ? "Storage share appears after a database scan."
+                        : "Share of this database’s measured record data, not its capacity."}
                   </p>
                 </section>
 
