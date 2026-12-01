@@ -288,22 +288,6 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
     setError("");
   }, []);
 
-  const monitor = useMemo(
-    () => (
-      <MigrationMonitor
-        busy={busy}
-        error={error}
-        result={result}
-        mode={mode}
-        source={source}
-        targets={targets}
-        scopeLabel={scopeLabel}
-        onDismiss={dismissResult}
-      />
-    ),
-    [busy, error, result, mode, source, targets, scopeLabel, dismissResult]
-  );
-
   const confirmControl = useMemo(
     () => (
       <MigrationConfirmSlider
@@ -320,6 +304,23 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
       />
     ),
     [canRun, operationLabel, selectedAction, dragPercent, busy, loading, mode, targets.length, finishDrag]
+  );
+
+  const monitor = useMemo(
+    () => (
+      <MigrationMonitor
+        busy={busy}
+        error={error}
+        result={result}
+        mode={mode}
+        source={source}
+        targets={targets}
+        scopeLabel={scopeLabel}
+        onDismiss={dismissResult}
+        confirmControl={confirmControl}
+      />
+    ),
+    [busy, error, result, mode, source, targets, scopeLabel, dismissResult, confirmControl]
   );
 
   useEffect(() => {
