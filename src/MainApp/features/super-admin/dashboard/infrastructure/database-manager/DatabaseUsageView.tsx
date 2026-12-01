@@ -52,8 +52,7 @@ export type DatabaseRequestMetrics = {
   series: Array<{
     hour: string;
     total: number;
-    successful: number;
-    failed: number;
+    counts: Record<DatabaseKey, number>;
   }>;
   byDatabase: Record<DatabaseKey, {
     total: number;
@@ -220,6 +219,13 @@ export default function DatabaseUsageView({
     1,
     ...series.map((item) => item.total)
   );
+
+  // Keep the same provider colours used by the earlier request graph.
+  const databaseColors: Record<DatabaseKey, string> = {
+    "local-json": "bg-sky-500",
+    appwrite: "bg-violet-500",
+    mongodb: "bg-emerald-500",
+  };
 
   const responseHealth = getOverallHealth(
     requestMetrics?.averageMs ?? 0
@@ -485,7 +491,8 @@ export default function DatabaseUsageView({
       </p>
 
       {/* ================================================================ */}
-      {/* REQUEST CHART (Successful and failed calls by hour) */}
+      {/* ================================================================ */}
+      {/* REQUEST CHART (Shows each database's requests by hour) */}
       {/* ================================================================ */}
       <section
         className="
@@ -503,29 +510,29 @@ export default function DatabaseUsageView({
               Database requests
             </h3>
             <p className="mt-1 text-xs text-color_5">
-              Successful and failed requests by hour · Last 24 hours.
+              Requests by database · Last 24 hours.
             </p>
           </div>
 
+          {/* Each colour points to one database provider. */}
           <div className="flex flex-wrap gap-3">
-            <span
-              className="
-                inline-flex items-center gap-1.5
-                text-[11px] text-color_5
-              "
-            >
-              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500" />
-              Successful
-            </span>
-            <span
-              className="
-                inline-flex items-center gap-1.5
-                text-[11px] text-color_5
-              "
-            >
-              <span className="h-2.5 w-2.5 rounded-sm bg-red-500" />
-              Failed
-            </span>
+            {databaseKeys.map((key) => (
+              <span
+                key={key}
+                className="
+                  inline-flex items-center gap-1.5
+                  text-[11px] text-color_5
+                "
+              >
+                <span
+                  className={
+                    "h-2.5 w-2.5 rounded-sm " +
+                    databaseColors[key]
+                  }
+                />
+                {databaseLabels[key]}
+              </span>
+            ))}
           </div>
         </div>
 
@@ -537,41 +544,34 @@ export default function DatabaseUsageView({
                 border-b border-color_3 pb-2
               "
             >
-              {series.map((item, index) => {
-                const successHeight = item.successful
-                  ? Math.max(3, (item.successful / maxRequests) * 100)
-                  : 0;
-                const failedHeight = item.failed
-                  ? Math.max(3, (item.failed / maxRequests) * 100)
-                  : 0;
+              {series.map((item, index) => (
+                <div
+                  key={index}
+                  className="
+                    flex h-full min-w-0 flex-1
+                    items-end justify-center gap-px
+                  "
+                  title={item.hour + ": " + item.total + " requests"}
+                >
+                  {databaseKeys.map((key) => {
+                    const count = item.counts[key];
+                    const height = count
+                      ? Math.max(4, (count / maxRequests) * 100)
+                      : 0;
 
-                return (
-                  <div
-                    key={index}
-                    className="
-                      flex h-full min-w-0 flex-1
-                      flex-col items-center justify-end gap-px
-                    "
-                    title={
-                      item.hour + ": " + item.successful +
-                      " successful, " + item.failed + " failed"
-                    }
-                  >
-                    <div
-                      className="
-                        w-full max-w-3 rounded-t-sm bg-red-500
-                      "
-                      style={{ height: failedHeight + "%" }}
-                    />
-                    <div
-                      className="
-                        w-full max-w-3 rounded-t-sm bg-emerald-500
-                      "
-                      style={{ height: successHeight + "%" }}
-                    />
-                  </div>
-                );
-              })}
+                    return (
+                      <div
+                        key={key}
+                        className={
+                          "w-full max-w-3 rounded-t-sm " +
+                          databaseColors[key]
+                        }
+                        style={{ height: height + "%" }}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
             </div>
 
             <div
@@ -656,7 +656,9 @@ export default function DatabaseUsageView({
                       {item?.p95Ms ?? 0} ms
                     </td>
                     <td
-                      className={`py-2 font-semibold ${health.className}`}
+                      className={
+                        "py-2 font-semibold " + health.className
+                      }
                     >
                       {item?.total ? health.label : "No data"}
                     </td>
@@ -698,7 +700,6 @@ export default function DatabaseUsageView({
         </p>
       </section>
 
-      {/* ================================================================ */}
       {/* STORAGE CARDS (Database size is the main visual number) */}
       {/* ================================================================ */}
       <section
