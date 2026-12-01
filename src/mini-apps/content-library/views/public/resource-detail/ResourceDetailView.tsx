@@ -97,7 +97,6 @@ export function ResourceDetailView({
       });
     };
     window.addEventListener("scroll", trackProgress, { passive: true });
-    trackProgress();
     return () => {
       window.removeEventListener("scroll", trackProgress);
       window.cancelAnimationFrame(frame);

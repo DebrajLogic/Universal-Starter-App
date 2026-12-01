@@ -79,12 +79,16 @@ export async function setBookmarkStatus(
   );
 
   if (existing) {
-    await db.update("bookmarks", existing.id, { status });
+    await db.update("bookmarks", existing.id, {
+      status,
+      ...(status === "completed" ? { progressPercent: 100 } : status === "saved" ? { progressPercent: 0 } : {}),
+    });
   } else {
     await db.insert("bookmarks", {
       userId: user.id,
       contentId,
       status,
+      progressPercent: status === "completed" ? 100 : 0,
     });
   }
 
@@ -126,6 +130,9 @@ export async function updateBookmarkStatus(
     throw new Error("This saved item does not belong to your account.");
   }
 
-  await db.update("bookmarks", bookmarkId, { status });
+  await db.update("bookmarks", bookmarkId, {
+    status,
+    ...(status === "completed" ? { progressPercent: 100 } : status === "saved" ? { progressPercent: 0 } : {}),
+  });
   revalidatePath("/content_library/my-library");
 }
