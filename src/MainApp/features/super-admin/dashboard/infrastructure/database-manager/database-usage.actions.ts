@@ -5,6 +5,10 @@ import { getUsageData, markSizeNeedsRecalculation, saveDatabaseSize, setAutoCalc
 import { getDbAdapterByKey, isDatabaseAdapterConfigured, type DatabaseAdapterKey } from "@/MainApp/adapters/db";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 
+// =============================================================================
+// REQUEST METRICS (Summarize tracked database operations)
+// =============================================================================
+
 export async function getDatabaseUsageMetrics() {
   const user = await auth.getCurrentUser();
   if (!user || user.role !== "super_admin") {
@@ -107,6 +111,10 @@ export async function getDatabaseUsageMetrics() {
   };
 }
 
+
+// =============================================================================
+// USAGE SETTINGS AND STORAGE SCANS
+// =============================================================================
 
 /** Check Super Admin access before changing or rebuilding usage data. */
 async function requireUsageAdmin() {
