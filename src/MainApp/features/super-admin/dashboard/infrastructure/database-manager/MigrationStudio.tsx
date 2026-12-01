@@ -423,7 +423,6 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
           </div>
         )}
       </div>
-      <p className="mt-2 text-[10px] leading-4 text-color_5">Full database includes every collection. An app selection includes only that app’s mapped collections.</p>
     </div>
   );
 
