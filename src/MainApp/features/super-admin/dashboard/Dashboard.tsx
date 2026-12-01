@@ -143,6 +143,7 @@ export function Dashboard() {
   }
 
   const details = SECTION_DETAILS[section];
+  const isMiniAppCommandCenter = section === "database" && activeTab === "app-databases";
 
   return (
     <DashboardShell
@@ -153,14 +154,15 @@ export function Dashboard() {
       brandSubtitle="Platform control"
       brandIcon={LayoutDashboard}
       eyebrow="Super Admin"
-      title={section === "database" && activeTab === "app-databases" ? "Mini-App Command Center" : details.title}
-      description={section === "database" && activeTab === "app-databases" ? "Manage the apps connected to MainApp." : details.description}
+      title={isMiniAppCommandCenter ? "Mini-App Command Center" : details.title}
+      description={isMiniAppCommandCenter ? "Manage the apps connected to MainApp." : details.description}
       roleLabel="Super Admin"
       navGroups={NAV_GROUPS}
       tabParam="section"
       subTabParam="subtab"
       subTabs={getSubTabs(section, pathname)}
-      rightDrawerSlot={section === "database" && activeTab === "migration" ? migrationMonitor : section === "database" && activeTab === "app-databases" ? miniAppDrawer : undefined}
+      rightDrawerSlot={isMiniAppCommandCenter ? miniAppDrawer : section === "database" && activeTab === "migration" ? migrationMonitor : undefined}
+      rightDrawerOverlay={isMiniAppCommandCenter}
       activeItemId={section}
       onNavigate={navigateToSection}
       features={{
