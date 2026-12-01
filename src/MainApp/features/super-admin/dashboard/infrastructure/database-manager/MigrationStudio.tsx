@@ -551,6 +551,9 @@ export default function MigrationStudio({ embedded = false, onMonitorChange }: P
             <div
               role="listbox"
               aria-label="Choose migration scope"
+              // Keep wheel and touch scrolling inside this list, not the monitor drawer.
+              onWheel={(event) => event.stopPropagation()}
+              onTouchMove={(event) => event.stopPropagation()}
               className={
                 "absolute left-0 right-0 top-full z-50 mt-2 " +
                 "max-h-64 overflow-y-auto overscroll-y-contain " +
