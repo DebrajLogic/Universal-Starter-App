@@ -77,7 +77,8 @@ export function ResourceDetailView({
         const body = articleBodyRef.current;
         if (!body) return;
         const available = Math.max(0, body.offsetHeight - window.innerHeight);
-        window.scrollTo({ top: body.offsetTop + available * initialProgressPercent / 100, behavior: "auto" });
+        const bodyTop = body.getBoundingClientRect().top + window.scrollY;
+        window.scrollTo({ top: bodyTop + available * initialProgressPercent / 100, behavior: "auto" });
       }, 250);
       return () => window.clearTimeout(restore);
     }
@@ -93,8 +94,9 @@ export function ResourceDetailView({
         const body = articleBodyRef.current;
         if (!body) return;
         const available = Math.max(0, body.offsetHeight - window.innerHeight);
-        const relativeScroll = Math.max(0, window.scrollY - body.offsetTop);
-        const next = available > 0 ? Math.min(100, Math.round(relativeScroll / available * 100)) : 0;
+        const bodyTop = body.getBoundingClientRect().top + window.scrollY;
+        const relativeScroll = Math.max(0, window.scrollY - bodyTop);
+        const next = available > 0 ? Math.min(100, Math.round(relativeScroll / available * 100)) : 100;
         setProgressPercent(next);
         if (Math.abs(next - lastSavedProgress.current) >= 5 || next === 100) {
           lastSavedProgress.current = next;
