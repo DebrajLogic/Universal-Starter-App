@@ -833,8 +833,9 @@ export default function DatabaseUsageView({
               Record data by app
             </h4>
             <p className="mb-2 text-[11px] text-color_5">
-              App storage reflects the last full scan. Request counts
-              cover the last 24 hours.
+              App sizes come from the same scan as database totals and
+              stay in sync with tracked record changes. Request counts cover
+              the last 24 hours.
             </p>
 
             <table className="w-full min-w-[560px] text-left text-xs">
