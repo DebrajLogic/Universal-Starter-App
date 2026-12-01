@@ -173,7 +173,10 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
   // Start one background scan when Database Manager first opens. Saved totals
   // are used on later visits; write operations keep those totals up to date.
   useEffect(() => {
-    if (activeTab !== "databases" || autoStartedRef.current) return;
+    if (
+      (activeTab !== "databases" && activeTab !== "app-databases") ||
+      autoStartedRef.current
+    ) return;
     autoStartedRef.current = true;
     void (async () => {
       const preference = await getUsagePreference();
@@ -214,7 +217,7 @@ export function DatabaseManager({ activeTab, onMigrationMonitorChange }: Props) 
         setCalculating(false);
       }
     })();
-  }, [activeTab, refreshUsage]);
+  }, [activeTab, refreshDatabaseSizes, refreshUsage]);
   useEffect(() => {
     if (activeTab === "usage") void refreshUsage();
   }, [activeTab, refreshUsage]);
