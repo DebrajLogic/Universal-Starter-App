@@ -9,6 +9,16 @@ import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { validateInsert, validateUpdate } from "@/DB/validation";
 
 export type DatabaseAdapterKey = "local-json" | "appwrite" | "mongodb";
+/** Match every collection to the mini-app that owns its records. */
+export function resolveMiniAppIdForCollection(collection: string): string {
+  return (
+    Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
+      (app.tablePrefix && collection.startsWith(app.tablePrefix)) ||
+      app.collections?.includes(collection),
+    )?.[0] ?? "main-app"
+  );
+}
+
 export type MainAppDatabaseAdapter = {
   key: DatabaseAdapterKey;
   db: DbContract;
@@ -25,10 +35,8 @@ export type MainAppDatabaseAdapter = {
  * migration reads and writes in the same usage and size tracking system.
  */
 function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
-  const appFor = (collection: string) => Object.entries(MINI_APP_SWITCHES).find(([, app]) =>
-    (app.tablePrefix && collection.startsWith(app.tablePrefix)) || app.collections?.includes(collection)
-  )?.[0] ?? "main-app";
-  const bytes = (record: unknown) => Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
+  const bytes = (record: unknown) =>
+    Buffer.byteLength(JSON.stringify(record) ?? "null", "utf8");
 
   async function run<T>(
     collection: string,
@@ -37,6 +45,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
     recordId?: string
   ): Promise<T> {
     const startedAt = Date.now();
+    const appId = resolveMiniAppIdForCollection(collection);
     let before: BaseRecord | null = null;
     let measured = true;
     try {
@@ -50,6 +59,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
         if (operation === "create" || (measured && before)) {
           await trackSize(
             key as UsageProvider,
+            appId,
             (after ? bytes(after) : 0) - (before ? bytes(before) : 0),
             (after ? 1 : 0) - (before ? 1 : 0)
           ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
@@ -58,13 +68,13 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
         }
       }
       void trackRequest({
-        timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+        timestamp: Date.now(), provider: key as UsageProvider, appId,
         collection, operation, ok: true, durationMs: Date.now() - startedAt,
       }).catch((error) => console.error("[MainApp] Could not save database usage event.", error));
       return result;
     } catch (error) {
       void trackRequest({
-        timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+        timestamp: Date.now(), provider: key as UsageProvider, appId,
         collection, operation, ok: false, durationMs: Date.now() - startedAt,
       }).catch((trackingError) => console.error("[MainApp] Could not save database usage event.", trackingError));
       throw error;
@@ -89,6 +99,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
     upsert: raw.upsert
       ? async <T extends BaseRecord>(collection: string, record: T): Promise<T> => {
           const startedAt = Date.now();
+          const appId = resolveMiniAppIdForCollection(collection);
           let before: BaseRecord | null = null;
           let measured = true;
           try { before = await raw.getById(collection, record.id); }
@@ -102,6 +113,7 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
             if (measured) {
               await trackSize(
                 key as UsageProvider,
+                appId,
                 bytes(saved) - (before ? bytes(before) : 0),
                 before ? 0 : 1
               ).catch(() => markSizeNeedsRecalculation(key as UsageProvider));
@@ -109,13 +121,13 @@ function trackAdapter(key: DatabaseAdapterKey, raw: DbContract): DbContract {
               await markSizeNeedsRecalculation(key as UsageProvider).catch(() => undefined);
             }
             void trackRequest({
-              timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+              timestamp: Date.now(), provider: key as UsageProvider, appId,
               collection, operation, ok: true, durationMs: Date.now() - startedAt,
             }).catch((error) => console.error("[MainApp] Could not save database usage event.", error));
             return saved;
           } catch (error) {
             void trackRequest({
-              timestamp: Date.now(), provider: key as UsageProvider, appId: appFor(collection),
+              timestamp: Date.now(), provider: key as UsageProvider, appId,
               collection, operation: before ? "update" : "create", ok: false,
               durationMs: Date.now() - startedAt,
             }).catch((trackingError) => console.error("[MainApp] Could not save database usage event.", trackingError));
