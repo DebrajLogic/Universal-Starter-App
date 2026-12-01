@@ -458,14 +458,15 @@ export default function MigrationStudio({ embedded = false, onMonitorChange, onC
                   Also make the destination the active MainApp database
                 </label>}
               </div>
+            </section>
 
-
-          <div className="border-t border-color_3 bg-color_1/40 xl:hidden">
+            <div className="border-t border-color_3 bg-color_1/40 xl:hidden">
             {monitor}
             {confirmControl}
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
