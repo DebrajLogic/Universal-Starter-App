@@ -230,10 +230,13 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   }, [placeBlock]);
 
   const visibleEdges = useMemo(() => board.edges.map((edge) => {
-    const role = (edge.data as { role?: string } | undefined)?.role ?? "public";
+    const edgeData = edge.data as { role?: string; starterAttachment?: boolean } | undefined;
+    const role = edgeData?.role ?? "public";
     return {
       ...edge,
-      hidden: roleFilter !== "all" && role !== roleFilter,
+      hidden: !edgeData?.starterAttachment
+        && roleFilter !== "all"
+        && role !== roleFilter,
     };
   }), [board.edges, roleFilter]);
 
