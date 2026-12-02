@@ -44,7 +44,7 @@ const CONTENT = {
   },
 };
 
-type AppId = keyof typeof MINI_APP_SWITCHES;
+type AppId = "ecommerce" | "blog" | "saas" | "content_library";
 type AppStates = Record<AppId, boolean>;
 
 const INSTALLED_APPS = Object.entries(MINI_APP_SWITCHES).map(
