@@ -193,6 +193,7 @@ export function ResourceEditor({
                     "bg-black/0 text-white opacity-0 transition",
                     "group-hover:bg-black/35 group-hover:opacity-100",
                   ].join(" ")}
+                >
                   <ImagePlus size={20} />
                 </span>
               </button>

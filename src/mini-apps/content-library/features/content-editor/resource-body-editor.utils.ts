@@ -704,9 +704,7 @@ export function sanitizePastedHtml(value: string): string {
         clean.setAttribute("data-language", language);
       }
       const cleanCode = parsed.createElement("code");
-      cleanCode.textContent = code
-        ? code.textContent || ""
-        : node.textContent || "";
+      cleanCode.textContent = code?.textContent || node.textContent || "";
       clean.appendChild(cleanCode);
       return [clean];
     }
