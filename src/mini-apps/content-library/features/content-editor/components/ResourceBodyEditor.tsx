@@ -58,9 +58,11 @@ import {
   detectCodeLanguage,
 } from "../engines/highlighting/highlighting.engine";
 import {
-  htmlToMarkdown,
   markdownToEditorHtml,
-} from "../engines/content-conversion/content-conversion.engine";
+} from "../engines/content-conversion/markdown-to-html.engine";
+import {
+  htmlToMarkdown,
+} from "../engines/content-conversion/html-to-markdown.engine";
 import type {
   ResourceBodyEditorProps,
   TextStyleProperty,
