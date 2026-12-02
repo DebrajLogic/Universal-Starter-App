@@ -1368,7 +1368,8 @@ export function ResourceBodyEditor({
     };
   }, [activeMenu]);
 
-  // Listen to the real select event; React's contentEditable onChange is unreliable here.
+  // Listen for the native select event; React's contentEditable onChange
+  // handler can miss it.
   codeLanguageChangeHandlerRef.current = handleCodeLanguageChange;
 
   useEffect(() => {
