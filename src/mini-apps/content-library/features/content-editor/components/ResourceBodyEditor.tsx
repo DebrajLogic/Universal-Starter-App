@@ -1134,15 +1134,19 @@ export function ResourceBodyEditor({
     // This lets a new choice replace an earlier color instead of stacking it.
     const selectedContent = range.extractContents();
     const clearOldStyle = (node: Node) => {
-      if (!(node instanceof HTMLElement)) return;
-      node.style.removeProperty(
-        property === "backgroundColor" ? "background-color" : property,
-      );
-      node.querySelectorAll<HTMLElement>("[style]").forEach((child) => {
-        child.style.removeProperty(
-          property === "backgroundColor" ? "background-color" : property,
-        );
-      });
+      const cssProperty =
+        property === "backgroundColor" ? "background-color" : property;
+
+      if (node instanceof HTMLElement) {
+        node.style.removeProperty(cssProperty);
+      }
+
+      // extractContents returns a DocumentFragment, not an HTMLElement.
+      if (node instanceof DocumentFragment || node instanceof HTMLElement) {
+        node.querySelectorAll<HTMLElement>("[style]").forEach((child) => {
+          child.style.removeProperty(cssProperty);
+        });
+      }
     };
     clearOldStyle(selectedContent as unknown as Node);
     styledText.appendChild(selectedContent);
@@ -1157,9 +1161,6 @@ export function ResourceBodyEditor({
 
     savedRangeRef.current = nextRange.cloneRange();
     syncValue();
-    if (property === "color") {
-      setCustomTextColors((current) => current);
-    }
     setActiveMenu(null);
     menuAnchorRef.current = null;
     updateToolbarPosition();
