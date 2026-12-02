@@ -17,6 +17,7 @@ import {
   BookOpen,
   CheckCircle2,
   List,
+  Pencil,
 } from "lucide-react";
 import type { AuthUser } from "@/MainApp";
 import type { LibraryResource } from "../../../features/content/content.types";
@@ -41,9 +42,11 @@ export function ResourceDetailView({
   reviews,
   ownNote,
   hasReviewed,
+  canEditResources,
 }: {
   resource: LibraryResource;
   user: AuthUser | null;
+  canEditResources: boolean;
   bookmarkStatus: LibraryBookmark["status"] | null;
   initialProgressPercent: number;
   savedIds: string[];
@@ -232,6 +235,14 @@ export function ResourceDetailView({
             <p className="mt-4 max-w-2xl text-sm leading-6 text-white/80 sm:text-base">
               {resource.description}
             </p>
+            {canEditResources && (
+              <Link
+                href={"/content_library/admin/content/" + resource.id}
+                className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-black/35"
+              >
+                <Pencil size={15} /> Edit resource
+              </Link>
+            )}
           </div>
         </div>
 
@@ -544,6 +555,7 @@ export function ResourceDetailView({
                 resource={item}
                 isSaved={savedIds.includes(item.id)}
                 signedIn={Boolean(user)}
+                canEditResources={canEditResources}
               />
             ))}
           </div>
