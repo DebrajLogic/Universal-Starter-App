@@ -113,7 +113,7 @@ function createNodeTitle(kind: WhiteboardNodeKind): string {
     engine: "New engine",
     shared: "New shared module",
     container: "New container",
-    ring: "Group ring",
+    ring: "Parked group",
   };
 
   return titles[kind];
@@ -178,7 +178,8 @@ function createContainerForSelection(
   const selectedNodes = board.nodes.filter((node) =>
     selectedIdSet.has(node.id)
     && node.type === "whiteboard"
-    && (node.data as WhiteboardNodeData).kind !== "root",
+    && (node.data as WhiteboardNodeData).kind !== "root"
+    && (node.data as WhiteboardNodeData).kind !== "ring",
   );
 
   // If a selected container already holds a selected child, move the container only.
@@ -351,6 +352,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             subtitle: "",
             description: "",
             kind,
+            ...(mode === "nextjs" ? { treeParentId: NEXTJS_ROOT_ID, depth: 1 } : {}),
           },
         };
 
