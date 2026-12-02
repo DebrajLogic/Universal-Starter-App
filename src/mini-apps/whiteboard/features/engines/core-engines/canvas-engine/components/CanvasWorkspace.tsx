@@ -49,7 +49,7 @@ import type {
   WhiteboardNodeData,
   WhiteboardNodeKind,
   WhiteboardSpineData,
-} from "../../node-system/node.types";
+} from "../../../../node-system/node.types";
 import type { WhiteboardTool } from "./TopToolbar";
 
 interface CanvasWorkspaceProps {

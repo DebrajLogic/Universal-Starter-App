@@ -8,7 +8,7 @@ import type {
   WhiteboardFlowNode,
   WhiteboardNodeData,
   WhiteboardSpineData,
-} from "../node-system/node.types";
+} from "../../../node-system/node.types";
 
 function getNodeTitle(node: WhiteboardFlowNode): string {
   if (node.type === "spine") {

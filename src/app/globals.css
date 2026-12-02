@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
-@import "../mini-apps/whiteboard/features/canvas-engine/whiteboard.css";
+@import "../mini-apps/whiteboard/features/engines/core-engines/canvas-engine/whiteboard.css";
 
 /* =============================================================================
    MASTER 8-COLOR THEME PALETTE (Tailwind v4 direct variables)

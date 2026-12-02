@@ -6,7 +6,7 @@
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
-} from "../../../features/node-system/node.types";
+} from "../../node-system/node.types";
 
 const STORAGE_KEY = "sa.visual-whiteboard.boards.v1";
 

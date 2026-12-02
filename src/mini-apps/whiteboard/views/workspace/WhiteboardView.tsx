@@ -18,7 +18,7 @@ import type {
   NodeChange,
 } from "@xyflow/react";
 
-import { useWhiteboardStore } from "../../features/graph-engine/board.store";
+import { useWhiteboardStore } from "../../features/engines/core-engines/graph-engine/board.store";
 import { createNextJsBoard } from "../../features/node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardSnapshot,
@@ -30,17 +30,17 @@ import type {
 import {
   loadWhiteboardBoards,
   saveWhiteboardBoards,
-} from "../../engines/core-engines/local-storage/board-storage.engine";
+} from "../../features/engines/local-storage/board-storage.engine";
 import {
   clearBoardHistory,
   redoBoardChange,
   undoBoardChange,
-} from "../../engines/core-engines/state-history/board-history.engine";
-import { BlockPalette } from "../../features/canvas-engine/components/BlockPalette";
-import { CanvasWorkspace } from "../../features/canvas-engine/components/CanvasWorkspace";
-import { TopToolbar } from "../../features/canvas-engine/components/TopToolbar";
-import { TreePreviewSidebar } from "../../features/canvas-engine/components/TreePreviewSidebar";
-import type { WhiteboardTool } from "../../features/canvas-engine/components/TopToolbar";
+} from "../../features/engines/state-history/board-history.engine";
+import { BlockPalette } from "../../features/engines/core-engines/canvas-engine/components/BlockPalette";
+import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
+import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
+import { TreePreviewSidebar } from "../../features/engines/core-engines/canvas-engine/components/TreePreviewSidebar";
+import type { WhiteboardTool } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 
 interface WhiteboardViewProps {
   mode: WhiteboardMode;

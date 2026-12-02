@@ -13,7 +13,7 @@ import {
   Layers3,
 } from "lucide-react";
 
-import type { WhiteboardNodeKind } from "../../node-system/node.types";
+import type { WhiteboardNodeKind } from "../../../../node-system/node.types";
 
 interface BlockPaletteProps {
   selectedKind: WhiteboardNodeKind | null;

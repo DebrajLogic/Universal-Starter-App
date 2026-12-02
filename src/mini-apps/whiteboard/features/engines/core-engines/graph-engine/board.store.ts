@@ -12,7 +12,7 @@ import type {
 import { create } from "zustand";
 import { temporal } from "zundo";
 
-import { createNextJsBoard } from "../node-system/nextjs-board.preset";
+import { createNextJsBoard } from "../../../node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -20,7 +20,7 @@ import type {
   WhiteboardMode,
   WhiteboardNodeData,
   WhiteboardNodeKind,
-} from "../node-system/node.types";
+} from "../../../node-system/node.types";
 
 function createEmptyBoard(): WhiteboardBoardSnapshot {
   return { nodes: [], edges: [] };

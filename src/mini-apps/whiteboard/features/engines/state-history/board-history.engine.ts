@@ -3,7 +3,7 @@
 // Gives every board edit an undo and redo path through Zundo history.
 // The canvas calls these small actions instead of managing history itself.
 // ============================================================================
-import { useWhiteboardStore } from "../../../features/graph-engine/board.store";
+import { useWhiteboardStore } from "../core-engines/graph-engine/board.store";
 
 export function undoBoardChange(): void {
   useWhiteboardStore.temporal.getState().undo();

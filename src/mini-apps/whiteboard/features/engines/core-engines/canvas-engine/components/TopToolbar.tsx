@@ -21,7 +21,7 @@ import {
 import type {
   WhiteboardMode,
   WhiteboardRoleFilter,
-} from "../../node-system/node.types";
+} from "../../../../node-system/node.types";
 
 export type WhiteboardTool = "select" | "pan";
 
