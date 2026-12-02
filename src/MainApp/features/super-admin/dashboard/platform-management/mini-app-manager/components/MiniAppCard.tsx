@@ -65,10 +65,10 @@ export function MiniAppCard({
         </div>
         <Link
           href={`/${appId}`}
-          aria-label={`Visit ${name}`}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-color_3 text-color_5 transition hover:bg-color_2 hover:text-color_4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_4"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-color_3 px-3 text-xs font-semibold text-color_5 transition hover:bg-color_2 hover:text-color_4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_4"
         >
-          <ArrowUpRight size={17} aria-hidden="true" />
+          Visit app
+          <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
       </div>
 
@@ -78,7 +78,7 @@ export function MiniAppCard({
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-color_3 pt-3">
         <span className="text-sm font-medium text-color_4">
-          {enabled ? "App access" : "App access"}
+          App access
         </span>
         <button
           type="button"
