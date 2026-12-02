@@ -8,7 +8,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 560px;
+  min-height: 0;
   overflow: hidden;
   background: #0b0e14;
 }
@@ -35,8 +35,16 @@
 }
 
 /* SA-WB-SELECTION-CURSOR — keeps the board ready for clicks and clear selection. */
-.whiteboard-flow--select .react-flow__pane {
+.whiteboard-flow .react-flow__pane {
   cursor: default;
+}
+
+.whiteboard-flow--space-pan .react-flow__pane {
+  cursor: grab;
+}
+
+.whiteboard-flow--space-pan .react-flow__pane:active {
+  cursor: grabbing;
 }
 
 .whiteboard-flow .react-flow__node {
@@ -74,11 +82,6 @@
   box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.24), 0 12px 34px rgba(0, 0, 0, 0.42);
 }
 
-/* SA-WB-MAGNETIC-SETTLE — lets pushed neighbors glide into their new spacing. */
-.whiteboard-flow .react-flow__node:not(.dragging) {
-  transition: transform 145ms cubic-bezier(0.2, 0.85, 0.25, 1);
-}
-
 .whiteboard-flow .react-flow__edge-path {
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -106,17 +109,36 @@
   stroke-linecap: round;
 }
 
-.whiteboard-flow .react-flow__handle {
+.whiteboard-flow .whiteboard-node-handle {
+  width: 10px !important;
+  height: 10px !important;
+  border: 2px solid #67e8f9 !important;
+  border-radius: 999px !important;
+  background: #0b0e14 !important;
   opacity: 0 !important;
   pointer-events: none;
-  border: 0 !important;
-  background: transparent !important;
+  transition: opacity 120ms ease, transform 120ms ease;
 }
 
-.whiteboard-flow .react-flow__node:hover .react-flow__handle,
-.whiteboard-flow .react-flow__node.selected .react-flow__handle {
-  opacity: 0 !important;
+.whiteboard-flow .react-flow__node:hover .whiteboard-node-handle,
+.whiteboard-flow .react-flow__node.selected .whiteboard-node-handle,
+.whiteboard-flow .react-flow__node.connecting .whiteboard-node-handle {
+  opacity: 1 !important;
   pointer-events: all;
+}
+
+.whiteboard-flow .whiteboard-node-handle:hover {
+  transform: scale(1.25);
+  background: #67e8f9 !important;
+}
+
+.whiteboard-flow .whiteboard-spine-attachment-handle {
+  width: 1px !important;
+  height: 1px !important;
+  border: 0 !important;
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
 }
 
 .whiteboard-flow .react-flow__node.selected {
@@ -225,14 +247,28 @@
   .whiteboard-tree-sidebar--closed {
     width: 38px;
   }
+
+  .whiteboard-block-palette,
+  .whiteboard-tree-sidebar {
+    width: min(46vw, 260px);
+  }
 }
 
 
-/* SA-WB-TOUCH-CONNECTORS — keeps the invisible border targets easy to hit on touch. */
+/* Touch users see connection points after selecting a block. */
 @media (hover: none) {
-  .whiteboard-flow .react-flow__node .react-flow__handle {
+  .whiteboard-flow .react-flow__node .whiteboard-node-handle {
     opacity: 0 !important;
+    pointer-events: none;
+  }
+
+  .whiteboard-flow .react-flow__node.selected .whiteboard-node-handle {
+    opacity: 1 !important;
     pointer-events: all;
+  }
+
+  .whiteboard-minimap {
+    display: none;
   }
 }
 
