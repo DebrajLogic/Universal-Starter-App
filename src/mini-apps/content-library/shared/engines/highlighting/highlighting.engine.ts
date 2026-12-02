@@ -74,7 +74,7 @@ export function getCodeLanguageLabel(language: string): string {
 }
 
 // Load only the parser a code block needs, so other language grammars stay lazy.
-export async function loadCodeLanguageExtension(
+export async function loadCodeLanguageExtensions(
   language: string,
 ): Promise<Extension[]> {
   const normalized = normalizeCodeLanguage(language);
