@@ -49,7 +49,8 @@ const resourceFields = {
   body: z.string().trim().max(750000).default(""),
   type: ResourceTypeSchema.default("article"),
   url: z.string().trim().max(2048).default(""),
-  thumbnail: z.string().trim().max(2048).default(""),
+  // Allow a compressed uploaded thumbnail as well as a normal image URL.
+  thumbnail: z.string().trim().max(200000).default(""),
   categoryId: z.string().trim().default(""),
   categoryName: z.string().trim().default(""),
   tags: z.array(z.string().trim().min(1).max(30)).max(20).default([]),
