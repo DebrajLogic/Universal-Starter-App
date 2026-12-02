@@ -34,14 +34,13 @@
   touch-action: none;
 }
 
-.whiteboard-flow--select .react-flow__pane {
-  cursor: default;
-}
-
+/* SA-WB-DIRECT-CANVAS-PAN — the empty board always looks and feels draggable. */
+.whiteboard-flow--select .react-flow__pane,
 .whiteboard-flow--pan .react-flow__pane {
   cursor: grab;
 }
 
+.whiteboard-flow--select .react-flow__pane:active,
 .whiteboard-flow--pan .react-flow__pane:active {
   cursor: grabbing;
 }

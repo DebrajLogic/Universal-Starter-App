@@ -571,6 +571,12 @@ export function CanvasWorkspace({
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
+          // Empty-canvas drag pans by default; node drag still moves blocks normally.
+          panOnDrag
+          // Trackpads pan with two-finger scroll. Ctrl/Command + scroll and pinch still zoom.
+          panOnScroll
+          panOnScrollMode="free"
+          panOnScrollSpeed={0.75}
           zoomOnScroll
           zoomOnPinch
           zoomOnDoubleClick
@@ -581,7 +587,6 @@ export function CanvasWorkspace({
           multiSelectionKeyCode="Shift"
           selectionKeyCode="Shift"
           connectionMode={ConnectionMode.Loose}
-          panOnDrag={activeTool === "pan" ? true : [1]}
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{
             type: "smoothstep",
@@ -609,6 +614,13 @@ export function CanvasWorkspace({
               </div>
             </Panel>
           )}
+          <Panel position="bottom-center" className="pointer-events-none !mb-3">
+            <div className="rounded-full border border-white/[0.08] bg-slate-950/75 px-3 py-1.5 text-center text-[9px] text-slate-500 shadow-lg backdrop-blur-sm">
+              Drag empty space to pan <span className="mx-1 text-slate-700">·</span>
+              Two-finger scroll to pan <span className="mx-1 text-slate-700">·</span>
+              Ctrl / ⌘ + scroll or pinch to zoom
+            </div>
+          </Panel>
           {mode === "nextjs" && (
             <Panel position="top-left" className="pointer-events-none">
               <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
