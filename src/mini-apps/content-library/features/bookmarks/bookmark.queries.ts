@@ -4,7 +4,7 @@ import "server-only";
 // BOOKMARK QUERIES (Build the signed-in reader's personal library)
 // =============================================================================
 import { auth, db } from "@/MainApp/server";
-import { ResourceSchema, type LibraryResource } from "../content/content.types";
+import { ResourceSchema, type LibraryResource } from "../../shared/types/content.types";
 
 export type LibraryBookmark = {
   id: string;
