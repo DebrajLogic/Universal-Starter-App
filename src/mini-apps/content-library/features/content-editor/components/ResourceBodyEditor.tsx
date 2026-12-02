@@ -100,6 +100,26 @@ function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+// Save browser color values as stable hex codes inside the resource Markdown.
+function normalizeEditorColor(value: string): string {
+  const hex = value.match(/^#[0-9a-f]{6}$/i);
+
+  if (hex) return hex[0].toUpperCase();
+
+  const rgb = value.match(
+    /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i,
+  );
+
+  if (!rgb) return "";
+
+  return (
+    "#" +
+    rgb.slice(1, 4).map((part) =>
+      Math.min(255, Number(part)).toString(16).padStart(2, "0"),
+    ).join("")
+  ).toUpperCase();
+}
+
 // Convert common Markdown marks into HTML the writing page can edit.
 function inlineMarkdownToHtml(value: string): string {
   let html = escapeHtml(value);
@@ -316,8 +336,8 @@ function htmlToMarkdown(html: string): string {
     }
     if (node.tagName === "U") return "<u>" + content + "</u>";
     if (node.tagName === "SPAN") {
-      const color = node.style.color;
-      const highlight = node.style.backgroundColor;
+      const color = normalizeEditorColor(node.style.color);
+      const highlight = normalizeEditorColor(node.style.backgroundColor);
       let styledContent = content;
 
       if (/^#[0-9a-f]{6}$/i.test(color)) {
@@ -335,8 +355,8 @@ function htmlToMarkdown(html: string): string {
       return styledContent;
     }
     if (node.tagName === "FONT") {
-      const color = node.getAttribute("color") || "";
-      return /^#[0-9a-f]{6}$/i.test(color)
+      const color = normalizeEditorColor(node.getAttribute("color") || "");
+      return color
         ? '<span style="color:' + color + '">' + content + "</span>"
         : content;
     }
@@ -534,16 +554,11 @@ function sanitizePastedHtml(value: string): string {
     }
 
     if (tag === "span") {
-      const color = node.style.color;
-      const highlight = node.style.backgroundColor;
+      const color = normalizeEditorColor(node.style.color);
+      const highlight = normalizeEditorColor(node.style.backgroundColor);
 
-      if (/^#[0-9a-f]{6}$/i.test(color)) {
-        clean.style.color = color;
-      }
-
-      if (/^#[0-9a-f]{6}$/i.test(highlight)) {
-        clean.style.backgroundColor = highlight;
-      }
+      if (color) clean.style.color = color;
+      if (highlight) clean.style.backgroundColor = highlight;
     }
 
     if (tag === "img") {
