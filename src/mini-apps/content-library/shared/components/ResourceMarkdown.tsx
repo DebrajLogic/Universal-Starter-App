@@ -5,12 +5,13 @@
 // =============================================================================
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
+import CodeMirror from "@uiw/react-codemirror";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import {
-  detectCodeLanguage,
-  highlightCodeHtml,
+  getCodeLanguageLabel,
   normalizeCodeLanguage,
 } from "../engines/highlighting/highlighting.engine";
+import { useCodeLanguageSupport } from "../hooks/useCodeLanguageSupport";
 
 export type ResourceHeading = {
   id: string;
@@ -192,10 +193,9 @@ function ResourceCodeBlock({
   // Show a short confirmation after the reader copies a code sample.
   const [copied, setCopied] = useState(false);
   const resolvedLanguage = normalizeCodeLanguage(
-    language.trim() || detectCodeLanguage(code),
+    language.trim() || "text",
   );
-  // The shared highlighter escapes source text before adding safe token spans.
-  const highlightedCode = highlightCodeHtml(code, resolvedLanguage);
+  const languageExtensions = useCodeLanguageSupport(resolvedLanguage);
 
   // Copy only the code, not the language label or toolbar.
   async function copyCode() {
@@ -227,7 +227,7 @@ function ResourceCodeBlock({
           <span
             className="text-xs font-semibold uppercase tracking-wide text-color_5"
           >
-            {resolvedLanguage === "text" ? "Code" : resolvedLanguage}
+            {getCodeLanguageLabel(resolvedLanguage)}
           </span>
           <button
             type="button"
@@ -241,52 +241,54 @@ function ResourceCodeBlock({
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
-        <pre className="overflow-x-auto p-4 text-sm leading-6 text-color_4">
-          <code
-            className={"hljs language-" + resolvedLanguage + " font-mono"}
-            dangerouslySetInnerHTML={{ __html: highlightedCode }}
-          />
-        </pre>
+        <CodeMirror
+          value={code}
+          extensions={languageExtensions}
+          theme="dark"
+          readOnly
+          editable={false}
+          height="auto"
+          className="resource-code-mirror"
+          basicSetup={{
+            lineNumbers: false,
+            foldGutter: false,
+            dropCursor: false,
+            allowMultipleSelections: false,
+            indentOnInput: false,
+            bracketMatching: false,
+            closeBrackets: false,
+            autocompletion: false,
+            highlightActiveLine: false,
+            highlightActiveLineGutter: false,
+            highlightSelectionMatches: false,
+            tabSize: 2,
+          }}
+        />
       </div>
       <style jsx global>{`
-        .resource-code-block .hljs-keyword,
-        .resource-code-block .hljs-selector-tag,
-        .resource-code-block .hljs-literal { color: #C084FC; }
-        .resource-code-block .hljs-string,
-        .resource-code-block .hljs-regexp,
-        .resource-code-block .hljs-template-tag { color: #86EFAC; }
-        .resource-code-block .hljs-number { color: #FCA5A5; }
-        .resource-code-block .hljs-comment,
-        .resource-code-block .hljs-quote {
-          color: #94A3B8;
-          font-style: italic;
+        .resource-code-block .resource-code-mirror,
+        .resource-code-block .cm-editor {
+          width: 100%;
+          min-width: 0;
+          background: #282c34;
+          color: #abb2bf;
+          font-size: 0.875rem;
         }
-        .resource-code-block .hljs-tag,
-        .resource-code-block .hljs-name,
-        .resource-code-block .hljs-attr { color: #67E8F9; }
-        .resource-code-block .hljs-built_in,
-        .resource-code-block .hljs-builtin-name { color: #FDE68A; }
-        .resource-code-block .hljs-type,
-        .resource-code-block .hljs-title.class_ { color: #67E8F9; }
-        .resource-code-block .hljs-title.function_,
-        .resource-code-block .hljs-title.function,
-        .resource-code-block .hljs-function { color: #93C5FD; }
-        .resource-code-block .hljs-property,
-        .resource-code-block .hljs-attribute { color: #FCD34D; }
-        .resource-code-block .hljs-operator,
-        .resource-code-block .hljs-punctuation,
-        .resource-code-block .hljs-symbol,
-        .resource-code-block .hljs-bullet { color: #F9A8D4; }
-        .resource-code-block .hljs-meta,
-        .resource-code-block .hljs-variable,
-        .resource-code-block .hljs-template-variable,
-        .resource-code-block .hljs-params { color: #FDBA74; }
-        .resource-code-block .hljs-selector-class,
-        .resource-code-block .hljs-selector-id,
-        .resource-code-block .hljs-selector-pseudo,
-        .resource-code-block .hljs-doctag { color: #C4B5FD; }
-        .resource-code-block .hljs-section,
-        .resource-code-block .hljs-subst { color: #FDE68A; }
+        .resource-code-block .cm-scroller {
+          overflow: auto;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          line-height: 1.7;
+        }
+        .resource-code-block .cm-content {
+          padding: 1rem;
+        }
+        .resource-code-block .cm-gutters {
+          display: none;
+        }
+        .resource-code-block .cm-editor.cm-focused {
+          outline: none;
+        }
+      `}</style>
       `}</style>
     </>
   );
