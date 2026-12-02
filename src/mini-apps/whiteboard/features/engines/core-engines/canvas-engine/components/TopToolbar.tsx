@@ -8,6 +8,7 @@
 import Link from "next/link";
 import {
   ArrowLeft,
+  CircleDashed,
   Maximize2,
   Minus,
   MousePointer2,
@@ -30,6 +31,7 @@ interface TopToolbarProps {
   saveState: "ready" | "saving" | "saved" | "error";
   roleFilter: WhiteboardRoleFilter;
   onToolChange: (tool: WhiteboardTool) => void;
+  onAddRing: () => void;
   onRoleFilterChange: (role: WhiteboardRoleFilter) => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -44,6 +46,7 @@ export function TopToolbar({
   saveState,
   roleFilter,
   onToolChange,
+  onAddRing,
   onRoleFilterChange,
   onUndo,
   onRedo,
@@ -97,6 +100,17 @@ export function TopToolbar({
           Select
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={onAddRing}
+        title="Add a movable ring for a connected group"
+        aria-label="Add group ring"
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-lime-300/30 bg-lime-300/10 px-2.5 text-[10px] font-semibold text-lime-100 transition hover:bg-lime-300/20"
+      >
+        <CircleDashed size={14} />
+        Add ring
+      </button>
 
       <label className="flex items-center gap-2 text-[10px] text-slate-400">
         Role

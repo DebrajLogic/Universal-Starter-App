@@ -23,7 +23,8 @@ export type WhiteboardNodeKind =
   | "feature"
   | "engine"
   | "shared"
-  | "container";
+  | "container"
+  | "ring";
 
 export type SpineSide = "left" | "right";
 
@@ -90,4 +91,5 @@ export const WHITEBOARD_NODE_LABELS: Record<WhiteboardNodeKind, string> = {
   engine: "Engine",
   shared: "Shared Module",
   container: "Container",
+  ring: "Group Ring",
 };

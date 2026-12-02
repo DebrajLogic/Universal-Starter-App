@@ -141,6 +141,7 @@ function getTreeDepth(
   visited = new Set<string>(),
 ): number {
   if (node.id === NEXTJS_ROOT_ID || node.type === "spine") return 0;
+  if (node.type === "whiteboard" && node.data.kind === "ring") return 0;
   if (visited.has(node.id)) return 1;
   visited.add(node.id);
 
@@ -179,8 +180,46 @@ export function syncNextJsSpine(
   if (!originalSpine || originalSpine.type !== "spine") return snapshot;
 
   const originalNodesById = new Map(snapshot.nodes.map((node) => [node.id, node]));
+  const ringGroupIds = new Set<string>();
+  snapshot.edges.forEach((edge) => {
+    const sourceNode = originalNodesById.get(edge.source);
+    const targetNode = originalNodesById.get(edge.target);
+    if (
+      sourceNode?.type === "whiteboard"
+      && sourceNode.data.kind === "ring"
+      && targetNode?.id !== NEXTJS_ROOT_ID
+    ) {
+      ringGroupIds.add(targetNode?.id ?? "");
+    }
+    if (
+      targetNode?.type === "whiteboard"
+      && targetNode.data.kind === "ring"
+      && sourceNode?.id !== NEXTJS_ROOT_ID
+    ) {
+      ringGroupIds.add(sourceNode?.id ?? "");
+    }
+  });
+  let hasNewRingMember = true;
+  while (hasNewRingMember) {
+    hasNewRingMember = false;
+    snapshot.nodes.forEach((node) => {
+      if (
+        node.type === "whiteboard"
+        && node.data.treeParentId
+        && ringGroupIds.has(node.data.treeParentId)
+        && !ringGroupIds.has(node.id)
+      ) {
+        ringGroupIds.add(node.id);
+        hasNewRingMember = true;
+      }
+    });
+  }
   const positionedNodes = snapshot.nodes.map((node) => {
-    if (node.type !== "whiteboard" || node.id === NEXTJS_ROOT_ID) return node;
+    if (
+      node.type !== "whiteboard"
+      || node.id === NEXTJS_ROOT_ID
+      || node.data.kind === "ring"
+    ) return node;
 
     const depth = getTreeDepth(node, originalNodesById);
     const treeParentId = node.data.treeParentId;
@@ -192,10 +231,13 @@ export function syncNextJsSpine(
       && treeParent.data.kind === "folder",
     );
     const snap = snapToDepthColumn(getAbsolutePosition(node, originalNodesById).x);
-    const nextX = node.parentId
+    const nestedFolderX = isNestedInFolder && treeParent?.type === "whiteboard"
+      ? getAbsolutePosition(treeParent, originalNodesById).x + NEXTJS_DEPTH_LANE_STEP
+      : getDepthColumnX(depth);
+    const nextX = node.parentId || ringGroupIds.has(node.id)
       ? node.position.x
       : isNestedInFolder
-        ? getDepthColumnX(depth)
+        ? nestedFolderX
         : Math.max(NEXTJS_MIN_NODE_X, snap.x);
 
     return {
@@ -215,7 +257,9 @@ export function syncNextJsSpine(
   const nodesById = new Map(positionedNodes.map((node) => [node.id, node]));
   const projectNodes = positionedNodes.filter(
     (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
-      node.type === "whiteboard" && node.id !== NEXTJS_ROOT_ID,
+      node.type === "whiteboard"
+      && node.id !== NEXTJS_ROOT_ID
+      && node.data.kind !== "ring",
   );
 
   const lowestPoint = projectNodes.reduce((lowest, node) => {
@@ -282,7 +326,7 @@ export function syncNextJsSpine(
     )
     .map((edge) => ({
       ...edge,
-      type: "default",
+      type: "rubberBand",
       style: {
         ...edge.style,
         stroke: (edge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
@@ -294,8 +338,8 @@ export function syncNextJsSpine(
     source: NEXTJS_SPINE_ID,
     sourceHandle: "node-" + node.id,
     target: node.id,
-    targetHandle: "target-left",
-    type: "default",
+    targetHandle: "target-left-50",
+    type: "rubberBand",
     selectable: false,
     focusable: false,
     data: { starterAttachment: true, stroke: "#38bdf8" },
@@ -306,7 +350,7 @@ export function syncNextJsSpine(
     ...snapshot,
     nodes: nextNodes,
     edges: [...userEdges, ...attachmentEdges],
-    templateVersion: 4,
+    templateVersion: 5,
   };
 }
 
@@ -348,6 +392,6 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
   return syncNextJsSpine({
     nodes,
     edges: [],
-    templateVersion: 4,
+    templateVersion: 5,
   });
 }

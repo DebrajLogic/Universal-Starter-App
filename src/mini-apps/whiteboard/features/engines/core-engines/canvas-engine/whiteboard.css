@@ -36,7 +36,7 @@
 
 /* SA-WB-SELECTION-CURSOR — keeps the board ready for clicks and clear selection. */
 .whiteboard-flow--select .react-flow__pane {
-  cursor: crosshair;
+  cursor: default;
 }
 
 .whiteboard-flow .react-flow__node {
@@ -47,10 +47,51 @@
   cursor: grabbing;
 }
 
+/* SA-WB-NODE-HOVER-FEEDBACK — shows exactly when a block can move or accept a wire. */
+.whiteboard-flow .whiteboard-node-card {
+  transition:
+    border-color 130ms ease,
+    box-shadow 130ms ease,
+    filter 130ms ease;
+}
+
+.whiteboard-flow .react-flow__node:hover .whiteboard-node-card {
+  border-color: rgba(103, 232, 249, 0.95) !important;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, 0.18),
+    0 0 22px rgba(34, 211, 238, 0.22);
+  filter: brightness(1.12);
+}
+
+.whiteboard-flow .react-flow__node.connecting .whiteboard-node-card,
+.whiteboard-flow .react-flow__node.valid .whiteboard-node-card {
+  border-color: rgba(163, 230, 53, 0.98) !important;
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.2), 0 0 24px rgba(163, 230, 53, 0.28);
+}
+
+.whiteboard-flow .react-flow__node.dragging .whiteboard-node-card {
+  border-color: rgba(103, 232, 249, 1) !important;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.24), 0 12px 34px rgba(0, 0, 0, 0.42);
+}
+
+/* SA-WB-MAGNETIC-SETTLE — lets pushed neighbors glide into their new spacing. */
+.whiteboard-flow .react-flow__node:not(.dragging) {
+  transition: transform 145ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
 .whiteboard-flow .react-flow__edge-path {
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: stroke-width 120ms ease, filter 120ms ease;
+}
+
+.whiteboard-flow .react-flow__edge {
+  cursor: pointer;
+}
+
+.whiteboard-flow .react-flow__edge:hover .react-flow__edge-path {
+  stroke-width: 5px !important;
+  filter: drop-shadow(0 0 6px currentColor);
 }
 
 .whiteboard-flow .react-flow__edge.selected .react-flow__edge-path,
@@ -193,4 +234,20 @@
     opacity: 0 !important;
     pointer-events: all;
   }
+}
+
+
+/* SA-WB-WIRE-RECONNECT-FEEDBACK — highlights only the two ends when a wire is selected. */
+.whiteboard-flow .react-flow__edgeupdater {
+  fill: #bef264;
+  stroke: #0b0e14;
+  stroke-width: 2;
+  r: 5;
+  cursor: crosshair;
+}
+
+.whiteboard-flow .react-flow__edgeupdater:hover {
+  fill: #d9f99d;
+  stroke: #f7fee7;
+  stroke-width: 2.5;
 }

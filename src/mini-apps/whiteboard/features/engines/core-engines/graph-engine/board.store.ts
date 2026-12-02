@@ -3,9 +3,15 @@
 // Keeps both boards in one place so the canvas, tree, and toolbox stay in sync.
 // Grouping moves selected blocks into a real parent container, not a fake frame.
 // ============================================================================
-import { addEdge, applyEdgeChanges, applyNodeChanges } from "@xyflow/react";
+import {
+  addEdge,
+  applyEdgeChanges,
+  applyNodeChanges,
+  reconnectEdge as reconnectFlowEdge,
+} from "@xyflow/react";
 import type {
   Connection,
+  Edge,
   EdgeChange,
   NodeChange,
 } from "@xyflow/react";
@@ -54,6 +60,11 @@ interface WhiteboardStore {
     position: { x: number; y: number },
   ) => string;
   connectNodes: (mode: WhiteboardMode, connection: Connection) => void;
+  reconnectWire: (mode: WhiteboardMode, oldEdge: Edge, connection: Connection) => void;
+  addRing: (mode: WhiteboardMode) => void;
+  moveRingConnectedNodes: (mode: WhiteboardMode, id: string, delta: { x: number; y: number }) => void;
+  applyNextJsMagneticPhysics: (id: string) => void;
+  applyUniversalMagneticPhysics: (id: string) => void;
   updateNodeData: (
     mode: WhiteboardMode,
     id: string,
@@ -63,13 +74,19 @@ interface WhiteboardStore {
   removeNode: (mode: WhiteboardMode, id: string) => void;
   replaceBoards: (boards: Partial<WhiteboardBoardCollection>) => void;
   resetBoard: (mode: WhiteboardMode) => void;
-  /** Pushes nearby siblings away while a long-press drag moves through a lane. */
-  pushNextJsLaneNeighbors: (id: string) => void;
   /** Saves the final depth and optional folder parent after a block is dropped. */
   finishNextJsNodeDrag: (id: string) => void;
   /** Moves every folder child with its parent while the parent is being dragged. */
   moveNextJsTreeChildren: (id: string, delta: { x: number; y: number }) => void;
 }
+
+const MAGNET_PULL_RANGE = 112;
+const MAGNET_PULL_STRENGTH = 0.2;
+const MAGNET_SNAP_THRESHOLD = 3;
+const MAGNET_HORIZONTAL_RANGE = 420;
+const MAGNET_COLUMN_SEPARATION = 36;
+const MAGNET_COLLISION_PADDING = 12;
+const MAGNET_NODE_GAP = 22;
 
 const WIRE_COLORS: Record<WhiteboardNodeKind, string> = {
   root: "#67e8f9",
@@ -86,6 +103,7 @@ const WIRE_COLORS: Record<WhiteboardNodeKind, string> = {
   engine: "#4ade80",
   shared: "#facc15",
   container: "#67e8f9",
+  ring: "#bef264",
 };
 
 function createNodeTitle(kind: WhiteboardNodeKind): string {
@@ -104,6 +122,7 @@ function createNodeTitle(kind: WhiteboardNodeKind): string {
     engine: "New engine",
     shared: "New shared module",
     container: "New container",
+    ring: "Group ring",
   };
 
   return titles[kind];
@@ -260,7 +279,7 @@ function pushLaneNeighbors(
   if (!dragged || dragged.data.kind === "root") return board;
 
   const draggedDepth = dragged.data.depth ?? snapToDepthColumn(dragged.position.x).depth;
-  const gap = 22;
+  const gap = MAGNET_NODE_GAP;
   const getHeight = (node: WhiteboardFlowNode) => getNodeSize(node).height;
   const siblings = board.nodes.filter((node) =>
     node.type === "whiteboard"
@@ -415,6 +434,57 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         return id;
       },
 
+      // SA-WB-ROOT-GROUP-RING — adds a handle so one drag moves a connected section.
+      addRing: (mode) => {
+        const board = get().boards[mode];
+        const root = board.nodes.find(
+          (node) => node.type === "whiteboard" && node.data.kind === "root",
+        );
+        const id = globalThis.crypto.randomUUID();
+        const ring: WhiteboardFlowNode = {
+          id,
+          type: "whiteboard",
+          position: root
+            ? { x: root.position.x + 172, y: root.position.y + 34 }
+            : { x: 320, y: 220 },
+          style: { width: 68, height: 68 },
+          data: {
+            title: "Ring",
+            subtitle: "Connect nodes to move them together",
+            description: "A movable anchor for a connected group",
+            kind: "ring",
+            ...(mode === "nextjs" ? { ringGroupId: id } : {}),
+          },
+          selected: true,
+          draggable: true,
+          deletable: true,
+        };
+        const rootEdge: Edge | null = root ? {
+          id: "root-ring-" + id,
+          source: root.id,
+          target: id,
+          sourceHandle: "source-right-50",
+          targetHandle: "target-left-50",
+          type: "rubberBand",
+          selectable: true,
+          focusable: true,
+          data: { role: "public", stroke: "#bef264" },
+          style: { stroke: "#bef264", strokeWidth: 3 },
+        } : null;
+        const nextBoard = {
+          ...board,
+          nodes: [
+            ...board.nodes.map((node) => ({ ...node, selected: false })),
+            ring,
+          ],
+          edges: rootEdge ? [...board.edges, rootEdge] : board.edges,
+        };
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
+        }));
+      },
+
       connectNodes: (mode, connection) => {
         const board = get().boards[mode];
         const source = board.nodes.find((node) => node.id === connection.source);
@@ -425,7 +495,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const edges = addEdge(
           {
             ...connection,
-            type: "default",
+            type: "rubberBand",
             animated: false,
             selectable: true,
             focusable: true,
@@ -444,6 +514,76 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             ...state.boards,
             [mode]: nextBoard,
           },
+        }));
+      },
+
+      // SA-WB-WIRE-RECONNECT — keeps the selected wire while its endpoint changes.
+      reconnectWire: (mode, oldEdge, connection) => {
+        const board = get().boards[mode];
+        const edges = reconnectFlowEdge(oldEdge, connection, board.edges)
+          .map((edge) => ({ ...edge, type: "rubberBand" }));
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine({ ...board, edges })
+          : { ...board, edges: edges.map((edge) => ({ ...edge, type: "rubberBand" })) };
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
+        }));
+      },
+
+      // SA-WB-RING-GROUP-MOVE — carries linked nodes and their descendants with the ring.
+      moveRingConnectedNodes: (mode, id, delta) => {
+        const board = get().boards[mode];
+        const connectedIds = new Set<string>();
+        board.edges.forEach((edge) => {
+          if (edge.source === id) connectedIds.add(edge.target);
+          if (edge.target === id) connectedIds.add(edge.source);
+        });
+
+        const movingIds = new Set<string>();
+        const pending = [...connectedIds];
+        while (pending.length) {
+          const parentId = pending.pop();
+          if (!parentId || movingIds.has(parentId)) continue;
+          const node = board.nodes.find((item) => item.id === parentId);
+          if (
+            !node
+            || node.type !== "whiteboard"
+            || node.data.kind === "root"
+            || node.data.kind === "ring"
+          ) continue;
+
+          movingIds.add(parentId);
+          board.nodes.forEach((child) => {
+            if (
+              child.type === "whiteboard"
+              && child.data.treeParentId === parentId
+              && !movingIds.has(child.id)
+            ) pending.push(child.id);
+          });
+        }
+
+        if (!movingIds.size) return;
+        const nextNodes = board.nodes.map((node) => {
+          if (!movingIds.has(node.id)) return node;
+          if (node.parentId && movingIds.has(node.parentId)) return node;
+          return {
+            ...node,
+            position: {
+              x: node.position.x + delta.x,
+              y: node.position.y + delta.y,
+            },
+            ...(node.type === "whiteboard"
+              ? { data: { ...node.data, ringGroupId: id } }
+              : {}),
+          };
+        });
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine({ ...board, nodes: nextNodes })
+          : { ...board, nodes: nextNodes };
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
         }));
       },
 
@@ -511,20 +651,171 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       replaceBoards: (boards) => {
         set((state) => ({
           boards: {
-            universal: boards.universal ?? state.boards.universal,
+            universal: boards.universal
+              ? {
+                  ...boards.universal,
+                  edges: boards.universal.edges.map((edge) => ({ ...edge, type: "rubberBand" })),
+                }
+              : state.boards.universal,
             nextjs: syncNextJsSpine(boards.nextjs ?? state.boards.nextjs),
           },
         }));
       },
 
-      pushNextJsLaneNeighbors: (id) => {
-        const board = get().boards.nextjs;
-        const nextBoard = syncNextJsSpine(pushLaneNeighbors(board, id));
+      // SA-WB-FREEFORM-MAGNETS — pulls nearby columns into line and pushes overlaps apart.
+      applyUniversalMagneticPhysics: (id) => {
+        const board = get().boards.universal;
+        const dragged = board.nodes.find(
+          (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+            node.id === id && node.type === "whiteboard",
+        );
+        if (
+          !dragged
+          || dragged.parentId
+          || dragged.data.kind === "root"
+          || dragged.data.kind === "ring"
+        ) return;
+
+        const draggedSize = getNodeSize(dragged);
+        const draggedCenterX = dragged.position.x + draggedSize.width / 2;
+        const draggedCenterY = dragged.position.y + draggedSize.height / 2;
+        const alignmentTarget = board.nodes
+          .filter((node) =>
+            node.type === "whiteboard"
+            && node.id !== id
+            && !node.parentId
+            && node.data.kind !== "root"
+            && node.data.kind !== "ring",
+          )
+          .map((node) => ({
+            node,
+            size: getNodeSize(node),
+            centerX: node.position.x + getNodeSize(node).width / 2,
+            centerY: node.position.y + getNodeSize(node).height / 2,
+          }))
+          .filter((item) =>
+            Math.abs(item.centerX - draggedCenterX)
+              > (draggedSize.width + item.size.width) / 2 + MAGNET_COLUMN_SEPARATION
+            && Math.abs(item.centerX - draggedCenterX) <= MAGNET_HORIZONTAL_RANGE,
+          )
+          .sort((a, b) =>
+            Math.abs(a.centerY - draggedCenterY)
+            - Math.abs(b.centerY - draggedCenterY),
+          )[0];
+
+        let nextY = dragged.position.y;
+        if (
+          alignmentTarget
+          && Math.abs(alignmentTarget.centerY - draggedCenterY) <= MAGNET_PULL_RANGE
+        ) {
+          const pull = alignmentTarget.centerY - draggedCenterY;
+          nextY += Math.abs(pull) < MAGNET_SNAP_THRESHOLD
+            ? pull
+            : pull * MAGNET_PULL_STRENGTH;
+        }
+
+        const nextDraggedCenter = nextY + draggedSize.height / 2;
+        let didMoveNeighbor = false;
+        const nextNodes = board.nodes.map((node) => {
+          if (node.id === id) {
+            return { ...node, position: { ...node.position, y: nextY } };
+          }
+          if (
+            node.type !== "whiteboard"
+            || node.parentId
+            || node.data.kind === "root"
+            || node.data.kind === "ring"
+          ) return node;
+
+          const size = getNodeSize(node);
+          const overlapsHorizontally =
+            dragged.position.x < node.position.x + size.width + MAGNET_COLLISION_PADDING
+            && dragged.position.x + draggedSize.width + MAGNET_COLLISION_PADDING > node.position.x;
+          const centerY = node.position.y + size.height / 2;
+          const minimumCenterGap =
+            (draggedSize.height + size.height) / 2 + MAGNET_NODE_GAP;
+
+          if (
+            !overlapsHorizontally
+            || Math.abs(centerY - nextDraggedCenter) >= minimumCenterGap
+          ) return node;
+
+          didMoveNeighbor = true;
+          const nextNodeY = centerY < nextDraggedCenter
+            ? nextY - size.height - MAGNET_NODE_GAP
+            : nextY + draggedSize.height + MAGNET_NODE_GAP;
+
+          return {
+            ...node,
+            position: { ...node.position, y: nextNodeY },
+          };
+        });
+
+        if (
+          !didMoveNeighbor
+          && Math.abs(nextY - dragged.position.y) < 0.1
+        ) return;
+
         set((state) => ({
           boards: {
             ...state.boards,
-            nextjs: nextBoard,
+            universal: { ...board, nodes: nextNodes },
           },
+        }));
+      },
+
+      // SA-WB-DEPTH-LANE-MAGNETS — pulls across lanes and pushes same-lane blocks apart.
+      applyNextJsMagneticPhysics: (id) => {
+        const board = get().boards.nextjs;
+        const dragged = board.nodes.find(
+          (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+            node.id === id && node.type === "whiteboard",
+        );
+        if (!dragged || dragged.data.kind === "root" || dragged.data.kind === "ring") return;
+
+        const draggedHeight = getNodeSize(dragged).height;
+        const draggedCenter = dragged.position.y + draggedHeight / 2;
+        const depth = dragged.data.depth ?? 1;
+        const siblings = board.nodes.filter((node) =>
+          node.type === "whiteboard"
+          && node.id !== id
+          && node.data.kind !== "root"
+          && node.data.kind !== "ring"
+          && !node.parentId
+          && (node.data.depth ?? 1) !== depth
+          && Math.abs(node.position.x - dragged.position.x) <= MAGNET_HORIZONTAL_RANGE,
+        );
+        const nearest = siblings
+          .map((node) => ({
+            node,
+            center: node.position.y + getNodeSize(node).height / 2,
+          }))
+          .sort((a, b) =>
+            Math.abs(a.center - draggedCenter) - Math.abs(b.center - draggedCenter),
+          )[0];
+
+        let nextY = dragged.position.y;
+        if (nearest && Math.abs(nearest.center - draggedCenter) <= MAGNET_PULL_RANGE) {
+          const pull = nearest.center - draggedCenter;
+          nextY += Math.abs(pull) < MAGNET_SNAP_THRESHOLD
+            ? pull
+            : pull * MAGNET_PULL_STRENGTH;
+        }
+
+        const pulledBoard = {
+          ...board,
+          nodes: board.nodes.map((node) =>
+            node.id === id
+              ? { ...node, position: { ...node.position, y: nextY } }
+              : node,
+          ),
+        };
+        const nextBoard = syncNextJsSpine(
+          pushLaneNeighbors(pulledBoard, id),
+        );
+
+        set((state) => ({
+          boards: { ...state.boards, nextjs: nextBoard },
         }));
       },
 
@@ -579,7 +870,11 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
             node.id === id && node.type === "whiteboard",
         );
-        if (!dragged || dragged.data.kind === "root") return;
+        if (
+          !dragged
+          || dragged.data.kind === "root"
+          || dragged.data.kind === "ring"
+        ) return;
 
         const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
         const draggedSize = getNodeSize(dragged);

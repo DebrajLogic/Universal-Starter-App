@@ -22,6 +22,7 @@ import type {
   NodeChange,
   NodeProps,
   NodeTypes,
+  EdgeTypes,
 } from "@xyflow/react";
 import {
   createContext,
@@ -30,9 +31,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, DragEvent, MouseEvent } from "react";
 import {
   Braces,
+  CircleDashed,
   Code2,
   Component,
   Database,
@@ -43,6 +45,8 @@ import {
   Workflow,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+
+import { RubberBandEdge } from "./RubberBandEdge";
 
 import type {
   WhiteboardFlowNode,
@@ -74,9 +78,12 @@ interface CanvasWorkspaceProps {
   onPaneClick: (event: MouseEvent) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
-  onLongPressNodeDrag: (node: WhiteboardFlowNode) => void;
   onNodeDragStop: (node: WhiteboardFlowNode) => void;
   onMoveTreeChildren: (id: string, delta: { x: number; y: number }) => void;
+  onMoveRingGroup: (id: string, delta: { x: number; y: number }) => void;
+  onMagneticNodeDrag: (node: WhiteboardFlowNode) => void;
+  onAddRing: () => void;
+  onReconnect: (oldEdge: Edge, connection: Connection) => void;
 }
 
 const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
@@ -94,6 +101,7 @@ const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
   engine: Workflow,
   shared: Layers3,
   container: Layers3,
+  ring: CircleDashed,
 };
 
 const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
@@ -111,6 +119,7 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   engine: "border-emerald-200 bg-emerald-900/95",
   shared: "border-amber-200 bg-amber-900/95",
   container: "border-cyan-200/80 bg-cyan-900/45",
+  ring: "border-lime-200 bg-lime-950/70 text-lime-100",
 };
 
 // SA-WB-NEXTJS-FOLDER-TONES — colors only names people commonly use in Next.js apps.
@@ -166,6 +175,7 @@ interface WhiteboardNodeActions {
   onStartRename: (id: string) => void;
   onCommitRename: (id: string, title: string) => void;
   onCancelRename: () => void;
+  onAddRing: () => void;
 }
 
 const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
@@ -237,7 +247,9 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const Icon = NODE_ICONS[nodeData.kind] ?? File;
   const isRoot = nodeData.kind === "root";
   const isContainer = nodeData.kind === "container";
-  const isNextJsModule = actions?.mode === "nextjs" && !isRoot && !isContainer;
+  const isRing = nodeData.kind === "ring";
+  const isNextJsModule = actions?.mode === "nextjs"
+    && !isRoot && !isContainer && !isRing;
   const isNextJsFolder = isNextJsModule && nodeData.kind === "folder";
   const nextJsTone = isNextJsFolder
     ? getNextJsFolderTone(nodeData)
@@ -251,7 +263,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         data-component-id="SA-WB-GROUP-CONTAINER"
         data-inspector-name="Movable container holding selected blocks"
         className={
-          "relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
+          "whiteboard-node-card relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
           NODE_TONES.container +
           (selected ? " ring-2 ring-cyan-300/80" : "")
         }
@@ -308,10 +320,12 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
       data-component-id={"SA-WB-NODE-" + nodeData.kind.toUpperCase()}
       data-inspector-name={"Whiteboard " + nodeData.kind + " block"}
       className={
-        "relative border shadow-lg transition-all " +
+        "whiteboard-node-card relative border shadow-lg transition-all " +
         (isRoot
           ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
-          : isNextJsFolder
+          : isRing
+            ? "flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 border-dashed px-2 text-center "
+            : isNextJsFolder
             ? "flex h-[44px] w-[210px] items-center rounded-md px-3 py-1.5 "
             : isNextJsModule
               ? "flex h-[44px] w-[210px] items-center rounded-full px-3 py-1.5 "
@@ -324,8 +338,8 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
       }
     >
       <div className={
-        isRoot
-          ? "flex flex-col items-center gap-1.5"
+        isRoot || isRing
+          ? "flex flex-col items-center gap-1"
           : isNextJsModule
             ? "flex min-w-0 w-full items-center gap-2"
             : "flex min-w-0 items-center gap-2"
@@ -334,11 +348,13 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           "flex shrink-0 items-center justify-center " +
           (isRoot
             ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
-            : isNextJsModule
-              ? "h-5 w-5 rounded-full bg-black/20 text-current"
-              : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
+            : isRing
+              ? "h-6 w-6 rounded-full bg-lime-300/10 text-lime-100"
+              : isNextJsModule
+                ? "h-5 w-5 rounded-full bg-black/20 text-current"
+                : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
         }>
-          <Icon size={isRoot ? 17 : isNextJsModule ? 14 : 14} />
+          <Icon size={isRoot ? 17 : isRing ? 18 : 14} />
         </span>
         <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
           {isEditing ? (
@@ -379,13 +395,35 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
               {nodeData.title}
             </p>
           )}
-          {!isNextJsModule && nodeData.subtitle && (
+          {!isNextJsModule && !isRing && nodeData.subtitle && (
             <p className="mt-0.5 truncate text-[11px] leading-4 text-slate-200/90">
               {nodeData.subtitle}
             </p>
           )}
         </div>
       </div>
+      {isRoot && (
+        <button
+          type="button"
+          data-component-id="SA-WB-ROOT-ADD-RING"
+          data-inspector-name="Add a movable group ring beside the root"
+          aria-label="Add group ring"
+          title="Add a ring to move connected nodes as one group"
+          onClick={(event) => {
+            event.stopPropagation();
+            actions?.onAddRing();
+          }}
+          className="nodrag nopan absolute -bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-lime-300/40 bg-slate-950 px-2 py-1 text-[9px] font-semibold text-lime-100 shadow-lg transition hover:bg-lime-950"
+        >
+          <CircleDashed size={11} />
+          + Ring
+        </button>
+      )}
+      {isRing && (
+        <span className="mt-1 text-[9px] font-semibold text-lime-100/80">
+          GROUP
+        </span>
+      )}
       <NodeBorderConnectors />
     </motion.div>
   );
@@ -491,6 +529,10 @@ const NODE_TYPES: NodeTypes = {
   spine: WhiteboardSpineNode,
 };
 
+const EDGE_TYPES: EdgeTypes = {
+  rubberBand: RubberBandEdge,
+};
+
 export function CanvasWorkspace({
   mode,
   nodes,
@@ -501,36 +543,22 @@ export function CanvasWorkspace({
   onStartRename,
   onCommitRename,
   onCancelRename,
+  onAddRing,
   onNodesChange,
   onEdgesChange,
   onConnect,
   onPaneClick,
   onDragOver,
   onDrop,
-  onLongPressNodeDrag,
   onNodeDragStop,
   onMoveTreeChildren,
+  onMoveRingGroup,
+  onMagneticNodeDrag,
+  onReconnect,
 }: CanvasWorkspaceProps) {
-  const pointerDownRef = useRef<{ nodeId: string; startedAt: number } | null>(null);
-  const longPressNodeIdRef = useRef<string | null>(null);
-  const lastPushedYRef = useRef<number | null>(null);
   const lastDragPositionRef = useRef<{ x: number; y: number } | null>(null);
 
-  const handlePointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement | null;
-    const nodeElement = target?.closest<HTMLElement>(".react-flow__node");
-    const nodeId = nodeElement?.dataset.id;
-    pointerDownRef.current = nodeId
-      ? { nodeId, startedAt: Date.now() }
-      : null;
-  };
-
   const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
-    const pointerDown = pointerDownRef.current;
-    const isLongPress = pointerDown?.nodeId === node.id
-      && Date.now() - pointerDown.startedAt >= 450;
-    longPressNodeIdRef.current = isLongPress ? node.id : null;
-    lastPushedYRef.current = node.position.y;
     lastDragPositionRef.current = { ...node.position };
   };
 
@@ -542,24 +570,20 @@ export function CanvasWorkspace({
         y: node.position.y - previousPosition.y,
       };
       if (Math.abs(delta.x) > 0.1 || Math.abs(delta.y) > 0.1) {
-        onMoveTreeChildren(node.id, delta);
+        if (node.type === "whiteboard" && node.data.kind === "ring") {
+          onMoveRingGroup(node.id, delta);
+        } else {
+          onMoveTreeChildren(node.id, delta);
+          onMagneticNodeDrag(node);
+        }
       }
     }
     lastDragPositionRef.current = { ...node.position };
-
-    if (longPressNodeIdRef.current !== node.id) return;
-    const lastY = lastPushedYRef.current;
-    if (lastY !== null && Math.abs(node.position.y - lastY) < 7) return;
-    lastPushedYRef.current = node.position.y;
-    onLongPressNodeDrag(node);
   };
 
   const handleNodeDragStop = (_event: unknown, node: WhiteboardFlowNode) => {
     onNodeDragStop(node);
-    longPressNodeIdRef.current = null;
-    lastPushedYRef.current = null;
     lastDragPositionRef.current = null;
-    pointerDownRef.current = null;
   };
 
   return (
@@ -569,16 +593,16 @@ export function CanvasWorkspace({
       className="whiteboard-flow-shell"
       onDragOver={onDragOver}
       onDrop={onDrop}
-      onPointerDownCapture={handlePointerDownCapture}
     >
       <WhiteboardNodeActionsContext.Provider
-        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename }}
+        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing }}
       >
-        {/* SA-WB-DIRECT-CANVAS-PAN — empty-space drag and trackpad scroll move the board without changing tools. */}
+        {/* SA-WB-DIRECT-CANVAS-PAN — two-finger scroll pans; pinch changes zoom. */}
         <ReactFlow<WhiteboardFlowNode, Edge>
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
+          edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
@@ -586,16 +610,18 @@ export function CanvasWorkspace({
           onNodeDragStart={handleNodeDragStart}
           onNodeDrag={handleNodeDrag}
           onNodeDragStop={handleNodeDragStop}
+          onReconnect={onReconnect}
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
           panOnDrag={[1]}
-          panOnScroll={false}
-          zoomOnScroll
+          panOnScroll
+          zoomOnScroll={false}
           zoomOnPinch
-          zoomOnDoubleClick
+          zoomOnDoubleClick={false}
           nodesDraggable={activeTool === "select"}
           nodesConnectable
+          edgesReconnectable
           elementsSelectable
           edgesFocusable
           selectionOnDrag
@@ -604,7 +630,7 @@ export function CanvasWorkspace({
           connectionMode={ConnectionMode.Loose}
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{
-            type: "default",
+            type: "rubberBand",
             selectable: true,
             focusable: true,
             interactionWidth: 24,
@@ -634,9 +660,11 @@ export function CanvasWorkspace({
           )}
           <Panel position="bottom-center" className="pointer-events-none !mb-3">
             <div className="rounded-full border border-white/[0.08] bg-slate-950/75 px-3 py-1.5 text-center text-[9px] text-slate-500 shadow-lg backdrop-blur-sm">
-              Drag blocks to move <span className="mx-1 text-slate-700">·</span>
-              Two-finger scroll or pinch to zoom <span className="mx-1 text-slate-700">·</span>
-              Middle-drag to move the canvas
+              Hover to highlight <span className="mx-1 text-slate-700">·</span>
+              Drag nodes to move <span className="mx-1 text-slate-700">·</span>
+              Drag a node border to connect <span className="mx-1 text-slate-700">·</span>
+              Two-finger scroll to pan <span className="mx-1 text-slate-700">·</span>
+              Pinch to zoom
             </div>
           </Panel>
           {mode === "nextjs" && (
