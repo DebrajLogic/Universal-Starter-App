@@ -19,7 +19,6 @@ import ruby from "highlight.js/lib/languages/ruby";
 import rust from "highlight.js/lib/languages/rust";
 import sql from "highlight.js/lib/languages/sql";
 import swift from "highlight.js/lib/languages/swift";
-import toml from "highlight.js/lib/languages/toml";
 import typescript from "highlight.js/lib/languages/typescript";
 import yaml from "highlight.js/lib/languages/yaml";
 
@@ -68,7 +67,7 @@ export const ACCEPTED_IMPORT_TYPES = [
 // Register real language grammars once so every code sample uses the same parser.
 const CODE_HIGHLIGHT_LANGUAGES = {
   bash, c, cpp, csharp, css, go, graphql, html, ini, java, javascript, json,
-  kotlin, markdown, php, python, ruby, rust, sql, swift, toml, typescript, yaml,
+  kotlin, markdown, php, python, ruby, rust, sql, swift, typescript, yaml,
 };
 
 Object.entries(CODE_HIGHLIGHT_LANGUAGES).forEach(([name, grammar]) => {
