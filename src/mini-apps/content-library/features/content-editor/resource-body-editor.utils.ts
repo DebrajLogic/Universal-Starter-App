@@ -246,9 +246,6 @@ export function highlightCodeHtml(code: string, language: string): string {
       "object package return super this throw true try typealias typeof val",
       "var when while",
     ].join(" "),
-    yaml: [
-      "true false null yes no on off",
-    ].join(" "),
     markdown: [
       "true false",
     ].join(" "),
