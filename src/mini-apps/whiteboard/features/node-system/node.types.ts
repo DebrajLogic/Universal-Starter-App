@@ -40,6 +40,8 @@ export interface WhiteboardNodeData extends Record<string, unknown> {
   folderTone?: string;
   /** Keeps starter files listed under the application root in the tree preview. */
   treeParentId?: string;
+  /** Identifies the spacer that parks this block with a connected group. */
+  ringGroupId?: string;
   /** Marks a block as part of the editable Next.js starter template. */
   starter?: boolean;
 }
@@ -91,5 +93,5 @@ export const WHITEBOARD_NODE_LABELS: Record<WhiteboardNodeKind, string> = {
   engine: "Engine",
   shared: "Shared Module",
   container: "Container",
-  ring: "Group Ring",
+  ring: "Group Spacer",
 };
