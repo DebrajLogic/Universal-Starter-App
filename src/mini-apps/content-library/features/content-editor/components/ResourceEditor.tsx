@@ -132,6 +132,9 @@ export function ResourceEditor({
             ...parsed.values,
             tags: Array.isArray(parsed.values.tags)
               ? parsed.values.tags
+                  .filter((tag): tag is string => typeof tag === "string")
+                  .map((tag) => tag.trim())
+                  .filter(Boolean)
               : typeof parsed.values.tags === "string"
                 ? parsed.values.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
                 : [],
