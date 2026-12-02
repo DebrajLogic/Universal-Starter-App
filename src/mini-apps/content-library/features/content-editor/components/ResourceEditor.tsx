@@ -123,7 +123,7 @@ export function ResourceEditor({
 
       if (savedDraft) {
         const parsed = JSON.parse(savedDraft) as {
-          values?: Partial<EditorValues> & { tags?: string | string[] };
+          values?: Omit<Partial<EditorValues>, "tags"> & { tags?: string | string[] };
         };
 
         if (parsed.values && typeof parsed.values.title === "string") {
@@ -498,11 +498,28 @@ export function ResourceEditor({
                       aria-label="Edit tag"
                       className="h-10 w-full rounded-lg border border-color_3 bg-color_1 px-3 text-sm"
                     />
+                    {availableTags.length > 0 && (
+                      <div className="max-h-24 overflow-y-auto">
+                        <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-color_5">Available tags</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {availableTags.filter((item) => item !== tag).map((item) => (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => setEditingTagValue(item)}
+                              className="rounded-full border border-color_3 px-2.5 py-1 text-[11px] hover:border-color_6"
+                            >
+                              {item}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <span className="flex items-center justify-between gap-2">
                       <button type="button" onClick={() => removeTag(tag)} className="text-xs font-semibold text-red-600">Remove</button>
                       <span className="flex gap-2">
                         <button type="button" onClick={() => setEditingTag(null)} className="rounded-lg px-3 py-2 text-xs hover:bg-color_3">Cancel</button>
-                        <button type="button" onClick={saveEditedTag} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white">Save</button>
+                        <button type="button" onClick={saveEditedTag} aria-label="Save tag" className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"><Check size={14} /></button>
                       </span>
                     </span>
                   </span>
