@@ -17,9 +17,8 @@ import {
 import type { ResourceEditorProps } from "../resource-editor.types";
 import type { ResourceType } from "../../../shared/types/content.types";
 import { useResourceEditor } from "../hooks/useResourceEditor";
-import { ResourceBodyEditor } from "./ResourceBodyEditor";
+import { ResourceContentSurface } from "./ResourceContentSurface";
 import { getFirstImageFromBody } from "../resource-editor.utils";
-import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
 
 export function ResourceEditor({
   resource,
@@ -612,8 +611,9 @@ export function ResourceEditor({
         </div>
 
         <div className="border-t border-color_3">
-          <ResourceBodyEditor
-            value={values.body}
+          <ResourceContentSurface
+            body={values.body}
+            editable={true}
             onChange={(body) => changeField("body", body)}
           />
         </div>
@@ -659,7 +659,7 @@ export function ResourceEditor({
           )}
           <div className="mx-auto mt-8 max-w-3xl">
             {values.body.trim() ? (
-              <ResourceMarkdown body={values.body} />
+              <ResourceContentSurface body={values.body} editable={false} />
             ) : (
               <p className="text-sm text-color_5">
                 Your article preview appears here as you write.

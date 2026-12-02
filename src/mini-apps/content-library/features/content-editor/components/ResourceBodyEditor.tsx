@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
-  ChangeEvent,
   ClipboardEvent,
   DragEvent,
   FormEvent,
@@ -87,6 +86,7 @@ export function ResourceBodyEditor({
 }: ResourceBodyEditorProps) {
   // Keep the editable page mounted so the cursor never jumps while typing.
   const editorRef = useRef<HTMLDivElement>(null);
+  const codeLanguageChangeHandlerRef = useRef<(event: Event) => void>(() => {});
 
   // Keep the floating tools beside the exact text the writer is changing.
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -729,7 +729,7 @@ export function ResourceBodyEditor({
   }
 
   // Change the parser without changing the code or guessing a new language.
-  function handleCodeLanguageChange(event: ChangeEvent<HTMLDivElement>) {
+  function handleCodeLanguageChange(event: Event) {
     const target = event.target;
 
     if (
@@ -738,9 +738,18 @@ export function ResourceBodyEditor({
     ) return;
 
     const block = target.closest<HTMLPreElement>("pre");
-    if (!block) return;
+    const source = block?.querySelector<HTMLElement>(
+      "code[data-code-source]",
+    );
 
-    block.dataset.language = target.value;
+    if (!block || !source) return;
+
+    // Keep the picker, parser, and saved Markdown on the same language.
+    const language = target.value.trim().toLowerCase() || "text";
+    block.dataset.language = language;
+    source.dataset.language = language;
+    source.className = "language-" + language;
+
     syncValue();
   }
 
@@ -1359,6 +1368,24 @@ export function ResourceBodyEditor({
     };
   }, [activeMenu]);
 
+  // Listen to the real select event; React's contentEditable onChange is unreliable here.
+  codeLanguageChangeHandlerRef.current = handleCodeLanguageChange;
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    const handleLanguageChange = (event: Event) => {
+      codeLanguageChangeHandlerRef.current(event);
+    };
+
+    editor.addEventListener("change", handleLanguageChange, true);
+
+    return () => {
+      editor.removeEventListener("change", handleLanguageChange, true);
+    };
+  }, []);
+
   const selectedNode = savedRangeRef.current?.startContainer;
   const selectedElement = selectedNode instanceof Element
     ? selectedNode
@@ -1957,7 +1984,6 @@ export function ResourceBodyEditor({
           aria-multiline="true"
           spellCheck
           onInput={handleEditorInput}
-          onChange={handleCodeLanguageChange}
           onBlur={(event) => {
             // Keep nested code tools alive while focus stays inside the canvas.
             const nextFocus = event.relatedTarget;

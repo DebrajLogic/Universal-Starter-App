@@ -27,10 +27,8 @@ import { createReview } from "../../../features/reviews/review.actions";
 import { saveResourceNote } from "../../../features/notes/note.actions";
 import { saveBookmarkProgress, setBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
 import { ResourceCard } from "../../../shared/components/ResourceCard";
-import {
-  getResourceHeadings,
-  ResourceMarkdown,
-} from "../../../shared/components/ResourceMarkdown";
+import { getResourceHeadings } from "../../../shared/components/ResourceMarkdown";
+import { ResourceContentSurface } from "../../../features/content-editor/components/ResourceContentSurface";
 
 export function ResourceDetailView({
   resource,
@@ -296,7 +294,7 @@ export function ResourceDetailView({
               </div>
             </div>
             <div ref={articleBodyRef} className={readingMode ? "mx-auto mt-7 max-w-2xl" : "mt-7"} style={{ fontSize: textScale + "%" }}>
-              <ResourceMarkdown body={resource.body || resource.description || "This resource is ready to explore."} />
+              <ResourceContentSurface body={resource.body || resource.description || "This resource is ready to explore."} editable={false} />
             </div>
 
             {resource.tags.length > 0 && (
