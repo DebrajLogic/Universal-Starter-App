@@ -1,9 +1,11 @@
 "use client";
 
 // =============================================================================
-// RESOURCE MARKDOWN (Make long-form content easy to read and scan)
+// RESOURCE MARKDOWN (Show rich writing as a clean, readable article)
 // =============================================================================
+import { useState } from "react";
 import type { ReactNode } from "react";
+import { Check, Copy, ExternalLink } from "lucide-react";
 
 export type ResourceHeading = {
   id: string;
@@ -20,11 +22,19 @@ function makeHeadingId(title: string): string {
     .replace(/^-|-$/g, "");
 }
 
-// Find headings once so readers can jump to the section they need.
+// Find real headings without mistaking code samples for article sections.
 export function getResourceHeadings(body: string): ResourceHeading[] {
-  return body.split("\n").flatMap((line) => {
-    const match = line.match(/^(#{1,3})\s+(.+)$/);
+  let insideCode = false;
 
+  return body.split("\n").flatMap((line) => {
+    if (line.startsWith("```")) {
+      insideCode = !insideCode;
+      return [];
+    }
+
+    if (insideCode) return [];
+
+    const match = line.match(/^(#{1,3})\s+(.+)$/);
     if (!match) return [];
 
     const title = match[2].trim();
@@ -37,10 +47,10 @@ export function getResourceHeadings(body: string): ResourceHeading[] {
   });
 }
 
-// Render bold, italic, and safe links without injecting raw HTML.
+// Render safe inline Markdown without allowing pasted HTML to run.
 function renderInlineText(value: string): ReactNode[] {
   const parts = value.split(
-    /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
+    /(\x60[^\x60]+\x60|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
   );
 
   return parts.map((part, index) => {
@@ -64,6 +74,17 @@ function renderInlineText(value: string): ReactNode[] {
       );
     }
 
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-color_3 px-1.5 py-0.5 font-mono text-[0.9em]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+
     if (part.startsWith("**") && part.endsWith("**")) {
       return <strong key={index}>{part.slice(2, -2)}</strong>;
     }
@@ -76,14 +97,104 @@ function renderInlineText(value: string): ReactNode[] {
   });
 }
 
-// Turn simple Markdown lines into readable headings, lists, and paragraphs.
+// Give code samples a copy action without changing the article text.
+function ResourceCodeBlock({
+  code,
+  language,
+}: {
+  code: string;
+  language: string;
+}) {
+  // Show a short confirmation after the reader copies a code sample.
+  const [copied, setCopied] = useState(false);
+
+  // Copy only the code, not the language label or toolbar.
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1">
+      <div className="flex items-center justify-between gap-3 border-b border-color_3 px-4 py-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-color_5">
+          {language || "Code"}
+        </span>
+        <button
+          type="button"
+          onClick={() => void copyCode()}
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-color_5 hover:bg-color_3 hover:text-color_4"
+        >
+          {copied ? <Check size={13} /> : <Copy size={13} />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-4 text-sm leading-6 text-color_4">
+        <code className="font-mono">{code}</code>
+      </pre>
+    </div>
+  );
+}
+
+// Show an image at the size chosen while writing the resource.
+function ResourceImage({
+  source,
+  alt,
+  width,
+}: {
+  source: string;
+  alt: string;
+  width: number;
+}) {
+  // Keep a useful link when an external image host blocks the image.
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <a
+        href={source}
+        target="_blank"
+        rel="noreferrer"
+        className="my-5 inline-flex items-center gap-2 text-sm text-color_6 underline"
+      >
+        Image could not load. Open the image <ExternalLink size={14} />
+      </a>
+    );
+  }
+
+  return (
+    <figure
+      className="my-7"
+      style={{ width: width + "%", maxWidth: "100%" }}
+    >
+      <img
+        src={source}
+        alt={alt}
+        onError={() => setFailed(true)}
+        className="block h-auto w-full rounded-xl"
+      />
+      {alt && (
+        <figcaption className="mt-2 text-center text-xs leading-5 text-color_5">
+          {alt}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+// Turn Markdown lines into headings, images, tables, lists, and paragraphs.
 export function ResourceMarkdown({ body }: { body: string }) {
   const lines = body.split("\n");
   const blocks: ReactNode[] = [];
   let listItems: string[] = [];
   let listType: "ordered" | "unordered" | null = null;
 
-  // Close a list before another block starts so the content stays tidy.
+  // Close a list before another block starts so the page stays tidy.
   function flushList() {
     if (!listType || listItems.length === 0) return;
 
@@ -92,7 +203,7 @@ export function ResourceMarkdown({ body }: { body: string }) {
     blocks.push(
       <ListTag
         key={"list-" + blocks.length}
-        className="my-4 space-y-2 pl-6 text-sm leading-7 text-color_4"
+        className="my-5 space-y-2 pl-6 text-base leading-8 text-color_4"
       >
         {listItems.map((item, index) => (
           <li key={index}>{renderInlineText(item)}</li>
@@ -104,10 +215,58 @@ export function ResourceMarkdown({ body }: { body: string }) {
     listType = null;
   }
 
-  // Read each line as a small content block, not one hard-to-scan wall.
-  lines.forEach((line, index) => {
+  // Read each line as a content block, not one hard-to-scan wall.
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+
+    if (!line.trim()) {
+      flushList();
+      continue;
+    }
+
+    if (line.startsWith("```")) {
+      flushList();
+
+      const language = line.slice(3).trim();
+      const codeLines: string[] = [];
+      index += 1;
+
+      while (index < lines.length && !lines[index].startsWith("```")) {
+        codeLines.push(lines[index]);
+        index += 1;
+      }
+
+      blocks.push(
+        <ResourceCodeBlock
+          key={"code-" + index}
+          code={codeLines.join("\n")}
+          language={language}
+        />,
+      );
+      continue;
+    }
+
+    const image = line.match(
+      /^!\[([^\]]*)\]\(([^)]+)\)(?:\{width=(\d{1,3})%\})?$/,
+    );
+
+    if (image) {
+      flushList();
+      const width = Math.min(100, Math.max(20, Number(image[3] || 100)));
+
+      blocks.push(
+        <ResourceImage
+          key={"image-" + index}
+          source={image[2]}
+          alt={image[1]}
+          width={width}
+        />,
+      );
+      continue;
+    }
+
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
-    const unordered = line.match(/^[-*]\s+(.+)$/);
+    const unordered = line.match(/^[-*+]\s+(.+)$/);
     const ordered = line.match(/^\d+\.\s+(.+)$/);
 
     if (unordered || ordered) {
@@ -117,50 +276,99 @@ export function ResourceMarkdown({ body }: { body: string }) {
 
       listType = nextType;
       listItems.push((unordered || ordered)?.[1] || "");
-      return;
+      continue;
     }
 
     flushList();
 
-    if (!line.trim()) return;
+    if (/^\s*([-*_])\1\1+\s*$/.test(line)) {
+      blocks.push(
+        <hr key={index} className="my-8 border-color_3" />,
+      );
+      continue;
+    }
 
     if (heading) {
       const title = heading[2].trim();
       const id = makeHeadingId(title);
       const className = heading[1].length === 1
-        ? "mb-4 mt-8 text-2xl font-semibold tracking-tight text-color_4"
+        ? "mb-4 mt-10 text-3xl font-semibold tracking-tight text-color_4"
         : heading[1].length === 2
-          ? "mb-3 mt-7 text-xl font-semibold text-color_4"
-          : "mb-2 mt-6 text-lg font-semibold text-color_4";
+          ? "mb-3 mt-9 text-2xl font-semibold text-color_4"
+          : "mb-2 mt-7 text-xl font-semibold text-color_4";
 
       blocks.push(
         <h2 key={index} id={id} className={className}>
           {renderInlineText(title)}
         </h2>,
       );
-      return;
+      continue;
     }
 
     if (line.startsWith("> ")) {
       blocks.push(
         <blockquote
           key={index}
-          className="my-4 border-l-2 border-color_6 pl-4 text-sm italic leading-7 text-color_5"
+          className="my-6 border-l-3 border-color_6 pl-5 text-base italic leading-8 text-color_5"
         >
           {renderInlineText(line.slice(2))}
         </blockquote>,
       );
-      return;
+      continue;
+    }
+
+    if (line.startsWith("|") && index + 1 < lines.length &&
+      /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+      const tableLines = [line];
+      index += 2;
+
+      while (index < lines.length && lines[index].startsWith("|")) {
+        tableLines.push(lines[index]);
+        index += 1;
+      }
+      index -= 1;
+
+      const cells = tableLines.map((row) =>
+        row.split("|").slice(1, -1).map((cell) => cell.trim()),
+      );
+
+      blocks.push(
+        <div key={"table-" + index} className="my-6 overflow-x-auto">
+          <table className="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr>
+                {(cells[0] || []).map((cell, cellIndex) => (
+                  <th key={cellIndex} className="border border-color_3 bg-color_1 px-3 py-2 font-semibold">
+                    {renderInlineText(cell)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {cells.slice(1).map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex} className="border border-color_3 px-3 py-2">
+                      {renderInlineText(cell)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
     }
 
     blocks.push(
-      <p key={index} className="my-4 text-sm leading-7 text-color_4 sm:text-base">
+      <p key={index} className="my-5 text-base leading-8 text-color_4">
         {renderInlineText(line)}
       </p>,
     );
-  });
+  }
 
-  // Keep the final list when the content ends with a list item.
+  // Keep the final list when the article ends with list items.
   flushList();
 
   return <div>{blocks}</div>;
