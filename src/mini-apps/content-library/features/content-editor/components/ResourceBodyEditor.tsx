@@ -56,7 +56,7 @@ import {
 } from "../engines/code-block/code-block.engine";
 import {
   detectCodeLanguage,
-} from "../engines/highlighting/highlighting.engine";
+} from "../../../shared/engines/highlighting/highlighting.engine";
 import {
   markdownToEditorHtml,
 } from "../engines/content-conversion/markdown-to-html.engine";

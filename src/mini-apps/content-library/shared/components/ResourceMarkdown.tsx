@@ -210,70 +210,73 @@ function ResourceCodeBlock({
   return (
     <>
       <div
-      data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"
-      data-component="ResourceCodeBlock"
-      className={[
-        "resource-code-block my-6 overflow-hidden rounded-2xl border border-color_3",
-        "bg-color_1",
-      ].join(" ")}
-    >
-      <div
+        data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"
+        data-component="ResourceCodeBlock"
         className={[
-          "flex items-center justify-between gap-3 border-b",
-          "border-color_3 px-4 py-2",
+          "resource-code-block my-6 overflow-hidden rounded-2xl border",
+          "border-color_3 bg-color_1",
         ].join(" ")}
       >
-        <span
-          className="text-xs font-semibold uppercase tracking-wide text-color_5"
-        >
-          {resolvedLanguage === "text" ? "Code" : resolvedLanguage}
-        </span>
-        <button
-          type="button"
-          onClick={() => void copyCode()}
+        <div
           className={[
-            "inline-flex items-center gap-1.5 rounded-lg px-2 py-1",
-            "text-xs text-color_5 hover:bg-color_3 hover:text-color_4",
+            "flex items-center justify-between gap-3 border-b",
+            "border-color_3 px-4 py-2",
           ].join(" ")}
         >
-          {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <pre className="overflow-x-auto p-4 text-sm leading-6 text-color_4">
-        <code
-          className={"hljs language-" + resolvedLanguage + " font-mono"}
-          dangerouslySetInnerHTML={{ __html: highlightedCode }}
-        />
-      </pre>
+          <span
+            className="text-xs font-semibold uppercase tracking-wide text-color_5"
+          >
+            {resolvedLanguage === "text" ? "Code" : resolvedLanguage}
+          </span>
+          <button
+            type="button"
+            onClick={() => void copyCode()}
+            className={[
+              "inline-flex items-center gap-1.5 rounded-lg px-2 py-1",
+              "text-xs text-color_5 hover:bg-color_3 hover:text-color_4",
+            ].join(" ")}
+          >
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+        <pre className="overflow-x-auto p-4 text-sm leading-6 text-color_4">
+          <code
+            className={"hljs language-" + resolvedLanguage + " font-mono"}
+            dangerouslySetInnerHTML={{ __html: highlightedCode }}
+          />
+        </pre>
       </div>
       <style jsx global>{`
-      .resource-code-block .hljs-keyword,
-      .resource-code-block .hljs-selector-tag,
-      .resource-code-block .hljs-literal { color: #C084FC; }
-      .resource-code-block .hljs-string,
-      .resource-code-block .hljs-regexp,
-      .resource-code-block .hljs-template-tag { color: #86EFAC; }
-      .resource-code-block .hljs-number { color: #FCA5A5; }
-      .resource-code-block .hljs-comment,
-      .resource-code-block .hljs-quote { color: #94A3B8; font-style: italic; }
-      .resource-code-block .hljs-tag,
-      .resource-code-block .hljs-name,
-      .resource-code-block .hljs-attr { color: #67E8F9; }
-      .resource-code-block .hljs-built_in,
-      .resource-code-block .hljs-builtin-name { color: #FDE68A; }
-      .resource-code-block .hljs-type,
-      .resource-code-block .hljs-title.class_ { color: #67E8F9; }
-      .resource-code-block .hljs-title.function_,
-      .resource-code-block .hljs-title.function,
-      .resource-code-block .hljs-function { color: #93C5FD; }
-      .resource-code-block .hljs-property,
-      .resource-code-block .hljs-attribute { color: #FCD34D; }
-      .resource-code-block .hljs-operator,
-      .resource-code-block .hljs-punctuation { color: #F9A8D4; }
-      .resource-code-block .hljs-meta,
-      .resource-code-block .hljs-variable,
-      .resource-code-block .hljs-params { color: #FDBA74; }
+        .resource-code-block .hljs-keyword,
+        .resource-code-block .hljs-selector-tag,
+        .resource-code-block .hljs-literal { color: #C084FC; }
+        .resource-code-block .hljs-string,
+        .resource-code-block .hljs-regexp,
+        .resource-code-block .hljs-template-tag { color: #86EFAC; }
+        .resource-code-block .hljs-number { color: #FCA5A5; }
+        .resource-code-block .hljs-comment,
+        .resource-code-block .hljs-quote {
+          color: #94A3B8;
+          font-style: italic;
+        }
+        .resource-code-block .hljs-tag,
+        .resource-code-block .hljs-name,
+        .resource-code-block .hljs-attr { color: #67E8F9; }
+        .resource-code-block .hljs-built_in,
+        .resource-code-block .hljs-builtin-name { color: #FDE68A; }
+        .resource-code-block .hljs-type,
+        .resource-code-block .hljs-title.class_ { color: #67E8F9; }
+        .resource-code-block .hljs-title.function_,
+        .resource-code-block .hljs-title.function,
+        .resource-code-block .hljs-function { color: #93C5FD; }
+        .resource-code-block .hljs-property,
+        .resource-code-block .hljs-attribute { color: #FCD34D; }
+        .resource-code-block .hljs-operator,
+        .resource-code-block .hljs-punctuation { color: #F9A8D4; }
+        .resource-code-block .hljs-meta,
+        .resource-code-block .hljs-variable,
+        .resource-code-block .hljs-params { color: #FDBA74; }
       `}</style>
     </>
   );
