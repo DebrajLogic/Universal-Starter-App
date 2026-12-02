@@ -273,6 +273,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     const blockCount = board.nodes.filter(
       (node) =>
         node.type === "whiteboard"
+        && !node.data.starter
         && node.data.kind !== "root"
         && node.data.kind !== "ring",
     ).length;
