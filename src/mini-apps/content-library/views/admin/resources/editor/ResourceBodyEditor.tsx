@@ -29,6 +29,11 @@ type ResourceBodyEditorProps = {
 
 const MAX_BODY_LENGTH = 750000;
 const IMAGE_LIMIT_BYTES = 140000;
+const ACCEPTED_IMPORT_TYPES = [
+  ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".csv", ".tsv",
+  ".pdf", ".docx", ".js", ".jsx", ".ts", ".tsx", ".py", ".css", ".sql",
+  ".sh", ".yaml", ".yml", ".xml", ".java", ".go", ".rs", "image/*",
+].join(",");
 
 // =============================================================================
 // MARKDOWN HELPERS (Keep saved content portable and easy to reuse)
@@ -381,10 +386,11 @@ function htmlToMarkdown(html: string): string {
 
 // Recognize Markdown so pasted content becomes real headings and lists.
 function looksLikeMarkdown(value: string): boolean {
-  return (
-    /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[)/m.test(value) ||
-    /^\s*\|.+\|\s*$/m.test(value)
-  );
+  const hasMarkdownBlock =
+    /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[)/m.test(value);
+  const hasTableRow = /^\s*\|.+\|\s*$/m.test(value);
+
+  return hasMarkdownBlock || hasTableRow;
 }
 
 // Recognize direct image links, including common Google image hosts.
@@ -745,13 +751,15 @@ export function ResourceBodyEditor({
       return;
     }
 
-    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeMarkdown(plainText)) {
+    const clipboardHasCodeBlock = /<pre\b|<code\b/i.test(html);
+
+    if (!clipboardHasCodeBlock && looksLikeMarkdown(plainText)) {
       event.preventDefault();
       insertHtmlAtCursor(markdownToEditorHtml(plainText));
       return;
     }
 
-    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeCode(plainText)) {
+    if (!clipboardHasCodeBlock && looksLikeCode(plainText)) {
       event.preventDefault();
       const fence = String.fromCharCode(96).repeat(3);
       insertHtmlAtCursor(
@@ -1136,7 +1144,7 @@ export function ResourceBodyEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".md,.markdown,.txt,.html,.htm,.json,.csv,.tsv,.pdf,.docx,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
+          accept={ACCEPTED_IMPORT_TYPES}
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -1210,7 +1218,9 @@ export function ResourceBodyEditor({
               event.dataTransfer.files.length ||
               event.dataTransfer.types.includes("Files") ||
               event.dataTransfer.types.includes("text/plain") ||
-              event.dataTransfer.types.includes("application/x-index-image-block")
+              event.dataTransfer.types.includes(
+                "application/x-index-image-block",
+              )
             ) {
               event.preventDefault();
             }
