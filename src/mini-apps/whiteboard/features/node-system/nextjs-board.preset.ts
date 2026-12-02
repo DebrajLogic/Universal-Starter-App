@@ -292,10 +292,11 @@ export function syncNextJsSpine(
         && targetNode.data.kind === "ring"
         && (sourceNode?.id === NEXTJS_ROOT_ID || sourceNode?.id === NEXTJS_SPINE_ID)
       );
-
-      return !(
+      const isStarterAttachment = (
         edge.data as { starterAttachment?: boolean } | undefined
-      )?.starterAttachment
+      )?.starterAttachment;
+
+      return !isStarterAttachment
         && !isSpacerRootLink
         && validNodeIds.has(edge.source)
         && validNodeIds.has(edge.target);
