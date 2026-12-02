@@ -152,14 +152,14 @@ export function syncNextJsSpine(
       {
         id: "free-source-" + index,
         side: "right",
-        top,
+        top: Math.max(1, top - 0.6),
         type: "source",
         kind: "free",
       },
       {
         id: "free-target-" + index,
         side: "right",
-        top,
+        top: Math.min(99, top + 0.6),
         type: "target",
         kind: "free",
       },
