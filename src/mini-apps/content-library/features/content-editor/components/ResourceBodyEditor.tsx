@@ -1291,7 +1291,7 @@ export function ResourceBodyEditor({
       window.removeEventListener("scroll", repositionToolbar, true);
       window.removeEventListener("resize", repositionToolbar);
     };
-  }, [isToolbarVisible]);
+  }, [isToolbarVisible, activeMenu]);
 
   // Flip the submenu above the toolbar when the screen has little room below.
   useEffect(() => {
