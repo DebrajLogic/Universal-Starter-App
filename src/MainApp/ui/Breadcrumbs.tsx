@@ -27,7 +27,7 @@ function normalizePath(path: string): string {
   return cleanPath ? "/" + cleanPath : "/";
 }
 
-//  like "my-library" into labels people can scan.
+// Turn route names like "my-library" into labels people can scan.
 function humanizeRoute(segment: string): string {
   return segment
     .split("-")
