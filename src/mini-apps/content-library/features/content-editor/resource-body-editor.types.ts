@@ -4,6 +4,7 @@
 export type ResourceBodyEditorProps = {
   value: string;
   onChange: (value: string) => void;
+  editable?: boolean;
 };
 
 export type ToolbarMenu =
