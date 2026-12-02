@@ -276,7 +276,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         && node.data.kind !== "root"
         && node.data.kind !== "ring",
     ).length;
-    placeBlock(kind, screenX, screenY + (blockCount % 6) * 52);
+    placeBlock(kind, screenX, screenY + blockCount * 52);
   }, [board.nodes, placeBlock]);
 
   const onCanvasDragOver = useCallback((event: DragEvent) => {
