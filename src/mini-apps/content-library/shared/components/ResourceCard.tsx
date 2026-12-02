@@ -14,6 +14,7 @@ import {
   Link2,
   NotebookPen,
   PlayCircle,
+  Pencil,
 } from "lucide-react";
 import type { LibraryResource, ResourceType } from "../../features/content/content.types";
 import { BookmarkButton } from "./BookmarkButton";
@@ -33,10 +34,12 @@ export function ResourceCard({
   resource,
   isSaved = false,
   signedIn = false,
+  canEditResources = false,
 }: {
   resource: LibraryResource;
   isSaved?: boolean;
   signedIn?: boolean;
+  canEditResources?: boolean;
 }) {
   const Icon = typeIcons[resource.type] || BookOpen;
 
@@ -87,20 +90,31 @@ export function ResourceCard({
           </div>
         </div>
       </Link>
-      <div className="flex items-center justify-between border-t border-color_3 px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-color_3 px-5 py-3">
         <span className="text-xs text-color_5">
           {resource.tags.slice(0, 2).join(" · ")}
         </span>
-        {signedIn ? (
-          <BookmarkButton contentId={resource.id} isSaved={isSaved} />
-        ) : (
-          <Link
-            href={"/login?next=%2Fcontent_library%2Fresource%2F" + resource.id}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-color_5 hover:text-color_4"
-          >
-            <Bookmark size={14} /> Sign in to save
-          </Link>
-        )}
+        <div className="flex items-center gap-3">
+          {canEditResources && (
+            <Link
+              href={"/content_library/admin/content/" + resource.id}
+              aria-label={"Edit " + resource.title}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-color_6 hover:text-color_4"
+            >
+              <Pencil size={13} /> Edit
+            </Link>
+          )}
+          {signedIn ? (
+            <BookmarkButton contentId={resource.id} isSaved={isSaved} />
+          ) : (
+            <Link
+              href={"/login?next=%2Fcontent_library%2Fresource%2F" + resource.id}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-color_5 hover:text-color_4"
+            >
+              <Bookmark size={14} /> Sign in to save
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );
