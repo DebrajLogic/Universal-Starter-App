@@ -548,16 +548,16 @@ export function ControlCenter() {
   }
 
   // CC-MAINAPP-DATABASE-STATUS-SORT
-  // Keep enabled databases first, then healthy disabled databases, then offline ones.
+  // Only providers wired into MainApp can be Online or Available; other listed adapters stay Offline.
   const getDatabaseStatus = (provider: ProviderDefinition) => {
     const isManaged = provider.id === 'local-json' || provider.id === 'appwrite' || provider.id === 'mongodb';
     const isEnabled = availableDatabases.includes(provider.id);
     const connectionPassed = statuses['db:' + provider.id]?.state === 'connected';
 
-    if (!connectionPassed) {
+    if (!isManaged || !connectionPassed) {
       return { label: 'Offline', tone: 'muted' as const, rank: 2 };
     }
-    if (isManaged && isEnabled) {
+    if (isEnabled) {
       return { label: 'Online', tone: 'success' as const, rank: 0 };
     }
     return { label: 'Available', tone: 'info' as const, rank: 1 };
