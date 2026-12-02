@@ -851,14 +851,14 @@ export function ResourceBodyEditor({
           align-items: center;
           justify-content: center;
           border-radius: 8px;
-          color: var(--color_5);
+          color: var(--color-color_5);
         }
         .editor-tool:hover {
-          background: var(--color_3);
-          color: var(--color_4);
+          background: var(--color-color_3);
+          color: var(--color-color_4);
         }
         .index-writing-canvas:empty::before {
-          color: var(--color_5);
+          color: var(--color-color_5);
           content: attr(data-placeholder);
           pointer-events: none;
         }
@@ -885,15 +885,15 @@ export function ResourceBodyEditor({
         }
         .index-writing-canvas :global(blockquote) {
           margin: 1rem 0;
-          border-left: 3px solid var(--color_6);
+          border-left: 3px solid var(--color-color_6);
           padding: 0.25rem 0 0.25rem 1rem;
-          color: var(--color_5);
+          color: var(--color-color_5);
         }
         .index-writing-canvas :global(pre) {
           margin: 1rem 0;
           overflow: auto;
           border-radius: 0.8rem;
-          background: var(--color_3);
+          background: var(--color-color_3);
           padding: 1rem;
           font-family: ui-monospace, monospace;
           font-size: 0.85rem;
@@ -902,7 +902,7 @@ export function ResourceBodyEditor({
         }
         .index-writing-canvas :global(code) {
           border-radius: 0.25rem;
-          background: var(--color_3);
+          background: var(--color-color_3);
           padding: 0.1rem 0.25rem;
           font-family: ui-monospace, monospace;
           font-size: 0.9em;
@@ -927,7 +927,7 @@ export function ResourceBodyEditor({
           resize: both;
           border-radius: 0.8rem;
           padding: 0.25rem;
-          background: var(--color_2);
+          background: var(--color-color_2);
         }
         .index-writing-canvas :global(figure img) {
           display: block;
@@ -937,7 +937,7 @@ export function ResourceBodyEditor({
         }
         .index-writing-canvas :global(figcaption) {
           padding: 0.4rem 0.2rem;
-          color: var(--color_5);
+          color: var(--color-color_5);
           font-size: 0.75rem;
           line-height: 1.4;
         }
@@ -948,7 +948,7 @@ export function ResourceBodyEditor({
         }
         .index-writing-canvas :global(th),
         .index-writing-canvas :global(td) {
-          border: 1px solid var(--color_3);
+          border: 1px solid var(--color-color_3);
           padding: 0.5rem;
           text-align: left;
         }
