@@ -52,6 +52,7 @@ export function WhiteboardToolbar({
   return (
     <div
       data-component-id="SA-WHITEBOARD-CANVAS-TOOLBAR"
+      data-inspector-name="Canvas tools, zoom, history, and save status"
       className="relative z-20 flex h-16 shrink-0 items-center gap-4 border-b border-white/10 bg-[#111722] px-4"
     >
       <div className="flex min-w-[220px] items-center gap-2">

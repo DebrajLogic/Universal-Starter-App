@@ -42,6 +42,8 @@ function CanvasPreview({ type }: { type: "blank" | "spine" }) {
   if (type === "blank") {
     return (
       <div
+        data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"
+        data-inspector-name="Blank canvas card preview"
         aria-hidden="true"
         className="relative h-40 overflow-hidden rounded-xl border border-color_3 bg-[#0c1018]"
         style={{
@@ -59,6 +61,8 @@ function CanvasPreview({ type }: { type: "blank" | "spine" }) {
 
   return (
     <div
+      data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-SPINE"
+      data-inspector-name="Next.js spine card preview"
       aria-hidden="true"
       className="relative h-40 overflow-hidden rounded-xl border border-color_3 bg-[#0c1018]"
       style={{
@@ -84,7 +88,11 @@ function CanvasPreview({ type }: { type: "blank" | "spine" }) {
 
 export function WhiteboardHomeView() {
   return (
-    <section data-component-id="SA-WHITEBOARD-HOME-VIEW" className="mx-auto w-full max-w-5xl">
+    <section
+      data-component-id="SA-WHITEBOARD-HOME-VIEW"
+      data-inspector-name="Whiteboard mode selection screen"
+      className="mx-auto w-full max-w-5xl"
+    >
       <div className="max-w-2xl">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-color_6">
           One home. Two ways to think.
@@ -112,6 +120,7 @@ export function WhiteboardHomeView() {
               <Link
                 href={choice.href}
                 data-component-id={index === 0 ? "SA-UNIVERSAL-WHITEBOARD-CARD" : "SA-NEXTJS-WHITEBOARD-CARD"}
+                data-inspector-name={choice.title}
                 className="group flex h-full flex-col rounded-2xl border border-color_3 bg-color_2 p-4 transition duration-200 hover:-translate-y-1 hover:border-color_6 hover:shadow-xl sm:p-5"
               >
                 <CanvasPreview type={choice.preview} />
