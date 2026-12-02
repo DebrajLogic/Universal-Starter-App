@@ -13,6 +13,7 @@ import {
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import CodeMirror from "@uiw/react-codemirror";
+import { indentUnit } from "@codemirror/language";
 import { useCodeLanguageSupport } from "../../../shared/hooks/useCodeLanguageSupport";
 
 type MountedCodeBlock = {
@@ -51,7 +52,10 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
     <CodeMirror
       value={block.value}
       onChange={handleChange}
-      extensions={languageExtensions}
+      extensions={[
+        ...languageExtensions,
+        indentUnit.of("  "),
+      ]}
       indentWithTab
       theme="dark"
       height="auto"
@@ -71,7 +75,6 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
         highlightActiveLine: true,
         highlightActiveLineGutter: false,
         highlightSelectionMatches: true,
-        tabSize: 2,
       }}
       onCreateEditor={(view) => {
         const pre = block.mount.closest("pre");
@@ -136,14 +139,15 @@ export function CodeMirrorCodeBlockManager({
 
         const stableBlocks = nextBlocks.map((next) => {
           const previous = previousByMount.get(next.mount);
-          const isSame =
+          if (
             previous &&
             previous.id === next.id &&
             previous.source === next.source &&
             previous.language === next.language &&
-            previous.value === next.value;
+            previous.value === next.value
+          ) return previous;
 
-          return isSame ? previous : next;
+          return next;
         });
 
         const isUnchanged =
