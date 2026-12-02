@@ -48,17 +48,20 @@ type MountedCodeBlock = {
 type CodeMirrorCodeBlockManagerProps = {
   editorRef: RefObject<HTMLDivElement | null>;
   onCodeChange: () => void;
+  readOnly?: boolean;
 };
 
 type MountedCodeMirrorProps = {
   block: MountedCodeBlock;
   onCodeChange: () => void;
+  readOnly: boolean;
 };
 
 // Edit the hidden source node so Markdown saving never reads CodeMirror's UI.
 const MountedCodeMirror = memo(function MountedCodeMirror({
   block,
   onCodeChange,
+  readOnly,
 }: MountedCodeMirrorProps) {
   const languageExtensions = useCodeLanguageSupport(block.language);
   const extensions = useMemo(
@@ -79,8 +82,10 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
   return (
     <CodeMirror
       value={block.value}
-      onChange={handleChange}
+      onChange={readOnly ? undefined : handleChange}
       extensions={extensions}
+      readOnly={readOnly}
+      editable={!readOnly}
       indentWithTab
       theme="dark"
       height="auto"
@@ -106,6 +111,7 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
 export function CodeMirrorCodeBlockManager({
   editorRef,
   onCodeChange,
+  readOnly = false,
 }: CodeMirrorCodeBlockManagerProps) {
   const [blocks, setBlocks] = useState<MountedCodeBlock[]>([]);
   const onCodeChangeRef = useRef(onCodeChange);
@@ -207,6 +213,7 @@ export function CodeMirrorCodeBlockManager({
           <MountedCodeMirror
             block={block}
             onCodeChange={notifyCodeChange}
+            readOnly={readOnly}
           />,
           block.mount,
           block.id,
