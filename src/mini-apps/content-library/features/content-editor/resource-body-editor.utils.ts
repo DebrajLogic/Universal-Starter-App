@@ -44,6 +44,145 @@ export const ACCEPTED_IMPORT_TYPES = [
 // MARKDOWN HELPERS (Keep saved content portable and easy to reuse)
 // =============================================================================
 
+// Keep language choices easy to scan on desktop and mobile.
+export const CODE_LANGUAGES = [
+  "text", "javascript", "typescript", "python", "html", "css", "json",
+  "sql", "bash", "yaml", "markdown", "java", "go", "rust", "c", "cpp",
+  "csharp", "php", "ruby", "swift", "kotlin", "xml",
+];
+
+function normalizeCodeLanguage(language: string): string {
+  const aliases: Record<string, string> = {
+    js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript",
+    ts: "typescript", tsx: "typescript", py: "python", sh: "bash",
+    shell: "bash", yml: "yaml", rs: "rust", cs: "csharp",
+  };
+  const normalized = language.trim().toLowerCase();
+  return aliases[normalized] || normalized || "text";
+}
+
+// Guess common languages from their syntax; uncertain samples stay plain text.
+export function detectCodeLanguage(code: string): string {
+  const source = code.trim();
+  if (!source) return "text";
+
+  if (/^[{[]/.test(source)) {
+    try {
+      JSON.parse(source);
+      return "json";
+    } catch {
+      // A failed JSON parse lets the other language checks continue.
+    }
+  }
+
+  if (/^<!doctype\s+html|^<html[\s>]|<\/?(div|main|section|article|body|head|script|style)\b/i.test(source)) {
+    return "html";
+  }
+  if (/^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE TABLE|ALTER TABLE)\b/im.test(source)) {
+    return "sql";
+  }
+  if (/^#!.*(bash|sh)|^\s*(echo|cd|npm|pnpm|yarn|git|docker|mkdir|curl)\s+/m.test(source)) {
+    return "bash";
+  }
+  if (/^\s*(def |class |from \w+ import |import \w+|print\()/m.test(source) &&
+      /:|\breturn\b|\bself\b/.test(source)) {
+    return "python";
+  }
+  if (/^\s*(interface |type \w+\s*=|enum )|:\s*(string|number|boolean|unknown|any)\b/.test(source)) {
+    return "typescript";
+  }
+  if (/^\s*(public class |private class |class \w+\s*\{)|\bSystem\.out\./m.test(source)) {
+    return "java";
+  }
+  if (/^\s*(package main|func \w+\()/m.test(source)) return "go";
+  if (/^\s*(fn main|use std::|let mut )/m.test(source)) return "rust";
+  if (/^\s*(#include|int main\s*\()/m.test(source)) return "cpp";
+  if (/^\s*(const |let |var |function |export |import )/m.test(source) ||
+      /=>|console\.(log|warn|error)\(/.test(source)) {
+    return "javascript";
+  }
+  if (/^[.#]?[\w-]+\s*\{[^}]*:[^}]*;?\s*\}/s.test(source)) {
+    return "css";
+  }
+  if (/^\s*[\w-]+:\s*[^\n]+(?:\n[\w-]+:\s*[^\n]+)+/.test(source)) {
+    return "yaml";
+  }
+
+  return "text";
+}
+
+// Color code tokens without changing the source saved in the resource.
+export function highlightCodeHtml(code: string, language: string): string {
+  const normalized = normalizeCodeLanguage(language);
+  const keywords = new Set((
+    "const let var function return if else for while do switch case break " +
+    "continue try catch finally throw new class extends implements interface " +
+    "type enum import export from as async await default public private " +
+    "protected static readonly void int string boolean number null true false " +
+    "def self lambda with pass yield in is not and or None True False " +
+    "SELECT FROM WHERE JOIN LEFT RIGHT INNER ON AS INSERT INTO VALUES UPDATE " +
+    "SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP HAVING LIMIT DISTINCT " +
+    "PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE BEGIN END fn mut pub use " +
+    "mod struct impl match loop move crate package func go defer chan range"
+  ).split(/\s+/));
+  const builtins = new Set((
+    "console window document Math JSON Array Object String Number Boolean " +
+    "Promise Date Error Map Set print len range enumerate"
+  ).split(/\s+/));
+  const tokenPattern =
+    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|<\/?[A-Za-z][^>]*>|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*|=>|===?|!==?|<=|>=|&&|\|\||[{}()[\].,;:+*/%<>=!?-]/g;
+
+  return code.replace(tokenPattern, (token) => {
+    let tokenType = "";
+    if (token.startsWith("//") || token.startsWith("/*") ||
+        (token.startsWith("#") && ["python", "bash", "yaml"].includes(normalized))) {
+      tokenType = "comment";
+    } else if (/^["'\x60]/.test(token)) {
+      tokenType = "string";
+    } else if (/^<\/?[A-Za-z]/.test(token)) {
+      tokenType = "tag";
+    } else if (/^\d/.test(token)) {
+      tokenType = "number";
+    } else if (/^[A-Za-z_$]/.test(token)) {
+      tokenType = keywords.has(token) ? "keyword"
+        : builtins.has(token) ? "builtin"
+        : "identifier";
+    } else {
+      tokenType = "operator";
+    }
+
+    return '<span class="code-token-' + tokenType + '">' +
+      escapeHtml(token) + "</span>";
+  });
+}
+
+// Add a language picker above each code sample, without changing its text.
+export function buildCodeBlockHtml(code: string, language: string): string {
+  const normalized = normalizeCodeLanguage(language);
+  const safeLanguage = /^[a-z0-9_+-]{1,30}$/i.test(normalized)
+    ? normalized
+    : "text";
+  const options = [...CODE_LANGUAGES];
+  if (!options.includes(safeLanguage)) options.push(safeLanguage);
+
+  const optionHtml = options.map((option) =>
+    '<option value="' + escapeHtml(option) + '"' +
+    (option === safeLanguage ? " selected" : "") + ">" +
+    escapeHtml(option === "text" ? "Plain text" : option) +
+    "</option>",
+  ).join("");
+
+  return (
+    '<pre data-language="' + escapeHtml(safeLanguage) + '">' +
+    '<span class="index-code-toolbar" contenteditable="false">' +
+    '<span>CODE</span>' +
+    '<select data-code-language aria-label="Code language">' +
+    optionHtml + "</select></span>" +
+    '<code class="language-' + escapeHtml(safeLanguage) + '">' +
+    highlightCodeHtml(code, safeLanguage) + "</code></pre>"
+  );
+}
+
 // Escape pasted text before it becomes part of the editable page.
 export function escapeHtml(value: string): string {
   return value
@@ -136,7 +275,7 @@ export function markdownToEditorHtml(markdown: string): string {
     }
 
     if (line.startsWith("```")) {
-      const language = escapeHtml(line.slice(3).trim());
+      const requestedLanguage = line.slice(3).trim();
       const code: string[] = [];
       index += 1;
 
@@ -145,11 +284,9 @@ export function markdownToEditorHtml(markdown: string): string {
         index += 1;
       }
 
-      blocks.push(
-        '<pre data-language="' + language + '"><code>' +
-          escapeHtml(code.join("\n")) +
-          "</code></pre>",
-      );
+      const codeText = code.join("\n");
+      const language = requestedLanguage || detectCodeLanguage(codeText);
+      blocks.push(buildCodeBlockHtml(codeText, language));
       index += 1;
       continue;
     }
@@ -527,6 +664,20 @@ export function sanitizePastedHtml(value: string): string {
     }
 
     const clean = parsed.createElement(tag);
+
+    // Ignore copied toolbar labels so they never become part of the source.
+    if (tag === "pre") {
+      const code = node.querySelector("code");
+      const language = node.getAttribute("data-language") ||
+        code?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] || "";
+      if (/^[a-z0-9_+-]{1,30}$/i.test(language)) {
+        clean.setAttribute("data-language", language);
+      }
+      const cleanCode = parsed.createElement("code");
+      cleanCode.textContent = code?.textContent || node.textContent || "";
+      clean.appendChild(cleanCode);
+      return [clean];
+    }
 
     if (tag === "a") {
       const href = node.getAttribute("href") || "";
