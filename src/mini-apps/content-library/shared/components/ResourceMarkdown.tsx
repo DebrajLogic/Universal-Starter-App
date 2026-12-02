@@ -57,9 +57,18 @@ function isSafeResourceImageSource(source: string): boolean {
 
 // Render safe inline Markdown without allowing pasted HTML to run.
 function renderInlineText(value: string): ReactNode[] {
-  const parts = value.split(
-    /(!\[[^\]]*\]\([^)]+\)|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
+  const inlinePatternParts = [
+    "!\\[[^\\]]*\\]\\([^)]+\\)",
+    "\\x60[^\\x60]+\\x60",
+    "\\*\\*[^*]+\\*\\*",
+    "\\*[^*]+\\*",
+    "\\[[^\\]]+\\]\\([^)]+\\)",
+  ];
+  const inlinePattern = new RegExp(
+    "(" + inlinePatternParts.join("|") + ")",
+    "g",
   );
+  const parts = value.split(inlinePattern);
 
   return parts.map((part, index) => {
     const image = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
@@ -74,7 +83,10 @@ function renderInlineText(value: string): ReactNode[] {
           key={index}
           src={image[2]}
           alt={image[1]}
-          className="mx-1 inline-block max-h-80 max-w-full rounded-lg align-middle"
+          className={[
+            "mx-1 inline-block max-h-80 max-w-full rounded-lg",
+            "align-middle",
+          ].join(" ")}
         />
       );
     }
@@ -148,16 +160,29 @@ function ResourceCodeBlock({
     <div
       data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"
       data-component="ResourceCodeBlock"
-      className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1"
+      className={[
+        "my-6 overflow-hidden rounded-2xl border border-color_3",
+        "bg-color_1",
+      ].join(" ")}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-color_3 px-4 py-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-color_5">
+      <div
+        className={[
+          "flex items-center justify-between gap-3 border-b",
+          "border-color_3 px-4 py-2",
+        ].join(" ")}
+      >
+        <span
+          className="text-xs font-semibold uppercase tracking-wide text-color_5"
+        >
           {language || "Code"}
         </span>
         <button
           type="button"
           onClick={() => void copyCode()}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-color_5 hover:bg-color_3 hover:text-color_4"
+          className={[
+            "inline-flex items-center gap-1.5 rounded-lg px-2 py-1",
+            "text-xs text-color_5 hover:bg-color_3 hover:text-color_4",
+          ].join(" ")}
         >
           {copied ? <Check size={13} /> : <Copy size={13} />}
           {copied ? "Copied" : "Copy"}
@@ -198,7 +223,10 @@ function ResourceImage({
         href={source}
         target="_blank"
         rel="noreferrer"
-        className="my-5 inline-flex items-center gap-2 text-sm text-color_6 underline"
+        className={[
+          "my-5 inline-flex items-center gap-2 text-sm",
+          "text-color_6 underline",
+        ].join(" ")}
       >
         Image could not load. Open the image <ExternalLink size={14} />
       </a>
@@ -349,7 +377,10 @@ export function ResourceMarkdown({ body }: { body: string }) {
       blocks.push(
         <blockquote
           key={index}
-          className="my-6 border-l-3 border-color_6 pl-5 text-base italic leading-8 text-color_5"
+          className={[
+            "my-6 border-l-3 border-color_6 pl-5 text-base",
+            "italic leading-8 text-color_5",
+          ].join(" ")}
         >
           {renderInlineText(line.slice(2))}
         </blockquote>,
@@ -378,7 +409,10 @@ export function ResourceMarkdown({ body }: { body: string }) {
             <thead>
               <tr>
                 {(cells[0] || []).map((cell, cellIndex) => (
-                  <th key={cellIndex} className="border border-color_3 bg-color_1 px-3 py-2 font-semibold">
+                  <th
+                    key={cellIndex}
+                    className="border border-color_3 bg-color_1 px-3 py-2 font-semibold"
+                  >
                     {renderInlineText(cell)}
                   </th>
                 ))}
@@ -388,7 +422,10 @@ export function ResourceMarkdown({ body }: { body: string }) {
               {cells.slice(1).map((row, rowIndex) => (
                 <tr key={rowIndex}>
                   {row.map((cell, cellIndex) => (
-                    <td key={cellIndex} className="border border-color_3 px-3 py-2">
+                    <td
+                      key={cellIndex}
+                      className="border border-color_3 px-3 py-2"
+                    >
                       {renderInlineText(cell)}
                     </td>
                   ))}
