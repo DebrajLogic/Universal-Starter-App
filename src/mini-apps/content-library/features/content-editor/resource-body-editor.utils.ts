@@ -145,7 +145,11 @@ export function highlightCodeHtml(code: string, language: string): string {
       "delete typeof instanceof in of keyof infer declare abstract satisfies",
       "true false null undefined",
     ].join(" "),
-    python: "def class return if elif else for while break continue try except finally raise with as import from async await lambda yield pass self True False None and or not in is global nonlocal assert del",
+    python: [
+      "def class return if elif else for while break continue try except",
+      "finally raise with as import from async await lambda yield pass self",
+      "True False None and or not in is global nonlocal assert del",
+    ].join(" "),
     sql: [
       "SELECT FROM WHERE JOIN LEFT RIGHT OUTER INNER FULL CROSS ON AS INSERT",
       "INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP",
@@ -153,57 +157,203 @@ export function highlightCodeHtml(code: string, language: string): string {
       "DEFAULT CHECK INDEX VIEW UNION ALL CASE WHEN THEN ELSE END IS IN",
       "EXISTS LIKE BETWEEN",
     ].join(" "),
-    bash: "if then else elif fi for while do done case esac function select in export local readonly declare source return exit break continue",
-    json: "true false null",
-    html: "doctype html head body title meta link style script main section article div span header footer nav form input button img picture source video audio table thead tbody tr td th ul ol li p h1 h2 h3 a",
-    xml: "xml version encoding",
-    css: "important media supports keyframes from to",
-    yaml: "true false null yes no on off",
-    java: "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while",
-    go: "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var",
-    rust: "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while",
-    c: "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while",
-    cpp: "alignas alignof and asm auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not nullptr operator private protected public register return short signed sizeof static static_assert struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while",
-    csharp: "abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while",
-    php: "abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global if implements include include_once instanceof insteadof interface isset list namespace new or print private protected public require require_once return static switch throw trait try unset use var while xor yield",
-    ruby: "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield",
-    swift: "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if repeat return switch where while as Any catch false is nil super self Self throw throws true try",
-    kotlin: "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while",
-    yaml: "true false null yes no on off",
-    markdown: "true false",
+    bash: [
+      "if then else elif fi for while do done case esac function select in",
+      "export local readonly declare source return exit break continue",
+    ].join(" "),
+    json: [
+      "true false null",
+    ].join(" "),
+    html: [
+      "doctype html head body title meta link style script main section",
+      "article div span header footer nav form input button img picture",
+      "source video audio table thead tbody tr td th ul ol li p h1 h2 h3 a",
+    ].join(" "),
+    xml: [
+      "xml version encoding",
+    ].join(" "),
+    css: [
+      "important media supports keyframes from to",
+    ].join(" "),
+    yaml: [
+      "true false null yes no on off",
+    ].join(" "),
+    java: [
+      "abstract assert boolean break byte case catch char class const",
+      "continue default do double else enum extends final finally float for",
+      "if implements import instanceof int interface long native new package",
+      "private protected public return short static strictfp super switch",
+      "synchronized this throw throws transient try void volatile while",
+    ].join(" "),
+    go: [
+      "break case chan const continue default defer else fallthrough for func",
+      "go goto if import interface map package range return select struct",
+      "switch type var",
+    ].join(" "),
+    rust: [
+      "as async await break const continue crate dyn else enum extern false",
+      "fn for if impl in let loop match mod move mut pub ref return self Self",
+      "static struct super trait true type unsafe use where while",
+    ].join(" "),
+    c: [
+      "auto break case char const continue default do double else enum extern",
+      "float for goto if inline int long register restrict return short",
+      "signed sizeof static struct switch typedef union unsigned void",
+      "volatile while",
+    ].join(" "),
+    cpp: [
+      "alignas alignof and asm auto bool break case catch char class const",
+      "constexpr continue decltype default delete do double else enum",
+      "explicit export extern false float for friend goto if inline int long",
+      "mutable namespace new noexcept not nullptr operator private protected",
+      "public register return short signed sizeof static static_assert struct",
+      "switch template this thread_local throw true try typedef typeid",
+      "typename union unsigned using virtual void volatile wchar_t while",
+    ].join(" "),
+    csharp: [
+      "abstract as base bool break byte case catch char checked class const",
+      "continue decimal default delegate do double else enum event explicit",
+      "extern false finally fixed float for foreach goto if implicit in int",
+      "interface internal is lock long namespace new null object operator out",
+      "override params private protected public readonly ref return sbyte",
+      "sealed short sizeof stackalloc static string struct switch this throw",
+      "true try typeof uint ulong unchecked unsafe ushort using virtual void",
+      "volatile while",
+    ].join(" "),
+    php: [
+      "abstract and array as break callable case catch class clone const",
+      "continue declare default do echo else elseif empty enddeclare endfor",
+      "endforeach endif endswitch endwhile eval exit extends final finally fn",
+      "for foreach function global if implements include include_once",
+      "instanceof insteadof interface isset list namespace new or print",
+      "private protected public require require_once return static switch",
+      "throw trait try unset use var while xor yield",
+    ].join(" "),
+    ruby: [
+      "alias and begin break case class def defined do else elsif end ensure",
+      "false for if in module next nil not or redo rescue retry return self",
+      "super then true undef unless until when while yield",
+    ].join(" "),
+    swift: [
+      "associatedtype class deinit enum extension fileprivate func import",
+      "init inout internal let open operator private protocol public rethrows",
+      "static struct subscript typealias var break case continue default",
+      "defer do else fallthrough for guard if repeat return switch where",
+      "while as Any catch false is nil super self Self throw throws true try",
+    ].join(" "),
+    kotlin: [
+      "as break class continue do else false for fun if in interface is null",
+      "object package return super this throw true try typealias typeof val",
+      "var when while",
+    ].join(" "),
+    yaml: [
+      "true false null yes no on off",
+    ].join(" "),
+    markdown: [
+      "true false",
+    ].join(" "),
   };
 
   const languageBuiltins: Record<string, string> = {
-    javascript: "console window document Math JSON Array Object String Number Boolean Promise Date Error Map Set RegExp Intl Symbol BigInt parseInt parseFloat isNaN fetch setTimeout setInterval",
-    typescript: "console window document Math JSON Array Object String Number Boolean Promise Date Error Map Set RegExp Intl Symbol BigInt Partial Required Pick Omit Record Readonly Promise",
-    python: "print len range enumerate zip map filter sum min max abs round sorted reversed str int float bool list dict tuple set frozenset open input isinstance issubclass super property staticmethod classmethod",
-    sql: "COUNT SUM AVG MIN MAX COALESCE CAST CONVERT NOW CURRENT_DATE CURRENT_TIMESTAMP LOWER UPPER TRIM CONCAT SUBSTRING",
-    bash: "echo printf pwd cd ls cat grep find sed awk curl wget git npm node mkdir rm cp mv chmod",
-    java: "System String Integer Boolean Long Double Float Math Objects List Map Set ArrayList HashMap Optional",
-    go: "append cap close complex copy delete imag len make new panic print println real recover",
-    rust: "Some None Ok Err Vec String Option Result Box Rc Arc println format vec",
-    c: "printf scanf malloc calloc realloc free strlen strcpy strcmp",
-    cpp: "cout cin cerr endl string vector map unordered_map unique_ptr shared_ptr make_unique make_shared",
-    csharp: "Console String Int32 Boolean List Dictionary Task DateTime",
-    php: "echo print count array_map array_filter json_encode json_decode isset empty",
-    ruby: "puts print p gets attr_reader attr_writer attr_accessor",
-    swift: "print dump fatalError assert precondition",
-    kotlin: "println print listOf mutableListOf mapOf setOf",
+    javascript: [
+      "console window document Math JSON Array Object String Number Boolean",
+      "Promise Date Error Map Set RegExp Intl Symbol BigInt parseInt",
+      "parseFloat isNaN fetch setTimeout setInterval",
+    ].join(" "),
+    typescript: [
+      "console window document Math JSON Array Object String Number Boolean",
+      "Promise Date Error Map Set RegExp Intl Symbol BigInt Partial Required",
+      "Pick Omit Record Readonly Promise",
+    ].join(" "),
+    python: [
+      "print len range enumerate zip map filter sum min max abs round sorted",
+      "reversed str int float bool list dict tuple set frozenset open input",
+      "isinstance issubclass super property staticmethod classmethod",
+    ].join(" "),
+    sql: [
+      "COUNT SUM AVG MIN MAX COALESCE CAST CONVERT NOW CURRENT_DATE",
+      "CURRENT_TIMESTAMP LOWER UPPER TRIM CONCAT SUBSTRING",
+    ].join(" "),
+    bash: [
+      "echo printf pwd cd ls cat grep find sed awk curl wget git npm node",
+      "mkdir rm cp mv chmod",
+    ].join(" "),
+    java: [
+      "System String Integer Boolean Long Double Float Math Objects List Map",
+      "Set ArrayList HashMap Optional",
+    ].join(" "),
+    go: [
+      "append cap close complex copy delete imag len make new panic print",
+      "println real recover",
+    ].join(" "),
+    rust: [
+      "Some None Ok Err Vec String Option Result Box Rc Arc println format",
+      "vec",
+    ].join(" "),
+    c: [
+      "printf scanf malloc calloc realloc free strlen strcpy strcmp",
+    ].join(" "),
+    cpp: [
+      "cout cin cerr endl string vector map unordered_map unique_ptr",
+      "shared_ptr make_unique make_shared",
+    ].join(" "),
+    csharp: [
+      "Console String Int32 Boolean List Dictionary Task DateTime",
+    ].join(" "),
+    php: [
+      "echo print count array_map array_filter json_encode json_decode isset",
+      "empty",
+    ].join(" "),
+    ruby: [
+      "puts print p gets attr_reader attr_writer attr_accessor",
+    ].join(" "),
+    swift: [
+      "print dump fatalError assert precondition",
+    ].join(" "),
+    kotlin: [
+      "println print listOf mutableListOf mapOf setOf",
+    ].join(" "),
   };
 
   const languageTypes: Record<string, string> = {
-    typescript: "string number boolean any unknown never void object undefined null",
-    javascript: "Array Object String Number Boolean Function Promise Date Map Set",
-    python: "str int float bool list dict tuple set bytes",
-    java: "String Integer Boolean Long Double Float Character Object",
-    go: "string int int8 int16 int32 int64 uint byte rune bool float32 float64 error",
-    rust: "bool char str String i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64",
-    c: "char int float double void size_t",
-    cpp: "bool char int float double void string vector",
-    csharp: "bool byte char decimal double float int long object sbyte short string uint ulong ushort",
-    php: "string int float bool array object callable iterable void mixed",
-    swift: "String Int Double Float Bool Character Array Dictionary Set",
-    kotlin: "Any Unit Nothing String Int Long Float Double Boolean List Map Set",
+    typescript: [
+      "string number boolean any unknown never void object undefined null",
+    ].join(" "),
+    javascript: [
+      "Array Object String Number Boolean Function Promise Date Map Set",
+    ].join(" "),
+    python: [
+      "str int float bool list dict tuple set bytes",
+    ].join(" "),
+    java: [
+      "String Integer Boolean Long Double Float Character Object",
+    ].join(" "),
+    go: [
+      "string int int8 int16 int32 int64 uint byte rune bool float32 float64",
+      "error",
+    ].join(" "),
+    rust: [
+      "bool char str String i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64",
+    ].join(" "),
+    c: [
+      "char int float double void size_t",
+    ].join(" "),
+    cpp: [
+      "bool char int float double void string vector",
+    ].join(" "),
+    csharp: [
+      "bool byte char decimal double float int long object sbyte short string",
+      "uint ulong ushort",
+    ].join(" "),
+    php: [
+      "string int float bool array object callable iterable void mixed",
+    ].join(" "),
+    swift: [
+      "String Int Double Float Bool Character Array Dictionary Set",
+    ].join(" "),
+    kotlin: [
+      "Any Unit Nothing String Int Long Float Double Boolean List Map Set",
+    ].join(" "),
   };
 
   const keywords = new Set((languageKeywords[normalized] || "").split(/\s+/));
