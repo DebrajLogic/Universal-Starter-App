@@ -2,9 +2,8 @@
 // INDEX APP SHELL (Give every page the same calm, clear frame)
 // =============================================================================
 import type { ReactNode } from "react";
-import type { AuthUser } from "@/MainApp/server";
-import { Header } from "@/shared/layout/Header";
-import { Footer } from "@/shared/layout/Footer";
+import { Footer, Header } from "@/MainApp";
+import type { AuthUser } from "@/MainApp";
 import { LibraryAccountMenu } from "./LibraryAccountMenu";
 
 export function LibraryShell({
