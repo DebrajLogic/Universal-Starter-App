@@ -34,41 +34,48 @@
   touch-action: none;
 }
 
-/* SA-WB-DIRECT-CANVAS-PAN — the empty board always looks and feels draggable. */
-.whiteboard-flow--select .react-flow__pane,
-.whiteboard-flow--pan .react-flow__pane {
+/* SA-WB-SELECTION-CURSOR — keeps the board ready for clicks and clear selection. */
+.whiteboard-flow--select .react-flow__pane {
+  cursor: crosshair;
+}
+
+.whiteboard-flow .react-flow__node {
   cursor: grab;
 }
 
-.whiteboard-flow--select .react-flow__pane:active,
-.whiteboard-flow--pan .react-flow__pane:active {
+.whiteboard-flow .react-flow__node:active {
   cursor: grabbing;
 }
 
 .whiteboard-flow .react-flow__edge-path {
   stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke-width 120ms ease, filter 120ms ease;
+}
+
+.whiteboard-flow .react-flow__edge.selected .react-flow__edge-path,
+.whiteboard-flow .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke-width: 5px !important;
+  filter: drop-shadow(0 0 5px currentColor);
 }
 
 .whiteboard-flow .react-flow__connection-path {
-  stroke: #38bdf8;
-  stroke-width: 2;
+  stroke: #67e8f9;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 .whiteboard-flow .react-flow__handle {
-  opacity: 0;
+  opacity: 0 !important;
   pointer-events: none;
-  transition: opacity 140ms ease, transform 140ms ease;
+  border: 0 !important;
+  background: transparent !important;
 }
 
 .whiteboard-flow .react-flow__node:hover .react-flow__handle,
 .whiteboard-flow .react-flow__node.selected .react-flow__handle {
-  opacity: 1;
+  opacity: 0 !important;
   pointer-events: all;
-}
-
-.whiteboard-flow .react-flow__handle:hover {
-  transform: scale(1.35);
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
 }
 
 .whiteboard-flow .react-flow__node.selected {
@@ -180,10 +187,10 @@
 }
 
 
-/* SA-WB-TOUCH-CONNECTORS — makes border handles visible on touch screens without hover. */
+/* SA-WB-TOUCH-CONNECTORS — keeps the invisible border targets easy to hit on touch. */
 @media (hover: none) {
-  .whiteboard-flow .react-flow__handle {
-    opacity: 1;
+  .whiteboard-flow .react-flow__node .react-flow__handle {
+    opacity: 0 !important;
     pointer-events: all;
   }
 }

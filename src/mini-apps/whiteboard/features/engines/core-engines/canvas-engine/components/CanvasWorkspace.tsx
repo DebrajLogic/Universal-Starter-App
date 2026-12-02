@@ -30,7 +30,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   Braces,
   Code2,
@@ -76,6 +76,7 @@ interface CanvasWorkspaceProps {
   onDrop: (event: DragEvent) => void;
   onLongPressNodeDrag: (node: WhiteboardFlowNode) => void;
   onNodeDragStop: (node: WhiteboardFlowNode) => void;
+  onMoveTreeChildren: (id: string, delta: { x: number; y: number }) => void;
 }
 
 const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
@@ -171,42 +172,41 @@ const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>
 
 /** SA-WB-NODE-BORDER-CONNECTORS — gives every block easy grab points on all four edges. */
 function NodeBorderConnectors() {
-  const sides: Array<{
-    name: string;
-    position: Position;
-    sourceStyle: CSSProperties;
-    targetStyle: CSSProperties;
-  }> = [
-    { name: "left", position: Position.Left, sourceStyle: { top: "42%" }, targetStyle: { top: "58%" } },
-    { name: "right", position: Position.Right, sourceStyle: { top: "42%" }, targetStyle: { top: "58%" } },
-    { name: "top", position: Position.Top, sourceStyle: { left: "42%" }, targetStyle: { left: "58%" } },
-    { name: "bottom", position: Position.Bottom, sourceStyle: { left: "42%" }, targetStyle: { left: "58%" } },
-  ];
+  const sides = [
+    { name: "left", position: Position.Left, axis: "top" },
+    { name: "right", position: Position.Right, axis: "top" },
+    { name: "top", position: Position.Top, axis: "left" },
+    { name: "bottom", position: Position.Bottom, axis: "left" },
+  ] as const;
+  const steps = [8, 18, 28, 38, 48, 58, 68, 78, 88];
 
   return (
     <div
-      data-component-id="SA-WB-NODE-CONNECTION-HANDLES"
-      data-inspector-name="Hidden-until-hover connection points on each block edge"
+      data-component-id="SA-WB-NODE-BORDER-CONNECTORS"
+      data-inspector-name="Invisible wire targets spread around every block edge"
       className="contents"
     >
-      {sides.map((side) => (
-        <span key={side.name}>
+      {sides.flatMap((side) => steps.flatMap((point) => {
+        const style = { [side.axis]: point + "%" };
+        return [
           <Handle
+            key={"source-" + side.name + "-" + point}
             type="source"
             position={side.position}
-            id={"source-" + side.name}
-            style={side.sourceStyle}
-            className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
-          />
+            id={"source-" + side.name + "-" + point}
+            style={style}
+            className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
+          />,
           <Handle
+            key={"target-" + side.name + "-" + point}
             type="target"
             position={side.position}
-            id={"target-" + side.name}
-            style={side.targetStyle}
-            className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
-          />
-        </span>
-      ))}
+            id={"target-" + side.name + "-" + point}
+            style={style}
+            className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
+          />,
+        ];
+      }))}
     </div>
   );
 }
@@ -311,12 +311,12 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         (isRoot
           ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
           : isNextJsFolder
-            ? "flex h-[34px] w-[210px] items-center rounded-md px-2.5 py-1 "
+            ? "flex h-[44px] w-[210px] items-center rounded-md px-3 py-1.5 "
             : isNextJsModule
-              ? "flex h-[34px] w-[210px] items-center rounded-full px-3 py-1 "
+              ? "flex h-[44px] w-[210px] items-center rounded-full px-3 py-1.5 "
               : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
         (isNextJsModule ? nextJsTone : NODE_TONES[nodeData.kind]) +
-        (isNextJsModule ? " opacity-80 hover:opacity-100 " : "") +
+        (isNextJsModule ? " opacity-100 hover:brightness-110 " : "") +
         (selected
           ? " z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]"
           : " hover:border-slate-300/70")
@@ -372,14 +372,14 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
                 "cursor-text truncate " +
                 (isNextJsModule
                   ? "text-[11px] font-semibold leading-4 text-current"
-                  : "text-xs font-semibold leading-4 text-slate-50")
+                  : "text-sm font-semibold leading-5 text-slate-50")
               }
             >
               {nodeData.title}
             </p>
           )}
           {!isNextJsModule && nodeData.subtitle && (
-            <p className="mt-0.5 truncate text-[9px] leading-3 text-slate-300/80">
+            <p className="mt-0.5 truncate text-[11px] leading-4 text-slate-200/90">
               {nodeData.subtitle}
             </p>
           )}
@@ -508,10 +508,12 @@ export function CanvasWorkspace({
   onDrop,
   onLongPressNodeDrag,
   onNodeDragStop,
+  onMoveTreeChildren,
 }: CanvasWorkspaceProps) {
   const pointerDownRef = useRef<{ nodeId: string; startedAt: number } | null>(null);
   const longPressNodeIdRef = useRef<string | null>(null);
   const lastPushedYRef = useRef<number | null>(null);
+  const lastDragPositionRef = useRef<{ x: number; y: number } | null>(null);
 
   const handlePointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement | null;
@@ -528,9 +530,22 @@ export function CanvasWorkspace({
       && Date.now() - pointerDown.startedAt >= 450;
     longPressNodeIdRef.current = isLongPress ? node.id : null;
     lastPushedYRef.current = node.position.y;
+    lastDragPositionRef.current = { ...node.position };
   };
 
   const handleNodeDrag = (_event: unknown, node: WhiteboardFlowNode) => {
+    const previousPosition = lastDragPositionRef.current;
+    if (previousPosition) {
+      const delta = {
+        x: node.position.x - previousPosition.x,
+        y: node.position.y - previousPosition.y,
+      };
+      if (Math.abs(delta.x) > 0.1 || Math.abs(delta.y) > 0.1) {
+        onMoveTreeChildren(node.id, delta);
+      }
+    }
+    lastDragPositionRef.current = { ...node.position };
+
     if (longPressNodeIdRef.current !== node.id) return;
     const lastY = lastPushedYRef.current;
     if (lastY !== null && Math.abs(node.position.y - lastY) < 7) return;
@@ -542,6 +557,7 @@ export function CanvasWorkspace({
     onNodeDragStop(node);
     longPressNodeIdRef.current = null;
     lastPushedYRef.current = null;
+    lastDragPositionRef.current = null;
     pointerDownRef.current = null;
   };
 
@@ -572,26 +588,28 @@ export function CanvasWorkspace({
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
-          panOnDrag
-          panOnScroll
-          panOnScrollMode="free"
-          panOnScrollSpeed={0.75}
+          panOnDrag={[1]}
+          panOnScroll={false}
           zoomOnScroll
           zoomOnPinch
           zoomOnDoubleClick
           nodesDraggable={activeTool === "select"}
-          nodesConnectable={activeTool !== "pan"}
-          elementsSelectable={activeTool === "select"}
+          nodesConnectable
+          elementsSelectable
+          edgesFocusable
           selectionOnDrag
           multiSelectionKeyCode="Shift"
           selectionKeyCode="Shift"
           connectionMode={ConnectionMode.Loose}
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{
-            type: "smoothstep",
-            style: { stroke: "#94a3b8", strokeWidth: 1.8 },
+            type: "bezier",
+            selectable: true,
+            focusable: true,
+            interactionWidth: 24,
+            style: { stroke: "#38bdf8", strokeWidth: 3, strokeOpacity: 0.95 },
           }}
-          connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
+          connectionLineStyle={{ stroke: "#67e8f9", strokeWidth: 3 }}
           className={"whiteboard-flow whiteboard-flow--" + activeTool}
         >
           {mode === "nextjs" && <DepthSwimlanes nodes={nodes} />}
@@ -615,9 +633,9 @@ export function CanvasWorkspace({
           )}
           <Panel position="bottom-center" className="pointer-events-none !mb-3">
             <div className="rounded-full border border-white/[0.08] bg-slate-950/75 px-3 py-1.5 text-center text-[9px] text-slate-500 shadow-lg backdrop-blur-sm">
-              Drag empty space to pan <span className="mx-1 text-slate-700">·</span>
-              Two-finger scroll to pan <span className="mx-1 text-slate-700">·</span>
-              Ctrl / ⌘ + scroll or pinch to zoom
+              Drag blocks to move <span className="mx-1 text-slate-700">·</span>
+              Two-finger scroll or pinch to zoom <span className="mx-1 text-slate-700">·</span>
+              Middle-drag to move the canvas
             </div>
           </Panel>
           {mode === "nextjs" && (

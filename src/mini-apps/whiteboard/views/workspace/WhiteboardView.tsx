@@ -112,6 +112,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const groupSelectedNodes = useWhiteboardStore((state) => state.groupSelectedNodes);
   const pushNextJsLaneNeighbors = useWhiteboardStore((state) => state.pushNextJsLaneNeighbors);
   const finishNextJsNodeDrag = useWhiteboardStore((state) => state.finishNextJsNodeDrag);
+  const moveNextJsTreeChildren = useWhiteboardStore((state) => state.moveNextJsTreeChildren);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
   const selectedNodeIds = useMemo(() => {
@@ -234,6 +235,13 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     if (mode === "nextjs") finishNextJsNodeDrag(node.id);
   }, [finishNextJsNodeDrag, mode]);
 
+  const onMoveTreeChildren = useCallback((
+    id: string,
+    delta: { x: number; y: number },
+  ) => {
+    if (mode === "nextjs") moveNextJsTreeChildren(id, delta);
+  }, [mode, moveNextJsTreeChildren]);
+
   const placeBlock = useCallback((
     kind: WhiteboardNodeKind,
     screenX: number,
@@ -323,6 +331,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         onDrop={onCanvasDrop}
         onLongPressNodeDrag={onLongPressNodeDrag}
         onNodeDragStop={onNodeDragStop}
+        onMoveTreeChildren={onMoveTreeChildren}
       />
 
       <TopToolbar

@@ -26,7 +26,7 @@ export const NEXTJS_DEPTH_ONE_NODE_X = 1000;
 export const NEXTJS_DEPTH_SNAP_DISTANCE = 92;
 
 const NEXTJS_NODE_WIDTH = 210;
-const NEXTJS_NODE_HEIGHT = 34;
+const NEXTJS_NODE_HEIGHT = 44;
 const DEFAULT_SPINE_HEIGHT = 1010;
 const FREE_HANDLE_SPACING = 34;
 
@@ -200,6 +200,7 @@ export function syncNextJsSpine(
 
     return {
       ...node,
+      style: { ...node.style, width: NEXTJS_NODE_WIDTH, height: NEXTJS_NODE_HEIGHT },
       position: {
         x: nextX,
         y: node.parentId ? node.position.y : Math.max(node.position.y, NEXTJS_MIN_NODE_Y),
@@ -285,9 +286,11 @@ export function syncNextJsSpine(
     sourceHandle: "node-" + node.id,
     target: node.id,
     targetHandle: "target-left",
-    type: "smoothstep",
-    data: { starterAttachment: true },
-    style: { stroke: "#94a3b8", strokeWidth: 1.6, opacity: 0.58 },
+    type: "bezier",
+    selectable: false,
+    focusable: false,
+    data: { starterAttachment: true, stroke: "#38bdf8" },
+    style: { stroke: "#38bdf8", strokeWidth: 2.6, opacity: 0.9 },
   }));
 
   return {

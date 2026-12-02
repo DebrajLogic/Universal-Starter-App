@@ -67,7 +67,26 @@ interface WhiteboardStore {
   pushNextJsLaneNeighbors: (id: string) => void;
   /** Saves the final depth and optional folder parent after a block is dropped. */
   finishNextJsNodeDrag: (id: string) => void;
+  /** Moves every folder child with its parent while the parent is being dragged. */
+  moveNextJsTreeChildren: (id: string, delta: { x: number; y: number }) => void;
 }
+
+const WIRE_COLORS: Record<WhiteboardNodeKind, string> = {
+  root: "#67e8f9",
+  section: "#a5b4fc",
+  note: "#fbbf24",
+  folder: "#38bdf8",
+  page: "#c4b5fd",
+  component: "#f0abfc",
+  api: "#34d399",
+  database: "#fb923c",
+  route: "#22d3ee",
+  view: "#a78bfa",
+  feature: "#e879f9",
+  engine: "#4ade80",
+  shared: "#facc15",
+  container: "#67e8f9",
+};
 
 function createNodeTitle(kind: WhiteboardNodeKind): string {
   const titles: Record<WhiteboardNodeKind, string> = {
@@ -241,8 +260,7 @@ function pushLaneNeighbors(
   if (!dragged || dragged.data.kind === "root") return board;
 
   const draggedDepth = dragged.data.depth ?? snapToDepthColumn(dragged.position.x).depth;
-  const parentKey = dragged.data.treeParentId ?? NEXTJS_ROOT_ID;
-  const gap = 14;
+  const gap = 22;
   const getHeight = (node: WhiteboardFlowNode) => getNodeSize(node).height;
   const siblings = board.nodes.filter((node) =>
     node.type === "whiteboard"
@@ -250,7 +268,7 @@ function pushLaneNeighbors(
     && node.data.kind !== "root"
     && !node.parentId
     && (node.data.depth ?? 1) === draggedDepth
-    && (node.data.treeParentId ?? NEXTJS_ROOT_ID) === parentKey,
+    && (node.data.depth ?? 1) === draggedDepth,
   );
   const above = siblings
     .filter((node) => node.position.y < dragged.position.y)
@@ -365,7 +383,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
                 y: Math.max(position.y, NEXTJS_MIN_NODE_Y),
               }
             : position,
-          ...(mode === "nextjs" ? { style: { width: 210, height: 34 } } : {}),
+          ...(mode === "nextjs" ? { style: { width: 210, height: 44 } } : {}),
           data: {
             title: createNodeTitle(kind),
             subtitle: "",
@@ -400,13 +418,21 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
       connectNodes: (mode, connection) => {
         const board = get().boards[mode];
+        const source = board.nodes.find((node) => node.id === connection.source);
+        const sourceKind = source?.type === "whiteboard"
+          ? source.data.kind
+          : "root";
+        const stroke = WIRE_COLORS[sourceKind] ?? "#67e8f9";
         const edges = addEdge(
           {
             ...connection,
-            type: "smoothstep",
-            animated: true,
-            data: { role: "public" },
-            style: { stroke: "#94a3b8", strokeWidth: 2 },
+            type: "bezier",
+            animated: false,
+            selectable: true,
+            focusable: true,
+            interactionWidth: 24,
+            data: { role: "public", stroke },
+            style: { stroke, strokeWidth: 3, strokeOpacity: 0.96 },
           },
           board.edges,
         );
@@ -503,6 +529,51 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         }));
       },
 
+      moveNextJsTreeChildren: (id, delta) => {
+        const board = get().boards.nextjs;
+        const descendants = new Set<string>();
+        const pending = [id];
+
+        while (pending.length) {
+          const parentId = pending.pop();
+          if (!parentId) continue;
+
+          board.nodes.forEach((node) => {
+            if (
+              node.type === "whiteboard"
+              && node.data.treeParentId === parentId
+              && !descendants.has(node.id)
+            ) {
+              descendants.add(node.id);
+              pending.push(node.id);
+            }
+          });
+        }
+
+        if (!descendants.size) return;
+
+        const nextBoard = syncNextJsSpine({
+          ...board,
+          nodes: board.nodes.map((node) => {
+            if (!descendants.has(node.id)) return node;
+            return {
+              ...node,
+              position: {
+                x: node.position.x + delta.x,
+                y: node.position.y + delta.y,
+              },
+            };
+          }),
+        });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            nextjs: nextBoard,
+          },
+        }));
+      },
+
       finishNextJsNodeDrag: (id) => {
         const board = get().boards.nextjs;
         const dragged = board.nodes.find(
@@ -582,9 +653,32 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           };
         });
 
+        const nextDragged = nextNodes.find(
+          (node) => node.id === id && node.type === "whiteboard",
+        );
+        const siblingRows = nextNodes.filter((node) =>
+          node.type === "whiteboard"
+          && node.id !== id
+          && node.data.kind !== "root"
+          && node.data.depth === nextDragged?.data.depth,
+        );
+        const closestRow = siblingRows
+          .map((node) => node.position.y)
+          .sort((a, b) =>
+            Math.abs(a - (nextDragged?.position.y ?? 0))
+            - Math.abs(b - (nextDragged?.position.y ?? 0)),
+          )[0];
+        const alignedNodes = nextNodes.map((node) =>
+          node.id === id
+          && node.type === "whiteboard"
+          && closestRow !== undefined
+          && Math.abs(node.position.y - closestRow) <= 24
+            ? { ...node, position: { ...node.position, y: closestRow } }
+            : node,
+        );
         const nextBoard = syncNextJsSpine(pushLaneNeighbors({
           ...board,
-          nodes: nextNodes,
+          nodes: alignedNodes,
         }, id));
 
         set((state) => ({

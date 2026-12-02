@@ -8,7 +8,6 @@
 import Link from "next/link";
 import {
   ArrowLeft,
-  Hand,
   Maximize2,
   Minus,
   MousePointer2,
@@ -23,7 +22,7 @@ import type {
   WhiteboardRoleFilter,
 } from "../../../../node-system/node.types";
 
-export type WhiteboardTool = "select" | "pan";
+export type WhiteboardTool = "select";
 
 interface TopToolbarProps {
   mode: WhiteboardMode;
@@ -60,10 +59,7 @@ export function TopToolbar({
     error: "Save failed",
   }[saveState];
 
-  const tools = [
-    { id: "select" as const, label: "Select", icon: MousePointer2 },
-    { id: "pan" as const, label: "Pan", icon: Hand },
-  ];
+  const SelectIcon = MousePointer2;
 
   return (
     <div
@@ -90,29 +86,16 @@ export function TopToolbar({
       <span className="h-8 w-px bg-white/10" />
 
       <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
-        {tools.map((tool) => {
-          const Icon = tool.icon;
-          const isActive = activeTool === tool.id;
-
-          return (
-            <button
-              key={tool.id}
-              type="button"
-              onClick={() => onToolChange(tool.id)}
-              aria-pressed={isActive}
-              title={tool.label}
-              className={
-                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-semibold transition " +
-                (isActive
-                  ? "border-cyan-300/70 bg-cyan-400/20 text-cyan-100"
-                  : "border-transparent text-slate-400 hover:bg-white/10 hover:text-white")
-              }
-            >
-              <Icon size={14} />
-              {tool.label}
-            </button>
-          );
-        })}
+        <button
+          type="button"
+          onClick={() => onToolChange("select")}
+          aria-pressed={activeTool === "select"}
+          title="Select nodes and wires"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-300/70 bg-cyan-400/20 px-2.5 text-[11px] font-semibold text-cyan-100"
+        >
+          <SelectIcon size={14} />
+          Select
+        </button>
       </div>
 
       <label className="flex items-center gap-2 text-[10px] text-slate-400">
