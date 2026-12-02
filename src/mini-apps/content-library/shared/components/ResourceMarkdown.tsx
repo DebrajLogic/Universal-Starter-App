@@ -411,7 +411,10 @@ export function ResourceMarkdown({ body }: { body: string }) {
                 {(cells[0] || []).map((cell, cellIndex) => (
                   <th
                     key={cellIndex}
-                    className="border border-color_3 bg-color_1 px-3 py-2 font-semibold"
+                    className={[
+                      "border border-color_3 bg-color_1 px-3 py-2",
+                      "font-semibold",
+                    ].join(" ")}
                   >
                     {renderInlineText(cell)}
                   </th>
