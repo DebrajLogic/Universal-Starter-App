@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 
 const category = z.object({
   id: z.string().trim().min(1),
