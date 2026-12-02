@@ -5,7 +5,7 @@
 // =============================================================================
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import { ResourceSchema } from "../content/content.types";
+import { ResourceSchema } from "../../shared/types/content.types";
 
 async function requireReader() {
   const user = await auth.getCurrentUser();
