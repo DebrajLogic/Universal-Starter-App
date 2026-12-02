@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
 import {
-  Background, MiniMap, Panel, ReactFlow, ReactFlowProvider,
+  Background, Panel, ReactFlow, ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
 import type { Connection, Edge, NodeTypes, NodeChange, EdgeChange } from "@xyflow/react";
@@ -74,9 +74,16 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     setIsReady(true);
   }, [replaceBoards]);
 
-  // Fit the saved board after it loads so the architecture starts in view.
+  // Wait until the canvas has a real size before fitting the saved board.
+  // This prevents blocks from being stranded outside the visible workspace.
   useEffect(() => {
-    if (isReady) void fitView({ padding: 0.16, duration: 250 });
+    if (!isReady) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.2, duration: 180 });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, [fitView, isReady]);
 
   // Save edits after a short pause so dragging never writes on every pixel.
@@ -173,7 +180,11 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
   }, []);
 
   return (
-    <div data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0e14]">
+    <div
+      data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE-CONTENT"
+      data-inspector-name="Whiteboard canvas workspace content"
+      className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#0b0e14]"
+    >
       <WhiteboardToolbar
         mode={mode}
         activeTool={activeTool}
@@ -189,7 +200,8 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
           data-component-id="SA-WHITEBOARD-CANVAS-SURFACE"
-          className="relative min-h-0 min-w-0 flex-1"
+          data-inspector-name="Main interactive canvas surface"
+          className="whiteboard-flow-shell min-h-0 min-w-0 flex-1"
           onDragOver={onCanvasDragOver}
           onDrop={onCanvasDrop}
         >
@@ -203,28 +215,22 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             onPaneClick={onPaneClick}
             onNodeClick={onNodeClick}
             onSelectionChange={onSelectionChange}
-            fitView
-            fitViewOptions={{ padding: 0.16 }}
+            style={{ width: "100%", height: "100%" }}
             minZoom={0.16}
             maxZoom={2}
+            zoomOnScroll
+            zoomOnPinch
+            zoomOnDoubleClick
             nodesDraggable={activeTool === "select"}
             nodesConnectable={activeTool === "connect"}
             elementsSelectable={activeTool === "select"}
             panOnDrag={activeTool === "pan" ? true : [1]}
             deleteKeyCode={["Backspace", "Delete"]}
-            onlyRenderVisibleElements
             defaultEdgeOptions={{ type: "smoothstep", style: { stroke: "#64748b", strokeWidth: 1.8 } }}
             connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
             className={`whiteboard-flow whiteboard-flow--${activeTool}`}
           >
             <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
-            <MiniMap
-              position="bottom-right"
-              pannable
-              zoomable
-              nodeColor={(node) => node.type === "spine" ? "#38bdf8" : "#475569"}
-              maskColor="rgba(3,7,18,.72)"
-            />
             {mode === "universal" && board.nodes.length === 0 && !selectedKind && (
               <Panel position="top-center" className="pointer-events-none mt-16">
                 <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/70 px-5 py-4 text-center shadow-xl backdrop-blur">
@@ -273,8 +279,14 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
 
 export function CanvasWorkspaceView({ mode }: CanvasWorkspaceViewProps) {
   return (
-    <ReactFlowProvider>
-      <CanvasWorkspaceContent mode={mode} />
-    </ReactFlowProvider>
+    <div
+      data-component-id="SA-WHITEBOARD-CANVAS-REACT-FLOW-PROVIDER"
+      data-inspector-name="React Flow canvas provider"
+      className="flex h-full min-h-0 w-full flex-1"
+    >
+      <ReactFlowProvider>
+        <CanvasWorkspaceContent mode={mode} />
+      </ReactFlowProvider>
+    </div>
   );
 }

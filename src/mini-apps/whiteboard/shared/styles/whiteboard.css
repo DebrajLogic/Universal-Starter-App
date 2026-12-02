@@ -4,7 +4,23 @@
    These styles stay scoped to the whiteboard so other mini-apps keep their look.
    ============================================================================ */
 
+.whiteboard-flow-shell {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .whiteboard-flow {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0;
+  min-height: 0;
   background: #0b0e14;
   touch-action: none;
 }
@@ -41,13 +57,6 @@
 
 .whiteboard-flow .react-flow__controls-button:hover {
   background: rgba(148, 163, 184, 0.12);
-}
-
-.whiteboard-flow .react-flow__minimap {
-  overflow: hidden;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 10px;
-  background: #111722;
 }
 
 .whiteboard-flow .react-flow__attribution {
@@ -99,4 +108,22 @@
 
 .whiteboard-flow .react-flow__node.selected {
   z-index: 20 !important;
+}
+
+
+/* Make selected blocks impossible to miss while keeping their normal size. */
+.whiteboard-flow .react-flow__node.selected {
+  z-index: 20 !important;
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.38));
+}
+
+.whiteboard-flow .react-flow__node.selected > * {
+  outline: 2px solid rgba(103, 232, 249, 0.95);
+  outline-offset: 3px;
+}
+
+/* The canvas is a real workspace, not a tiny child inside a collapsed flex row. */
+.whiteboard-flow-shell,
+.whiteboard-flow-shell > .react-flow {
+  box-sizing: border-box;
 }
