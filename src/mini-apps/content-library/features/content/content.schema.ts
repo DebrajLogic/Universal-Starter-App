@@ -1,7 +1,7 @@
 // =============================================================================
 // CONTENT COLLECTION (Protects every resource before it reaches the database)
 // =============================================================================
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 import {
   ResourceInputSchema,
   ResourceSchema,
