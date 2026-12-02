@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
 import {
-  Background, Controls, MiniMap, Panel, ReactFlow, ReactFlowProvider,
+  Background, MiniMap, Panel, ReactFlow, ReactFlowProvider,
   useReactFlow,
 } from "@xyflow/react";
 import type { Connection, Edge, NodeTypes, NodeChange, EdgeChange } from "@xyflow/react";
@@ -45,13 +45,12 @@ interface CanvasWorkspaceViewProps {
 type SaveState = "ready" | "saving" | "saved" | "error";
 
 function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
-  const { fitView, screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition, zoomIn, zoomOut } = useReactFlow();
   const [isReady, setIsReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("ready");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [selectedKind, setSelectedKind] = useState<WhiteboardNodeKind | null>(null);
   const [activeTool, setActiveTool] = useState<WhiteboardTool>("select");
-  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
@@ -122,7 +121,6 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     setSelectedNodeId(id);
     setSelectedKind(null);
     setActiveTool("select");
-    setIsRightPanelOpen(true);
   }, [addNode, mode, screenToFlowPosition]);
 
   const onPaneClick = useCallback((event: MouseEvent) => {
@@ -142,13 +140,17 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     placeBlock(kind, event.clientX, event.clientY);
   }, [placeBlock]);
 
+  const onNodeClick = useCallback((_: unknown, node: FlowNode) => {
+    setSelectedNodeId(node.id);
+    setSelectedKind(null);
+  }, []);
+
   const onSelectionChange = useCallback(
     ({ nodes }: { nodes: FlowNode[]; edges: Edge[] }) => {
       const nextId = nodes[0]?.id ?? null;
       setSelectedNodeId(nextId);
       if (nextId) {
         setSelectedKind(null);
-        setIsRightPanelOpen(true);
       }
     },
     [],
@@ -176,12 +178,12 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
         mode={mode}
         activeTool={activeTool}
         saveState={saveState}
-        isPanelOpen={isRightPanelOpen}
         onToolChange={onToolChange}
         onUndo={undoBoardChange}
         onRedo={redoBoardChange}
         onFit={() => void fitView({ padding: 0.16, duration: 250 })}
-        onTogglePanel={() => setIsRightPanelOpen((open) => !open)}
+        onZoomIn={() => void zoomIn({ duration: 160 })}
+        onZoomOut={() => void zoomOut({ duration: 160 })}
       />
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -199,6 +201,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onPaneClick={onPaneClick}
+            onNodeClick={onNodeClick}
             onSelectionChange={onSelectionChange}
             fitView
             fitViewOptions={{ padding: 0.16 }}
@@ -207,7 +210,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             nodesDraggable={activeTool === "select"}
             nodesConnectable={activeTool === "connect"}
             elementsSelectable={activeTool === "select"}
-            panOnDrag={activeTool === "pan"}
+            panOnDrag={activeTool === "pan" ? true : [1]}
             deleteKeyCode={["Backspace", "Delete"]}
             onlyRenderVisibleElements
             defaultEdgeOptions={{ type: "smoothstep", style: { stroke: "#64748b", strokeWidth: 1.8 } }}
@@ -215,7 +218,6 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             className={`whiteboard-flow whiteboard-flow--${activeTool}`}
           >
             <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
-            <Controls position="bottom-left" showInteractive={false} />
             <MiniMap
               position="bottom-right"
               pannable
@@ -256,12 +258,9 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             setSelectedKind(kind);
             setSelectedNodeId(null);
             setActiveTool("select");
-            setIsRightPanelOpen(true);
           }}
           onChangeNode={updateSelectedNode}
           onDeleteNode={deleteSelectedNode}
-          isOpen={isRightPanelOpen}
-          onClose={() => setIsRightPanelOpen(false)}
           onShowBlocks={() => {
             setSelectedNodeId(null);
             setSelectedKind(null);

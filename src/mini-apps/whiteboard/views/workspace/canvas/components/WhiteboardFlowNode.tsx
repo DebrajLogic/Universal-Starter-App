@@ -2,8 +2,8 @@
 
 // ============================================================================
 // SA-WHITEBOARD-FLOW-NODES
-// Gives each block a clear visual role and connection points people can grab.
-// The same card system serves freeform notes and Next.js architecture blocks.
+// Keeps architecture blocks small so the whole system stays easy to scan.
+// Full notes stay in the inspector; the canvas shows only the useful labels.
 // ============================================================================
 import {
   Braces, Code2, Component, Database, File, Folder, Layers3,
@@ -24,19 +24,19 @@ const NODE_ICONS = {
 } as const;
 
 const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
-  root: "border-cyan-400/60 bg-cyan-950/80",
-  section: "border-indigo-400/50 bg-indigo-950/75",
-  note: "border-amber-300/50 bg-amber-950/70",
-  folder: "border-sky-400/40 bg-sky-950/70",
-  page: "border-violet-400/40 bg-violet-950/70",
-  component: "border-fuchsia-400/40 bg-fuchsia-950/70",
-  api: "border-emerald-400/40 bg-emerald-950/70",
-  database: "border-orange-400/40 bg-orange-950/70",
-  route: "border-sky-400/40 bg-sky-950/70",
-  view: "border-violet-400/40 bg-violet-950/70",
-  feature: "border-fuchsia-400/40 bg-fuchsia-950/70",
-  engine: "border-emerald-400/40 bg-emerald-950/70",
-  shared: "border-amber-300/40 bg-amber-950/70",
+  root: "border-cyan-400/60 bg-cyan-950/90",
+  section: "border-indigo-400/60 bg-indigo-950/85",
+  note: "border-amber-300/50 bg-amber-950/80",
+  folder: "border-sky-400/50 bg-sky-950/80",
+  page: "border-violet-400/50 bg-violet-950/80",
+  component: "border-fuchsia-400/50 bg-fuchsia-950/80",
+  api: "border-emerald-400/50 bg-emerald-950/80",
+  database: "border-orange-400/50 bg-orange-950/80",
+  route: "border-sky-400/50 bg-sky-950/80",
+  view: "border-violet-400/50 bg-violet-950/80",
+  feature: "border-fuchsia-400/50 bg-fuchsia-950/80",
+  engine: "border-emerald-400/50 bg-emerald-950/80",
+  shared: "border-amber-300/50 bg-amber-950/80",
 };
 
 export function WhiteboardFlowNode({ data, selected }: NodeProps) {
@@ -46,43 +46,49 @@ export function WhiteboardFlowNode({ data, selected }: NodeProps) {
   const isSection = nodeData.kind === "section";
   const targetPosition = nodeData.side === "left" ? Position.Right : Position.Left;
   const sourcePosition = nodeData.side === "left" ? Position.Left : Position.Right;
+  const widthClass = isRoot
+    ? "min-w-[220px] max-w-[220px] px-3.5 py-3"
+    : isSection
+      ? "min-w-[176px] max-w-[176px] px-3 py-2.5"
+      : "min-w-[150px] max-w-[150px] px-2.5 py-2";
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.94, y: 8 }}
+      initial={{ opacity: 0, scale: 0.96, y: 5 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={`SA-WHITEBOARD-NODE-${nodeData.kind.toUpperCase()}`}
       data-inspector-name={`Whiteboard ${nodeData.kind} block`}
-      className={`relative min-w-[190px] rounded-xl border px-3 py-3 shadow-xl transition ${NODE_TONES[nodeData.kind]} ${selected ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14]" : ""} ${isRoot ? "min-w-[270px] px-4 py-4" : ""}`}
+      className={`relative rounded-lg border shadow-lg transition-all ${widthClass} ${NODE_TONES[nodeData.kind]} ${selected ? "z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]" : "hover:border-slate-300/70"}`}
     >
       {!isRoot && (
         <Handle
           type="target"
           position={isSection || nodeData.side ? targetPosition : Position.Top}
           id="in"
-          className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
+          className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
         />
       )}
-      <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/20 text-cyan-100">
-          <Icon size={16} />
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-black/25 text-cyan-100">
+          <Icon size={14} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-100">{nodeData.title}</p>
+          <p className="truncate text-xs font-semibold leading-4 text-slate-50">
+            {nodeData.title}
+          </p>
           {nodeData.subtitle && (
-            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-300/80">{nodeData.subtitle}</p>
+            <p className="mt-0.5 truncate text-[9px] leading-3 text-slate-300/80">
+              {nodeData.subtitle}
+            </p>
           )}
         </div>
       </div>
-      {nodeData.description && (
-        <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-4 text-slate-300">{nodeData.description}</p>
-      )}
       <Handle
         type="source"
         position={isRoot ? Position.Bottom : isSection ? sourcePosition : Position.Bottom}
         id="out"
-        className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
+        className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
       />
     </motion.div>
   );

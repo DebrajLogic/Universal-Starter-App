@@ -23,8 +23,6 @@ interface WorkspaceRightPanelProps {
   onSelectKind: (kind: WhiteboardNodeKind) => void;
   onChangeNode: (id: string, patch: { title?: string; subtitle?: string; description?: string }) => void;
   onDeleteNode: (id: string) => void;
-  isOpen: boolean;
-  onClose: () => void;
   onShowBlocks: () => void;
 }
 
@@ -52,7 +50,7 @@ const NEXTJS_BLOCKS = [
 
 export function WorkspaceRightPanel({
   mode, selectedNode, selectedKind, onSelectKind, onChangeNode,
-  onDeleteNode, isOpen, onClose, onShowBlocks,
+  onDeleteNode, onShowBlocks,
 }: WorkspaceRightPanelProps) {
   const blocks = mode === "universal" ? UNIVERSAL_BLOCKS : NEXTJS_BLOCKS;
   const isEditingCard = selectedNode?.type === "whiteboard";
@@ -60,17 +58,11 @@ export function WorkspaceRightPanel({
 
   return (
     <>
-      <button
-        type="button"
-        aria-label="Close right panel backdrop"
-        onClick={onClose}
-        className={`fixed inset-0 z-30 bg-black/45 transition-opacity lg:hidden ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
-      />
       <aside
         data-component-id="SA-WHITEBOARD-WORKSPACE-RIGHT-PANEL"
         data-inspector-name="Whiteboard blocks and properties panel"
         aria-label="Whiteboard blocks and properties"
-        className={`absolute inset-y-0 right-0 z-40 flex w-[min(86vw,300px)] flex-col border-l border-white/10 bg-[#111722] shadow-2xl transition-transform duration-200 lg:relative lg:z-0 lg:w-[250px] lg:shrink-0 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "translate-x-full lg:translate-x-0"}`}
+        className="relative z-10 flex h-full w-[292px] shrink-0 flex-col border-l border-white/10 bg-[#111722] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
           <div>
@@ -81,9 +73,6 @@ export function WorkspaceRightPanel({
               {card ? "Edit the selected block" : selectedNode?.type === "spine" ? "Root architecture line" : "Choose or drag a block"}
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-white/10 lg:hidden">
-            Close
-          </button>
         </div>
 
         {card ? (
@@ -138,7 +127,7 @@ export function WorkspaceRightPanel({
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto p-3">
             <p className="mb-3 text-[10px] leading-4 text-slate-500">
-              Click a block to select it, then click the canvas. Or drag it straight onto the canvas.
+              Click a block, then click the canvas. Or drag it onto the canvas.
             </p>
             <div className="space-y-2">
               {blocks.map((block) => {
@@ -155,9 +144,9 @@ export function WorkspaceRightPanel({
                       event.dataTransfer.effectAllowed = "copy";
                       onSelectKind(block.kind as WhiteboardNodeKind);
                     }}
-                    className={`flex w-full cursor-grab items-center gap-3 rounded-xl border px-3 py-3 text-left transition active:cursor-grabbing ${isSelected ? "border-cyan-400/70 bg-cyan-400/10" : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.06]"}`}
+                    className={`flex w-full cursor-grab items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition active:cursor-grabbing ${isSelected ? "border-cyan-400/70 bg-cyan-400/10" : "border-white/10 bg-white/[0.025] hover:border-white/25 hover:bg-white/[0.06]"}`}
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-cyan-300">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-cyan-300">
                       <Icon size={17} />
                     </span>
                     <span className="min-w-0 flex-1">

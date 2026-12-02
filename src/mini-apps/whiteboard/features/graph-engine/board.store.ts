@@ -113,7 +113,13 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             ...state.boards,
             [mode]: {
               ...state.boards[mode],
-              nodes: [...state.boards[mode].nodes, node],
+              nodes: [
+                ...state.boards[mode].nodes.map((existingNode) => ({
+                  ...existingNode,
+                  selected: false,
+                })),
+                { ...node, selected: true },
+              ],
             },
           },
         }));

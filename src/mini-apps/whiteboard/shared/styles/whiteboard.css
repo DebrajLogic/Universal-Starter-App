@@ -67,7 +67,15 @@
 }
 
 .whiteboard-flow .react-flow__handle {
-  transition: transform 140ms ease, box-shadow 140ms ease;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.whiteboard-flow--connect .react-flow__handle,
+.whiteboard-flow .react-flow__node.selected .react-flow__handle {
+  opacity: 1;
+  pointer-events: all;
 }
 
 .whiteboard-flow .react-flow__handle:hover {
@@ -75,13 +83,20 @@
   box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
 }
 
-@media (max-width: 640px) {
-  .whiteboard-flow .react-flow__minimap {
-    display: none;
-  }
 
-  .whiteboard-flow .react-flow__controls {
-    bottom: 12px;
-    left: 12px;
-  }
+/* Keep the cursor honest: the active tool always tells the user what can move. */
+.whiteboard-flow--pan .react-flow__pane {
+  cursor: grab;
+}
+
+.whiteboard-flow--pan .react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.whiteboard-flow--connect .react-flow__node {
+  cursor: crosshair;
+}
+
+.whiteboard-flow .react-flow__node.selected {
+  z-index: 20 !important;
 }
