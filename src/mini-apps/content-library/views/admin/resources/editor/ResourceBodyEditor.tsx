@@ -999,7 +999,10 @@ export function ResourceBodyEditor({
       {/* SMALL WRITING TOOLBAR (Keep common actions close)                  */}
       {/* ================================================================== */}
       <div
-        className="flex flex-wrap items-center gap-1 border-b border-color_3 px-3 py-2"
+        className={[
+          "flex flex-wrap items-center gap-1 border-b border-color_3",
+          "px-3 py-2",
+        ].join(" ")}
       >
         <button
           type="button"
@@ -1165,7 +1168,7 @@ export function ResourceBodyEditor({
       </div>
 
       {/* ================================================================== */}
-      {/* CONTINUOUS PAGE (Write, paste, and arrange content here)            */}
+      {/* CONTINUOUS PAGE (Write and arrange content here)                    */}
       {/* ================================================================== */}
       <div className="relative">
         {showInsertMenu && (
