@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut,
-  Palette, Boxes, Component, CircleHelp, LoaderCircle, Play,
+  Palette, Boxes, Component, CircleHelp,
   LayoutDashboard, ShoppingBag, BookOpen, Layers, Library,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
@@ -64,6 +64,44 @@ function StatusBadge({ state, active = false }: StatusEntry & {
   return <StatusPill label={label} tone={tone} />;
 }
 
+// CC-MAINAPP-CONTROL-CENTER-TEST-LED
+// Show the connection result through one clear LED, without changing the test itself.
+function TestLedButton({ providerName, status, disabled, onClick }: {
+  providerName: string;
+  status: StatusEntry;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  const isChecking = status.state === 'connecting';
+  const ledColor = status.state === 'connected'
+    ? 'bg-emerald-400 shadow-[0_0_0_2px_rgba(16,185,129,0.18),0_0_10px_rgba(16,185,129,0.85)]'
+    : status.state === 'connecting'
+      ? 'bg-amber-400 shadow-[0_0_0_2px_rgba(245,158,11,0.18),0_0_10px_rgba(245,158,11,0.85)]'
+      : status.state === 'error'
+        ? 'bg-red-500 shadow-[0_0_0_2px_rgba(239,68,68,0.18),0_0_10px_rgba(239,68,68,0.85)]'
+        : 'bg-slate-500 shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]';
+
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      <span className="text-xs font-medium text-color_5" aria-live="polite">
+        {isChecking ? 'Checking...' : 'Test'}
+      </span>
+      <button
+        type="button"
+        data-component-id="CC-MAINAPP-CONTROL-CENTER-TEST-LED-BUTTON"
+        onClick={onClick}
+        disabled={disabled || isChecking}
+        aria-label={'Test ' + providerName + ' connection'}
+        aria-busy={isChecking}
+        title="Test connection"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-[#343941] bg-gradient-to-br from-[#343941] via-[#191d23] to-[#090b0e] shadow-[inset_0_2px_3px_rgba(255,255,255,0.12),inset_0_-4px_6px_rgba(0,0,0,0.9),0_2px_5px_rgba(0,0,0,0.3)] transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span className={'h-[9px] w-[9px] rounded-full border border-black/80 ' + ledColor + (isChecking ? ' animate-pulse' : '')} />
+      </button>
+    </div>
+  );
+}
+
 // CC-MAINAPP-CONTROL-CENTER-SETTING-SWITCH
 // Use a switch only when the control turns a setting on or off.
 function SettingSwitch({ checked, label, disabled = false, onChange }: {
@@ -88,9 +126,9 @@ function SettingSwitch({ checked, label, disabled = false, onChange }: {
 }
 
 // CC-MAINAPP-CONTROL-CENTER-MINI-APP-ICON
-// Give each app a quick visual marker without adding dashboard descriptions.
+// Give each app a clear, full-size marker that balances its name and status.
 function MiniAppIcon({ appId }: { appId: string }) {
-  const iconClassName = 'h-[17px] w-[17px]';
+  const iconClassName = 'h-6 w-6';
 
   switch (appId) {
     case 'ecommerce':
@@ -107,7 +145,7 @@ function MiniAppIcon({ appId }: { appId: string }) {
 }
 
 // CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW
-// Keep provider status on the left and real action buttons on the right.
+// Stack each provider name and status so every row stays aligned.
 function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, onErrorDismiss, onSuccessDismiss }: {
   kind: 'db' | 'auth';
   provider: ProviderDefinition;
@@ -124,32 +162,23 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   return (
     <div
       data-component-id="CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW"
-      className="min-w-0 -mx-2 rounded-md border-b border-color_3 px-2 py-3 transition-colors hover:bg-color_1 last:border-b-0"
+      className="min-w-0 rounded-lg px-3 py-3 transition-colors hover:bg-color_2"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6">
-            {kind === 'db' ? <Database size={16} /> : <ShieldCheck size={16} />}
-          </span>
-          <span className="truncate text-sm font-semibold">{provider.name}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-color_2 text-color_6">
+          {kind === 'db' ? <Database size={23} /> : <ShieldCheck size={23} />}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          <span className="max-w-full truncate text-sm font-semibold">{provider.name}</span>
           <StatusBadge {...status} active={active} />
         </div>
-        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-color_5" aria-live="polite">
-            {status.state === 'connecting' ? 'Checking...' : 'Test'}
-          </span>
-          <button
-            type="button"
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <TestLedButton
+            providerName={provider.name}
+            status={status}
+            disabled={provider.readiness === 'setup'}
             onClick={onToggle}
-            disabled={provider.readiness === 'setup' || status.state === 'connecting'}
-            aria-label={'Test ' + provider.name + ' connection'}
-            title="Test connection"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-color_3 bg-color_1 text-color_6 shadow-sm transition hover:border-color_6 hover:bg-color_2 hover:shadow active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {status.state === 'connecting'
-              ? <LoaderCircle size={15} className="animate-spin" />
-              : <Play size={13} className="ml-0.5" />}
-          </button>
+          />
           {canSelect && (
             <button
               type="button"
@@ -522,26 +551,28 @@ export function ControlCenter() {
                     {Object.entries(MINI_APP_SWITCHES).filter(([id, app]) => miniAppSettings[id]?.enabled ?? app.enabled).length} / {Object.keys(MINI_APP_SWITCHES).length} enabled
                   </span>
                 </div>
-                <div className="divide-y divide-color_3 border-t border-color_3">
-                  {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
-                    const setting = miniAppSettings[id] ?? { enabled: app.enabled, database: 'local-json' as const, auth: 'local_session' as const };
-                    const disabled = !!miniAppBusy[id] || !isAdmin;
-                    return (
-                      <div key={id} data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-ROW" className="group flex min-w-0 flex-wrap items-center gap-3 rounded-md px-2 py-3 transition-colors hover:bg-color_1">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_3 text-color_6"><MiniAppIcon appId={id}/></span>
-                        <span className="truncate text-sm font-semibold">{app.name}</span>
-                        <StatusPill label={setting.enabled ? 'Enabled' : 'Paused'} tone={setting.enabled ? 'success' : 'muted'} />
-                        <span className="ml-auto">
+                <div className="rounded-xl border border-color_3 bg-color_1 p-1 shadow-inner shadow-black/10">
+                  <div className="divide-y divide-color_3">
+                    {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
+                      const setting = miniAppSettings[id] ?? { enabled: app.enabled, database: 'local-json' as const, auth: 'local_session' as const };
+                      const disabled = !!miniAppBusy[id] || !isAdmin;
+                      return (
+                        <div key={id} data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-ROW" className="flex min-w-0 items-center gap-3 rounded-lg px-3 py-3 transition-colors hover:bg-color_2">
+                          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-color_3 text-color_6"><MiniAppIcon appId={id}/></span>
+                          <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                            <span className="max-w-full truncate text-sm font-semibold">{app.name}</span>
+                            <StatusPill label={setting.enabled ? 'Enabled' : 'Paused'} tone={setting.enabled ? 'success' : 'muted'} />
+                          </span>
                           <SettingSwitch
                             checked={setting.enabled}
                             label={'Turn ' + app.name + (setting.enabled ? ' off' : ' on')}
                             disabled={disabled}
                             onChange={() => void updateMiniAppSetting(id, { enabled: !setting.enabled })}
                           />
-                        </span>
-                      </div>
-                    );
-                  })}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </section>
 
@@ -551,8 +582,10 @@ export function ControlCenter() {
                   <span className="ml-auto text-[11px] text-color_5">Provider settings</span>
                 </div>
                 <p className="mb-3 text-xs leading-5 text-color_5">Test a connection, then select an online provider to make it active for MainApp.</p>
-                <div className="divide-y divide-color_3 border-t border-color_3">
-                  {renderProviders('db', DATABASE_PROVIDERS)}
+                <div className="rounded-xl border border-color_3 bg-color_1 p-1 shadow-inner shadow-black/10">
+                  <div className="divide-y divide-color_3">
+                    {renderProviders('db', DATABASE_PROVIDERS)}
+                  </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2 border-t border-color_3 pt-3">
                   {isSuperAdmin && <Link href="/control-center/database-migration" className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6"><Database size={15}/> Database Migration Studio</Link>}
@@ -566,8 +599,10 @@ export function ControlCenter() {
                   <span className="ml-auto text-[11px] text-color_5">Sign-in provider</span>
                 </div>
                 <p className="mb-3 text-xs leading-5 text-color_5">Check the active sign-in method. OAuth becomes available after its setup is complete.</p>
-                <div className="divide-y divide-color_3 border-t border-color_3">
-                  {renderProviders('auth', AUTH_PROVIDERS)}
+                <div className="rounded-xl border border-color_3 bg-color_1 p-1 shadow-inner shadow-black/10">
+                  <div className="divide-y divide-color_3">
+                    {renderProviders('auth', AUTH_PROVIDERS)}
+                  </div>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-color_3 bg-color_1 px-3 py-2.5">
                   <div className="min-w-0">
