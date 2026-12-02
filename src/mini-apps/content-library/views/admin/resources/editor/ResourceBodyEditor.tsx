@@ -29,6 +29,10 @@ type ResourceBodyEditorProps = {
 
 const MAX_BODY_LENGTH = 750000;
 const IMAGE_LIMIT_BYTES = 140000;
+const EDITOR_PLACEHOLDER =
+  "Start writing… Paste text, code, links, or images. Type / for blocks.";
+const DEFAULT_EDITOR_MESSAGE =
+  "Paste Markdown, code, links, or images. Drag images to move them.";
 const ACCEPTED_IMPORT_TYPES = [
   ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".csv", ".tsv",
   ".pdf", ".docx", ".js", ".jsx", ".ts", ".tsx", ".py", ".css", ".sql",
@@ -991,10 +995,12 @@ export function ResourceBodyEditor({
       data-component="ResourceBodyEditor"
       className="overflow-hidden rounded-2xl border border-color_3 bg-color_1"
     >
-      {/* ========================================================================= */}
-      {/* SMALL WRITING TOOLTIP (Keep common actions close without taking space)    */}
-      {/* ========================================================================= */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-color_3 px-3 py-2">
+      {/* ================================================================== */}
+      {/* SMALL WRITING TOOLBAR (Keep common actions close)                  */}
+      {/* ================================================================== */}
+      <div
+        className="flex flex-wrap items-center gap-1 border-b border-color_3 px-3 py-2"
+      >
         <button
           type="button"
           title="Undo"
@@ -1158,12 +1164,17 @@ export function ResourceBodyEditor({
         />
       </div>
 
-      {/* ========================================================================= */}
-      {/* CONTINUOUS PAGE (Write, paste, and arrange everything in one place)       */}
-      {/* ========================================================================= */}
+      {/* ================================================================== */}
+      {/* CONTINUOUS PAGE (Write, paste, and arrange content here)            */}
+      {/* ================================================================== */}
       <div className="relative">
         {showInsertMenu && (
-          <div className="absolute left-4 top-3 z-20 w-56 rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+          <div
+            className={[
+              "absolute left-4 top-3 z-20 w-56 rounded-xl border",
+              "border-color_3 bg-color_2 p-2 shadow-xl",
+            ].join(" ")}
+          >
             <p className="px-2 py-1 text-xs font-semibold text-color_5">
               INSERT BLOCK
             </p>
@@ -1184,7 +1195,10 @@ export function ResourceBodyEditor({
                   insertHtmlAtCursor(item.html);
                   setShowInsertMenu(false);
                 }}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                className={[
+                  "block w-full rounded-lg px-3 py-2 text-left text-sm",
+                  "hover:bg-color_3",
+                ].join(" ")}
               >
                 {item.label}
               </button>
@@ -1234,16 +1248,24 @@ export function ResourceBodyEditor({
             rememberSelection();
             setShowInsertMenu(false);
           }}
-          className="index-writing-canvas min-h-[520px] px-5 py-7 text-base leading-8 text-color_4 outline-none sm:px-10 sm:py-10"
-          data-placeholder="Start writing… Paste text, code, links, or images. Type / for blocks."
+          className={[
+            "index-writing-canvas min-h-[520px] px-5 py-7 text-base",
+            "leading-8 text-color_4 outline-none sm:px-10 sm:py-10",
+          ].join(" ")}
+          data-placeholder={EDITOR_PLACEHOLDER}
         />
       </div>
 
-      {/* ========================================================================= */}
-      {/* QUIET STATUS (Explain what happened without interrupting the writing)     */}
-      {/* ========================================================================= */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-color_3 px-4 py-2 text-xs text-color_5">
-        <span>{message || "Paste Markdown, code, links, or images. Drag images to move them."}</span>
+      {/* ================================================================== */}
+      {/* QUIET STATUS (Show feedback without interrupting writing)          */}
+      {/* ================================================================== */}
+      <div
+        className={[
+          "flex flex-wrap items-center justify-between gap-2 border-t",
+          "border-color_3 px-4 py-2 text-xs text-color_5",
+        ].join(" ")}
+      >
+        <span>{message || DEFAULT_EDITOR_MESSAGE}</span>
         <span>{value.length.toLocaleString()} characters</span>
       </div>
 
