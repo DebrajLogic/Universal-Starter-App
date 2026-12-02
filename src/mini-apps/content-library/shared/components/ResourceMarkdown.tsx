@@ -133,7 +133,11 @@ function ResourceCodeBlock({
   }
 
   return (
-    <div\n      data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"\n      data-component="ResourceCodeBlock"\n      className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1"\n    >
+    <div
+      data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"
+      data-component="ResourceCodeBlock"
+      className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1"
+    >
       <div className="flex items-center justify-between gap-3 border-b border-color_3 px-4 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-color_5">
           {language || "Code"}
@@ -182,6 +186,8 @@ function ResourceImage({
 
   return (
     <figure
+      data-inspector-name="INDEX-SHARED-RESOURCE-IMAGE"
+      data-component="ResourceImage"
       className="my-7"
       style={{ width: width + "%", maxWidth: "100%" }}
     >
@@ -384,5 +390,11 @@ export function ResourceMarkdown({ body }: { body: string }) {
   // Keep the final list when the article ends with list items.
   flushList();
 
-  return (\n    <div\n      data-inspector-name="INDEX-SHARED-RESOURCE-MARKDOWN"\n      data-component="ResourceMarkdown"\n    >\n      {blocks}\n    </div>\n  );
-}
+  return (
+    <div
+      data-inspector-name="INDEX-SHARED-RESOURCE-MARKDOWN"
+      data-component="ResourceMarkdown"
+    >
+      {blocks}
+    </div>
+  );}
