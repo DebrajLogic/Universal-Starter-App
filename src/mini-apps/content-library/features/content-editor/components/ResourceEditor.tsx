@@ -150,6 +150,7 @@ export function ResourceEditor({
             accept="image/*"
             className="hidden"
             aria-label="Upload resource cover image"
+            onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
               void uploadCoverImage(event.target.files?.[0]);
               event.currentTarget.value = "";
@@ -161,6 +162,7 @@ export function ResourceEditor({
             accept="image/*"
             className="hidden"
             aria-label="Upload resource thumbnail"
+            onClick={(event) => event.stopPropagation()}
             onChange={(event) => {
               void uploadThumbnail(event.target.files?.[0]);
               event.currentTarget.value = "";
