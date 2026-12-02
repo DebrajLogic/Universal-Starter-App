@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type AppId = "ecommerce" | "blog" | "saas" | "content_library";
+type AppId = string;
 
 type MiniAppCardProps = {
   appId: AppId;
@@ -21,7 +21,7 @@ type MiniAppCardProps = {
   onToggle: () => void;
 };
 
-const APP_ICONS: Record<AppId, LucideIcon> = {
+const APP_ICONS: Record<string, LucideIcon> = {
   ecommerce: Store,
   blog: BookOpen,
   saas: PanelsTopLeft,
@@ -38,7 +38,7 @@ export function MiniAppCard({
   isSaving,
   onToggle,
 }: MiniAppCardProps) {
-  const AppIcon = APP_ICONS[appId];
+  const AppIcon = APP_ICONS[appId] ?? Blocks;
 
   return (
     <article className="flex min-w-0 flex-col rounded-xl border border-color_3 bg-color_1 p-4 shadow-sm">
