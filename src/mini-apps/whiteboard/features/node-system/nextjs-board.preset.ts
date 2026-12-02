@@ -15,6 +15,9 @@ export const NEXTJS_SPINE_ID = "application-spine";
 export const NEXTJS_ROOT_ID = "application-root";
 export const NEXTJS_SPINE_X = 796;
 export const NEXTJS_SPINE_Y = 160;
+export const NEXTJS_SPINE_CENTER_X = NEXTJS_SPINE_X + 6;
+export const NEXTJS_SPACER_WIDTH = 44;
+export const NEXTJS_SPACER_X = NEXTJS_SPINE_CENTER_X - NEXTJS_SPACER_WIDTH / 2;
 export const NEXTJS_MIN_NODE_X = 1000;
 export const NEXTJS_MIN_NODE_Y = 220;
 
@@ -28,7 +31,6 @@ export const NEXTJS_DEPTH_SNAP_DISTANCE = 92;
 const NEXTJS_NODE_WIDTH = 210;
 const NEXTJS_NODE_HEIGHT = 44;
 const DEFAULT_SPINE_HEIGHT = 1010;
-const FREE_HANDLE_SPACING = 34;
 
 interface StarterBlock {
   id: string;
@@ -36,48 +38,24 @@ interface StarterBlock {
   subtitle: string;
   kind: WhiteboardNodeData["kind"];
   row: number;
-}
-
-/** SA-WB-SNAP-TO-DEPTH-COLUMN — gently pulls a block into the nearest depth lane. */
-export function snapToDepthColumn(x: number): {
-  x: number;
   depth: number;
-  snapped: boolean;
-} {
-  const depth = Math.max(
-    1,
-    Math.round((x - NEXTJS_DEPTH_ONE_NODE_X) / NEXTJS_DEPTH_LANE_STEP) + 1,
-  );
-  const laneX = getDepthColumnX(depth);
-  const snapped = Math.abs(x - laneX) <= NEXTJS_DEPTH_SNAP_DISTANCE;
-
-  return {
-    x: snapped ? laneX : x,
-    depth,
-    snapped,
-  };
+  parentId: string;
 }
 
-/** Gives nested folders a stable horizontal home even when the parent moves. */
-export function getDepthColumnX(depth: number): number {
-  const safeDepth = Math.max(1, Math.floor(depth));
-  return NEXTJS_DEPTH_ONE_NODE_X + (safeDepth - 1) * NEXTJS_DEPTH_LANE_STEP;
-}
-
-// These familiar root folders make the starter map feel like a real Next.js project.
+// These folders follow the project's navigation-driven /views, /features,
+// and /shared rules. Build output and installed packages stay off the board.
 const STARTER_BLOCKS: StarterBlock[] = [
-  { id: "starter-src", title: "src/", subtitle: "App source code", kind: "folder", row: 0 },
-  { id: "starter-public", title: "public/", subtitle: "Static files", kind: "folder", row: 1 },
-  { id: "starter-app", title: "app/", subtitle: "App Router routes and layouts", kind: "folder", row: 2 },
-  { id: "starter-components", title: "components/", subtitle: "Reusable UI components", kind: "folder", row: 3 },
-  { id: "starter-views", title: "views/", subtitle: "Screen layouts", kind: "folder", row: 4 },
-  { id: "starter-features", title: "features/", subtitle: "Feature workflows", kind: "folder", row: 5 },
-  { id: "starter-shared", title: "shared/", subtitle: "Reusable app building blocks", kind: "folder", row: 6 },
-  { id: "starter-ui", title: "ui/", subtitle: "Shared interface pieces", kind: "folder", row: 7 },
-  { id: "starter-package", title: "package.json", subtitle: "Scripts and dependencies", kind: "page", row: 8 },
-  { id: "starter-tsconfig", title: "tsconfig.json", subtitle: "TypeScript settings", kind: "page", row: 9 },
-  { id: "starter-next-config", title: "next.config.ts", subtitle: "Next.js settings", kind: "page", row: 10 },
-  { id: "starter-node-modules", title: "node_modules/", subtitle: "Installed packages", kind: "folder", row: 11 },
+  { id: "starter-src", title: "src/", subtitle: "Application source", kind: "folder", row: 0, depth: 1, parentId: NEXTJS_ROOT_ID },
+  { id: "starter-public", title: "public/", subtitle: "Static assets", kind: "folder", row: 1, depth: 1, parentId: NEXTJS_ROOT_ID },
+  { id: "starter-package", title: "package.json", subtitle: "Scripts and dependencies", kind: "page", row: 2, depth: 1, parentId: NEXTJS_ROOT_ID },
+  { id: "starter-tsconfig", title: "tsconfig.json", subtitle: "TypeScript settings", kind: "page", row: 3, depth: 1, parentId: NEXTJS_ROOT_ID },
+  { id: "starter-next-config", title: "next.config.ts", subtitle: "Next.js settings", kind: "page", row: 4, depth: 1, parentId: NEXTJS_ROOT_ID },
+  { id: "starter-app", title: "app/", subtitle: "Routes and layouts", kind: "folder", row: 0, depth: 2, parentId: "starter-src" },
+  { id: "starter-components", title: "components/", subtitle: "Reusable interface pieces", kind: "folder", row: 1, depth: 2, parentId: "starter-src" },
+  { id: "starter-views", title: "views/", subtitle: "Screens and navigation tabs", kind: "folder", row: 2, depth: 2, parentId: "starter-src" },
+  { id: "starter-features", title: "features/", subtitle: "Actions and workflows", kind: "folder", row: 3, depth: 2, parentId: "starter-src" },
+  { id: "starter-shared", title: "shared/", subtitle: "Reusable building blocks", kind: "folder", row: 4, depth: 2, parentId: "starter-src" },
+  { id: "starter-ui", title: "ui/", subtitle: "Shared interface primitives", kind: "folder", row: 5, depth: 2, parentId: "starter-src" },
 ];
 
 function createStarterCard(block: StarterBlock): WhiteboardFlowNode {
@@ -85,7 +63,7 @@ function createStarterCard(block: StarterBlock): WhiteboardFlowNode {
     id: block.id,
     type: "whiteboard",
     position: {
-      x: NEXTJS_MIN_NODE_X,
+      x: getDepthColumnX(block.depth),
       y: 230 + block.row * 68,
     },
     style: { width: NEXTJS_NODE_WIDTH, height: NEXTJS_NODE_HEIGHT },
@@ -95,8 +73,8 @@ function createStarterCard(block: StarterBlock): WhiteboardFlowNode {
       description: "",
       kind: block.kind,
       starter: true,
-      treeParentId: NEXTJS_ROOT_ID,
-      depth: 1,
+      treeParentId: block.parentId,
+      depth: block.depth,
     },
     draggable: true,
     deletable: true,
@@ -282,29 +260,6 @@ export function syncNextJsSpine(
     };
   });
 
-  // Separate source and target handles make the whole vertical line easy to grab.
-  const freeHandles: WhiteboardSpineData["handles"] = [];
-  const freeHandleCount = Math.max(2, Math.floor(spineHeight / FREE_HANDLE_SPACING));
-  for (let index = 1; index < freeHandleCount; index += 1) {
-    const top = (index / freeHandleCount) * 100;
-    freeHandles.push(
-      {
-        id: "free-source-" + index,
-        side: "right",
-        top: Math.max(1, top - 0.6),
-        type: "source",
-        kind: "free",
-      },
-      {
-        id: "free-target-" + index,
-        side: "right",
-        top: Math.min(99, top + 0.6),
-        type: "target",
-        kind: "free",
-      },
-    );
-  }
-
   const nextNodes = positionedNodes.map((node) => {
     if (node.id !== NEXTJS_SPINE_ID || node.type !== "spine") return node;
     return {
@@ -312,7 +267,7 @@ export function syncNextJsSpine(
       style: { ...node.style, width: 12, height: spineHeight },
       data: {
         ...node.data,
-        handles: [...attachmentHandles, ...freeHandles],
+        handles: attachmentHandles,
       },
     };
   });
@@ -350,7 +305,7 @@ export function syncNextJsSpine(
     ...snapshot,
     nodes: nextNodes,
     edges: [...userEdges, ...attachmentEdges],
-    templateVersion: 5,
+    templateVersion: 6,
   };
 }
 
@@ -362,7 +317,7 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
       position: { x: 736, y: 28 },
       style: { width: 132, height: 132 },
       data: {
-        title: "Next.js App",
+        title: "Next.js Application",
         subtitle: "Rename your project",
         description: "",
         kind: "root",
@@ -392,6 +347,6 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
   return syncNextJsSpine({
     nodes,
     edges: [],
-    templateVersion: 5,
+    templateVersion: 6,
   });
 }
