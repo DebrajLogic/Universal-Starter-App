@@ -35,7 +35,7 @@ export interface WhiteboardNodeData extends Record<string, unknown> {
   side?: SpineSide;
   /** Lets a person keep a hand-picked folder tone when they choose one. */
   folderTone?: string;
-  /** Keeps starter files in the root level of the tree without drawing fake wires. */
+  /** Keeps starter files listed under the application root in the tree preview. */
   treeParentId?: string;
   /** Marks a block as part of the editable Next.js starter template. */
   starter?: boolean;
