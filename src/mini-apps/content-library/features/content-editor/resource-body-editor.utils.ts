@@ -138,19 +138,22 @@ export function highlightCodeHtml(code: string, language: string): string {
     "console window document Math JSON Array Object String Number Boolean " +
     "Promise Date Error Map Set print len range enumerate"
   ).split(/\s+/));
-  const tokenPattern = new RegExp([
-    String.raw\`/\\*[\\s\\S]*?\\*/\`,
-    String.raw\`//[^\\n]*\`,
-    String.raw\`#[^\\n]*\`,
-    String.raw\`<\\/?[A-Za-z][^>]*>\`,
-    String.raw\`"(?:\\\\.|[^"\\\\])*"\`,
-    String.raw\`'(?:\\\\.|[^'\\\\])*'\`,
-    String.raw\`\\x60(?:\\\\.|[^\\x60\\\\])*\\x60\`,
-    String.raw\`\\b\\d+(?:\\.\\d+)?\\b\`,
-    String.raw\`[A-Za-z_$][\\w$]*\`,
-    String.raw\`=>|===?|!==?|<=|>=|&&|\\|\\|\`,
-    String.raw\`[{}()[\\].,;:+*/%<>=!?-]\`,
-  ].join("|"), "g");
+  const tokenPattern = new RegExp(
+    [
+      "\\/\\*[\\s\\S]*?\\*\\/",
+      "\\/\\/[^\\n]*",
+      "#[^\\n]*",
+      "<\\/?[A-Za-z][^>]*>",
+      "\"(?:\\\\.|[^\"\\\\])*\"",
+      "'(?:\\\\.|[^'\\\\])*'",
+      "\\x60(?:\\\\.|[^\\x60\\\\])*\\x60",
+      "\\b\\d+(?:\\.\\d+)?\\b",
+      "[A-Za-z_$][\\w$]*",
+      "=>|===?|!==?|<=|>=|&&|\\|\\|",
+      "[{}()[\\].,;:+*/%<>=!?-]",
+    ].join("|"),
+    "g",
+  );
 
   return code.replace(tokenPattern, (token) => {
     let tokenType = "";
