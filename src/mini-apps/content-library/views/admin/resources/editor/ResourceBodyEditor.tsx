@@ -563,9 +563,17 @@ export function ResourceBodyEditor({
     const clipboard = event.clipboardData;
     const html = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain").trim();
-    const pastedImage = Array.from(clipboard.items).find((item) =>\n      item.type.startsWith("image/"),\n    )?.getAsFile();
+    const pastedImage = Array.from(clipboard.items).find((item) =>
+      item.type.startsWith("image/"),
+    )?.getAsFile();
 
-    if (pastedImage) {\n      event.preventDefault();\n      void addDroppedImage(pastedImage);\n      return;\n    }\n\n    if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
+    if (pastedImage) {
+      event.preventDefault();
+      void addDroppedImage(pastedImage);
+      return;
+    }
+
+    if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
       event.preventDefault();
       insertHtmlAtCursor(
         '<figure draggable="true" data-image-block="true" style="width:100%">' +
