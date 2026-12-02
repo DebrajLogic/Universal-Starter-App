@@ -5,7 +5,7 @@
 // =============================================================================
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import { ResourceInputSchema, ResourceUpdateSchema } from "./content.types";
+import { ResourceInputSchema, ResourceUpdateSchema } from "../../shared/types/content.types";
 
 // Keep drafts and published resources safe from public edits.
 async function requireAdmin() {
