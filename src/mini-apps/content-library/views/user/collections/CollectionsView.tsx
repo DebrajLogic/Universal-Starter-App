@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FolderPlus, Layers3, Trash2, Pencil } from "lucide-react";
 import { createCollection, deleteCollection, updateCollection } from "../../../features/collections/collection.actions";
-import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryResource } from "../../../shared/types/content.types";
 
 type PersonalCollection = {
   id: string;
