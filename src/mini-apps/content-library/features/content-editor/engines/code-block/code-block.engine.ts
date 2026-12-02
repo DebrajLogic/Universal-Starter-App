@@ -8,11 +8,12 @@ import {
   normalizeCodeLanguage,
 } from "../../../../shared/engines/highlighting/highlighting.engine";
 
+// Put the languages writers reach for first; keep specialist formats below.
 export const CODE_LANGUAGES = [
-  "text", "javascript", "typescript", "python", "html", "css", "json",
-  "sql", "bash", "yaml", "markdown", "java", "go", "rust", "c", "cpp",
-  "csharp", "php", "ruby", "swift", "kotlin", "xml", "ini", "toml",
-  "graphql",
+  "javascript", "typescript", "python", "html", "css", "json", "sql",
+  "bash", "markdown", "yaml", "java", "csharp", "cpp", "c", "go",
+  "php", "ruby", "rust", "swift", "kotlin", "xml", "graphql", "ini",
+  "toml", "text",
 ];
 
 export const MAX_CODE_BLOCK_HIGHLIGHT_LENGTH = 12000;
