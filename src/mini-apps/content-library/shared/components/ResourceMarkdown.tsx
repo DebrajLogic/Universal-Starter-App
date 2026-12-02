@@ -194,6 +194,7 @@ function ResourceCodeBlock({
   const resolvedLanguage = normalizeCodeLanguage(
     language.trim() || detectCodeLanguage(code),
   );
+  // The shared highlighter escapes source text before adding safe token spans.
   const highlightedCode = highlightCodeHtml(code, resolvedLanguage);
 
   // Copy only the code, not the language label or toolbar.

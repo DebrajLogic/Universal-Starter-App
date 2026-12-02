@@ -76,6 +76,12 @@ export function refreshCodeBlock(
       "text",
   );
 
+  // Skip expensive detection for long samples so typing stays quick.
+  if (source.length > MAX_CODE_BLOCK_HIGHLIGHT_LENGTH) {
+    code.className = "hljs language-" + language;
+    return false;
+  }
+
   if (options.autoDetect && language === "text") {
     const detected = detectCodeLanguage(source);
     if (detected !== "text") language = detected;
@@ -88,8 +94,6 @@ export function refreshCodeBlock(
   if (picker) picker.value = language;
 
   code.className = "hljs language-" + language;
-  if (source.length > MAX_CODE_BLOCK_HIGHLIGHT_LENGTH) return false;
-
   code.innerHTML = highlightCodeHtml(source, language);
   return true;
 }
