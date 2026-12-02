@@ -3,7 +3,6 @@
 // =============================================================================
 import { languages } from "@codemirror/language-data";
 import type { Extension } from "@codemirror/state";
-import { graphql } from "cm6-graphql";
 
 // Keep saved language names stable while accepting common file extensions.
 const CODE_LANGUAGE_ALIASES: Record<string, string> = {
@@ -82,6 +81,8 @@ export async function loadCodeLanguageExtensions(
   if (normalized === "text") return [];
 
   if (normalized === "graphql") {
+    const { graphql } = await import("cm6-graphql");
+
     return graphql();
   }
 
