@@ -205,6 +205,7 @@ export function useResourceEditor({
   return {
     values,
     changeField,
+    setMessage,
     thumbnailInputRef,
     message,
     busy,
