@@ -1,11 +1,8 @@
 "use client";
 
 // =============================================================================
-// RESOURCE EDITOR (Keep the whole writing process on one calm page)
+// RESOURCE EDITOR VIEW (Keep the writing page focused on its layout)
 // =============================================================================
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   ArrowLeft,
   Check,
@@ -16,48 +13,12 @@ import {
   Settings2,
   X,
 } from "lucide-react";
-import type { LibraryResource, ResourceType } from "../../content/content.types";
-import { createResource, updateResource } from "../../content/content.actions";
+import {
+  type ResourceEditorProps,
+} from "../resource-editor.types";
+import { useResourceEditor } from "../hooks/useResourceEditor";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
 import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
-
-type CategoryOption = { id: string; name: string };
-type ResourceRevision = {
-  id: string;
-  savedAt: string;
-  savedBy: string;
-  snapshot: Record<string, unknown>;
-};
-
-type EditorValues = {
-  title: string;
-  slug: string;
-  description: string;
-  body: string;
-  type: ResourceType;
-  url: string;
-  thumbnail: string;
-  categoryId: string;
-  tags: string[];
-  readTime: string;
-  isFeatured: boolean;
-  authorName: string;
-};
-
-const emptyValues: EditorValues = {
-  title: "",
-  slug: "",
-  description: "",
-  body: "",
-  type: "article",
-  url: "",
-  thumbnail: "",
-  categoryId: "",
-  tags: [],
-  readTime: "5",
-  isFeatured: false,
-  authorName: "",
-};
 
 // =============================================================================
 // EDITOR VIEW (Put writing first and keep publishing details out of the way)
@@ -76,245 +37,41 @@ export function ResourceEditor({
   revisions = [],
   availableTags = [],
 }: ResourceEditorProps) {
-  const router = useRouter();
-  const thumbnailInputRef = useRef<HTMLInputElement>(null);
-
-  // Load the selected resource or start with a clean writing page.
-  const [values, setValues] = useState<EditorValues>(
-    resource
-      ? {
-          title: resource.title,
-          slug: resource.slug || "",
-          description: resource.description || "",
-          body: resource.body || "",
-          type: resource.type,
-          url: resource.url || "",
-          thumbnail: resource.thumbnail || "",
-          categoryId: resource.categoryId || "",
-          tags: resource.tags,
-          readTime: String(resource.readTime),
-          isFeatured: resource.isFeatured,
-          authorName: resource.authorName || "",
-        }
-      : emptyValues,
-  );
-
-  // Keep save feedback short and close to the writing actions.
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [publishedState, setPublishedState] = useState(resource?.isPublished ?? false);
-  const [draftReady, setDraftReady] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
-  const [draftLoaded, setDraftLoaded] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [coverDialogOpen, setCoverDialogOpen] = useState(false);
-  const [coverUrlDraft, setCoverUrlDraft] = useState("");
-  const [tagPanelOpen, setTagPanelOpen] = useState(false);
-  const [tagDraft, setTagDraft] = useState("");
-  const [pendingTags, setPendingTags] = useState<string[]>([]);
-  const [editingTag, setEditingTag] = useState<string | null>(null);
-  const [editingTagValue, setEditingTagValue] = useState("");
-  const draftKey = "index-resource-draft-" + (resource?.id || "new");
-
-  // Recover the last browser draft before the safety copy starts.
-  useEffect(() => {
-    try {
-      const savedDraft = window.localStorage.getItem(draftKey);
-
-      if (savedDraft) {
-        const parsed = JSON.parse(savedDraft) as {
-          values?: Omit<Partial<EditorValues>, "tags"> & { tags?: string | string[] };
-        };
-
-        if (parsed.values && typeof parsed.values.title === "string") {
-          setValues({
-            ...emptyValues,
-            ...parsed.values,
-            tags: Array.isArray(parsed.values.tags)
-              ? parsed.values.tags
-                  .filter((tag): tag is string => typeof tag === "string")
-                  .map((tag) => tag.trim())
-                  .filter(Boolean)
-              : typeof parsed.values.tags === "string"
-                ? parsed.values.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
-                : [],
-          });
-          setDraftRestored(true);
-        }
-      }
-    } catch {
-      window.localStorage.removeItem(draftKey);
-    }
-
-    setDraftLoaded(true);
-  }, [draftKey]);
-
-  // Keep a local safety copy so a closed tab does not erase fresh writing.
-  useEffect(() => {
-    if (!draftLoaded) return;
-
-    const saveTimer = window.setTimeout(() => {
-      window.localStorage.setItem(
-        draftKey,
-        JSON.stringify({ values, savedAt: new Date().toISOString() }),
-      );
-      setDraftReady(true);
-    }, 700);
-
-    return () => window.clearTimeout(saveTimer);
-  }, [values, draftKey, draftLoaded]);
-
-  // Update one setting without moving the writer away from the page.
-  function changeField<K extends keyof EditorValues>(
-    key: K,
-    value: EditorValues[K],
-  ) {
-    setValues((current) => ({ ...current, [key]: value }));
-  }
-
-  // Compress cover images before saving so cards load quickly on every screen.
-  async function uploadThumbnail(file?: File) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setMessage("Choose an image file for the resource thumbnail.");
-      return;
-    }
-
-    try {
-      const bitmap = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 1400 / bitmap.width, 1000 / bitmap.height);
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("This image could not be prepared.");
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-
-      let quality = 0.82;
-      let blob: Blob | null = null;
-      while (quality >= 0.42) {
-        blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, "image/webp", quality),
-        );
-        if (blob && blob.size <= 140000) break;
-        quality -= 0.1;
-      }
-
-      if (!blob || blob.size > 140000) {
-        throw new Error("This image is too large. Try a smaller image.");
-      }
-
-      const reader = new FileReader();
-      const thumbnail = await new Promise<string>((resolve, reject) => {
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(
-          new Error("This image could not be read."),
-        );
-        reader.readAsDataURL(blob as Blob);
-      });
-
-      changeField("thumbnail", thumbnail);
-      setCoverDialogOpen(false);
-      setMessage("Cover image ready. Save or publish to keep it.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not upload this image.",
-      );
-    }
-  }
-
-  // Save the writing as a draft or publish it for readers.
-  async function saveResource(isPublished: boolean) {
-    if (values.title.trim().length < 3) {
-      setMessage("Add a title with at least 3 characters before saving.");
-      return;
-    }
-
-    setBusy(true);
-    setMessage("");
-
-    const category = categories.find((item) => item.id === values.categoryId);
-    const payload = {
-      ...values,
-      categoryName: category?.name || "",
-      tags: values.tags.map((tag) => tag.trim()).filter(Boolean),
-      readTime: Number(values.readTime),
-      isPublished,
-    };
-
-    try {
-      if (resource) {
-        await updateResource(resource.id, payload);
-        setPublishedState(isPublished);
-        window.localStorage.removeItem(draftKey);
-        setDraftReady(false);
-        setMessage(isPublished ? "Resource published." : "Draft saved.");
-        router.refresh();
-      } else {
-        await createResource(payload);
-        setPublishedState(isPublished);
-        window.localStorage.removeItem(draftKey);
-        setDraftReady(false);
-        setMessage(isPublished ? "Resource published." : "Draft saved.");
-        router.push("/content_library/admin/content");
-        router.refresh();
-      }
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not save this resource.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  // Show the selected category in the small reader preview.
-  const selectedCategory = categories.find((item) => item.id === values.categoryId);
-
-  // Keep tag edits in this page until the writer saves the whole resource.
-  function openTagPanel() {
-    setPendingTags(values.tags);
-    setTagDraft("");
-    setTagPanelOpen(true);
-    setEditingTag(null);
-  }
-
-  function addDraftTag() {
-    const nextTag = tagDraft.trim().replace(/,/g, "").slice(0, 30);
-    if (!nextTag) return;
-
-    setPendingTags((current) =>
-      current.some((tag) => tag.toLowerCase() === nextTag.toLowerCase())
-        ? current
-        : [...current, nextTag].slice(0, 20),
-    );
-    setTagDraft("");
-  }
-
-  function savePendingTags() {
-    changeField("tags", pendingTags);
-    setTagPanelOpen(false);
-  }
-
-  function saveEditedTag() {
-    if (!editingTag) return;
-    const nextTag = editingTagValue.trim().replace(/,/g, "").slice(0, 30);
-    if (!nextTag) return;
-
-    changeField(
-      "tags",
-      [...new Set(values.tags.map((tag) =>
-        tag === editingTag ? nextTag : tag,
-      ))],
-    );
-    setEditingTag(null);
-  }
-
-  function removeTag(tagToRemove: string) {
-    changeField("tags", values.tags.filter((tag) => tag !== tagToRemove));
-    setEditingTag(null);
-  }
+  const {
+    values,
+    changeField,
+    thumbnailInputRef,
+    message,
+    setMessage,
+    busy,
+    publishedState,
+    draftReady,
+    draftRestored,
+    previewOpen,
+    setPreviewOpen,
+    coverDialogOpen,
+    setCoverDialogOpen,
+    coverUrlDraft,
+    setCoverUrlDraft,
+    tagPanelOpen,
+    setTagPanelOpen,
+    tagDraft,
+    setTagDraft,
+    pendingTags,
+    setPendingTags,
+    editingTag,
+    setEditingTag,
+    editingTagValue,
+    setEditingTagValue,
+    uploadThumbnail,
+    saveResource,
+    openTagPanel,
+    addDraftTag,
+    savePendingTags,
+    saveEditedTag,
+    removeTag,
+    selectedCategory,
+  } = useResourceEditor({ resource, categories });
 
   return (
     <div
