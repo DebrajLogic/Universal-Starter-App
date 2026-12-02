@@ -2301,7 +2301,6 @@ export function ResourceBodyEditor({
           display: none !important;
         }
       `}</style>
-      `}</style>
     </section>
   );
 }
