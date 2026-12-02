@@ -108,8 +108,8 @@ export function useResourceEditor({
 
       changeField("thumbnail", thumbnail);
       changeField("thumbnailMode", "manual");
-      setCoverDialogOpen(false);
-      setMessage("Cover image ready. Save or publish to keep it.");
+      setThumbnailDialogOpen(false);
+      setMessage("Thumbnail ready. Save or publish to keep it.");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Could not upload this image.",

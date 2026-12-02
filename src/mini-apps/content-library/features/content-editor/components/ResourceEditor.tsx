@@ -345,7 +345,7 @@ export function ResourceEditor({
                 )}
               </div>
 
-              <div className="min-w-0 flex-1" onClick={(event) => event.stopPropagation()}>
+              <div className="min-w-0 flex-1">
                 <p className={[
                   "text-xs font-semibold uppercase tracking-[0.16em]",
                   values.coverImage ? "text-white/80" : "text-color_6",
