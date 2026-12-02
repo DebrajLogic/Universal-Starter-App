@@ -75,6 +75,7 @@ export function NodeInspectorPanel({
               className="mt-2 w-full resize-y rounded-lg border border-white/10 bg-black/20 px-3 py-2.5 text-xs leading-5 text-slate-100 outline-none focus:border-cyan-400"
             />
           </label>
+          {node.data.kind !== "root" && (
           <button
             type="button"
             onClick={() => onDelete(node.id)}
@@ -83,6 +84,7 @@ export function NodeInspectorPanel({
             <Trash2 size={14} />
             Delete block
           </button>
+          )}
         </>
       )}
     </aside>

@@ -9,6 +9,7 @@ import {
   Braces, Code2, Component, Database, File, Folder, Layers3,
   StickyNote, Workflow,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { Handle, Position } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import type {
@@ -47,7 +48,10 @@ export function WhiteboardFlowNode({ data, selected }: NodeProps) {
   const sourcePosition = nodeData.side === "left" ? Position.Left : Position.Right;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, scale: 0.94, y: 8 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={`SA-WHITEBOARD-NODE-${nodeData.kind.toUpperCase()}`}
       data-inspector-name={`Whiteboard ${nodeData.kind} block`}
       className={`relative min-w-[190px] rounded-xl border px-3 py-3 shadow-xl transition ${NODE_TONES[nodeData.kind]} ${selected ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14]" : ""} ${isRoot ? "min-w-[270px] px-4 py-4" : ""}`}
@@ -80,7 +84,7 @@ export function WhiteboardFlowNode({ data, selected }: NodeProps) {
         id="out"
         className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
       />
-    </div>
+    </motion.div>
   );
 }
 
@@ -94,7 +98,7 @@ export function WhiteboardSpineNode({ data }: NodeProps) {
       data-inspector-name={spineData.title}
       className="relative h-full w-full"
     >
-      <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-cyan-300 via-sky-400 to-indigo-500 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
+      <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
       {spineData.hasRootTarget && (
         <Handle type="target" position={Position.Top} id="root-in" className="!h-2.5 !w-2.5 !border-2 !border-cyan-100 !bg-cyan-400" />
       )}
