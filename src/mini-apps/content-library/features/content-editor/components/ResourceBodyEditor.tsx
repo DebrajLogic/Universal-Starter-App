@@ -51,7 +51,6 @@ import {
 } from "../resource-body-editor.utils";
 import {
   buildCodeBlockHtml,
-  MAX_CODE_BLOCK_HIGHLIGHT_LENGTH,
   refreshCodeBlock,
 } from "../engines/code-block/code-block.engine";
 import {
@@ -72,6 +71,7 @@ import {
   getCodeTextPoint,
 } from "../engines/editor-interaction/selection.engine";
 import {
+  TOOLBAR_IDLE_HIDE_DELAY_MS,
   calculateToolbarMenuPosition,
   calculateToolbarPosition,
 } from "../engines/editor-interaction/toolbar.engine";
@@ -114,6 +114,9 @@ export function ResourceBodyEditor({
   const [paletteLoaded, setPaletteLoaded] = useState(false);
   const [menuLeft, setMenuLeft] = useState(0);
   const menuAnchorRef = useRef<HTMLElement | null>(null);
+  const toolbarHideTimerRef = useRef<number | null>(null);
+  const activeMenuRef = useRef<ToolbarMenu>(null);
+  activeMenuRef.current = activeMenu;
 
   // Keep personal colors beside the original palette between writing sessions.
   useEffect(() => {
@@ -192,6 +195,45 @@ export function ResourceBodyEditor({
 
   // Keep quiet feedback beside the writing tools.
   const [message, setMessage] = useState("");
+
+  // Cancel the idle timer when the writer returns to the text or tools.
+  function clearToolbarHideTimer() {
+    if (toolbarHideTimerRef.current === null) return;
+    window.clearTimeout(toolbarHideTimerRef.current);
+    toolbarHideTimerRef.current = null;
+  }
+
+  // Hide the floating tools one second after cursor placement stops.
+  function scheduleToolbarHide() {
+    clearToolbarHideTimer();
+    toolbarHideTimerRef.current = window.setTimeout(() => {
+      toolbarHideTimerRef.current = null;
+      const focusedElement = document.activeElement;
+      const isToolbarInUse = Boolean(
+        activeMenuRef.current ||
+        toolbarRef.current?.matches(":hover") ||
+        menuRef.current?.matches(":hover") ||
+        toolbarRef.current?.contains(focusedElement) ||
+        menuRef.current?.contains(focusedElement),
+      );
+
+      if (isToolbarInUse) {
+        scheduleToolbarHide();
+        return;
+      }
+
+      setIsToolbarVisible(false);
+      setActiveMenu(null);
+      menuAnchorRef.current = null;
+    }, TOOLBAR_IDLE_HIDE_DELAY_MS);
+  }
+
+  // Clear the timer if the editor unmounts before it fires.
+  useEffect(() => () => {
+    if (toolbarHideTimerRef.current !== null) {
+      window.clearTimeout(toolbarHideTimerRef.current);
+    }
+  }, []);
 
   // Load saved content once, then replace only for an outside change.
   useEffect(() => {
@@ -499,6 +541,7 @@ export function ResourceBodyEditor({
     syncValue();
     setActiveMenu(null);
     updateToolbarPosition();
+    scheduleToolbarHide();
   }
 
   // Wrap the selected DOM, not plain text, so bold, links and colors survive.
@@ -536,98 +579,76 @@ export function ResourceBodyEditor({
 
     setActiveMenu(null);
     updateToolbarPosition();
+    scheduleToolbarHide();
   }
 
-  // Turn selected text into a code block without flattening its formatting.
+  // Turn selected text into a clean code sample and place the caret inside it.
   function applyCodeBlock() {
     restoreSavedSelection();
+    rememberSelection();
 
     const editor = editorRef.current;
-    const range = savedRangeRef.current;
-    if (!editor || !range) return;
-
-    if (range.collapsed) {
-      insertHtmlAtCursor(buildCodeBlockHtml("", "text"));
-      setActiveMenu(null);
-      updateToolbarPosition();
+    const range = savedRangeRef.current?.cloneRange();
+    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
       return;
     }
 
-    rememberSelection();
-    const selectedContent = document.createElement("div");
-    selectedContent.appendChild(range.extractContents());
-
-    // Keep paragraph breaks while moving selected rich text into the code area.
-    selectedContent.querySelectorAll(
-      "p, div, h1, h2, h3, li, ul, ol, blockquote",
-    ).forEach((block) => {
-      if (block.nextSibling) {
-        block.parentNode?.insertBefore(document.createElement("br"), block.nextSibling);
-      }
-      block.replaceWith(...Array.from(block.childNodes));
-    });
-
-    const selectedText = (
-      selectedContent.innerText || selectedContent.textContent || ""
-    ).replace(/\n+$/, "");
-    const hasRichFormatting = Boolean(
-      selectedContent.querySelector("strong, b, em, i, u, a, span[style]"),
-    );
-    const language = detectCodeLanguage(selectedText);
-
-    // Insert plain code first so a large syntax pass cannot hold up the writing flow.
-    const blockHtml = buildCodeBlockHtml(
-      selectedText,
-      language,
-      hasRichFormatting ? selectedContent.innerHTML : escapeHtml(selectedText),
-    );
+    const selection = window.getSelection();
     const wrapper = document.createElement("div");
-    wrapper.innerHTML = blockHtml;
+    const isEmptySelection = range.collapsed;
+
+    if (isEmptySelection) {
+      wrapper.innerHTML = buildCodeBlockHtml("", "text");
+    } else {
+      const selectedContent = document.createElement("div");
+      selectedContent.appendChild(range.extractContents());
+
+      // Keep paragraph breaks while turning rich text into plain source code.
+      selectedContent.querySelectorAll(
+        "p, div, h1, h2, h3, li, ul, ol, blockquote",
+      ).forEach((block) => {
+        if (block.nextSibling) {
+          block.parentNode?.insertBefore(
+            document.createElement("br"),
+            block.nextSibling,
+          );
+        }
+        block.replaceWith(...Array.from(block.childNodes));
+      });
+
+      const source = (
+        selectedContent.innerText || selectedContent.textContent || ""
+      ).replace(/\n+$/, "");
+      const language = detectCodeLanguage(source);
+
+      // Language colors now replace old bold, italic, and text-color spans.
+      wrapper.innerHTML = buildCodeBlockHtml(source, language);
+    }
+
     const codeBlock = wrapper.firstElementChild;
     if (!codeBlock) return;
 
+    // Clear the old browser selection before inserting its replacement block.
+    selection?.removeAllRanges();
     range.insertNode(codeBlock);
 
-    // Put the caret inside the new code, not after the block where the old selection lived.
     const codeElement = codeBlock.querySelector("code") || codeBlock;
-    const nextRange = document.createRange();
-    nextRange.selectNodeContents(codeElement);
-    nextRange.collapse(false);
+    const caret = document.createRange();
+    caret.selectNodeContents(codeElement);
+    caret.collapse(isEmptySelection);
 
     editor.focus();
-    const selection = window.getSelection();
     selection?.removeAllRanges();
-    selection?.addRange(nextRange);
-    savedRangeRef.current = nextRange.cloneRange();
+    selection?.addRange(caret);
+    savedRangeRef.current = caret.cloneRange();
 
-    syncValue();
+    // Ignore the browser's delayed selection event from this programmatic change.
+    lastEditorInputAtRef.current = Date.now();
+    clearToolbarHideTimer();
     setActiveMenu(null);
+    menuAnchorRef.current = null;
     setIsToolbarVisible(false);
-
-    // Color short plain samples after the block is already in place and the selection is gone.
-    if (
-      !hasRichFormatting &&
-      language !== "text" &&
-      selectedText.length <= MAX_CODE_BLOCK_HIGHLIGHT_LENGTH
-    ) {
-      window.requestAnimationFrame(() => {
-        if (!editor.isConnected || !editor.contains(codeBlock)) return;
-
-        const code = codeBlock.querySelector("code");
-        if (!code) return;
-
-        refreshCodeBlock(codeBlock as HTMLPreElement);
-
-        const caret = document.createRange();
-        caret.selectNodeContents(code);
-        caret.collapse(false);
-        const currentSelection = window.getSelection();
-        currentSelection?.removeAllRanges();
-        currentSelection?.addRange(caret);
-        savedRangeRef.current = caret.cloneRange();
-        syncValue(false);
-      });
-    }
+    syncValue();
   }
 
   // Restore normal text while keeping the words and any original rich styling.
@@ -691,6 +712,7 @@ export function ResourceBodyEditor({
   function handleEditorInput() {
     // Typing is a quiet mode: keep the writing surface clear of floating tools.
     lastEditorInputAtRef.current = Date.now();
+    clearToolbarHideTimer();
     setIsToolbarVisible(false);
     setActiveMenu(null);
     menuAnchorRef.current = null;
@@ -824,6 +846,7 @@ export function ResourceBodyEditor({
     menu: Exclude<ToolbarMenu, null>,
     anchor: HTMLElement,
   ) {
+    clearToolbarHideTimer();
     menuAnchorRef.current = anchor;
     setActiveMenu(menu);
     window.requestAnimationFrame(updateToolbarMenuPosition);
@@ -1339,10 +1362,11 @@ export function ResourceBodyEditor({
       const editor = editorRef.current;
       const selection = window.getSelection();
 
-      if (activeMenu) return;
+      if (activeMenuRef.current) return;
 
       // Selection changes caused by typing must not reopen the toolbar.
       if (Date.now() - lastEditorInputAtRef.current < 650) {
+        clearToolbarHideTimer();
         setIsToolbarVisible(false);
         return;
       }
@@ -1355,7 +1379,9 @@ export function ResourceBodyEditor({
       ) {
         rememberSelection();
         updateToolbarPosition();
+        scheduleToolbarHide();
       } else {
+        clearToolbarHideTimer();
         setIsToolbarVisible(false);
       }
     }
@@ -1429,6 +1455,8 @@ export function ResourceBodyEditor({
               top: toolbarPosition.top,
               left: toolbarPosition.left,
             }}
+            onPointerEnter={clearToolbarHideTimer}
+            onPointerLeave={scheduleToolbarHide}
             onMouseLeave={(event) => {
               const nextTarget = event.relatedTarget;
 
@@ -1444,6 +1472,7 @@ export function ResourceBodyEditor({
 
               setActiveMenu(null);
               menuAnchorRef.current = null;
+              scheduleToolbarHide();
             }}
             className={[
               "fixed z-[80] flex w-[min(680px,calc(100vw-16px))]",
@@ -1628,6 +1657,8 @@ export function ResourceBodyEditor({
             {activeMenu && createPortal(
               <div
                 ref={menuRef}
+                onPointerEnter={clearToolbarHideTimer}
+                onPointerLeave={scheduleToolbarHide}
                 onMouseLeave={(event) => {
                   const nextTarget = event.relatedTarget;
 
@@ -1643,6 +1674,7 @@ export function ResourceBodyEditor({
 
                   setActiveMenu(null);
                   menuAnchorRef.current = null;
+                  scheduleToolbarHide();
                 }}
                 data-inspector-name="INDEX-CONTENT-EDITOR-TOOLBAR-MENU"
                 data-component="ContentEditorToolbarMenu"
@@ -1969,12 +2001,14 @@ export function ResourceBodyEditor({
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
+            scheduleToolbarHide();
             syncValue();
           }}
           onTouchEnd={() => {
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
+            scheduleToolbarHide();
             syncValue();
           }}
           onDragOver={(event) => {
@@ -1995,17 +2029,20 @@ export function ResourceBodyEditor({
             rememberSelection();
 
             if (Date.now() - lastEditorInputAtRef.current < 650) {
+              clearToolbarHideTimer();
               setIsToolbarVisible(false);
               return;
             }
 
             updateToolbarPosition();
+            scheduleToolbarHide();
             if (window.getSelection()?.toString()) setActiveMenu(null);
           }}
           onClick={() => {
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
+            scheduleToolbarHide();
             setActiveMenu(null);
           }}
           className={[
@@ -2166,7 +2203,19 @@ export function ResourceBodyEditor({
         .index-writing-canvas :global(.hljs-property),
         .index-writing-canvas :global(.hljs-attribute) { color: #FCD34D; }
         .index-writing-canvas :global(.hljs-operator),
-        .index-writing-canvas :global(.hljs-punctuation) { color: #F9A8D4; }
+        .index-writing-canvas :global(.hljs-punctuation),
+        .index-writing-canvas :global(.hljs-symbol),
+        .index-writing-canvas :global(.hljs-bullet) { color: #F9A8D4; }
+        .index-writing-canvas :global(.hljs-meta),
+        .index-writing-canvas :global(.hljs-variable),
+        .index-writing-canvas :global(.hljs-template-variable),
+        .index-writing-canvas :global(.hljs-params) { color: #FDBA74; }
+        .index-writing-canvas :global(.hljs-selector-class),
+        .index-writing-canvas :global(.hljs-selector-id),
+        .index-writing-canvas :global(.hljs-selector-pseudo),
+        .index-writing-canvas :global(.hljs-doctag) { color: #C4B5FD; }
+        .index-writing-canvas :global(.hljs-section),
+        .index-writing-canvas :global(.hljs-subst) { color: #FDE68A; }
         .index-writing-canvas :global(ul),
         .index-writing-canvas :global(ol) {
           margin: 0.8rem 0;
