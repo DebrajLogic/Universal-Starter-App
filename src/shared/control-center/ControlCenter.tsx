@@ -150,9 +150,7 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
               type="button"
               onClick={onSelect}
               className="inline-flex min-h-8 items-center justify-center rounded-md bg-color_6 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 active:translate-y-px active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2"
-            >
-              Use
-            </button>
+            >Make active</button>
           )}
         </div>
       </div>
@@ -474,10 +472,11 @@ export function ControlCenter() {
             </div>
 
             {isAdmin && (
-              <Link href="/" onClick={() => setIsOpen(false)} className="mt-4 inline-flex w-full items-center justify-between rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm font-semibold transition hover:border-color_6 hover:bg-color_6/5">
-                <span className="flex items-center gap-2"><LayoutDashboard size={17} className="text-color_6"/> Open MainApp dashboard</span>
-                <span className="text-xs text-color_5">MainApp</span>
-              </Link>
+              <div className="mt-4 flex flex-wrap items-center gap-3 border-y border-color_3 py-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6"><LayoutDashboard size={16}/></span>
+                <span className="text-sm font-semibold">MainApp dashboard</span>
+                <Link href="/" onClick={() => setIsOpen(false)} className="ml-auto inline-flex min-h-8 items-center rounded-md border border-color_3 bg-color_1 px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-color_2 active:translate-y-px">Open</Link>
+              </div>
             )}
 
             {isSuperAdmin && (
