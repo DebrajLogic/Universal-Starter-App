@@ -628,6 +628,7 @@ export function ResourceBodyEditor({
   });
   const [isToolbarVisible, setIsToolbarVisible] = useState(false);
   const [activeMenu, setActiveMenu] = useState<ToolbarMenu>(null);
+  const [isMenuAbove, setIsMenuAbove] = useState(false);
 
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
@@ -719,6 +720,19 @@ export function ResourceBodyEditor({
           window.innerHeight - height - 8,
           anchor.bottom + 12,
         );
+    const menuHeight = activeMenu === "more"
+      ? 190
+      : activeMenu === "heading"
+        ? 170
+        : 130;
+
+    setIsMenuAbove(
+      Boolean(
+        activeMenu &&
+        window.innerHeight - (top + height) < menuHeight &&
+        top > menuHeight + 8,
+      ),
+    );
 
     setToolbarPosition((current) =>
       Math.abs(current.top - top) > 1 || Math.abs(current.left - left) > 1
@@ -1279,6 +1293,15 @@ export function ResourceBodyEditor({
     };
   }, [isToolbarVisible]);
 
+  // Flip the submenu above the toolbar when the screen has little room below.
+  useEffect(() => {
+    if (!activeMenu || !isToolbarVisible) return;
+
+    const frame = window.requestAnimationFrame(updateToolbarPosition);
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeMenu, isToolbarVisible]);
+
   // Follow the active text selection and hide the tools when focus leaves.
   useEffect(() => {
     function followSelection() {
@@ -1479,8 +1502,10 @@ export function ResourceBodyEditor({
                 data-inspector-name="INDEX-CONTENT-EDITOR-TOOLBAR-MENU"
                 data-component="ContentEditorToolbarMenu"
                 className={[
-                  "absolute left-0 top-full mt-2 min-w-52 max-w-[calc(100vw-16px)]",
-                  "rounded-xl border border-color_3 bg-color_2 p-2 shadow-2xl",
+                  "absolute left-0 min-w-52 max-w-[calc(100vw-16px)]",
+                  "max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl",
+                  "border border-color_3 bg-color_2 p-2 shadow-2xl",
+                  isMenuAbove ? "bottom-full mb-2" : "top-full mt-2",
                 ].join(" ")}
               >
                 {activeMenu === "heading" && (
