@@ -79,11 +79,13 @@ function upgradeSavedNextJsBoard(
     if (OLD_STARTER_NODE_IDS.has(node.id)) return false;
     return node.type !== "whiteboard" || !node.data.starter;
   });
-  const customNodeIds = new Set(customNodes.map((node) => node.id));
+  const migratedNodeIds = new Set(
+    [...freshNodes, ...customNodes].map((node) => node.id),
+  );
   const customEdges = savedBoard.edges.filter((edge) =>
     !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment
-    && customNodeIds.has(edge.source)
-    && customNodeIds.has(edge.target),
+    && migratedNodeIds.has(edge.source)
+    && migratedNodeIds.has(edge.target),
   );
 
   return syncNextJsSpine({
