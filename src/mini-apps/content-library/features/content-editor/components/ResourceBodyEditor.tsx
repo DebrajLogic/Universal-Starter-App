@@ -1544,7 +1544,10 @@ export function ResourceBodyEditor({
   useEffect(() => {
     if (!isToolbarVisible) return;
 
-    const repositionToolbar = () => updateToolbarPosition();
+    const repositionToolbar = () => {
+      updateToolbarPosition();
+      if (activeMenu) updateToolbarMenuPosition();
+    };
     const frame = window.requestAnimationFrame(repositionToolbar);
 
     window.addEventListener("scroll", repositionToolbar, true);
