@@ -629,6 +629,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           ...board,
           nodes: board.nodes.map((node) => {
             if (!descendants.has(node.id)) return node;
+            if (node.parentId && descendants.has(node.parentId)) return node;
             return {
               ...node,
               position: {
