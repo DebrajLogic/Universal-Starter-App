@@ -140,9 +140,9 @@ const STARTER_BLOCKS: StarterBlock[] = [
     title: "ui/",
     subtitle: "Shared interface primitives",
     kind: "folder",
-    row: 5,
-    depth: 2,
-    parentId: "starter-src",
+    row: 0,
+    depth: 3,
+    parentId: "starter-shared",
   },
 ];
 
