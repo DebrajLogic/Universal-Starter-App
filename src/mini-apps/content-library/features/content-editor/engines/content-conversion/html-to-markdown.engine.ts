@@ -119,8 +119,10 @@ export function htmlToMarkdown(html: string): string {
         code?.getAttribute("data-language") ||
         languageClass ||
         "";
-      const content = (code?.textContent || node.textContent || "")
-        .replace(/\n+$/, "");
+      const content = (code
+        ? code.textContent || ""
+        : node.textContent || ""
+      ).replace(/\n+$/, "");
       const fence = String.fromCharCode(96).repeat(3);
       // Save source text and its language; CodeMirror restores the parser later.
       return fence + language + "\n" + content + "\n" + fence;
