@@ -28,6 +28,32 @@ export const NEXTJS_DEPTH_LANE_WIDTH = 260;
 export const NEXTJS_DEPTH_ONE_NODE_X = 1000;
 export const NEXTJS_DEPTH_SNAP_DISTANCE = 92;
 
+/** SA-WB-SNAP-TO-DEPTH-COLUMN — gently pulls a block into the nearest depth lane. */
+export function snapToDepthColumn(x: number): {
+  x: number;
+  depth: number;
+  snapped: boolean;
+} {
+  const depth = Math.max(
+    1,
+    Math.round((x - NEXTJS_DEPTH_ONE_NODE_X) / NEXTJS_DEPTH_LANE_STEP) + 1,
+  );
+  const laneX = getDepthColumnX(depth);
+  const snapped = Math.abs(x - laneX) <= NEXTJS_DEPTH_SNAP_DISTANCE;
+
+  return {
+    x: snapped ? laneX : x,
+    depth,
+    snapped,
+  };
+}
+
+/** Gives nested folders a stable horizontal home even when the parent moves. */
+export function getDepthColumnX(depth: number): number {
+  const safeDepth = Math.max(1, Math.floor(depth));
+  return NEXTJS_DEPTH_ONE_NODE_X + (safeDepth - 1) * NEXTJS_DEPTH_LANE_STEP;
+}
+
 const NEXTJS_NODE_WIDTH = 210;
 const NEXTJS_NODE_HEIGHT = 44;
 const DEFAULT_SPINE_HEIGHT = 1010;
