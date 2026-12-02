@@ -74,7 +74,7 @@ export function Breadcrumbs({
     const rootName = baseLabel ||
       (routeParts[0] ? humanizeRoute(routeParts[0]) : "Home");
     const trail: BreadcrumbItem[] = [
-      { label: rootName, href: rootHref === "/" ? undefined : rootHref },
+      { label: rootName, href: segments.length > 0 ? rootHref : undefined },
     ];
 
     segments.forEach((segment, index) => {
