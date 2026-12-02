@@ -103,7 +103,7 @@ export function detectCodeLanguage(code: string): string {
   const source = code.trim();
   if (!source) return "text";
 
-  if (/^(?:\\{|\\[)/.test(source)) {
+  if (source.startsWith("{") || source.startsWith("[")) {
     try {
       JSON.parse(source);
       return "json";
