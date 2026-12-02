@@ -383,6 +383,7 @@ export function ResourceEditor({
       {/* ========================================================================= */}
       <main className="overflow-visible rounded-3xl border border-color_3 bg-color_2 shadow-sm">
         <div className="px-5 pb-5 pt-5 sm:px-10 sm:pt-7">
+          {/* COVER IMAGE (Give each resource a visual readers can spot fast) */}
           <input
             ref={thumbnailInputRef}
             type="file"
@@ -468,6 +469,7 @@ export function ResourceEditor({
             aria-label="Short introduction"
             className="mt-4 w-full resize-none border-0 bg-transparent p-0 text-base leading-7 text-color_5 outline-none placeholder:text-color_5"
           />
+          {/* TAGS (Make topics easy to add and change without extra database calls) */}
           <div
             data-inspector-name="INDEX-RESOURCE-EDITOR-TAGS"
             className="relative mt-4 flex flex-wrap items-center gap-2"
