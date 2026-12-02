@@ -1,4 +1,4 @@
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 import { ProductInputSchema, ProductSchema, ProductUpdateSchema } from "./products.types";
 
 const productSchema: CollectionSchema = {
