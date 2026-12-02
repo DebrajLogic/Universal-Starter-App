@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut,
-  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, Component,
+  Palette, Boxes, Component,
   LayoutDashboard, ShoppingBag, BookOpen, Layers, Library, UserRound,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
