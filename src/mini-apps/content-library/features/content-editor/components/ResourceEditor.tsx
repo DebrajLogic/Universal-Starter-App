@@ -187,7 +187,12 @@ export function ResourceEditor({
                     <span className="text-[10px] font-semibold">Add thumbnail</span>
                   </span>
                 )}
-                <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100">
+                <span
+                  className={[
+                    "absolute inset-0 flex items-center justify-center",
+                    "bg-black/0 text-white opacity-0 transition",
+                    "group-hover:bg-black/35 group-hover:opacity-100",
+                  ].join(" ")}
                   <ImagePlus size={20} />
                 </span>
               </button>
@@ -254,12 +259,17 @@ export function ResourceEditor({
                       className="mt-3 h-28 w-full rounded-xl object-cover"
                     />
                   )}
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    className="mt-3 flex flex-wrap items-center justify-between gap-2"
+                  >
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => thumbnailInputRef.current?.click()}
-                        className="rounded-lg border border-color_3 px-2.5 py-2 text-xs font-semibold hover:bg-color_3"
+                        className={[
+                          "rounded-lg border border-color_3 px-2.5 py-2",
+                          "text-xs font-semibold hover:bg-color_3",
+                        ].join(" ")}
                       >
                         Upload
                       </button>
@@ -271,7 +281,10 @@ export function ResourceEditor({
                           setCoverUrlDraft("");
                           setCoverDialogOpen(false);
                         }}
-                        className="rounded-lg px-2.5 py-2 text-xs font-semibold text-color_5 hover:bg-color_3"
+                        className={[
+                          "rounded-lg px-2.5 py-2 text-xs font-semibold",
+                          "text-color_5 hover:bg-color_3",
+                        ].join(" ")}
                       >
                         Use article image
                       </button>
@@ -290,7 +303,10 @@ export function ResourceEditor({
                         changeField("thumbnailMode", url ? "manual" : "automatic");
                         setCoverDialogOpen(false);
                       }}
-                      className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"
+                      className={[
+                        "rounded-lg bg-color_6 px-3 py-2",
+                        "text-xs font-semibold text-white",
+                      ].join(" ")}
                     >
                       Save
                     </button>
@@ -309,8 +325,15 @@ export function ResourceEditor({
               )}
             </div>
 
-            <div className="min-w-0 flex-1 rounded-2xl bg-color_1 px-4 py-5 sm:px-7 sm:py-6">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_6">
+            <div
+              className={[
+                "min-w-0 flex-1 rounded-2xl bg-color_1 px-4 py-5",
+                "sm:px-7 sm:py-6",
+              ].join(" ")}
+            >
+              <p
+                className="text-xs font-semibold uppercase tracking-[0.16em] text-color_6"
+              >
                 INDEX / WRITING STUDIO
               </p>
               <input

@@ -77,7 +77,11 @@ export function detectCodeLanguage(code: string): string {
   const languageRules: Array<[string, RegExp]> = [
     [
       "html",
-      /^<!doctype\s+html|^<html[\s>]|<\/?(div|main|section|article|body|head|script|style)\b/i,
+      new RegExp([
+        "^<!doctype\\s+html",
+        "^<html[\\s>]",
+        "<\\/?(div|main|section|article|body|head|script|style)\\b",
+      ].join("|"), "i"),
     ],
     [
       "sql",
@@ -104,7 +108,10 @@ export function detectCodeLanguage(code: string): string {
     ["cpp", /^\s*(#include|int main\s*\()/m],
     [
       "javascript",
-      /^\s*(const |let |var |function |export |import )|=>|console\.(log|warn|error)\(/m,
+      new RegExp([
+        "^\\s*(const |let |var |function |export |import )",
+        "=>|console\\.(log|warn|error)\\(",
+      ].join("|"), "m"),
     ],
     ["css", /^[.#]?[\w-]+\s*\{[^}]*:[^}]*;?\s*\}/s],
     ["yaml", /^\s*[\w-]+:\s*[^\n]+(?:\n[\w-]+:\s*[^\n]+)+/],
