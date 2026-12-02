@@ -177,6 +177,29 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     ],
     notes: ['No SaaS database collections, workspace queries, billing provider, subscription management, or sync API are wired into this mini-app yet.']
   }
+  whiteboard: {
+    tagline: "Plan and inspect Next.js architecture in one visual workspace",
+    summary: "The Visual Next.js Architecture Whiteboard is registered with MainApp. Its folder structure and starter screen are in place; the interactive canvas and architecture tools are planned for later stages.",
+    features: [
+      "Registered starter screen at /whiteboard",
+      "Planned visual canvas, architecture map, project scanner, and flow tools"
+    ],
+    routes: ["/whiteboard — whiteboard workspace"],
+    inputs: [{ group: "Current inputs", items: ["Open the whiteboard mini-app route"] }],
+    outputs: [{ group: "Current outputs", items: ["Responsive whiteboard starter screen"] }],
+    stores: [],
+    services: [],
+    dependencies: [],
+    flow: [
+      { title: "MainApp", detail: "Opens the registered mini-app route", kind: "input", items: ["Mini-app switch", "Generated component registry"] },
+      { title: "Whiteboard", detail: "Renders the current starter screen", kind: "app", items: ["Responsive workspace introduction"] },
+      { title: "Screen output", detail: "Shows the registered whiteboard workspace", kind: "output", items: ["Visual Next.js Architecture Whiteboard"] }
+    ],
+    notes: [
+      "The interactive canvas, scanner, simulator, and code-generation tools are not implemented yet.",
+      "The planned first storage layer is browser localStorage. This starter screen does not read or write database collections."
+    ]
+  },
 };
 
 export function getMiniAppOverview(id: string): MiniAppOverview | null {
