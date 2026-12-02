@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { MainAppDashboard } from './MainAppDashboard';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
@@ -8,7 +9,7 @@ import { Header } from '@/shared/layout/Header';
 import { Footer } from '@/shared/layout/Footer';
 import { MiniAppChromeProvider } from '@/MainApp/shared/components/MiniAppChromeProvider';
 
-export default async function HomePage() {
+async function HomePageContent() {
   await connection();
   const [activeProviders, currentUser] = await Promise.all([providerSettings.get(), localJsonAuth.getCurrentUser()]);
   const isAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
@@ -41,5 +42,19 @@ export default async function HomePage() {
         <Footer />
       </div>
     </MiniAppChromeProvider>
+  );
+}
+
+
+// Keep request-time provider and session reads behind Suspense so the home route can stream.
+export default function HomePage() {
+  return (
+    <Suspense fallback={
+      <main className="mx-auto flex min-h-screen w-full max-w-screen-2xl items-center justify-center px-4 text-sm text-color_5">
+        Loading workspace...
+      </main>
+    }>
+      <HomePageContent />
+    </Suspense>
   );
 }
