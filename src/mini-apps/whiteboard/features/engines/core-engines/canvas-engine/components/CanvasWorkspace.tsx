@@ -614,6 +614,7 @@ export function CanvasWorkspace({
               <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
                 NEXT.JS STARTER <span className="mx-1 text-cyan-400">/</span>
                 MOVE · RENAME · DELETE
+                <span className="mt-1 block text-[9px] text-slate-600">HOLD 0.45S + DRAG TO PUSH NEIGHBORS</span>
               </div>
             </Panel>
           )}

@@ -1,7 +1,7 @@
 // ============================================================================
 // WB-ASCII-TREE
 // Turns real connections and container membership into one readable tree.
-// Every Next.js block appears under the app root because each one has a real spine branch.
+// Root branches and folder parents combine into one readable project tree.
 // ============================================================================
 import type { Edge } from "@xyflow/react";
 import type {
