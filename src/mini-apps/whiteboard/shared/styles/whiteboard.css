@@ -1,0 +1,79 @@
+/* ============================================================================
+   SA-WHITEBOARD-CANVAS-STYLES
+   Gives both canvases the same dark work surface and clear connection controls.
+   These styles stay scoped to the whiteboard so other mini-apps keep their look.
+   ============================================================================ */
+
+.whiteboard-flow {
+  background: #0b0e14;
+  touch-action: none;
+}
+
+.whiteboard-flow .react-flow__pane {
+  cursor: grab;
+}
+
+.whiteboard-flow .react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.whiteboard-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: #151b26;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+.whiteboard-flow .react-flow__controls-button {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: transparent;
+  fill: #cbd5e1;
+}
+
+.whiteboard-flow .react-flow__controls-button:hover {
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.whiteboard-flow .react-flow__minimap {
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 10px;
+  background: #111722;
+}
+
+.whiteboard-flow .react-flow__attribution {
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #94a3b8;
+  font-size: 8px;
+}
+
+.whiteboard-flow .react-flow__edge-path {
+  stroke-linecap: round;
+}
+
+.whiteboard-flow .react-flow__connection-path {
+  stroke: #38bdf8;
+  stroke-width: 2;
+}
+
+.whiteboard-flow .react-flow__handle {
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.whiteboard-flow .react-flow__handle:hover {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.16);
+}
+
+@media (max-width: 640px) {
+  .whiteboard-flow .react-flow__minimap {
+    display: none;
+  }
+
+  .whiteboard-flow .react-flow__controls {
+    bottom: 12px;
+    left: 12px;
+  }
+}

@@ -30,7 +30,11 @@
     "node-appwrite": "^21.1.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@xyflow/react": "^12.12.1",
+    "motion": "^14.14.0",
+    "zustand": "^5.1.0",
+    "zundo": "^2.3.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

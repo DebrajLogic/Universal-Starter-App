@@ -46,8 +46,8 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
   },
   whiteboard: {
     enabled: true,
-    name: "Visual Next.js Architecture Whiteboard",
-    description: "A visual workspace for planning and inspecting Next.js app architecture.",
+    name: "Universal & Next.js Whiteboards",
+    description: "Two visual workspaces: a freeform canvas and a structured Next.js architecture canvas.",
     tablePrefix: "whiteboard_",
     collections: [],
   },

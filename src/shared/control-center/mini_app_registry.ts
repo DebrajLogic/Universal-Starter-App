@@ -176,30 +176,54 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       {title:'Screen output',detail:'Visible page and feedback',kind:'output',items:['SaaS Dashboard Mini-App screen','Active sub-route label','Sync confirmation toast']}
     ],
     notes: ['No SaaS database collections, workspace queries, billing provider, subscription management, or sync API are wired into this mini-app yet.']
-  }
+  },
   whiteboard: {
-    tagline: "Plan and inspect Next.js architecture in one visual workspace",
-    summary: "The Visual Next.js Architecture Whiteboard is registered with MainApp. Its folder structure and starter screen are in place; the interactive canvas and architecture tools are planned for later stages.",
+    tagline: "Two canvases for open ideas and clear Next.js architecture",
+    summary: "Whiteboard opens with two workspaces. Universal Whiteboard is a blank freeform canvas. Next.js Whiteboard starts with a root spine, section branches, and smaller spines for connected parts. Both boards save in browser localStorage.",
     features: [
-      "Registered starter screen at /whiteboard",
-      "Planned visual canvas, architecture map, project scanner, and flow tools"
+      "Universal Whiteboard: blank canvas with notes, folders, pages, components, APIs, and database blocks",
+      "Next.js Whiteboard: root spine with App Router, Views, Features, Engines, and Shared branches",
+      "Connect blocks, edit their names and notes, and move them around the canvas",
+      "Undo and redo board edits with local browser saving"
     ],
-    routes: ["/whiteboard — whiteboard workspace"],
-    inputs: [{ group: "Current inputs", items: ["Open the whiteboard mini-app route"] }],
-    outputs: [{ group: "Current outputs", items: ["Responsive whiteboard starter screen"] }],
+    routes: [
+      "/whiteboard — choose a whiteboard",
+      "/whiteboard/universal — freeform blank canvas",
+      "/whiteboard/nextjs — structured Next.js architecture canvas"
+    ],
+    inputs: [{
+      group: "Current inputs",
+      items: [
+        "Choose Universal Whiteboard or Next.js Whiteboard",
+        "Add blocks from the canvas library",
+        "Drag blocks and connect their handles",
+        "Edit block names and notes in the inspector"
+      ]
+    }],
+    outputs: [{
+      group: "Current outputs",
+      items: [
+        "A freeform board or root-spine architecture map",
+        "Saved board state in browser localStorage",
+        "Undo and redo history during the current session"
+      ]
+    }],
     stores: [],
     services: [],
     dependencies: [],
     flow: [
-      { title: "MainApp", detail: "Opens the registered mini-app route", kind: "input", items: ["Mini-app switch", "Generated component registry"] },
-      { title: "Whiteboard", detail: "Renders the current starter screen", kind: "app", items: ["Responsive workspace introduction"] },
-      { title: "Screen output", detail: "Shows the registered whiteboard workspace", kind: "output", items: ["Visual Next.js Architecture Whiteboard"] }
+      { title: "Whiteboard home", detail: "Choose the kind of canvas to open", kind: "input", items: ["Universal Whiteboard", "Next.js Whiteboard"] },
+      { title: "Canvas workspace", detail: "Add, move, connect, and edit blocks", kind: "app", items: ["React Flow canvas", "Zustand board model", "Zundo undo and redo"] },
+      { title: "Local storage", detail: "Keep each board in this browser", kind: "storage", items: ["Universal board snapshot", "Next.js board snapshot"] },
+      { title: "Screen output", detail: "Return to the same board next time", kind: "output", items: ["Saved freeform canvas", "Saved root-spine architecture"] }
     ],
     notes: [
-      "The interactive canvas, scanner, simulator, and code-generation tools are not implemented yet.",
-      "The planned first storage layer is browser localStorage. This starter screen does not read or write database collections."
+      "The Next.js canvas starts with a sample architecture backbone. Its blocks and connections are editable.",
+      "Moving a block changes its canvas position only. It does not move a real project file.",
+      "The local save is browser-specific. It does not sync between devices or users.",
+      "Project scanning, code generation, architecture linting, and flow simulation remain later stages."
     ]
-  },
+  }
 };
 
 export function getMiniAppOverview(id: string): MiniAppOverview | null {
@@ -210,7 +234,7 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
     id,
     name: config.name,
     route: '/' + id,
-    maturity: id === 'ecommerce' || id === 'content_library' ? 'Working mini-app' : 'Starter shell',
+    maturity: id === 'ecommerce' || id === 'content_library' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
     ...details
   };
 }
