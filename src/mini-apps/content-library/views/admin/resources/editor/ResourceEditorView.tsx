@@ -4,7 +4,9 @@
 // RESOURCE EDITOR VIEW (Place the editor feature on the admin page)
 // =============================================================================
 import { ResourceEditor } from "../../../../features/content-editor/components/ResourceEditor";
-import type { ResourceEditorProps } from "../../../../features/content-editor/resource-editor.types";
+import type {
+  ResourceEditorProps,
+} from "../../../../features/content-editor/resource-editor.types";
 
 export function ResourceEditorView(props: ResourceEditorProps) {
   return (
