@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut, CircleHelp,
-  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, LayoutDashboard,
+  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, Component, LayoutDashboard,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH';
@@ -15,6 +15,7 @@ import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { FeedbackMessage } from '@/shared/FeedbackMessage';
 import { ComponentInspector } from '@/MainApp/shared/components/ComponentInspector';
+import { useComponentLabels } from '@/MainApp/shared/components/ComponentLabels';
 import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
@@ -112,6 +113,7 @@ export function ControlCenter() {
   const currentRole = (user as (AuthUser & { role?: string }) | null)?.role;
   const isAdmin = currentRole === 'admin' || currentRole === 'super_admin';
   const isSuperAdmin = currentRole === 'super_admin';
+  const componentLabels = useComponentLabels(isSuperAdmin);
   const [inspectorEnabled, setInspectorEnabled] = useState(false);
 
   function toggleInspector() {
@@ -397,18 +399,33 @@ export function ControlCenter() {
             )}
 
             {isSuperAdmin && (
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Boxes size={17}/></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold">Component Inspector</span>
-                  <span className="mt-0.5 block text-xs text-color_5">{inspectorEnabled ? 'ON · Hover to identify components' : 'OFF · Inspector is not listening'}</span>
-                </span>
-                <button type="button" role="switch" aria-checked={inspectorEnabled}
-                  aria-label="Toggle Component Inspector"
-                  onClick={toggleInspector}
-                  className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (inspectorEnabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
-                  <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (inspectorEnabled ? 'left-[25px]' : 'left-0.5')}/>
-                </button>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Boxes size={17}/></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">Component Inspector</span>
+                    <span className="mt-0.5 block text-xs text-color_5">{inspectorEnabled ? 'ON · Hover to identify components' : 'OFF · Inspector is not listening'}</span>
+                  </span>
+                  <button type="button" role="switch" aria-checked={inspectorEnabled}
+                    aria-label="Toggle Component Inspector"
+                    onClick={toggleInspector}
+                    className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (inspectorEnabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
+                    <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (inspectorEnabled ? 'left-[25px]' : 'left-0.5')}/>
+                  </button>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Component size={17}/></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold">Components Labels</span>
+                    <span className="mt-0.5 block text-xs text-color_5">{componentLabels.enabled ? 'ON · Labels are visible' : 'OFF · Labels are hidden'}</span>
+                  </span>
+                  <button type="button" role="switch" aria-checked={componentLabels.enabled}
+                    aria-label="Toggle Components Labels"
+                    onClick={componentLabels.toggle}
+                    className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (componentLabels.enabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
+                    <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (componentLabels.enabled ? 'left-[25px]' : 'left-0.5')}/>
+                  </button>
+                </div>
               </div>
             )}
 
