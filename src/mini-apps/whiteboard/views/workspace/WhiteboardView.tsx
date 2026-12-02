@@ -6,7 +6,7 @@
 // It also upgrades old starter saves once, while keeping a user's new edits.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { DragEvent, MouseEvent } from "react";
+import type { DragEvent } from "react";
 import {
   ReactFlowProvider,
   useReactFlow,
@@ -43,7 +43,6 @@ import { BlockPalette } from "../../features/engines/core-engines/canvas-engine/
 import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
 import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 import { TreePreviewSidebar } from "../../features/engines/core-engines/canvas-engine/components/TreePreviewSidebar";
-import type { WhiteboardTool } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 
 interface WhiteboardViewProps {
   mode: WhiteboardMode;
@@ -67,7 +66,7 @@ const OLD_STARTER_NODE_IDS = new Set([
 function upgradeSavedNextJsBoard(
   savedBoard: WhiteboardBoardSnapshot | undefined,
 ): WhiteboardBoardSnapshot | undefined {
-  if (!savedBoard || savedBoard.templateVersion === 5) return savedBoard;
+  if (!savedBoard || savedBoard.templateVersion === 6) return savedBoard;
 
   const freshBoard = createNextJsBoard();
   const oldRoot = savedBoard.nodes.find((node) => node.id === "application-root");
@@ -99,9 +98,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const { fitView, screenToFlowPosition, zoomIn, zoomOut } = useReactFlow();
   const [isReady, setIsReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("ready");
-  const [selectedKind, setSelectedKind] = useState<WhiteboardNodeKind | null>(null);
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
-  const [activeTool, setActiveTool] = useState<WhiteboardTool>("select");
   const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
   const [isTreeOpen, setIsTreeOpen] = useState(true);
 
@@ -115,8 +112,6 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const finishNextJsNodeDrag = useWhiteboardStore((state) => state.finishNextJsNodeDrag);
   const moveNextJsTreeChildren = useWhiteboardStore((state) => state.moveNextJsTreeChildren);
   const moveRingConnectedNodes = useWhiteboardStore((state) => state.moveRingConnectedNodes);
-  const applyNextJsMagneticPhysics = useWhiteboardStore((state) => state.applyNextJsMagneticPhysics);
-  const applyUniversalMagneticPhysics = useWhiteboardStore((state) => state.applyUniversalMagneticPhysics);
   const addRing = useWhiteboardStore((state) => state.addRing);
   const reconnectWire = useWhiteboardStore((state) => state.reconnectWire);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
@@ -168,7 +163,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     if (!isReady) return;
 
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ padding: 0.2, duration: 180 });
+      void fitView({ padding: 0.25, duration: 240 });
     });
 
     return () => window.cancelAnimationFrame(frame);
@@ -231,12 +226,6 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     [connectNodes, mode],
   );
 
-  // Live magnetic pull aligns nearby columns while magnetic push protects spacing.
-  const onMagneticNodeDrag = useCallback((node: FlowNode) => {
-    if (mode === "nextjs") applyNextJsMagneticPhysics(node.id);
-    else applyUniversalMagneticPhysics(node.id);
-  }, [applyNextJsMagneticPhysics, applyUniversalMagneticPhysics, mode]);
-
   // A normal drop stays free; only overlapping siblings move out of the way.
   const onNodeDragStop = useCallback((node: FlowNode) => {
     if (mode === "nextjs") finishNextJsNodeDrag(node.id);
@@ -256,7 +245,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     moveRingConnectedNodes(mode, id, delta);
   }, [mode, moveRingConnectedNodes]);
 
-  const onAddRing = useCallback(() => {
+  const onAddSpacer = useCallback(() => {
     addRing(mode);
   }, [addRing, mode]);
 
@@ -271,14 +260,16 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   ) => {
     const position = screenToFlowPosition({ x: screenX, y: screenY });
     addNode(mode, kind, position);
-    setSelectedKind(null);
-    setActiveTool("select");
   }, [addNode, mode, screenToFlowPosition]);
 
-  const onPaneClick = useCallback((event: MouseEvent) => {
-    if (!selectedKind || activeTool !== "select") return;
-    placeBlock(selectedKind, event.clientX, event.clientY);
-  }, [activeTool, placeBlock, selectedKind]);
+  // A palette click places the new block in the middle of the visible canvas.
+  const onAddKind = useCallback((kind: WhiteboardNodeKind) => {
+    const canvas = document.querySelector(".whiteboard-flow-shell");
+    const bounds = canvas?.getBoundingClientRect();
+    const screenX = bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2;
+    const screenY = bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2;
+    placeBlock(kind, screenX, screenY);
+  }, [placeBlock]);
 
   const onCanvasDragOver = useCallback((event: DragEvent) => {
     event.preventDefault();
@@ -319,15 +310,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     setEditingNodeId(null);
   }, []);
 
-  const onToolChange = useCallback((tool: WhiteboardTool) => {
-    setActiveTool(tool);
-    if (tool !== "select") setSelectedKind(null);
-  }, []);
-
   const onCreateContainer = useCallback(() => {
     groupSelectedNodes(mode, selectedNodeIds);
-    setSelectedKind(null);
-    setActiveTool("select");
   }, [groupSelectedNodes, mode, selectedNodeIds]);
 
   return (
@@ -340,55 +324,53 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         mode={mode}
         nodes={board.nodes}
         edges={visibleEdges}
-        selectedKind={selectedKind}
-        activeTool={activeTool}
         editingNodeId={editingNodeId}
         onStartRename={onStartRename}
         onCommitRename={onCommitRename}
         onCancelRename={onCancelRename}
-        onAddRing={onAddRing}
+        onAddRing={onAddSpacer}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
-        onPaneClick={onPaneClick}
         onDragOver={onCanvasDragOver}
         onDrop={onCanvasDrop}
         onNodeDragStop={onNodeDragStop}
         onMoveTreeChildren={onMoveTreeChildren}
         onMoveRingGroup={onMoveRingGroup}
-        onMagneticNodeDrag={onMagneticNodeDrag}
         onReconnect={onReconnect}
       />
 
       <TopToolbar
         mode={mode}
-        activeTool={activeTool}
         saveState={saveState}
         roleFilter={roleFilter}
-        onToolChange={onToolChange}
-        onAddRing={onAddRing}
+        onAddSpacer={onAddSpacer}
         onRoleFilterChange={setRoleFilter}
         onUndo={undoBoardChange}
         onRedo={redoBoardChange}
-        onFit={() => void fitView({ padding: 0.2, duration: 200 })}
+        onFit={() => void fitView({ padding: 0.25, duration: 240 })}
+        selectedCount={selectedNodeIds.length}
+        onFitSelection={() => {
+          if (selectedNodeIds.length === 0) return;
+          void fitView({
+            nodes: selectedNodeIds.map((id) => ({ id })),
+            padding: 0.32,
+            duration: 240,
+          });
+        }}
         onZoomIn={() => void zoomIn({ duration: 160 })}
         onZoomOut={() => void zoomOut({ duration: 160 })}
       />
 
       <TreePreviewSidebar
         nodes={board.nodes}
-        edges={board.edges}
         isOpen={isTreeOpen}
         onToggle={() => setIsTreeOpen((current) => !current)}
       />
 
       <BlockPalette
-        selectedKind={selectedKind}
         selectedCount={selectedNodeIds.length}
-        onSelectKind={(kind) => {
-          setSelectedKind(kind);
-          setActiveTool("select");
-        }}
+        onAddKind={onAddKind}
         onCreateContainer={onCreateContainer}
       />
     </div>
