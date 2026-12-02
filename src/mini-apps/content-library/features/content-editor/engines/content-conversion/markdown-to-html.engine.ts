@@ -1,7 +1,6 @@
 // =============================================================================
 // MARKDOWN-TO-HTML ENGINE (Turn saved writing into safe, editable blocks)
 // =============================================================================
-import { detectCodeLanguage } from "../../../../shared/engines/highlighting/highlighting.engine";
 import { buildCodeBlockHtml } from "../code-block/code-block.engine";
 import { escapeHtml } from "../../../../shared/utils/html";
 import {
@@ -68,7 +67,8 @@ export function markdownToEditorHtml(markdown: string): string {
       const pre = parsed.body.querySelector("pre");
       const code = pre?.querySelector("code");
       const language = pre?.getAttribute("data-language") ||
-        detectCodeLanguage(code?.textContent || "");
+        code?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ||
+        "text";
       blocks.push(
         buildCodeBlockHtml(code?.textContent || "", language),
       );
@@ -87,7 +87,7 @@ export function markdownToEditorHtml(markdown: string): string {
       }
 
       const codeText = code.join("\n");
-      const language = requestedLanguage || detectCodeLanguage(codeText);
+      const language = requestedLanguage || "text";
       blocks.push(buildCodeBlockHtml(codeText, language));
       index += 1;
       continue;
