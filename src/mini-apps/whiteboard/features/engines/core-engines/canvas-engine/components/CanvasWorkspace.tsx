@@ -195,7 +195,7 @@ function NodeBorderConnectors() {
             type="source"
             position={side.position}
             id={"source-" + side.name + "-" + point}
-            style={targetStyle}
+            style={sourceStyle}
             className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
           />,
           <Handle
