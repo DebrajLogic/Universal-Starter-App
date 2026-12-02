@@ -400,10 +400,12 @@ function looksLikeImageUrl(value: string): boolean {
 
 // Accept safe web images and compressed images saved inside a resource.
 function isSafeImageSource(value: string): boolean {
-  return (
-    /^https?:\/\//i.test(value) ||
-    /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(value)
-  );
+  const isWebImage = /^https?:\/\//i.test(value);
+  const isSmallEmbeddedImage =
+    value.length <= IMAGE_LIMIT_BYTES * 2 &&
+    /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(value);
+
+  return isWebImage || isSmallEmbeddedImage;
 }
 
 // Keep copied formatting while stripping scripts and unsafe pasted attributes.
@@ -450,6 +452,26 @@ function sanitizePastedHtml(value: string): string {
 
       clean.setAttribute("src", source);
       clean.setAttribute("alt", node.getAttribute("alt") || "");
+
+      // Give copied images the same resize and move controls as added images.
+      if (node.parentElement?.tagName.toLowerCase() !== "figure") {
+        const figure = parsed.createElement("figure");
+        figure.setAttribute("draggable", "true");
+        figure.setAttribute("data-image-block", "true");
+        figure.style.width = "100%";
+        figure.appendChild(clean);
+
+        const alt = node.getAttribute("alt") || "";
+
+        if (alt) {
+          const caption = parsed.createElement("figcaption");
+          caption.setAttribute("contenteditable", "true");
+          caption.textContent = alt;
+          figure.appendChild(caption);
+        }
+
+        return [figure];
+      }
     }
 
     if (tag === "figure") {
