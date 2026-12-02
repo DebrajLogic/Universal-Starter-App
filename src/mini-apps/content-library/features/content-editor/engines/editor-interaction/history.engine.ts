@@ -16,15 +16,29 @@ export function createEditorHistorySnapshot(
 ): EditorHistorySnapshot {
   if (!editor) return { html: "", anchor: null, focus: null };
 
+  const isCodeMirrorSelection = (node: Node | null | undefined) => {
+    const element = node instanceof Element ? node : node?.parentElement;
+
+    return Boolean(element?.closest(".cm-editor"));
+  };
   const hasEditorSelection = Boolean(
     selection?.anchorNode &&
     selection.focusNode &&
+    !isCodeMirrorSelection(selection.anchorNode) &&
+    !isCodeMirrorSelection(selection.focusNode) &&
     editor.contains(selection.anchorNode) &&
     editor.contains(selection.focusNode),
   );
 
+  // Save the source, not CodeMirror's temporary UI, so restored blocks mount
+  // one clean editor instead of duplicating the old editor's rendered markup.
+  const snapshotRoot = editor.cloneNode(true) as HTMLElement;
+  snapshotRoot.querySelectorAll<HTMLElement>(
+    "[data-code-editor-mount]",
+  ).forEach((mount) => mount.replaceChildren());
+
   return {
-    html: editor.innerHTML,
+    html: snapshotRoot.innerHTML,
     anchor: hasEditorSelection
       ? captureSelectionPoint(
           editor,
