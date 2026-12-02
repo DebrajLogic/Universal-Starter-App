@@ -89,7 +89,12 @@ export function AdminDashboardView({
         <div className="mt-4 divide-y divide-color_3">
           {resources.slice(0, 5).map((resource) => (
             <div key={resource.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{resource.title}</p><p className="mt-1 text-xs text-color_5">{resource.categoryName || "Uncategorized"} · {resource.type}</p></div>
+              <div className="min-w-0"><Link
+                  href={"/content_library/admin/content/" + resource.id}
+                  className="truncate text-sm font-medium hover:text-color_6"
+                >
+                  {resource.title}
+                </Link><p className="mt-1 text-xs text-color_5">{resource.categoryName || "Uncategorized"} · {resource.type}</p></div>
               <span className={resource.isPublished ? "rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-500" : "rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-500"}>{resource.isPublished ? "Published" : "Draft"}</span>
             </div>
           ))}
