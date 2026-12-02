@@ -139,6 +139,7 @@ export function ResourceBodyEditor({
   // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
   const undoHistoryRef = useRef<string[]>([]);
   const redoHistoryRef = useRef<string[]>([]);
+  const lastHistoryInputAtRef = useRef(0);
 
   // Track an image while the writer moves it to another place.
   const draggedImageRef = useRef<HTMLElement | null>(null);
@@ -289,8 +290,17 @@ export function ResourceBodyEditor({
       const history = undoHistoryRef.current;
 
       if (history[history.length - 1] !== currentHtml) {
-        undoHistoryRef.current = [...history, currentHtml].slice(-150);
+        const now = Date.now();
+        const isSameTypingBurst =
+          history.length > 1 && now - lastHistoryInputAtRef.current < 750;
+
+        // Group fast keystrokes so one undo removes a word or short phrase.
+        undoHistoryRef.current = isSameTypingBurst
+          ? [...history.slice(0, -1), currentHtml]
+          : [...history, currentHtml].slice(-150);
+
         redoHistoryRef.current = [];
+        lastHistoryInputAtRef.current = now;
       }
     }
 
@@ -410,6 +420,7 @@ export function ResourceBodyEditor({
     if (current !== undefined) redoHistoryRef.current.push(current);
 
     const previous = history[history.length - 1];
+    lastHistoryInputAtRef.current = 0;
     if (previous !== undefined) restoreHistorySnapshot(previous);
   }
 
@@ -419,6 +430,7 @@ export function ResourceBodyEditor({
     if (next === undefined) return;
 
     undoHistoryRef.current.push(next);
+    lastHistoryInputAtRef.current = 0;
     restoreHistorySnapshot(next);
   }
 
