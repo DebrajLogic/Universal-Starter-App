@@ -104,6 +104,7 @@ export function useResourceEditor({
       const thumbnail = await prepareResourceThumbnail(file);
 
       changeField("thumbnail", thumbnail);
+      changeField("thumbnailMode", "manual");
       setCoverDialogOpen(false);
       setMessage("Cover image ready. Save or publish to keep it.");
     } catch (error) {

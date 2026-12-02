@@ -18,6 +18,7 @@ import type { ResourceEditorProps } from "../resource-editor.types";
 import type { ResourceType } from "../../../shared/types/content.types";
 import { useResourceEditor } from "../hooks/useResourceEditor";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
+import { getFirstImageFromBody } from "../resource-editor.utils";
 import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
 
 export function ResourceEditor({
@@ -61,6 +62,10 @@ export function ResourceEditor({
     removeTag,
     selectedCategory,
   } = useResourceEditor({ resource, categories });
+  const automaticThumbnail = getFirstImageFromBody(values.body);
+  const displayedThumbnail = values.thumbnailMode === "manual"
+    ? values.thumbnail
+    : automaticThumbnail;
 
   return (
     <div
@@ -145,170 +150,197 @@ export function ResourceEditor({
             }}
           />
           <div
-            data-inspector-name="INDEX-RESOURCE-EDITOR-COVER-AREA"
-            data-component="ResourceEditorCoverArea"
-            className={[
-              "relative isolate overflow-visible rounded-2xl px-4 py-5 sm:px-7 sm:py-7",
-              values.thumbnail ? "text-white" : "bg-color_1",
-            ].join(" ")}
-            onClick={() => {
-              setCoverUrlDraft(
-                values.thumbnail.startsWith("data:image/")
-                  ? ""
-                  : values.thumbnail,
-              );
-              setCoverDialogOpen(true);
-            }}
+            data-inspector-name="INDEX-RESOURCE-EDITOR-HEADER"
+            data-component="ResourceEditorHeader"
+            className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6"
           >
-            {values.thumbnail && (
-              <>
-                <img
-                  src={values.thumbnail}
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute inset-0 -z-20 h-full w-full rounded-2xl object-cover"
-                />
-                <span className="absolute inset-0 -z-10 rounded-2xl bg-gradient-to-r from-black/75 via-black/55 to-black/25" />
-              </>
-            )}
-            <p className={[
-              "text-xs font-semibold uppercase tracking-[0.16em]",
-              values.thumbnail ? "text-white/80" : "text-color_6",
-            ].join(" ")}>
-              INDEX / WRITING STUDIO
-            </p>
-            <input
-              value={values.title}
-              onChange={(event) => changeField("title", event.target.value)}
-              maxLength={160}
-              placeholder="Give your resource a title"
-              aria-label="Resource title"
-              className={[
-                "mt-5 w-full border-0 bg-transparent p-0 text-3xl font-semibold",
-                "tracking-tight outline-none placeholder:opacity-70 sm:text-4xl",
-                values.thumbnail ? "text-white placeholder:text-white" : "text-color_4 placeholder:text-color_5",
-              ].join(" ")}
-            />
-            <textarea
-              value={values.description}
-              onChange={(event) => changeField("description", event.target.value)}
-              rows={2}
-              maxLength={500}
-              placeholder="Add a short introduction…"
-              aria-label="Short introduction"
-              className={[
-                "mt-4 w-full resize-none border-0 bg-transparent p-0 text-base",
-                "leading-7 outline-none placeholder:opacity-70",
-                values.thumbnail ? "text-white placeholder:text-white" : "text-color_5 placeholder:text-color_5",
-              ].join(" ")}
-            />
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setCoverUrlDraft(
-                  values.thumbnail.startsWith("data:image/")
-                    ? ""
-                    : values.thumbnail,
-                );
-                setCoverDialogOpen((current) => !current);
-              }}
-              aria-label="Edit cover image"
-              title="Edit cover image"
-              className="absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-xl border border-color_3 bg-color_2/95 text-color_4 shadow-lg backdrop-blur transition hover:bg-color_1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6"
-            >
-              <ImagePlus size={16} />
-            </button>
-            {coverDialogOpen && (
-              <div
-                data-inspector-name="INDEX-RESOURCE-EDITOR-COVER-URL-POPOVER"
-                data-component="ResourceEditorCoverUrlPopover"
-                className="absolute right-3 top-14 z-30 w-[min(340px,calc(100vw-64px))] rounded-2xl border border-color_3 bg-color_2 p-4 text-color_4 shadow-2xl"
-                onClick={(event) => event.stopPropagation()}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                data-inspector-name="INDEX-RESOURCE-EDITOR-THUMBNAIL-TRIGGER"
+                data-component="ResourceEditorThumbnailTrigger"
+                onClick={() => {
+                  setCoverUrlDraft(
+                    values.thumbnailMode === "manual" ? values.thumbnail : "",
+                  );
+                  setCoverDialogOpen((current) => !current);
+                }}
+                aria-label="Choose resource thumbnail"
+                aria-expanded={coverDialogOpen}
+                className={[
+                  "group relative flex h-24 w-24 items-center justify-center",
+                  "overflow-hidden rounded-2xl border border-color_3",
+                  "bg-color_1 text-color_5 shadow-sm transition",
+                  "hover:border-color_6 focus-visible:outline-none",
+                  "focus-visible:ring-2 focus-visible:ring-color_6",
+                ].join(" ")}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold">Cover image</h2>
-                    <p className="mt-1 text-xs text-color_5">
-                      Paste an image link.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setCoverDialogOpen(false)}
-                    aria-label="Close cover image editor"
-                    className="rounded-lg p-2 hover:bg-color_3"
-                  >
-                    <X size={15} />
-                  </button>
-                </div>
-                <input
-                  type="url"
-                  value={coverUrlDraft}
-                  onChange={(event) => setCoverUrlDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      const url = coverUrlDraft.trim();
-                      if (url && !/^https?:\/\//i.test(url)) {
-                        setMessage("Use an image URL that starts with http:// or https://.");
-                        return;
-                      }
-                      changeField("thumbnail", url);
-                      setCoverDialogOpen(false);
-                    }
-                    if (event.key === "Escape") setCoverDialogOpen(false);
-                  }}
-                  placeholder="https://example.com/cover.webp"
-                  aria-label="Cover image URL"
-                  className="mt-3 h-10 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4 outline-none focus:border-color_6"
-                />
-                {coverUrlDraft && /^https?:\/\//i.test(coverUrlDraft) && (
+                {displayedThumbnail ? (
                   <img
-                    src={coverUrlDraft}
-                    alt="Cover preview"
-                    className="mt-3 max-h-28 w-full rounded-xl object-cover"
+                    src={displayedThumbnail}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
                   />
+                ) : (
+                  <span className="flex flex-col items-center gap-2 px-2 text-center">
+                    <ImagePlus size={21} />
+                    <span className="text-[10px] font-semibold">Add thumbnail</span>
+                  </span>
                 )}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2">
+                <span className="absolute inset-0 flex items-center justify-center bg-black/0 text-white opacity-0 transition group-hover:bg-black/35 group-hover:opacity-100">
+                  <ImagePlus size={20} />
+                </span>
+              </button>
+
+              {coverDialogOpen && (
+                <div
+                  data-inspector-name="INDEX-RESOURCE-EDITOR-THUMBNAIL-POPOVER"
+                  data-component="ResourceEditorThumbnailPopover"
+                  className={[
+                    "absolute left-0 top-full z-40 mt-2",
+                    "w-[min(340px,calc(100vw-48px))] rounded-2xl",
+                    "border border-color_3 bg-color_2 p-4 text-color_4",
+                    "shadow-2xl",
+                  ].join(" ")}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold">Resource thumbnail</h2>
+                      <p className="mt-1 text-xs text-color_5">
+                        Add an image or use one from the article.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCoverDialogOpen(false)}
+                      aria-label="Close thumbnail editor"
+                      className="rounded-lg p-2 hover:bg-color_3"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <input
+                    type="url"
+                    value={coverUrlDraft}
+                    onChange={(event) => setCoverUrlDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        const url = coverUrlDraft.trim();
+                        if (url && !/^https?:\/\//i.test(url)) {
+                          setMessage(
+                            "Use an image URL that starts with http:// or https://.",
+                          );
+                          return;
+                        }
+                        changeField("thumbnail", url);
+                        changeField("thumbnailMode", url ? "manual" : "automatic");
+                        setCoverDialogOpen(false);
+                      }
+                      if (event.key === "Escape") setCoverDialogOpen(false);
+                    }}
+                    placeholder="https://example.com/thumbnail.webp"
+                    aria-label="Thumbnail image URL"
+                    className={[
+                      "mt-3 h-10 w-full rounded-xl border border-color_3",
+                      "bg-color_1 px-3 text-sm text-color_4 outline-none",
+                      "focus:border-color_6",
+                    ].join(" ")}
+                  />
+                  {coverUrlDraft && /^https?:\/\//i.test(coverUrlDraft) && (
+                    <img
+                      src={coverUrlDraft}
+                      alt="Thumbnail preview"
+                      className="mt-3 h-28 w-full rounded-xl object-cover"
+                    />
+                  )}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => thumbnailInputRef.current?.click()}
+                        className="rounded-lg border border-color_3 px-2.5 py-2 text-xs font-semibold hover:bg-color_3"
+                      >
+                        Upload
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          changeField("thumbnail", "");
+                          changeField("thumbnailMode", "automatic");
+                          setCoverUrlDraft("");
+                          setCoverDialogOpen(false);
+                        }}
+                        className="rounded-lg px-2.5 py-2 text-xs font-semibold text-color_5 hover:bg-color_3"
+                      >
+                        Use article image
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
-                        changeField("thumbnail", "");
-                        setCoverUrlDraft("");
+                        const url = coverUrlDraft.trim();
+                        if (url && !/^https?:\/\//i.test(url)) {
+                          setMessage(
+                            "Use an image URL that starts with http:// or https://.",
+                          );
+                          return;
+                        }
+                        changeField("thumbnail", url);
+                        changeField("thumbnailMode", url ? "manual" : "automatic");
                         setCoverDialogOpen(false);
                       }}
-                      className="rounded-lg px-2 py-2 text-xs font-semibold text-color_5 hover:bg-color_3"
+                      className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"
                     >
-                      Remove
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => thumbnailInputRef.current?.click()}
-                      className="rounded-lg border border-color_3 px-2 py-2 text-xs font-semibold hover:bg-color_3"
-                    >
-                      Upload
+                      Save
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = coverUrlDraft.trim();
-                      if (url && !/^https?:\/\//i.test(url)) {
-                        setMessage("Use an image URL that starts with http:// or https://.");
-                        return;
-                      }
-                      changeField("thumbnail", url);
-                      setCoverDialogOpen(false);
-                    }}
-                    className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"
-                  >
-                    Save
-                  </button>
+                  {values.thumbnailMode === "automatic" && automaticThumbnail && (
+                    <p className="mt-3 text-[11px] text-color_5">
+                      Using the first image in your article.
+                    </p>
+                  )}
+                  {values.thumbnailMode === "automatic" && !automaticThumbnail && (
+                    <p className="mt-3 text-[11px] text-color_5">
+                      Add an image to the article and it appears here.
+                    </p>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1 rounded-2xl bg-color_1 px-4 py-5 sm:px-7 sm:py-6">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_6">
+                INDEX / WRITING STUDIO
+              </p>
+              <input
+                value={values.title}
+                onChange={(event) => changeField("title", event.target.value)}
+                maxLength={160}
+                placeholder="Give your resource a title"
+                aria-label="Resource title"
+                className={[
+                  "mt-5 w-full border-0 bg-transparent p-0 text-3xl",
+                  "font-semibold tracking-tight text-color_4 outline-none",
+                  "placeholder:text-color_5 sm:text-4xl",
+                ].join(" ")}
+              />
+              <textarea
+                value={values.description}
+                onChange={(event) =>
+                  changeField("description", event.target.value)
+                }
+                rows={2}
+                maxLength={500}
+                placeholder="Add a short introduction…"
+                aria-label="Short introduction"
+                className={[
+                  "mt-4 w-full resize-none border-0 bg-transparent p-0",
+                  "text-base leading-7 text-color_5 outline-none",
+                  "placeholder:text-color_5",
+                ].join(" ")}
+              />
+            </div>
           </div>
           {/* TAGS (Make topics easy to add and change without extra database calls) */}
           <div
@@ -475,9 +507,9 @@ export function ResourceEditor({
           <p className="mt-3 text-base leading-7 text-color_5">
             {values.description}
           </p>
-          {values.thumbnail && (
+          {displayedThumbnail && (
             <img
-              src={values.thumbnail}
+              src={displayedThumbnail}
               alt=""
               className="mt-7 max-h-96 w-full rounded-2xl object-cover"
             />
