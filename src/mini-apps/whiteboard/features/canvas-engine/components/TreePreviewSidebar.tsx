@@ -1,0 +1,116 @@
+"use client";
+
+// ============================================================================
+// WB-TREE-PREVIEW-SIDEBAR
+// Turns the live canvas graph into a readable ASCII tree.
+// The Copy button copies this same tree, not a second saved version.
+// ============================================================================
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
+import type { Edge } from "@xyflow/react";
+
+import type { WhiteboardFlowNode } from "../../node-system/node.types";
+import { buildAsciiTree } from "../ascii-tree";
+
+interface TreePreviewSidebarProps {
+  nodes: WhiteboardFlowNode[];
+  edges: Edge[];
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+export function TreePreviewSidebar({
+  nodes,
+  edges,
+  isOpen,
+  onToggle,
+}: TreePreviewSidebarProps) {
+  const [copyState, setCopyState] = useState("Copy");
+  const treeText = useMemo(
+    () => buildAsciiTree(nodes, edges),
+    [edges, nodes],
+  );
+
+  const copyTree = async () => {
+    try {
+      await navigator.clipboard.writeText(treeText);
+      setCopyState("Copied");
+    } catch {
+      setCopyState("Copy failed");
+    }
+  };
+
+  if (!isOpen) {
+    return (
+      <aside
+        data-component-id="WB-TREE-PREVIEW-SIDEBAR-COLLAPSED"
+        data-inspector-name="Collapsed tree preview control"
+        className="whiteboard-tree-sidebar whiteboard-tree-sidebar--closed"
+      >
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label="Open tree preview"
+          title="Open tree preview"
+          className="flex h-full w-full flex-col items-center gap-2 py-4 text-slate-300 hover:text-white"
+        >
+          <FolderTree size={17} />
+          <span className="text-[9px] [writing-mode:vertical-rl]">
+            Tree Preview
+          </span>
+          <ChevronLeft size={14} />
+        </button>
+      </aside>
+    );
+  }
+
+  return (
+    <aside
+      data-component-id="WB-TREE-PREVIEW-SIDEBAR"
+      data-inspector-name="Live ASCII tree and copy control"
+      aria-label="Live tree preview"
+      className="whiteboard-tree-sidebar"
+    >
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-3">
+        <div className="flex items-center gap-2">
+          <FolderTree size={15} className="text-cyan-300" />
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-100">
+              Tree Preview
+            </p>
+            <p className="mt-0.5 text-[9px] text-slate-500">
+              Updates with the canvas
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label="Collapse tree preview"
+          title="Collapse"
+          className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+        >
+          <ChevronDown size={15} />
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+        <span className="text-[9px] text-slate-500">
+          {nodes.length} blocks · {edges.length} wires
+        </span>
+        <button
+          type="button"
+          onClick={() => void copyTree()}
+          className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2 py-1 text-[9px] font-semibold text-slate-300 hover:bg-white/10 hover:text-white"
+        >
+          <Copy size={11} />
+          {copyState}
+        </button>
+      </div>
+
+      <pre className="min-h-0 flex-1 overflow-auto whitespace-pre p-3 font-mono text-[10px] leading-5 text-slate-300">
+        {treeText}
+      </pre>
+    </aside>
+  );
+}

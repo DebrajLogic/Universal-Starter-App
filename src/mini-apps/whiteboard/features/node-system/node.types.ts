@@ -1,11 +1,13 @@
 // ============================================================================
-// SA-WHITEBOARD-NODE-CONTRACTS
-// Gives both whiteboards one clear language for blocks, spines, and connections.
-// The visual canvas reads these shapes; it does not own the project structure.
+// WB-NODE-CONTRACTS
+// Gives both boards one clear language for blocks, spines, and connections.
+// The canvas reads these shapes; it does not own the project structure.
 // ============================================================================
 import type { Edge, Node } from "@xyflow/react";
 
 export type WhiteboardMode = "universal" | "nextjs";
+export type WhiteboardRole = "public" | "user" | "admin" | "server";
+export type WhiteboardRoleFilter = "all" | WhiteboardRole;
 
 export type WhiteboardNodeKind =
   | "root"
@@ -63,11 +65,11 @@ export const WHITEBOARD_NODE_LABELS: Record<WhiteboardNodeKind, string> = {
   root: "Application Root",
   section: "Architecture Section",
   note: "Note",
-  folder: "Folder",
+  folder: "Folder Group",
   page: "Page",
-  component: "Component",
+  component: "UI Component",
   api: "API Route",
-  database: "Database",
+  database: "Server / DB",
   route: "Route",
   view: "View",
   feature: "Feature",

@@ -1,17 +1,16 @@
 // ============================================================================
-// SA-WHITEBOARD-GRAPH-STORE
-// Keeps the board model in one place so the canvas only displays the latest state.
-// Universal and Next.js boards stay separate, even when both use the same tools.
+// WB-GRAPH-STORE
+// Keeps both boards in one place so every workspace part reads the same state.
 // ============================================================================
-import { applyEdgeChanges, applyNodeChanges, addEdge } from "@xyflow/react";
+import { addEdge, applyEdgeChanges, applyNodeChanges } from "@xyflow/react";
 import type {
   Connection,
-  Edge,
   EdgeChange,
   NodeChange,
 } from "@xyflow/react";
 import { create } from "zustand";
 import { temporal } from "zundo";
+
 import { createNextJsBoard } from "../node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardCollection,
@@ -35,11 +34,22 @@ function createInitialBoards(): WhiteboardBoardCollection {
 
 interface WhiteboardStore {
   boards: WhiteboardBoardCollection;
-  updateNodes: (mode: WhiteboardMode, changes: NodeChange<WhiteboardFlowNode>[]) => void;
+  updateNodes: (
+    mode: WhiteboardMode,
+    changes: NodeChange<WhiteboardFlowNode>[],
+  ) => void;
   updateEdges: (mode: WhiteboardMode, changes: EdgeChange[]) => void;
-  addNode: (mode: WhiteboardMode, kind: WhiteboardNodeKind, position: { x: number; y: number }) => string;
+  addNode: (
+    mode: WhiteboardMode,
+    kind: WhiteboardNodeKind,
+    position: { x: number; y: number },
+  ) => string;
   connectNodes: (mode: WhiteboardMode, connection: Connection) => void;
-  updateNodeData: (mode: WhiteboardMode, id: string, patch: Partial<WhiteboardNodeData>) => void;
+  updateNodeData: (
+    mode: WhiteboardMode,
+    id: string,
+    patch: Partial<WhiteboardNodeData>,
+  ) => void;
   removeNode: (mode: WhiteboardMode, id: string) => void;
   replaceBoards: (boards: Partial<WhiteboardBoardCollection>) => void;
   resetBoard: (mode: WhiteboardMode) => void;
@@ -51,10 +61,10 @@ function createNodeTitle(kind: WhiteboardNodeKind): string {
     section: "New section",
     note: "New note",
     folder: "New folder",
-    page: "New page",
+    page: "page.tsx",
     component: "New component",
     api: "New API route",
-    database: "New database",
+    database: "Server / DB",
     route: "New route",
     view: "New view",
     feature: "New feature",
@@ -134,7 +144,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             ...connection,
             type: "smoothstep",
             animated: true,
-            style: { stroke: "#38bdf8", strokeWidth: 2 },
+            data: { role: "public" },
+            style: { stroke: "#94a3b8", strokeWidth: 2 },
           },
           board.edges,
         );

@@ -1,0 +1,248 @@
+"use client";
+
+// ============================================================================
+// WB-WHITEBOARD-VIEW
+// Brings the four workspace parts together around one shared board state.
+// The canvas, palette, toolbar, and tree all read the same board.
+// ============================================================================
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { DragEvent, MouseEvent } from "react";
+import {
+  ReactFlowProvider,
+  useReactFlow,
+} from "@xyflow/react";
+import type {
+  Connection,
+  Edge,
+  EdgeChange,
+  NodeChange,
+} from "@xyflow/react";
+
+import { useWhiteboardStore } from "../../features/graph-engine/board.store";
+import type {
+  WhiteboardFlowNode as FlowNode,
+  WhiteboardMode,
+  WhiteboardNodeKind,
+  WhiteboardRoleFilter,
+} from "../../features/node-system/node.types";
+import {
+  loadWhiteboardBoards,
+  saveWhiteboardBoards,
+} from "../../engines/core-engines/local-storage/board-storage.engine";
+import {
+  clearBoardHistory,
+  redoBoardChange,
+  undoBoardChange,
+} from "../../engines/core-engines/state-history/board-history.engine";
+import { BlockPalette } from "../../features/canvas-engine/components/BlockPalette";
+import { CanvasWorkspace } from "../../features/canvas-engine/components/CanvasWorkspace";
+import { TopToolbar } from "../../features/canvas-engine/components/TopToolbar";
+import { TreePreviewSidebar } from "../../features/canvas-engine/components/TreePreviewSidebar";
+import type { WhiteboardTool } from "../../features/canvas-engine/components/TopToolbar";
+
+interface WhiteboardViewProps {
+  mode: WhiteboardMode;
+}
+
+type SaveState = "ready" | "saving" | "saved" | "error";
+
+function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
+  const { fitView, screenToFlowPosition, zoomIn, zoomOut } = useReactFlow();
+  const [isReady, setIsReady] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("ready");
+  const [selectedKind, setSelectedKind] = useState<WhiteboardNodeKind | null>(null);
+  const [activeTool, setActiveTool] = useState<WhiteboardTool>("select");
+  const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
+  const [isTreeOpen, setIsTreeOpen] = useState(true);
+
+  const board = useWhiteboardStore((state) => state.boards[mode]);
+  const updateNodes = useWhiteboardStore((state) => state.updateNodes);
+  const updateEdges = useWhiteboardStore((state) => state.updateEdges);
+  const addNode = useWhiteboardStore((state) => state.addNode);
+  const connectNodes = useWhiteboardStore((state) => state.connectNodes);
+  const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
+
+  // Load both saved boards once, then clear history so old sessions are not undoable.
+  useEffect(() => {
+    const savedBoards = loadWhiteboardBoards();
+    if (savedBoards) replaceBoards(savedBoards);
+    clearBoardHistory();
+    setIsReady(true);
+  }, [replaceBoards]);
+
+  // Fit the board only after the canvas has a real size.
+  useEffect(() => {
+    if (!isReady) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      void fitView({ padding: 0.2, duration: 180 });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [fitView, isReady]);
+
+  // Save after a short pause so dragging does not write on every pixel.
+  useEffect(() => {
+    if (!isReady) return;
+
+    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    const unsubscribe = useWhiteboardStore.subscribe((state, previous) => {
+      if (state.boards === previous.boards) return;
+
+      setSaveState("saving");
+      if (saveTimer) clearTimeout(saveTimer);
+
+      saveTimer = setTimeout(() => {
+        const didSave = saveWhiteboardBoards(state.boards);
+        setSaveState(didSave ? "saved" : "error");
+      }, 350);
+    });
+
+    return () => {
+      unsubscribe();
+      if (saveTimer) clearTimeout(saveTimer);
+    };
+  }, [isReady]);
+
+  // Ctrl/Cmd+Z works even when the canvas has focus.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.isContentEditable
+        || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+
+      if (isTyping || !(event.ctrlKey || event.metaKey)) return;
+      if (event.key.toLowerCase() !== "z") return;
+
+      event.preventDefault();
+      if (event.shiftKey) redoBoardChange();
+      else undoBoardChange();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const onNodesChange = useCallback(
+    (changes: NodeChange<FlowNode>[]) => updateNodes(mode, changes),
+    [mode, updateNodes],
+  );
+
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange[]) => updateEdges(mode, changes),
+    [mode, updateEdges],
+  );
+
+  const onConnect = useCallback(
+    (connection: Connection) => connectNodes(mode, connection),
+    [connectNodes, mode],
+  );
+
+  const placeBlock = useCallback((
+    kind: WhiteboardNodeKind,
+    screenX: number,
+    screenY: number,
+  ) => {
+    const position = screenToFlowPosition({ x: screenX, y: screenY });
+    addNode(mode, kind, position);
+    setSelectedKind(null);
+    setActiveTool("select");
+  }, [addNode, mode, screenToFlowPosition]);
+
+  const onPaneClick = useCallback((event: MouseEvent) => {
+    if (!selectedKind || activeTool !== "select") return;
+    placeBlock(selectedKind, event.clientX, event.clientY);
+  }, [activeTool, placeBlock, selectedKind]);
+
+  const onCanvasDragOver = useCallback((event: DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }, []);
+
+  const onCanvasDrop = useCallback((event: DragEvent) => {
+    event.preventDefault();
+    const kind = event.dataTransfer.getData(
+      "application/x-whiteboard-node",
+    ) as WhiteboardNodeKind;
+
+    if (kind) placeBlock(kind, event.clientX, event.clientY);
+  }, [placeBlock]);
+
+  const visibleEdges = useMemo(() => board.edges.map((edge) => {
+    const role = (edge.data as { role?: string } | undefined)?.role ?? "public";
+    return {
+      ...edge,
+      hidden: roleFilter !== "all" && role !== roleFilter,
+    };
+  }), [board.edges, roleFilter]);
+
+  const onToolChange = useCallback((tool: WhiteboardTool) => {
+    setActiveTool(tool);
+    if (tool !== "select") setSelectedKind(null);
+  }, []);
+
+  return (
+    <div
+      data-component-id="WB-WHITEBOARD-VIEW"
+      data-inspector-name="Four-part whiteboard workspace"
+      className="whiteboard-workspace"
+    >
+      <CanvasWorkspace
+        mode={mode}
+        nodes={board.nodes}
+        edges={visibleEdges}
+        selectedKind={selectedKind}
+        activeTool={activeTool}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onPaneClick={onPaneClick}
+        onDragOver={onCanvasDragOver}
+        onDrop={onCanvasDrop}
+      />
+
+      <TopToolbar
+        mode={mode}
+        activeTool={activeTool}
+        saveState={saveState}
+        roleFilter={roleFilter}
+        onToolChange={onToolChange}
+        onRoleFilterChange={setRoleFilter}
+        onUndo={undoBoardChange}
+        onRedo={redoBoardChange}
+        onFit={() => void fitView({ padding: 0.2, duration: 200 })}
+        onZoomIn={() => void zoomIn({ duration: 160 })}
+        onZoomOut={() => void zoomOut({ duration: 160 })}
+      />
+
+      <BlockPalette
+        selectedKind={selectedKind}
+        onSelectKind={(kind) => {
+          setSelectedKind(kind);
+          setActiveTool("select");
+        }}
+      />
+
+      <TreePreviewSidebar
+        nodes={board.nodes}
+        edges={board.edges}
+        isOpen={isTreeOpen}
+        onToggle={() => setIsTreeOpen((current) => !current)}
+      />
+    </div>
+  );
+}
+
+export function WhiteboardView({ mode }: WhiteboardViewProps) {
+  return (
+    <div
+      data-component-id="WB-REACT-FLOW-PROVIDER"
+      data-inspector-name="Whiteboard interaction provider"
+      className="h-full min-h-0 w-full flex-1"
+    >
+      <ReactFlowProvider>
+        <WhiteboardViewContent mode={mode} />
+      </ReactFlowProvider>
+    </div>
+  );
+}

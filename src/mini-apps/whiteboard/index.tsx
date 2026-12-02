@@ -1,12 +1,12 @@
 // ============================================================================
-// SA-WHITEBOARD-MAIN-APP
-// Routes visitors to the right whiteboard and keeps the shared app frame steady.
-// The home screen introduces both tools; each canvas owns its own workspace.
+// WB-MAIN-APP
+// Keeps the home screen and sends each board route to the same four-part view.
 // ============================================================================
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/MainApp";
+
 import { WhiteboardHomeView } from "./views/home/WhiteboardHomeView";
-import { CanvasWorkspaceView } from "./views/workspace/canvas/CanvasWorkspaceView";
+import { WhiteboardView } from "./views/workspace/WhiteboardView";
 import type { WhiteboardMode } from "./features/node-system/node.types";
 
 interface WhiteboardAppProps {
@@ -17,7 +17,10 @@ export default function WhiteboardApp({ slug = [] }: WhiteboardAppProps) {
   const isHome = slug.length === 0;
   const mode = slug[0] as WhiteboardMode | undefined;
 
-  if (!isHome && (slug.length !== 1 || (mode !== "universal" && mode !== "nextjs"))) {
+  if (
+    !isHome &&
+    (slug.length !== 1 || (mode !== "universal" && mode !== "nextjs"))
+  ) {
     notFound();
   }
 
@@ -25,7 +28,7 @@ export default function WhiteboardApp({ slug = [] }: WhiteboardAppProps) {
 
   return (
     <div
-      data-component-id="SA-WHITEBOARD-MAIN-APP"
+      data-component-id="WB-MAIN-APP"
       data-inspector-name="Whiteboard app shell and route switch"
       className={isWorkspace
         ? "flex h-dvh min-h-[560px] flex-col overflow-hidden bg-color_1 text-color_4"
@@ -40,10 +43,13 @@ export default function WhiteboardApp({ slug = [] }: WhiteboardAppProps) {
         ]}
       />
 
-      <main className={isWorkspace ? "flex min-h-0 flex-1 flex-col" : "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12"}>
+      <main className={isWorkspace
+        ? "flex min-h-0 flex-1 flex-col"
+        : "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12"}
+      >
         {isHome
           ? <WhiteboardHomeView />
-          : <CanvasWorkspaceView mode={mode!} />}
+          : <WhiteboardView mode={mode!} />}
       </main>
 
       {isHome && <Footer appName="Universal Whiteboard" />}
