@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut,
   Palette, Boxes, Component, CircleHelp, LoaderCircle, Play,
-  LayoutDashboard, ShoppingBag, BookOpen, Layers, Library, UserRound,
+  LayoutDashboard, ShoppingBag, BookOpen, Layers, Library,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH';
