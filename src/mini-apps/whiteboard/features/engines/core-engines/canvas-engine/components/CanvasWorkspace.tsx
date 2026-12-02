@@ -54,7 +54,6 @@ import type {
   WhiteboardFlowNode,
   WhiteboardMode,
   WhiteboardNodeData,
-  WhiteboardNodeKind,
   WhiteboardSpineData,
 } from "../../../../node-system/node.types";
 import {
@@ -445,7 +444,7 @@ const DEPTH_LANE_LABELS = [
   "Leaf Files",
 ];
 
-/** SA-WB-MAGNETIC-DEPTH-SWIMLANES — shows the depth columns behind the live canvas. */
+/** SA-WB-DEPTH-SWIMLANES — shows the depth columns behind the live canvas. */
 function DepthSwimlanes({ nodes }: { nodes: WhiteboardFlowNode[] }) {
   const viewport = useViewport();
   const maxDepth = Math.max(
@@ -514,7 +513,6 @@ export function CanvasWorkspace({
   mode,
   nodes,
   edges,
-  selectedKind,
   editingNodeId,
   onStartRename,
   onCommitRename,
