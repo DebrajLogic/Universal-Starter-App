@@ -9,12 +9,33 @@ import {
   useEffect,
   useRef,
   useState,
+  useMemo,
 } from "react";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import CodeMirror from "@uiw/react-codemirror";
 import { indentUnit } from "@codemirror/language";
+import { EditorState } from "@codemirror/state";
 import { useCodeLanguageSupport } from "../../../shared/hooks/useCodeLanguageSupport";
+
+const CODE_EDITOR_EXTENSIONS = [
+  EditorState.tabSize.of(2),
+  indentUnit.of("  "),
+];
+
+const CODE_EDITOR_BASIC_SETUP = {
+  lineNumbers: false,
+  foldGutter: false,
+  dropCursor: true,
+  allowMultipleSelections: true,
+  indentOnInput: true,
+  bracketMatching: true,
+  closeBrackets: true,
+  autocompletion: true,
+  highlightActiveLine: true,
+  highlightActiveLineGutter: false,
+  highlightSelectionMatches: true,
+};
 
 type MountedCodeBlock = {
   id: string;
@@ -40,22 +61,23 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
   onCodeChange,
 }: MountedCodeMirrorProps) {
   const languageExtensions = useCodeLanguageSupport(block.language);
+  const extensions = useMemo(
+    () => [...languageExtensions, ...CODE_EDITOR_EXTENSIONS],
+    [languageExtensions],
+  );
 
-  function handleChange(nextValue: string) {
+  const handleChange = useCallback((nextValue: string) => {
     if (block.source.textContent === nextValue) return;
 
     block.source.textContent = nextValue;
     onCodeChange();
-  }
+  }, [block.source, onCodeChange]);
 
   return (
     <CodeMirror
       value={block.value}
       onChange={handleChange}
-      extensions={[
-        ...languageExtensions,
-        indentUnit.of("  "),
-      ]}
+      extensions={extensions}
       indentWithTab
       theme="dark"
       height="auto"
@@ -63,19 +85,7 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
       maxHeight="480px"
       width="100%"
       className="index-code-mirror"
-      basicSetup={{
-        lineNumbers: false,
-        foldGutter: false,
-        dropCursor: true,
-        allowMultipleSelections: true,
-        indentOnInput: true,
-        bracketMatching: true,
-        closeBrackets: true,
-        autocompletion: true,
-        highlightActiveLine: true,
-        highlightActiveLineGutter: false,
-        highlightSelectionMatches: true,
-      }}
+      basicSetup={CODE_EDITOR_BASIC_SETUP}
       onCreateEditor={(view) => {
         const pre = block.mount.closest("pre");
 
