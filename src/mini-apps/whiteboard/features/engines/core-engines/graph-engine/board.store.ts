@@ -216,6 +216,14 @@ function createContainerForSelection(
 
   const parentIds = new Set(topLevelNodes.map((node) => node.parentId ?? ""));
   const sharedParentId = parentIds.size === 1 ? topLevelNodes[0].parentId : undefined;
+  const treeParentIds = new Set(
+    topLevelNodes.map((node) =>
+      node.type === "whiteboard" ? node.data.treeParentId ?? "" : "",
+    ),
+  );
+  const sharedTreeParentId = treeParentIds.size === 1
+    ? [...treeParentIds][0] || undefined
+    : undefined;
   const sharedParent = sharedParentId ? nodesById.get(sharedParentId) : undefined;
   const sharedParentAbsolute = sharedParent
     ? getAbsolutePosition(sharedParent, nodesById)
@@ -236,6 +244,7 @@ function createContainerForSelection(
       subtitle: topLevelNodes.length + " blocks",
       description: "A group of related whiteboard blocks",
       kind: "container",
+      ...(sharedTreeParentId ? { treeParentId: sharedTreeParentId } : {}),
     },
     selected: true,
     draggable: true,
