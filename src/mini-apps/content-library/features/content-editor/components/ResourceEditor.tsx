@@ -212,7 +212,8 @@ export function ResourceEditor({
       });
 
       changeField("thumbnail", thumbnail);
-      setMessage("Thumbnail ready. Save or publish to keep it.");
+      setCoverDialogOpen(false);
+      setMessage("Cover image ready. Save or publish to keep it.");
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Could not upload this image.",
@@ -300,7 +301,9 @@ export function ResourceEditor({
 
     changeField(
       "tags",
-      values.tags.map((tag) => tag === editingTag ? nextTag : tag),
+      [...new Set(values.tags.map((tag) =>
+        tag === editingTag ? nextTag : tag,
+      ))],
     );
     setEditingTag(null);
   }
@@ -378,7 +381,7 @@ export function ResourceEditor({
       {/* ========================================================================= */}
       {/* ONE WRITING PAGE (Title, summary, and every content block stay together) */}
       {/* ========================================================================= */}
-      <main className="overflow-hidden rounded-3xl border border-color_3 bg-color_2 shadow-sm">
+      <main className="overflow-visible rounded-3xl border border-color_3 bg-color_2 shadow-sm">
         <div className="px-5 pb-5 pt-5 sm:px-10 sm:pt-7">
           <input
             ref={thumbnailInputRef}
@@ -639,7 +642,7 @@ export function ResourceEditor({
             )}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
               <span className="flex gap-2">
-                <button type="button" onClick={() => changeField("thumbnail", "")} className="rounded-lg px-3 py-2 text-xs font-semibold text-color_5 hover:bg-color_3">Remove</button>
+                <button type="button" onClick={() => { changeField("thumbnail", ""); setCoverUrlDraft(""); setCoverDialogOpen(false); }} className="rounded-lg px-3 py-2 text-xs font-semibold text-color_5 hover:bg-color_3">Remove</button>
                 <button type="button" onClick={() => thumbnailInputRef.current?.click()} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_3">Upload file</button>
               </span>
               <span className="flex gap-2">
