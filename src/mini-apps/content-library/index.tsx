@@ -267,6 +267,7 @@ export default async function ContentLibraryApp({
               : undefined}
             categories={categories}
             revisions={revisions}
+            availableTags={[...new Set(resources.flatMap((item) => item.tags))]}
           />
         ) : (
           <ContentManagerView resources={resources} />
