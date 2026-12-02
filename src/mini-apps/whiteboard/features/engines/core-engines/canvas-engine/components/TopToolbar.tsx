@@ -1,17 +1,18 @@
 "use client";
 
 // ============================================================================
-// WB-TOP-TOOLBAR
-// Keeps board history and view controls close without interrupting drawing.
-// Connections happen right on block borders, so there is no connector mode.
+// SA-WB-CANVAS-TOOLBAR
+// Keeps navigation and recovery actions close without adding mode switches.
+// The canvas itself is always ready to select, move, and connect blocks.
 // ============================================================================
+
 import Link from "next/link";
 import {
   ArrowLeft,
-  CircleDashed,
+  Focus,
+  GripHorizontal,
   Maximize2,
   Minus,
-  MousePointer2,
   Plus,
   Redo2,
   Save,
@@ -23,38 +24,38 @@ import type {
   WhiteboardRoleFilter,
 } from "../../../../node-system/node.types";
 
-export type WhiteboardTool = "select";
-
 interface TopToolbarProps {
   mode: WhiteboardMode;
-  activeTool: WhiteboardTool;
   saveState: "ready" | "saving" | "saved" | "error";
   roleFilter: WhiteboardRoleFilter;
-  onToolChange: (tool: WhiteboardTool) => void;
-  onAddRing: () => void;
+  selectedCount: number;
+  onAddSpacer: () => void;
   onRoleFilterChange: (role: WhiteboardRoleFilter) => void;
   onUndo: () => void;
   onRedo: () => void;
   onFit: () => void;
+  onFitSelection: () => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
 }
 
 export function TopToolbar({
   mode,
-  activeTool,
   saveState,
   roleFilter,
-  onToolChange,
-  onAddRing,
+  selectedCount,
+  onAddSpacer,
   onRoleFilterChange,
   onUndo,
   onRedo,
   onFit,
+  onFitSelection,
   onZoomIn,
   onZoomOut,
 }: TopToolbarProps) {
-  const title = mode === "universal" ? "Universal Whiteboard" : "Next.js Whiteboard";
+  const title = mode === "universal"
+    ? "Universal Whiteboard"
+    : "Next.js Whiteboard";
   const saveLabel = {
     ready: "Local save ready",
     saving: "Saving…",
@@ -62,12 +63,10 @@ export function TopToolbar({
     error: "Save failed",
   }[saveState];
 
-  const SelectIcon = MousePointer2;
-
   return (
     <div
-      data-component-id="WB-TOP-TOOLBAR"
-      data-inspector-name="Board title, selection, history, and view controls"
+      data-component-id="SA-WB-CANVAS-TOOLBAR"
+      data-inspector-name="Whiteboard navigation, spacer, history, and zoom controls"
       className="whiteboard-floating-toolbar"
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -88,28 +87,15 @@ export function TopToolbar({
 
       <span className="h-8 w-px bg-white/10" />
 
-      <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/30 p-1">
-        <button
-          type="button"
-          onClick={() => onToolChange("select")}
-          aria-pressed={activeTool === "select"}
-          title="Select nodes and wires"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-cyan-300/70 bg-cyan-400/20 px-2.5 text-[11px] font-semibold text-cyan-100"
-        >
-          <SelectIcon size={14} />
-          Select
-        </button>
-      </div>
-
       <button
         type="button"
-        onClick={onAddRing}
-        title="Add a movable ring for a connected group"
-        aria-label="Add group ring"
+        onClick={onAddSpacer}
+        title="Add a spacer to park connected components together"
+        aria-label="Add group spacer"
         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-lime-300/30 bg-lime-300/10 px-2.5 text-[10px] font-semibold text-lime-100 transition hover:bg-lime-300/20"
       >
-        <CircleDashed size={14} />
-        Add ring
+        <GripHorizontal size={14} />
+        Add spacer
       </button>
 
       <label className="flex items-center gap-2 text-[10px] text-slate-400">
@@ -117,7 +103,9 @@ export function TopToolbar({
         <select
           aria-label="Filter wires by role"
           value={roleFilter}
-          onChange={(event) => onRoleFilterChange(event.target.value as WhiteboardRoleFilter)}
+          onChange={(event) =>
+            onRoleFilterChange(event.target.value as WhiteboardRoleFilter)
+          }
           className="h-8 rounded-lg border border-white/10 bg-slate-950 px-2 text-[10px] text-slate-200 outline-none focus:border-cyan-400"
         >
           <option value="all">All</option>
@@ -131,10 +119,22 @@ export function TopToolbar({
       <span className="h-8 w-px bg-white/10" />
 
       <div className="flex items-center gap-1">
-        <button type="button" onClick={onUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button
+          type="button"
+          onClick={onUndo}
+          aria-label="Undo"
+          title="Undo (Ctrl/Cmd+Z)"
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+        >
           <Undo2 size={15} />
         </button>
-        <button type="button" onClick={onRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button
+          type="button"
+          onClick={onRedo}
+          aria-label="Redo"
+          title="Redo (Ctrl/Cmd+Shift+Z)"
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+        >
           <Redo2 size={15} />
         </button>
       </div>
@@ -142,19 +142,53 @@ export function TopToolbar({
       <span className="h-8 w-px bg-white/10" />
 
       <div className="flex items-center gap-1">
-        <button type="button" onClick={onZoomOut} aria-label="Zoom out" title="Zoom out" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button
+          type="button"
+          onClick={onFitSelection}
+          disabled={selectedCount === 0}
+          aria-label="Fit selected blocks"
+          title={selectedCount ? "Focus selected blocks" : "Select blocks first"}
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <Focus size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={onZoomOut}
+          aria-label="Zoom out"
+          title="Zoom out"
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+        >
           <Minus size={15} />
         </button>
-        <button type="button" onClick={onZoomIn} aria-label="Zoom in" title="Zoom in" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
+        <button
+          type="button"
+          onClick={onZoomIn}
+          aria-label="Zoom in"
+          title="Zoom in"
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+        >
           <Plus size={15} />
         </button>
-        <button type="button" onClick={onFit} aria-label="Fit board to screen" title="Fit board" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
+        <button
+          type="button"
+          onClick={onFit}
+          aria-label="Fit board to screen"
+          title="Fit board"
+          className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
+        >
           <Maximize2 size={15} />
         </button>
       </div>
 
-      <span className="flex items-center gap-1.5 whitespace-nowrap text-[9px] text-slate-500" aria-live="polite">
-        <Save size={12} className={saveState === "error" ? "text-red-400" : "text-emerald-400"} />
+      <span
+        className="flex items-center gap-1.5 whitespace-nowrap text-[9px] text-slate-500"
+        aria-live="polite"
+      >
+        <Save
+          size={12}
+          className={saveState === "error" ? "text-red-400" : "text-emerald-400"}
+        />
         {saveLabel}
       </span>
     </div>
