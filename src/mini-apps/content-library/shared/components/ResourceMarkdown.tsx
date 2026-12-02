@@ -56,7 +56,7 @@ function renderInlineText(value: string): ReactNode[] {
   return parts.map((part, index) => {
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
 
-    if (link) {
+    const image = part.match(/^!\\[([^\\]]*)\\]\\(([^)]+)\\)$/);\n\n    if (image) {\n      return (\n        <img\n          key={index}\n          src={image[2]}\n          alt={image[1]}\n          className="mx-1 inline-block max-h-80 max-w-full rounded-lg align-middle"\n        />\n      );\n    }\n\n    if (link) {
       const safeUrl = /^https?:\/\//i.test(link[2]);
 
       return safeUrl ? (
