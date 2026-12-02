@@ -1197,11 +1197,15 @@ export function ResourceBodyEditor({
           imported = "```json\n" + text + "\n```";
         }
       } else if (codeExtensions.includes(extension)) {
-        const language = ["js", "jsx", "mjs", "cjs"].includes(extension)
+        const language = ["js", "mjs", "cjs"].includes(extension)
           ? "javascript"
-          : ["ts", "tsx"].includes(extension)
-            ? "typescript"
-            : extension;
+          : extension === "jsx"
+            ? "jsx"
+            : extension === "tsx"
+              ? "tsx"
+              : extension === "ts"
+                ? "typescript"
+                : extension;
         imported = "```" + language + "\n" + text + "\n```";
       }
 
