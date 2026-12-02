@@ -33,6 +33,11 @@ const NEXTJS_BLOCKS = [
   { kind: "feature", label: "Feature", icon: Code2 },
   { kind: "engine", label: "Engine", icon: Braces },
   { kind: "shared", label: "Shared module", icon: Layers3 },
+  { kind: "page", label: "Page", icon: File },
+  { kind: "component", label: "Component", icon: Component },
+  { kind: "folder", label: "Folder", icon: Folder },
+  { kind: "api", label: "API route", icon: Workflow },
+  { kind: "database", label: "Database", icon: Database },
 ] as const;
 
 export function BlockLibraryPanel({ mode, isOpen, onAdd, onClose }: BlockLibraryPanelProps) {
@@ -41,7 +46,7 @@ export function BlockLibraryPanel({ mode, isOpen, onAdd, onClose }: BlockLibrary
   return (
     <aside
       data-component-id="SA-WHITEBOARD-BLOCK-LIBRARY"
-      className={`absolute inset-y-0 left-0 z-20 w-[min(82vw,250px)] border-r border-color_3 bg-[#111722] p-3 shadow-2xl transition-transform lg:relative lg:z-0 lg:w-56 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
+      className={`absolute inset-y-0 left-0 z-20 w-[min(82vw,250px)] overflow-y-auto border-r border-color_3 bg-[#111722] p-3 shadow-2xl transition-transform lg:relative lg:z-0 lg:w-56 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       aria-label="Block library"
     >
       <div className="flex items-center justify-between">
