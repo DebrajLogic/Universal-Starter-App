@@ -187,7 +187,11 @@ export function highlightCodeHtml(code: string, language: string): string {
 }
 
 // Add a language picker above each code sample, without changing its text.
-export function buildCodeBlockHtml(code: string, language: string): string {
+export function buildCodeBlockHtml(
+  code: string,
+  language: string,
+  formattedHtml?: string,
+): string {
   const normalized = normalizeCodeLanguage(language);
   const safeLanguage = /^[a-z0-9_+-]{1,30}$/i.test(normalized)
     ? normalized
@@ -209,7 +213,10 @@ export function buildCodeBlockHtml(code: string, language: string): string {
     '<select data-code-language aria-label="Code language">' +
     optionHtml + "</select></span>" +
     '<code class="language-' + escapeHtml(safeLanguage) + '">' +
-    highlightCodeHtml(code, safeLanguage) + "</code></pre>"
+    (formattedHtml === undefined
+      ? highlightCodeHtml(code, safeLanguage)
+      : formattedHtml) +
+    "</code></pre>"
   );
 }
 
@@ -286,6 +293,10 @@ export function inlineMarkdownToHtml(value: string): string {
     /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
     '<a href="$2">$1</a>',
   );
+  html = html.replace(
+    /&lt;code data-index-inline-code=&quot;true&quot;&gt;([\s\S]*?)&lt;\/code&gt;/g,
+    "<code>$1</code>",
+  );
 
   return html;
 }
@@ -300,6 +311,35 @@ export function markdownToEditorHtml(markdown: string): string {
     const line = lines[index];
 
     if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (/^<pre\b[^>]*data-index-code-block="true"/i.test(line.trim())) {
+      const htmlLines = [line];
+      index += 1;
+
+      while (
+        index < lines.length &&
+        !htmlLines.join("\n").includes("</pre>")
+      ) {
+        htmlLines.push(lines[index]);
+        index += 1;
+      }
+
+      const safeHtml = sanitizePastedHtml(htmlLines.join("\n"));
+      const parsed = new DOMParser().parseFromString(safeHtml, "text/html");
+      const pre = parsed.body.querySelector("pre");
+      const code = pre?.querySelector("code");
+      const language = pre?.getAttribute("data-language") ||
+        detectCodeLanguage(code?.textContent || "");
+      blocks.push(
+        buildCodeBlockHtml(
+          code?.textContent || "",
+          language,
+          code?.innerHTML || "",
+        ),
+      );
       index += 1;
       continue;
     }
@@ -508,7 +548,14 @@ export function htmlToMarkdown(html: string): string {
         ? '<span style="color:' + color + '">' + content + "</span>"
         : content;
     }
-    if (node.tagName === "CODE") return "`" + content + "`";
+    if (node.tagName === "CODE") {
+      const hasRichFormatting = Boolean(
+        node.querySelector("strong, b, em, i, u, a, span[style]"),
+      );
+      return hasRichFormatting
+        ? '<code data-index-inline-code="true">' + content + "</code>"
+        : "`" + content + "`";
+    }
     if (node.tagName === "BR") return "\n";
 
     if (node.tagName === "A") {
@@ -574,6 +621,19 @@ export function htmlToMarkdown(html: string): string {
       const content = (code?.textContent || node.textContent || "")
         .replace(/\n+$/, "");
       const fence = String.fromCharCode(96).repeat(3);
+      const hasRichFormatting = Boolean(
+        code?.querySelector("strong, b, em, i, u, a, span[style]"),
+      );
+
+      if (hasRichFormatting && code) {
+        return (
+          '<pre data-index-code-block="true" data-language="' +
+          escapeHtml(language) +
+          '"><code>' +
+          code.innerHTML +
+          "</code></pre>"
+        );
+      }
 
       return fence + language + "\n" + content + "\n" + fence;
     }
@@ -704,9 +764,14 @@ export function sanitizePastedHtml(value: string): string {
         clean.setAttribute("data-language", language);
       }
       const cleanCode = parsed.createElement("code");
-      cleanCode.textContent = code
-        ? code.textContent || ""
-        : node.textContent || "";
+      const sourceCode = code || node;
+
+      // Keep safe bold, italic and color marks inside a formatted code sample.
+      Array.from(sourceCode.childNodes).forEach((child) => {
+        cleanNode(child).forEach((safeChild) => {
+          cleanCode.appendChild(safeChild);
+        });
+      });
       clean.appendChild(cleanCode);
       return [clean];
     }
