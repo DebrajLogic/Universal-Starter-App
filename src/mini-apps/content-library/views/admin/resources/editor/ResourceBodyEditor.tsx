@@ -1080,7 +1080,11 @@ export function ResourceBodyEditor({
           type="button"
           title="Add image"
           aria-label="Add image"
-          onClick={() => fileInputRef.current?.click()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            rememberSelection();
+            fileInputRef.current?.click();
+          }}
           className="editor-tool"
         >
           <ImagePlus size={16} />
@@ -1089,7 +1093,11 @@ export function ResourceBodyEditor({
           type="button"
           title="Import file"
           aria-label="Import file"
-          onClick={() => fileInputRef.current?.click()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            rememberSelection();
+            fileInputRef.current?.click();
+          }}
           className="editor-tool"
         >
           <FileUp size={16} />
@@ -1178,6 +1186,7 @@ export function ResourceBodyEditor({
             if (
               draggedImageRef.current ||
               event.dataTransfer.files.length ||
+              event.dataTransfer.types.includes("Files") ||
               event.dataTransfer.types.includes("text/plain") ||
               event.dataTransfer.types.includes("application/x-index-image-block")
             ) {
