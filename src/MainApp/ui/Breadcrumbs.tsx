@@ -64,7 +64,9 @@ export function Breadcrumbs({
 
     const relativePath = pathname === rootHref
       ? ""
-      : pathname.slice(rootHref.length + 1);
+      : rootHref === "/"
+        ? pathname.slice(1)
+        : pathname.slice(rootHref.length + 1);
     const segments = relativePath.split("/").filter(Boolean);
 
     if (hideOnRoot && segments.length === 0) return [];
