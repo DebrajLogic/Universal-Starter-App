@@ -445,7 +445,7 @@ function DepthSwimlanes({ nodes }: { nodes: WhiteboardFlowNode[] }) {
     <Panel
       position="top-left"
       className="!pointer-events-none !z-0 !m-0 !h-full !w-full !max-w-none"
-      style={{ zIndex: 0 }}
+      style={{ zIndex: 0, top: 0, left: 0 }}
     >
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {Array.from({ length: maxDepth + 1 }, (_, depth) => {
