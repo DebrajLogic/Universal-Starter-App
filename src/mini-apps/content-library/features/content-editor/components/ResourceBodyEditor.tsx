@@ -205,6 +205,19 @@ export function ResourceBodyEditor({
 
     if (editor.contains(range.commonAncestorContainer)) {
       savedRangeRef.current = range.cloneRange();
+
+      // Keep the last saved step's cursor current before the next edit begins.
+      const history = undoHistoryRef.current;
+      const lastSnapshot = history[history.length - 1];
+
+      if (lastSnapshot?.html === editor.innerHTML) {
+        const selectionSnapshot = captureHistorySnapshot();
+        history[history.length - 1] = {
+          ...lastSnapshot,
+          anchor: selectionSnapshot.anchor,
+          focus: selectionSnapshot.focus,
+        };
+      }
     }
   }
 
@@ -368,6 +381,7 @@ export function ResourceBodyEditor({
           : node.childNodes.length,
       );
 
+    editor.focus();
     const selection = window.getSelection();
     if (!selection) return;
 
