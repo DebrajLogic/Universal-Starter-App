@@ -45,7 +45,9 @@ export function buildCodeBlockHtml(
   ).join("");
 
   return (
-    '<pre data-language="' + escapeHtml(safeLanguage) + '"' +
+    '<pre data-inspector-name="INDEX-CONTENT-EDITOR-CODEMIRROR-BLOCK"' +
+    ' data-component="CodeMirrorCodeBlock"' +
+    ' data-language="' + escapeHtml(safeLanguage) + '"' +
     ' data-code-block-id="' + blockId + '"' +
     autoFocus +
     ' contenteditable="false">' +
