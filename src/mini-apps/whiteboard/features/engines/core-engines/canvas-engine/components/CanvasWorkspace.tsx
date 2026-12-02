@@ -91,7 +91,7 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   root: "border-cyan-300/70 bg-cyan-950/95",
   section: "border-indigo-400/60 bg-indigo-950/85",
   note: "border-amber-300/50 bg-amber-950/80",
-  folder: "border-sky-400/50 bg-sky-950/80",
+  folder: "border-slate-500/45 bg-slate-800/65",
   page: "border-violet-400/50 bg-violet-950/80",
   component: "border-fuchsia-400/50 bg-fuchsia-950/80",
   api: "border-emerald-400/50 bg-emerald-950/80",
@@ -104,7 +104,47 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   container: "border-cyan-400/45 bg-cyan-950/25",
 };
 
+// SA-WB-NEXTJS-FOLDER-TONES — colors only names people commonly use in Next.js apps.
+const FOLDER_TONES: Record<string, string> = {
+  app: "border-blue-300/45 bg-blue-400/15 text-blue-100",
+  pages: "border-blue-300/45 bg-blue-400/15 text-blue-100",
+  public: "border-cyan-300/45 bg-cyan-400/15 text-cyan-100",
+  src: "border-indigo-300/45 bg-indigo-400/15 text-indigo-100",
+  components: "border-violet-300/45 bg-violet-400/15 text-violet-100",
+  views: "border-sky-300/45 bg-sky-400/15 text-sky-100",
+  features: "border-purple-300/45 bg-purple-400/15 text-purple-100",
+  shared: "border-emerald-300/45 bg-emerald-400/15 text-emerald-100",
+  ui: "border-teal-300/45 bg-teal-400/15 text-teal-100",
+  hooks: "border-orange-300/45 bg-orange-400/15 text-orange-100",
+  services: "border-amber-300/45 bg-amber-400/15 text-amber-100",
+  api: "border-rose-300/45 bg-rose-400/15 text-rose-100",
+  lib: "border-slate-300/45 bg-slate-400/15 text-slate-100",
+  utils: "border-slate-300/45 bg-slate-400/15 text-slate-100",
+  types: "border-yellow-300/45 bg-yellow-400/15 text-yellow-100",
+  styles: "border-pink-300/45 bg-pink-400/15 text-pink-100",
+  assets: "border-cyan-300/45 bg-cyan-400/15 text-cyan-100",
+  config: "border-stone-300/45 bg-stone-400/15 text-stone-100",
+  engines: "border-indigo-300/45 bg-indigo-400/15 text-indigo-100",
+  tests: "border-lime-300/45 bg-lime-400/15 text-lime-100",
+  __tests__: "border-lime-300/45 bg-lime-400/15 text-lime-100",
+  data: "border-amber-300/45 bg-amber-400/15 text-amber-100",
+  actions: "border-orange-300/45 bg-orange-400/15 text-orange-100",
+  layouts: "border-violet-300/45 bg-violet-400/15 text-violet-100",
+  schemas: "border-yellow-300/45 bg-yellow-400/15 text-yellow-100",
+  middleware: "border-rose-300/45 bg-rose-400/15 text-rose-100",
+};
+
+function getNextJsFolderTone(data: WhiteboardNodeData): string {
+  if (data.folderTone && FOLDER_TONES[data.folderTone]) {
+    return FOLDER_TONES[data.folderTone];
+  }
+
+  const folderName = data.title.trim().replace(/\/+$/, "").split("/").pop()?.toLowerCase() ?? "";
+  return FOLDER_TONES[folderName] ?? "border-slate-500/45 bg-slate-700/55 text-slate-200";
+}
+
 interface WhiteboardNodeActions {
+  mode: WhiteboardMode;
   editingNodeId: string | null;
   onStartRename: (id: string) => void;
   onCommitRename: (id: string, title: string) => void;
@@ -180,6 +220,11 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const Icon = NODE_ICONS[nodeData.kind] ?? File;
   const isRoot = nodeData.kind === "root";
   const isContainer = nodeData.kind === "container";
+  const isNextJsModule = actions?.mode === "nextjs" && !isRoot && !isContainer;
+  const isNextJsFolder = isNextJsModule && nodeData.kind === "folder";
+  const nextJsTone = isNextJsFolder
+    ? getNextJsFolderTone(nodeData)
+    : "border-slate-500/45 bg-slate-800/65 text-slate-200";
 
   if (isContainer) {
     return (
@@ -249,19 +294,34 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         "relative border shadow-lg transition-all " +
         (isRoot
           ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
-          : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
-        NODE_TONES[nodeData.kind] +
+          : isNextJsFolder
+            ? "flex h-[34px] w-[210px] items-center rounded-md px-2.5 py-1 "
+            : isNextJsModule
+              ? "flex h-[34px] w-[210px] items-center rounded-full px-3 py-1 "
+              : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
+        (isNextJsModule ? nextJsTone : NODE_TONES[nodeData.kind]) +
+        (isNextJsModule ? " opacity-80 hover:opacity-100 " : "") +
         (selected
           ? " z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]"
           : " hover:border-slate-300/70")
       }
     >
-      <div className={isRoot ? "flex flex-col items-center gap-1.5" : "flex min-w-0 items-center gap-2"}>
+      <div className={
+        isRoot
+          ? "flex flex-col items-center gap-1.5"
+          : isNextJsModule
+            ? "flex min-w-0 w-full items-center gap-2"
+            : "flex min-w-0 items-center gap-2"
+      }>
         <span className={
-          "flex shrink-0 items-center justify-center bg-black/25 text-cyan-100 " +
-          (isRoot ? "h-8 w-8 rounded-full" : "h-7 w-7 rounded-md")
+          "flex shrink-0 items-center justify-center " +
+          (isRoot
+            ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
+            : isNextJsModule
+              ? "h-5 w-5 rounded-full bg-black/20 text-current"
+              : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
         }>
-          <Icon size={isRoot ? 17 : 14} />
+          <Icon size={isRoot ? 17 : isNextJsModule ? 12 : 14} />
         </span>
         <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
           {isEditing ? (
@@ -292,12 +352,17 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
                 event.stopPropagation();
                 actions?.onStartRename(id);
               }}
-              className="cursor-text truncate text-xs font-semibold leading-4 text-slate-50"
+              className={
+                "cursor-text truncate " +
+                (isNextJsModule
+                  ? "text-[11px] font-semibold leading-4 text-current"
+                  : "text-xs font-semibold leading-4 text-slate-50")
+              }
             >
               {nodeData.title}
             </p>
           )}
-          {nodeData.subtitle && (
+          {!isNextJsModule && nodeData.subtitle && (
             <p className="mt-0.5 truncate text-[9px] leading-3 text-slate-300/80">
               {nodeData.subtitle}
             </p>
@@ -309,7 +374,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   );
 }
 
-/** SA-WB-ARCHITECTURE-SPINE — keeps the Next.js starter visually anchored without fake wires. */
+/** SA-WB-ARCHITECTURE-SPINE — keeps the root directory visible and connectable at every level. */
 function WhiteboardSpineNode({ data }: NodeProps) {
   const spineData = data as WhiteboardSpineData;
 
@@ -323,7 +388,7 @@ function WhiteboardSpineNode({ data }: NodeProps) {
       {spineData.handles.map((handle) => (
         <Handle
           key={handle.id}
-          type="source"
+          type={handle.type ?? "source"}
           position={handle.side === "left" ? Position.Left : Position.Right}
           id={handle.id}
           style={{
@@ -331,7 +396,9 @@ function WhiteboardSpineNode({ data }: NodeProps) {
             left: handle.side === "left" ? 0 : undefined,
             right: handle.side === "right" ? 0 : undefined,
           }}
-          className="!h-2 !w-2 !border-2 !border-cyan-100 !bg-cyan-400"
+          className={handle.kind === "free"
+            ? "!h-2 !w-2 !border !border-slate-300/70 !bg-slate-400/60 !opacity-70 !pointer-events-auto"
+            : "!h-1 !w-1 !border-0 !bg-transparent !opacity-0 !pointer-events-none"}
         />
       ))}
     </div>
@@ -369,7 +436,7 @@ export function CanvasWorkspace({
       onDrop={onDrop}
     >
       <WhiteboardNodeActionsContext.Provider
-        value={{ editingNodeId, onStartRename, onCommitRename, onCancelRename }}
+        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename }}
       >
         <ReactFlow<WhiteboardFlowNode, Edge>
           nodes={nodes}

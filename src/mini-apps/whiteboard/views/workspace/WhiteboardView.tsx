@@ -19,7 +19,10 @@ import type {
 } from "@xyflow/react";
 
 import { useWhiteboardStore } from "../../features/engines/core-engines/graph-engine/board.store";
-import { createNextJsBoard } from "../../features/node-system/nextjs-board.preset";
+import {
+  createNextJsBoard,
+  syncNextJsSpine,
+} from "../../features/node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardSnapshot,
   WhiteboardFlowNode as FlowNode,
@@ -55,12 +58,16 @@ const OLD_STARTER_NODE_IDS = new Set([
   "features", "features-spine", "auth-feature", "catalog-feature",
   "engines", "engines-spine", "state-engine", "storage-engine",
   "shared", "shared-spine", "shared-components", "shared-types",
+  "starter-src", "starter-public", "starter-app", "starter-components",
+  "starter-views", "starter-features", "starter-shared", "starter-ui",
+  "starter-package", "starter-tsconfig", "starter-next-config",
+  "starter-node-modules",
 ]);
 
 function upgradeSavedNextJsBoard(
   savedBoard: WhiteboardBoardSnapshot | undefined,
 ): WhiteboardBoardSnapshot | undefined {
-  if (!savedBoard || savedBoard.templateVersion === 2) return savedBoard;
+  if (!savedBoard || savedBoard.templateVersion === 3) return savedBoard;
 
   const freshBoard = createNextJsBoard();
   const oldRoot = savedBoard.nodes.find((node) => node.id === "application-root");
@@ -68,16 +75,22 @@ function upgradeSavedNextJsBoard(
     if (node.id !== "application-root" || oldRoot?.type !== "whiteboard") return node;
     return { ...node, data: { ...node.data, title: oldRoot.data.title } };
   });
-  const customNodes = savedBoard.nodes.filter((node) => !OLD_STARTER_NODE_IDS.has(node.id));
+  const customNodes = savedBoard.nodes.filter((node) => {
+    if (OLD_STARTER_NODE_IDS.has(node.id)) return false;
+    return node.type !== "whiteboard" || !node.data.starter;
+  });
+  const customNodeIds = new Set(customNodes.map((node) => node.id));
   const customEdges = savedBoard.edges.filter((edge) =>
-    !OLD_STARTER_NODE_IDS.has(edge.source) && !OLD_STARTER_NODE_IDS.has(edge.target),
+    !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment
+    && customNodeIds.has(edge.source)
+    && customNodeIds.has(edge.target),
   );
 
-  return {
+  return syncNextJsSpine({
     ...freshBoard,
     nodes: [...freshNodes, ...customNodes],
     edges: customEdges,
-  };
+  });
 }
 
 function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
@@ -130,6 +143,16 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     clearBoardHistory();
     setIsReady(true);
   }, [replaceBoards]);
+
+  // Upgrade old saved layouts once; keep custom blocks and their links while attaching them to the root line.
+  useEffect(() => {
+    if (!isReady || mode !== "nextjs") return;
+    const currentBoard = useWhiteboardStore.getState().boards.nextjs;
+    if (currentBoard.templateVersion === 3) return;
+    replaceBoards({
+      nextjs: upgradeSavedNextJsBoard(currentBoard),
+    });
+  }, [isReady, mode, replaceBoards]);
 
   // Fit the board only after the canvas has a real size.
   useEffect(() => {

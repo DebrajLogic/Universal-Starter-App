@@ -33,6 +33,8 @@ export interface WhiteboardNodeData extends Record<string, unknown> {
   description: string;
   kind: WhiteboardNodeKind;
   side?: SpineSide;
+  /** Lets a person keep a hand-picked folder tone when they choose one. */
+  folderTone?: string;
   /** Keeps starter files in the root level of the tree without drawing fake wires. */
   treeParentId?: string;
   /** Marks a block as part of the editable Next.js starter template. */
@@ -43,6 +45,9 @@ export interface SpineHandle {
   id: string;
   side: SpineSide;
   top: number;
+  type?: "source" | "target";
+  /** Free handles let people start or finish a connection anywhere along the root line. */
+  kind?: "attachment" | "free";
 }
 
 export interface WhiteboardSpineData extends Record<string, unknown> {

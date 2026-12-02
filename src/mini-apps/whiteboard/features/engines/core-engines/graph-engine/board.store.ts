@@ -12,7 +12,12 @@ import type {
 import { create } from "zustand";
 import { temporal } from "zundo";
 
-import { createNextJsBoard } from "../../../node-system/nextjs-board.preset";
+import {
+  createNextJsBoard,
+  NEXTJS_MIN_NODE_X,
+  NEXTJS_MIN_NODE_Y,
+  syncNextJsSpine,
+} from "../../../node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -255,10 +260,14 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         });
 
         const nodes = applyNodeChanges(changes, safeNodes);
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine({ ...board, nodes })
+          : { ...board, nodes };
+
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: { ...state.boards[mode], nodes },
+            [mode]: nextBoard,
           },
         }));
       },
@@ -266,11 +275,14 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       updateEdges: (mode, changes) => {
         const board = get().boards[mode];
         const edges = applyEdgeChanges(changes, board.edges);
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine({ ...board, edges })
+          : { ...board, edges };
 
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: { ...state.boards[mode], edges },
+            [mode]: nextBoard,
           },
         }));
       },
@@ -280,7 +292,13 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const node: WhiteboardFlowNode = {
           id,
           type: "whiteboard",
-          position,
+          position: mode === "nextjs"
+            ? {
+                x: Math.max(position.x, NEXTJS_MIN_NODE_X),
+                y: Math.max(position.y, NEXTJS_MIN_NODE_Y),
+              }
+            : position,
+          ...(mode === "nextjs" ? { style: { width: 210, height: 34 } } : {}),
           data: {
             title: createNodeTitle(kind),
             subtitle: "",
@@ -289,19 +307,24 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           },
         };
 
+        const nextBoard = {
+          ...board,
+          nodes: [
+            ...board.nodes.map((existingNode) => ({
+              ...existingNode,
+              selected: false,
+            })),
+            { ...node, selected: true },
+          ],
+        };
+        const syncedBoard = mode === "nextjs"
+          ? syncNextJsSpine(nextBoard)
+          : nextBoard;
+
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: {
-              ...state.boards[mode],
-              nodes: [
-                ...state.boards[mode].nodes.map((existingNode) => ({
-                  ...existingNode,
-                  selected: false,
-                })),
-                { ...node, selected: true },
-              ],
-            },
+            [mode]: syncedBoard,
           },
         }));
 
@@ -320,30 +343,38 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           },
           board.edges,
         );
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine({ ...board, edges })
+          : { ...board, edges };
 
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: { ...state.boards[mode], edges },
+            [mode]: nextBoard,
           },
         }));
       },
 
       updateNodeData: (mode, id, patch) => {
+        const nextBoard = {
+          ...get().boards[mode],
+          nodes: get().boards[mode].nodes.map((node) => {
+            if (node.id !== id || node.type !== "whiteboard") return node;
+
+            return {
+              ...node,
+              data: { ...node.data, ...patch },
+            } as WhiteboardFlowNode;
+          }),
+        };
+        const syncedBoard = mode === "nextjs"
+          ? syncNextJsSpine(nextBoard)
+          : nextBoard;
+
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: {
-              ...state.boards[mode],
-              nodes: state.boards[mode].nodes.map((node) => {
-                if (node.id !== id || node.type !== "whiteboard") return node;
-
-                return {
-                  ...node,
-                  data: { ...node.data, ...patch },
-                } as WhiteboardFlowNode;
-              }),
-            },
+            [mode]: syncedBoard,
           },
         }));
       },
@@ -352,10 +383,15 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const result = createContainerForSelection(get().boards[mode], ids);
         if (!result) return null;
 
+        const nextBoard = { ...get().boards[mode], nodes: result.nodes };
+        const syncedBoard = mode === "nextjs"
+          ? syncNextJsSpine(nextBoard)
+          : nextBoard;
+
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: { ...state.boards[mode], nodes: result.nodes },
+            [mode]: syncedBoard,
           },
         }));
 
@@ -363,15 +399,19 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       },
 
       removeNode: (mode, id) => {
+        const board = get().boards[mode];
+        const nextBoard = {
+          nodes: board.nodes.filter((node) => node.id !== id),
+          edges: board.edges.filter((edge) => edge.source !== id && edge.target !== id),
+        };
+        const syncedBoard = mode === "nextjs"
+          ? syncNextJsSpine(nextBoard)
+          : nextBoard;
+
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: {
-              nodes: state.boards[mode].nodes.filter((node) => node.id !== id),
-              edges: state.boards[mode].edges.filter(
-                (edge) => edge.source !== id && edge.target !== id,
-              ),
-            },
+            [mode]: syncedBoard,
           },
         }));
       },
@@ -380,18 +420,21 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         set((state) => ({
           boards: {
             universal: boards.universal ?? state.boards.universal,
-            nextjs: boards.nextjs ?? state.boards.nextjs,
+            nextjs: syncNextJsSpine(boards.nextjs ?? state.boards.nextjs),
           },
         }));
       },
 
       resetBoard: (mode) => {
         const freshBoard = createInitialBoards()[mode];
+        const nextBoard = mode === "nextjs"
+          ? syncNextJsSpine(freshBoard)
+          : freshBoard;
 
         set((state) => ({
           boards: {
             ...state.boards,
-            [mode]: freshBoard,
+            [mode]: nextBoard,
           },
         }));
       },

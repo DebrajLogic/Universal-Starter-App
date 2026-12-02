@@ -44,11 +44,18 @@ export function buildAsciiTree(
     incoming.add(childId);
   };
 
-  // User-made wires are the only relationships shown as explicit connections.
-  edges
-    .filter((edge) => !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment)
-    .forEach((edge) => addChild(edge.source, edge.target,
-      typeof edge.label === "string" ? edge.label : ""));
+  // Root-line branches appear under the application root; custom wires keep their own links.
+  edges.forEach((edge) => {
+    const isRootBranch = (edge.data as { starterAttachment?: boolean } | undefined)
+      ?.starterAttachment;
+    if (isRootBranch) {
+      addChild("application-root", edge.target);
+      return;
+    }
+
+    addChild(edge.source, edge.target,
+      typeof edge.label === "string" ? edge.label : "");
+  });
 
   // Containers and starter blocks create tree structure without adding visible wires.
   visibleNodes.forEach((node) => {
