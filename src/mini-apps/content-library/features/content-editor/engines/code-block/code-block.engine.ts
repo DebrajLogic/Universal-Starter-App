@@ -37,7 +37,12 @@ export function buildCodeBlockHtml(
     ? ' data-code-autofocus="true"'
     : "";
 
-  const optionHtml = [...CODE_LANGUAGES].map((option) =>
+  const options = [...CODE_LANGUAGES];
+
+  // Keep a saved language visible even when its parser is not in this picker.
+  if (!options.includes(safeLanguage)) options.push(safeLanguage);
+
+  const optionHtml = options.map((option) =>
     '<option value="' + escapeHtml(option) + '"' +
     (option === safeLanguage ? " selected" : "") + ">" +
     escapeHtml(getCodeLanguageLabel(option)) +
