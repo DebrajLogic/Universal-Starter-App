@@ -1,29 +1,18 @@
 "use client";
 
 // =============================================================================
-// RESOURCE EDITOR (Create, preview, and publish useful library resources)
+// RESOURCE EDITOR (Keep the whole writing process on one calm page)
 // =============================================================================
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Eye, Save, Send } from "lucide-react";
-import type {
-  LibraryResource,
-  ResourceType,
-} from "../../../../features/content/content.types";
-import {
-  createResource,
-  updateResource,
-} from "../../../../features/content/content.actions";
+import { ArrowLeft, Check, Eye, Save, Send, Settings2 } from "lucide-react";
+import type { LibraryResource, ResourceType } from "../../../../features/content/content.types";
+import { createResource, updateResource } from "../../../../features/content/content.actions";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
 import { ResourceMarkdown } from "../../../../shared/components/ResourceMarkdown";
 
-type CategoryOption = {
-  id: string;
-  name: string;
-};
-
+type CategoryOption = { id: string; name: string };
 type ResourceRevision = {
   id: string;
   savedAt: string;
@@ -61,6 +50,10 @@ const emptyValues: EditorValues = {
   authorName: "",
 };
 
+// =============================================================================
+// EDITOR VIEW (Put writing first and keep publishing details out of the way)
+// =============================================================================
+
 export function ResourceEditor({
   resource,
   categories,
@@ -72,7 +65,7 @@ export function ResourceEditor({
 }) {
   const router = useRouter();
 
-  // Load the selected resource or start with a clean draft.
+  // Load the selected resource or start with a clean writing page.
   const [values, setValues] = useState<EditorValues>(
     resource
       ? {
@@ -92,20 +85,23 @@ export function ResourceEditor({
       : emptyValues,
   );
 
-  // Keep save feedback close to the buttons that control publishing.
+  // Keep save feedback short and close to the writing actions.
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const draftKey = "index-resource-draft-" + (resource?.id || "new");
 
-  // Recover the last browser draft before autosave starts.
+  // Recover the last browser draft before the safety copy starts.
   useEffect(() => {
     try {
       const savedDraft = window.localStorage.getItem(draftKey);
+
       if (savedDraft) {
         const parsed = JSON.parse(savedDraft) as { values?: EditorValues };
+
         if (parsed.values && typeof parsed.values.title === "string") {
           setValues(parsed.values);
           setDraftRestored(true);
@@ -114,20 +110,26 @@ export function ResourceEditor({
     } catch {
       window.localStorage.removeItem(draftKey);
     }
+
     setDraftLoaded(true);
   }, [draftKey]);
 
   // Keep a local safety copy so a closed tab does not erase fresh writing.
   useEffect(() => {
     if (!draftLoaded) return;
+
     const saveTimer = window.setTimeout(() => {
-      window.localStorage.setItem(draftKey, JSON.stringify({ values, savedAt: new Date().toISOString() }));
+      window.localStorage.setItem(
+        draftKey,
+        JSON.stringify({ values, savedAt: new Date().toISOString() }),
+      );
       setDraftReady(true);
     }, 700);
+
     return () => window.clearTimeout(saveTimer);
   }, [values, draftKey, draftLoaded]);
 
-  // Update one field while keeping the rest of the draft untouched.
+  // Update one setting without moving the writer away from the page.
   function changeField<K extends keyof EditorValues>(
     key: K,
     value: EditorValues[K],
@@ -135,21 +137,21 @@ export function ResourceEditor({
     setValues((current) => ({ ...current, [key]: value }));
   }
 
-  // Save the resource as a draft or make it public in one clear action.
+  // Save the writing as a draft or publish it for readers.
   async function saveResource(isPublished: boolean) {
+    if (values.title.trim().length < 3) {
+      setMessage("Add a title with at least 3 characters before saving.");
+      return;
+    }
+
     setBusy(true);
     setMessage("");
 
-    const category = categories.find(
-      (item) => item.id === values.categoryId,
-    );
+    const category = categories.find((item) => item.id === values.categoryId);
     const payload = {
       ...values,
       categoryName: category?.name || "",
-      tags: values.tags
-        .split(",")
-        .map((tag) => tag.trim())
-        .filter(Boolean),
+      tags: values.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
       readTime: Number(values.readTime),
       isPublished,
     };
@@ -178,321 +180,311 @@ export function ResourceEditor({
     }
   }
 
-  // Keep normal form submission aligned with the draft-save action.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void saveResource(false);
-  }
-
-  // Show the selected topic in the preview before publishing.
-  const selectedCategory = categories.find(
-    (item) => item.id === values.categoryId,
-  );
+  // Show the selected category in the small reader preview.
+  const selectedCategory = categories.find((item) => item.id === values.categoryId);
 
   return (
     <div
-      data-inspector-name="INDEX-ADMIN-RESOURCE-EDITOR"
+      data-inspector-name="INDEX-ADMIN-CONTINUOUS-RESOURCE-STUDIO"
       data-component="ResourceEditor"
-      className="mx-auto max-w-7xl"
+      className="mx-auto max-w-5xl"
     >
       {/* ========================================================================= */}
-      {/* EDITOR HEADER (Make the next step clear before writing begins)             */}
+      {/* STICKY ACTION BAR (Save or publish without leaving the writing page)     */}
       {/* ========================================================================= */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+      <div className="sticky top-0 z-20 -mx-3 mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-color_3 bg-color_1/95 px-3 py-3 backdrop-blur sm:-mx-5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/content_library/admin/content"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-color_5 hover:text-color_4"
+            aria-label="Back to resources"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-color_3 hover:bg-color_2"
           >
-            <ArrowLeft size={15} /> Back to resources
+            <ArrowLeft size={17} />
           </Link>
-          <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-color_6">
-            Studio / Resource editor
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">
-            {resource ? "Edit resource" : "Create a resource"}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-color_5">
-            Shape the story, check the preview, then save a draft or publish it.
-          </p>
-          <p role="status" className="mt-2 text-xs text-color_5">{draftRestored ? "Recovered a draft from this device." : draftReady ? "A safety copy is saved on this device." : "Your writing is saved on this device as you work."}</p>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">
+              {resource ? "Edit resource" : "New resource"}
+            </p>
+            <p role="status" className="text-xs text-color_5">
+              {draftRestored
+                ? "Recovered a draft from this device"
+                : draftReady
+                  ? "Safety copy saved on this device"
+                  : "Changes save on this device as you write"}
+            </p>
+          </div>
         </div>
-        <span className="rounded-full border border-color_3 bg-color_2 px-3 py-2 text-xs font-semibold text-color_5">
-          {resource?.isPublished ? "Published resource" : "Draft workspace"}
-        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void saveResource(false)}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-full border border-color_3 px-3 py-2.5 text-xs font-semibold hover:bg-color_2 disabled:opacity-50 sm:px-4 sm:text-sm"
+          >
+            <Save size={15} />
+            <span className="hidden sm:inline">Save draft</span>
+            <span className="sm:hidden">Save</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void saveResource(true)}
+            disabled={busy}
+            className="inline-flex items-center gap-2 rounded-full bg-color_6 px-3 py-2.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 sm:px-4 sm:text-sm"
+          >
+            <Send size={15} />
+            {busy ? "Saving..." : "Publish"}
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-7">
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-          {/* ========================================================================= */}
-          {/* WRITING FIELDS (Keep every detail in one focused workspace)               */}
-          {/* ========================================================================= */}
-          <div className="min-w-0 space-y-5">
-            <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
-              <div className="mb-5">
-                <h2 className="text-lg font-semibold">Resource details</h2>
-                <p className="mt-1 text-sm text-color_5">
-                  Start with a title readers can understand at a glance.
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <label className="block text-sm font-semibold">
-                  Title
-                  <input
-                    required
-                    minLength={3}
-                    maxLength={160}
-                    value={values.title}
-                    onChange={(event) => changeField("title", event.target.value)}
-                    placeholder="Give this resource a clear title"
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal text-color_4 outline-none focus:border-color_6"
-                  />
-                </label>
-
-                <label className="block text-sm font-semibold">
-                  Short description
-                  <textarea
-                    value={values.description}
-                    onChange={(event) => changeField("description", event.target.value)}
-                    rows={3}
-                    maxLength={500}
-                    placeholder="Tell readers why this resource is worth their time."
-                    className="mt-2 w-full rounded-xl border border-color_3 bg-color_1 p-4 text-sm font-normal leading-6 text-color_4 outline-none focus:border-color_6"
-                  />
-                  <span className="mt-1 block text-right text-xs font-normal text-color_5">
-                    {values.description.length}/500
-                  </span>
-                </label>
-
-                <ResourceBodyEditor
-                  value={values.body}
-                  onChange={(value) => changeField("body", value)}
-                />
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
-              <h2 className="text-lg font-semibold">Organize the resource</h2>
-              <p className="mt-1 text-sm text-color_5">
-                Help readers find it through topics and search.
-              </p>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-semibold">
-                  Resource type
-                  <select
-                    value={values.type}
-                    onChange={(event) => changeField(
-                      "type",
-                      event.target.value as ResourceType,
-                    )}
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm font-normal"
-                  >
-                    <option value="article">Article</option>
-                    <option value="link">Link</option>
-                    <option value="video">Video</option>
-                    <option value="podcast">Podcast</option>
-                    <option value="document">Document</option>
-                    <option value="note">Note</option>
-                    <option value="file">File</option>
-                  </select>
-                </label>
-
-                <label className="block text-sm font-semibold">
-                  Category
-                  <select
-                    value={values.categoryId}
-                    onChange={(event) => changeField("categoryId", event.target.value)}
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm font-normal"
-                  >
-                    <option value="">Uncategorized</option>
-                    {categories.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block text-sm font-semibold sm:col-span-2">
-                  Tags
-                  <input
-                    value={values.tags}
-                    onChange={(event) => changeField("tags", event.target.value)}
-                    placeholder="design, research, tools"
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal outline-none focus:border-color_6"
-                  />
-                  <span className="mt-1 block text-xs font-normal text-color_5">
-                    Separate each tag with a comma.
-                  </span>
-                </label>
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-color_3 bg-color_2 p-5 sm:p-6">
-              <h2 className="text-lg font-semibold">Source and publishing</h2>
-              <p className="mt-1 text-sm text-color_5">
-                Add the original source and the details shown to readers.
-              </p>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-semibold sm:col-span-2">
-                  Original URL
-                  <input
-                    type="url"
-                    value={values.url}
-                    onChange={(event) => changeField("url", event.target.value)}
-                    placeholder="https://"
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal outline-none focus:border-color_6"
-                  />
-                </label>
-
-                <label className="block text-sm font-semibold sm:col-span-2">
-                  Cover image URL
-                  <input
-                    type="url"
-                    value={values.thumbnail}
-                    onChange={(event) => changeField("thumbnail", event.target.value)}
-                    placeholder="https://"
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal outline-none focus:border-color_6"
-                  />
-                </label>
-
-                <label className="block text-sm font-semibold">
-                  Author name
-                  <input
-                    value={values.authorName}
-                    onChange={(event) => changeField("authorName", event.target.value)}
-                    placeholder="Index editors"
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal outline-none focus:border-color_6"
-                  />
-                </label>
-
-                <label className="block text-sm font-semibold">
-                  Reading time (minutes)
-                  <input
-                    type="number"
-                    min="1"
-                    max="240"
-                    value={values.readTime}
-                    onChange={(event) => changeField("readTime", event.target.value)}
-                    className="mt-2 h-12 w-full rounded-xl border border-color_3 bg-color_1 px-4 text-sm font-normal outline-none focus:border-color_6"
-                  />
-                </label>
-
-                <label className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-4 text-sm sm:col-span-2">
-                  <input
-                    type="checkbox"
-                    checked={values.isFeatured}
-                    onChange={(event) => changeField("isFeatured", event.target.checked)}
-                    className="h-4 w-4 accent-current"
-                  />
-                  <span>
-                    <strong className="block">Feature on Explore</strong>
-                    <span className="mt-1 block text-xs text-color_5">
-                      Give this resource a place in the editor's picks.
-                    </span>
-                  </span>
-                </label>
-              </div>
-            </section>
-          </div>
-
-          {/* ========================================================================= */}
-          {/* LIVE PREVIEW (Show how the resource reads before it goes live)            */}
-          {/* ========================================================================= */}
-          <aside className="h-fit space-y-4 xl:sticky xl:top-6">
-            <section className="overflow-hidden rounded-2xl border border-color_3 bg-color_2">
-              <div className="flex items-center gap-2 border-b border-color_3 px-5 py-4">
-                <Eye size={16} className="text-color_6" />
-                <h2 className="text-sm font-semibold">Reader preview</h2>
-              </div>
-              {values.thumbnail && (
-                <img
-                  src={values.thumbnail}
-                  alt=""
-                  className="h-36 w-full object-cover"
-                />
-              )}
-              <div className="p-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-color_6">
-                  {selectedCategory?.name || values.type}
-                </p>
-                <h3 className="mt-2 text-xl font-semibold">
-                  {values.title || "Your resource title"}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-color_5">
-                  {values.description || "Your short description appears here."}
-                </p>
-                <p className="mt-4 text-xs text-color_5">
-                  {values.authorName || "Index editors"} · {values.readTime || "5"} min read
-                </p>
-                <div className="mt-5 max-h-[440px] overflow-y-auto border-t border-color_3 pt-4">
-                  {values.body.trim() ? (
-                    <ResourceMarkdown body={values.body} />
-                  ) : (
-                    <p className="text-sm text-color_5">
-                      Your content preview appears here as you write.
-                    </p>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {resource && revisions.length > 0 && (
-              <section className="rounded-2xl border border-color_3 bg-color_2 p-5">
-                <h2 className="text-sm font-semibold">Version history</h2>
-                <p className="mt-1 text-xs text-color_5">Earlier versions are kept before each update.</p>
-                <div className="mt-3 space-y-3">
-                  {revisions.map((revision) => (
-                    <details key={revision.id} className="border-t border-color_3 pt-3">
-                      <summary className="cursor-pointer text-xs font-semibold">{String(revision.snapshot.title || "Previous version")}</summary>
-                      <p className="mt-1 text-[11px] text-color_5">{revision.savedAt ? new Date(revision.savedAt).toLocaleString() : "Saved earlier"}</p>
-                      <p className="mt-2 text-xs leading-5 text-color_5">{String(revision.snapshot.description || "No description in this version.")}</p>
-                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-color_1 p-3 text-xs leading-5">{String(revision.snapshot.body || "No body content in this version.")}</pre>
-                    </details>
-                  ))}
-                </div>
-              </section>
-            )}
-            <div className="rounded-2xl border border-color_3 bg-color_2 p-5">
-              <p className="text-sm font-semibold">Ready to save?</p>
-              <p className="mt-1 text-xs leading-5 text-color_5">
-                Save a draft to keep working later, or publish it for readers.
-              </p>
-              {message && (
-                <p
-                  role="status"
-                  className="mt-4 rounded-xl border border-color_3 bg-color_1 p-3 text-sm text-color_5"
-                >
-                  {message}
-                </p>
-              )}
-              <div className="mt-4 grid gap-2">
-                <button
-                  type="button"
-                  onClick={() => void saveResource(false)}
-                  disabled={busy}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-color_3 px-4 py-3 text-sm font-semibold hover:bg-color_3 disabled:opacity-50"
-                >
-                  <Save size={16} />
-                  {busy ? "Saving..." : "Save draft"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void saveResource(true)}
-                  disabled={busy}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-color_6 px-4 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-                >
-                  <Send size={16} />
-                  {busy ? "Saving..." : "Publish resource"}
-                </button>
-              </div>
-            </div>
-          </aside>
+      {/* ========================================================================= */}
+      {/* ONE WRITING PAGE (Title, summary, and every content block stay together) */}
+      {/* ========================================================================= */}
+      <main className="overflow-hidden rounded-3xl border border-color_3 bg-color_2 shadow-sm">
+        <div className="px-5 pb-5 pt-7 sm:px-10 sm:pt-10">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_6">
+            INDEX / WRITING STUDIO
+          </p>
+          <input
+            value={values.title}
+            onChange={(event) => changeField("title", event.target.value)}
+            maxLength={160}
+            placeholder="Give your resource a title"
+            aria-label="Resource title"
+            className="mt-5 w-full border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight text-color_4 outline-none placeholder:text-color_5 sm:text-4xl"
+          />
+          <textarea
+            value={values.description}
+            onChange={(event) => changeField("description", event.target.value)}
+            rows={2}
+            maxLength={500}
+            placeholder="Add a short introduction…"
+            aria-label="Short introduction"
+            className="mt-4 w-full resize-none border-0 bg-transparent p-0 text-base leading-7 text-color_5 outline-none placeholder:text-color_5"
+          />
         </div>
-      </form>
+
+        <div className="border-t border-color_3">
+          <ResourceBodyEditor
+            value={values.body}
+            onChange={(body) => changeField("body", body)}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-color_3 px-5 py-4 sm:px-10">
+          <div className="flex items-center gap-2 text-xs text-color_5">
+            <Check size={14} className="text-color_6" />
+            Your writing has a local safety copy
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen((current) => !current)}
+            className="inline-flex items-center gap-2 rounded-full border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_1"
+          >
+            <Eye size={14} />
+            {previewOpen ? "Hide preview" : "Preview article"}
+          </button>
+        </div>
+      </main>
+
+      {/* ========================================================================= */}
+      {/* READER PREVIEW (Check the article without opening another screen)         */}
+      {/* ========================================================================= */}
+      {previewOpen && (
+        <section className="mt-6 rounded-3xl border border-color_3 bg-color_2 p-5 sm:p-10">
+          <p className="text-xs font-semibold uppercase tracking-wide text-color_6">
+            {selectedCategory?.name || values.type}
+          </p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight">
+            {values.title || "Your resource title"}
+          </h2>
+          <p className="mt-3 text-base leading-7 text-color_5">
+            {values.description}
+          </p>
+          {values.thumbnail && (
+            <img
+              src={values.thumbnail}
+              alt=""
+              className="mt-7 max-h-96 w-full rounded-2xl object-cover"
+            />
+          )}
+          <div className="mx-auto mt-8 max-w-3xl">
+            {values.body.trim() ? (
+              <ResourceMarkdown body={values.body} />
+            ) : (
+              <p className="text-sm text-color_5">
+                Your article preview appears here as you write.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ========================================================================= */}
+      {/* PUBLISHING DETAILS (Keep admin settings available but out of the way)     */}
+      {/* ========================================================================= */}
+      <details className="mt-6 rounded-2xl border border-color_3 bg-color_2">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+          <span className="flex items-center gap-3">
+            <Settings2 size={17} className="text-color_6" />
+            <span>
+              <strong className="block text-sm">Publishing details</strong>
+              <span className="mt-1 block text-xs text-color_5">
+                Category, tags, cover image, author, and other settings
+              </span>
+            </span>
+          </span>
+          <span className="text-xs text-color_5">Optional</span>
+        </summary>
+        <div className="grid gap-4 border-t border-color_3 p-5 sm:grid-cols-2">
+          <label className="text-sm font-medium">
+            Resource type
+            <select
+              value={values.type}
+              onChange={(event) =>
+                changeField("type", event.target.value as ResourceType)
+              }
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            >
+              <option value="article">Article</option>
+              <option value="link">Link</option>
+              <option value="video">Video</option>
+              <option value="podcast">Podcast</option>
+              <option value="document">Document</option>
+              <option value="note">Note</option>
+              <option value="file">File</option>
+            </select>
+          </label>
+
+          <label className="text-sm font-medium">
+            Category
+            <select
+              value={values.categoryId}
+              onChange={(event) => changeField("categoryId", event.target.value)}
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            >
+              <option value="">Uncategorized</option>
+              {categories.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-sm font-medium sm:col-span-2">
+            Tags
+            <input
+              value={values.tags}
+              onChange={(event) => changeField("tags", event.target.value)}
+              placeholder="design, research, tools"
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            />
+          </label>
+
+          <label className="text-sm font-medium sm:col-span-2">
+            Original source URL
+            <input
+              type="url"
+              value={values.url}
+              onChange={(event) => changeField("url", event.target.value)}
+              placeholder="https://"
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            />
+          </label>
+
+          <label className="text-sm font-medium sm:col-span-2">
+            Cover image URL
+            <input
+              type="url"
+              value={values.thumbnail}
+              onChange={(event) => changeField("thumbnail", event.target.value)}
+              placeholder="Paste an image address"
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            />
+          </label>
+
+          <label className="text-sm font-medium">
+            Author
+            <input
+              value={values.authorName}
+              onChange={(event) => changeField("authorName", event.target.value)}
+              placeholder="Index editors"
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            />
+          </label>
+
+          <label className="text-sm font-medium">
+            Reading time (minutes)
+            <input
+              type="number"
+              min="1"
+              max="240"
+              value={values.readTime}
+              onChange={(event) => changeField("readTime", event.target.value)}
+              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+            />
+          </label>
+
+          <label className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_1 p-4 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              checked={values.isFeatured}
+              onChange={(event) => changeField("isFeatured", event.target.checked)}
+              className="h-4 w-4 accent-current"
+            />
+            <span>
+              <strong className="block">Feature on Explore</strong>
+              <span className="mt-1 block text-xs text-color_5">
+                Give this resource a place in the editor's picks.
+              </span>
+            </span>
+          </label>
+        </div>
+      </details>
+
+      {/* ========================================================================= */}
+      {/* VERSION HISTORY (Keep earlier writing available for a careful review)    */}
+      {/* ========================================================================= */}
+      {resource && revisions.length > 0 && (
+        <details className="mt-4 rounded-2xl border border-color_3 bg-color_2">
+          <summary className="cursor-pointer px-5 py-4 text-sm font-semibold">
+            Version history ({revisions.length})
+          </summary>
+          <div className="space-y-3 border-t border-color_3 p-5">
+            {revisions.map((revision) => (
+              <details key={revision.id} className="rounded-xl border border-color_3 p-4">
+                <summary className="cursor-pointer text-sm font-semibold">
+                  {String(revision.snapshot.title || "Previous version")}
+                </summary>
+                <p className="mt-2 text-xs text-color_5">
+                  {revision.savedAt
+                    ? new Date(revision.savedAt).toLocaleString()
+                    : "Saved earlier"}
+                </p>
+                <p className="mt-2 text-sm leading-6 text-color_5">
+                  {String(revision.snapshot.description || "")}
+                </p>
+                <pre className="mt-3 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-color_1 p-3 text-xs leading-5">
+                  {String(revision.snapshot.body || "No body content in this version.")}
+                </pre>
+              </details>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SAVE FEEDBACK (Show the result without interrupting the writing flow)    */}
+      {/* ========================================================================= */}
+      {message && (
+        <p
+          role="status"
+          className="mt-4 rounded-xl border border-color_3 bg-color_2 p-3 text-sm text-color_5"
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 }
