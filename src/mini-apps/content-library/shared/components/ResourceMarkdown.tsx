@@ -47,6 +47,14 @@ export function getResourceHeadings(body: string): ResourceHeading[] {
   });
 }
 
+// Accept web images and the compressed images saved inside a resource.
+function isSafeResourceImageSource(source: string): boolean {
+  return (
+    /^https?:\/\//i.test(source) ||
+    /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(source)
+  );
+}
+
 // Render safe inline Markdown without allowing pasted HTML to run.
 function renderInlineText(value: string): ReactNode[] {
   const parts = value.split(
@@ -57,6 +65,10 @@ function renderInlineText(value: string): ReactNode[] {
     const image = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
 
     if (image) {
+      if (!isSafeResourceImageSource(image[2])) {
+        return <span key={index}>[Image link unavailable]</span>;
+      }
+
       return (
         <img
           key={index}
@@ -170,6 +182,15 @@ function ResourceImage({
 }) {
   // Keep a useful link when an external image host blocks the image.
   const [failed, setFailed] = useState(false);
+
+  // Do not render image sources that could run active content.
+  if (!isSafeResourceImageSource(source)) {
+    return (
+      <span className="my-5 block text-sm text-color_5">
+        Image link unavailable.
+      </span>
+    );
+  }
 
   if (failed) {
     return (
