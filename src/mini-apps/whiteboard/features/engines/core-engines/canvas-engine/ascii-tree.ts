@@ -49,7 +49,11 @@ export function buildAsciiTree(
     const isRootBranch = (edge.data as { starterAttachment?: boolean } | undefined)
       ?.starterAttachment;
     if (isRootBranch) {
-      addChild("application-root", edge.target);
+      const child = nodesById.get(edge.target);
+      const childData = child?.type === "whiteboard" ? child.data : undefined;
+      if (!childData?.treeParentId || childData.treeParentId === "application-root") {
+        addChild("application-root", edge.target);
+      }
       return;
     }
 

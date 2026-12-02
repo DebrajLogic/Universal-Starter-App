@@ -67,7 +67,7 @@ const OLD_STARTER_NODE_IDS = new Set([
 function upgradeSavedNextJsBoard(
   savedBoard: WhiteboardBoardSnapshot | undefined,
 ): WhiteboardBoardSnapshot | undefined {
-  if (!savedBoard || savedBoard.templateVersion === 3) return savedBoard;
+  if (!savedBoard || savedBoard.templateVersion === 4) return savedBoard;
 
   const freshBoard = createNextJsBoard();
   const oldRoot = savedBoard.nodes.find((node) => node.id === "application-root");
@@ -110,6 +110,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const connectNodes = useWhiteboardStore((state) => state.connectNodes);
   const updateNodeData = useWhiteboardStore((state) => state.updateNodeData);
   const groupSelectedNodes = useWhiteboardStore((state) => state.groupSelectedNodes);
+  const pushNextJsLaneNeighbors = useWhiteboardStore((state) => state.pushNextJsLaneNeighbors);
+  const finishNextJsNodeDrag = useWhiteboardStore((state) => state.finishNextJsNodeDrag);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
   const selectedNodeIds = useMemo(() => {
@@ -148,7 +150,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   useEffect(() => {
     if (!isReady || mode !== "nextjs") return;
     const currentBoard = useWhiteboardStore.getState().boards.nextjs;
-    if (currentBoard.templateVersion === 3) return;
+    if (currentBoard.templateVersion === 4) return;
     replaceBoards({
       nextjs: upgradeSavedNextJsBoard(currentBoard),
     });
@@ -221,6 +223,16 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     (connection: Connection) => connectNodes(mode, connection),
     [connectNodes, mode],
   );
+
+  // A long press turns the dragged block into a soft pusher for its lane neighbors.
+  const onLongPressNodeDrag = useCallback((node: FlowNode) => {
+    if (mode === "nextjs") pushNextJsLaneNeighbors(node.id);
+  }, [mode, pushNextJsLaneNeighbors]);
+
+  // A normal drop stays free; only overlapping siblings move out of the way.
+  const onNodeDragStop = useCallback((node: FlowNode) => {
+    if (mode === "nextjs") finishNextJsNodeDrag(node.id);
+  }, [finishNextJsNodeDrag, mode]);
 
   const placeBlock = useCallback((
     kind: WhiteboardNodeKind,
@@ -309,6 +321,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         onPaneClick={onPaneClick}
         onDragOver={onCanvasDragOver}
         onDrop={onCanvasDrop}
+        onLongPressNodeDrag={onLongPressNodeDrag}
+        onNodeDragStop={onNodeDragStop}
       />
 
       <TopToolbar

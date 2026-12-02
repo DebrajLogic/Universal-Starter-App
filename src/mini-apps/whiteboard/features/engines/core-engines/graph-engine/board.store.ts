@@ -17,6 +17,9 @@ import {
   NEXTJS_MIN_NODE_X,
   NEXTJS_MIN_NODE_Y,
   syncNextJsSpine,
+  getDepthColumnX,
+  snapToDepthColumn,
+  NEXTJS_ROOT_ID,
 } from "../../../node-system/nextjs-board.preset";
 import type {
   WhiteboardBoardCollection,
@@ -60,6 +63,10 @@ interface WhiteboardStore {
   removeNode: (mode: WhiteboardMode, id: string) => void;
   replaceBoards: (boards: Partial<WhiteboardBoardCollection>) => void;
   resetBoard: (mode: WhiteboardMode) => void;
+  /** Pushes nearby siblings away while a long-press drag moves through a lane. */
+  pushNextJsLaneNeighbors: (id: string) => void;
+  /** Saves the final depth and optional folder parent after a block is dropped. */
+  finishNextJsNodeDrag: (id: string) => void;
 }
 
 function createNodeTitle(kind: WhiteboardNodeKind): string {
@@ -221,6 +228,64 @@ function createContainerForSelection(
     .concat(container, movedNodes);
 
   return { nodes: sortParentsBeforeChildren(nextNodes), id };
+}
+
+function pushLaneNeighbors(
+  board: WhiteboardBoardSnapshot,
+  draggedId: string,
+): WhiteboardBoardSnapshot {
+  const dragged = board.nodes.find(
+    (node) => node.id === draggedId && node.type === "whiteboard",
+  );
+  if (!dragged || dragged.data.kind === "root") return board;
+
+  const draggedDepth = dragged.data.depth ?? snapToDepthColumn(dragged.position.x).depth;
+  const parentKey = dragged.data.treeParentId ?? NEXTJS_ROOT_ID;
+  const gap = 14;
+  const getHeight = (node: WhiteboardFlowNode) => getNodeSize(node).height;
+  const siblings = board.nodes.filter((node) =>
+    node.type === "whiteboard"
+    && node.id !== draggedId
+    && node.data.kind !== "root"
+    && !node.parentId
+    && (node.data.depth ?? 1) === draggedDepth
+    && (node.data.treeParentId ?? NEXTJS_ROOT_ID) === parentKey,
+  );
+  const above = siblings
+    .filter((node) => node.position.y < dragged.position.y)
+    .sort((a, b) => b.position.y - a.position.y);
+  const below = siblings
+    .filter((node) => node.position.y >= dragged.position.y)
+    .sort((a, b) => a.position.y - b.position.y);
+  const nextYById = new Map<string, number>();
+
+  // Make room above the dragged block without changing the order of its neighbors.
+  let upperEdge = dragged.position.y - gap;
+  above.forEach((node) => {
+    const nextY = Math.min(node.position.y, upperEdge - getHeight(node));
+    if (nextY !== node.position.y) nextYById.set(node.id, nextY);
+    upperEdge = nextY - gap;
+  });
+
+  // Make room below it; each block only moves when the gap is too small.
+  let lowerEdge = dragged.position.y + getHeight(dragged) + gap;
+  below.forEach((node) => {
+    const nextY = Math.max(node.position.y, lowerEdge);
+    if (nextY !== node.position.y) nextYById.set(node.id, nextY);
+    lowerEdge = nextY + getHeight(node) + gap;
+  });
+
+  if (nextYById.size === 0) return board;
+
+  return {
+    ...board,
+    nodes: board.nodes.map((node) => {
+      const nextY = nextYById.get(node.id);
+      return nextY === undefined
+        ? node
+        : { ...node, position: { ...node.position, y: nextY } };
+    }),
+  };
 }
 
 export const useWhiteboardStore = create<WhiteboardStore>()(
@@ -422,6 +487,108 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           boards: {
             universal: boards.universal ?? state.boards.universal,
             nextjs: syncNextJsSpine(boards.nextjs ?? state.boards.nextjs),
+          },
+        }));
+      },
+
+      pushNextJsLaneNeighbors: (id) => {
+        const board = get().boards.nextjs;
+        const nextBoard = syncNextJsSpine(pushLaneNeighbors(board, id));
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            nextjs: nextBoard,
+          },
+        }));
+      },
+
+      finishNextJsNodeDrag: (id) => {
+        const board = get().boards.nextjs;
+        const dragged = board.nodes.find(
+          (node) => node.id === id && node.type === "whiteboard",
+        );
+        if (!dragged || dragged.data.kind === "root") return;
+
+        const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+        const draggedSize = getNodeSize(dragged);
+        const draggedCenterY = dragged.position.y + draggedSize.height / 2;
+        const draggedX = getAbsolutePosition(dragged, nodesById).x;
+        const folderCandidates = board.nodes.filter((candidate) => {
+          if (
+            candidate.type !== "whiteboard"
+            || candidate.id === id
+            || candidate.data.kind !== "folder"
+          ) return false;
+
+          // A folder can own a child when the drop lands beside its bar on the same row.
+          let ancestorId = candidate.data.treeParentId;
+          const visited = new Set<string>();
+          while (ancestorId && !visited.has(ancestorId)) {
+            if (ancestorId === id) return false;
+            visited.add(ancestorId);
+            ancestorId = nodesById.get(ancestorId)?.type === "whiteboard"
+              ? (nodesById.get(ancestorId) as Extract<WhiteboardFlowNode, { type: "whiteboard" }>).data.treeParentId
+              : undefined;
+          }
+
+          const folderPosition = getAbsolutePosition(candidate, nodesById);
+          const folderSize = getNodeSize(candidate);
+          const verticalHit = Math.abs(
+            draggedCenterY - (folderPosition.y + folderSize.height / 2),
+          ) <= folderSize.height / 2 + 30;
+          const horizontalHit = draggedX >= folderPosition.x - 24
+            && draggedX <= folderPosition.x + folderSize.width + 190;
+          return verticalHit && horizontalHit;
+        }).sort((a, b) => {
+          const aPosition = getAbsolutePosition(a, nodesById);
+          const bPosition = getAbsolutePosition(b, nodesById);
+          return Math.abs(draggedCenterY - aPosition.y) - Math.abs(draggedCenterY - bPosition.y);
+        });
+
+        const parentFolder = folderCandidates[0];
+        const nextNodes = board.nodes.map((node) => {
+          if (node.id !== id || node.type !== "whiteboard") return node;
+
+          if (parentFolder && parentFolder.type === "whiteboard") {
+            const depth = (parentFolder.data.depth ?? snapToDepthColumn(parentFolder.position.x).depth) + 1;
+            return {
+              ...node,
+              position: {
+                ...node.position,
+                x: node.parentId ? node.position.x : getDepthColumnX(depth),
+              },
+              data: {
+                ...node.data,
+                treeParentId: parentFolder.id,
+                depth,
+              },
+            };
+          }
+
+          const snap = snapToDepthColumn(draggedX);
+          return {
+            ...node,
+            position: {
+              ...node.position,
+              x: node.parentId ? node.position.x : Math.max(NEXTJS_MIN_NODE_X, snap.x),
+            },
+            data: {
+              ...node.data,
+              treeParentId: NEXTJS_ROOT_ID,
+              depth: snap.depth,
+            },
+          };
+        });
+
+        const nextBoard = syncNextJsSpine(pushLaneNeighbors({
+          ...board,
+          nodes: nextNodes,
+        }, id));
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            nextjs: nextBoard,
           },
         }));
       },

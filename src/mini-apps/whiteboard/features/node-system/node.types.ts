@@ -33,6 +33,8 @@ export interface WhiteboardNodeData extends Record<string, unknown> {
   description: string;
   kind: WhiteboardNodeKind;
   side?: SpineSide;
+  /** Stores the node's current Next.js folder depth for lane alignment and tree output. */
+  depth?: number;
   /** Lets a person keep a hand-picked folder tone when they choose one. */
   folderTone?: string;
   /** Keeps starter files listed under the application root in the tree preview. */

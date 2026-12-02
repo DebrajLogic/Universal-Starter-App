@@ -1,7 +1,7 @@
 // ============================================================================
-// SA-NEXTJS-WHITEBOARD-STARTER-TEMPLATE
-// Gives every project item a clear branch from one vertical root directory.
-// A gentle rightward layout keeps the file map readable as it grows.
+// SA-NEXTJS-WHITEBOARD-DEPTH-SYSTEM
+// Keeps every file on the root's right and gives each folder depth its own lane.
+// Gentle snapping makes deep project trees easy to scan without locking vertical placement.
 // ============================================================================
 import type { Edge } from "@xyflow/react";
 import type {
@@ -16,7 +16,15 @@ export const NEXTJS_ROOT_ID = "application-root";
 export const NEXTJS_SPINE_X = 796;
 export const NEXTJS_SPINE_Y = 160;
 export const NEXTJS_MIN_NODE_X = 1000;
-const NEXTJS_MIN_NODE_Y = 220;
+export const NEXTJS_MIN_NODE_Y = 220;
+
+// Each lane is wide enough for a compact module pill and a little breathing room.
+export const NEXTJS_DEPTH_LANE_BASE_X = 700;
+export const NEXTJS_DEPTH_LANE_STEP = 280;
+export const NEXTJS_DEPTH_LANE_WIDTH = 260;
+export const NEXTJS_DEPTH_ONE_NODE_X = 1000;
+export const NEXTJS_DEPTH_SNAP_DISTANCE = 92;
+
 const NEXTJS_NODE_WIDTH = 210;
 const NEXTJS_NODE_HEIGHT = 34;
 const DEFAULT_SPINE_HEIGHT = 1010;
@@ -30,7 +38,33 @@ interface StarterBlock {
   row: number;
 }
 
-// These familiar project folders get a tone; unknown folder names stay neutral.
+/** SA-WB-SNAP-TO-DEPTH-COLUMN — gently pulls a block into the nearest depth lane. */
+export function snapToDepthColumn(x: number): {
+  x: number;
+  depth: number;
+  snapped: boolean;
+} {
+  const depth = Math.max(
+    1,
+    Math.round((x - NEXTJS_DEPTH_ONE_NODE_X) / NEXTJS_DEPTH_LANE_STEP) + 1,
+  );
+  const laneX = getDepthColumnX(depth);
+  const snapped = Math.abs(x - laneX) <= NEXTJS_DEPTH_SNAP_DISTANCE;
+
+  return {
+    x: snapped ? laneX : x,
+    depth,
+    snapped,
+  };
+}
+
+/** Gives nested folders a stable horizontal home even when the parent moves. */
+export function getDepthColumnX(depth: number): number {
+  const safeDepth = Math.max(1, Math.floor(depth));
+  return NEXTJS_DEPTH_ONE_NODE_X + (safeDepth - 1) * NEXTJS_DEPTH_LANE_STEP;
+}
+
+// These familiar root folders make the starter map feel like a real Next.js project.
 const STARTER_BLOCKS: StarterBlock[] = [
   { id: "starter-src", title: "src/", subtitle: "App source code", kind: "folder", row: 0 },
   { id: "starter-public", title: "public/", subtitle: "Static files", kind: "folder", row: 1 },
@@ -62,16 +96,18 @@ function createStarterCard(block: StarterBlock): WhiteboardFlowNode {
       kind: block.kind,
       starter: true,
       treeParentId: NEXTJS_ROOT_ID,
+      depth: 1,
     },
     draggable: true,
     deletable: true,
   };
 }
 
-function getAbsoluteY(
+function getAbsolutePosition(
   node: WhiteboardFlowNode,
   nodesById: Map<string, WhiteboardFlowNode>,
-): number {
+): { x: number; y: number } {
+  let x = node.position.x;
   let y = node.position.y;
   let parentId = node.parentId;
   const visited = new Set<string>();
@@ -80,18 +116,60 @@ function getAbsoluteY(
     visited.add(parentId);
     const parent = nodesById.get(parentId);
     if (!parent) break;
+    x += parent.position.x;
     y += parent.position.y;
     parentId = parent.parentId;
   }
 
-  return y;
+  return { x, y };
+}
+
+function getAbsoluteY(
+  node: WhiteboardFlowNode,
+  nodesById: Map<string, WhiteboardFlowNode>,
+): number {
+  return getAbsolutePosition(node, nodesById).y;
 }
 
 function getNodeHeight(node: WhiteboardFlowNode): number {
   return node.height ?? (Number(node.style?.height) || NEXTJS_NODE_HEIGHT);
 }
 
-/** SA-WB-NEXTJS-SPINE-SYNC — keeps every project block wired to the vertical root line. */
+function getTreeDepth(
+  node: WhiteboardFlowNode,
+  nodesById: Map<string, WhiteboardFlowNode>,
+  visited = new Set<string>(),
+): number {
+  if (node.id === NEXTJS_ROOT_ID || node.type === "spine") return 0;
+  if (visited.has(node.id)) return 1;
+  visited.add(node.id);
+
+  if (node.type === "whiteboard") {
+    const parentId = node.data.treeParentId;
+    const parent = parentId ? nodesById.get(parentId) : undefined;
+    if (
+      parent
+      && parent.id !== NEXTJS_ROOT_ID
+      && parent.type === "whiteboard"
+      && parent.data.kind === "folder"
+    ) {
+      return getTreeDepth(parent, nodesById, visited) + 1;
+    }
+
+    if (node.parentId) {
+      const flowParent = nodesById.get(node.parentId);
+      if (flowParent && flowParent.id !== NEXTJS_ROOT_ID) {
+        return getTreeDepth(flowParent, nodesById, visited) + 1;
+      }
+    }
+
+    return snapToDepthColumn(getAbsolutePosition(node, nodesById).x).depth;
+  }
+
+  return 0;
+}
+
+/** SA-WB-NEXTJS-SPINE-SYNC — keeps every block attached while depth lanes change. */
 export function syncNextJsSpine(
   snapshot: WhiteboardBoardSnapshot,
 ): WhiteboardBoardSnapshot {
@@ -100,19 +178,35 @@ export function syncNextJsSpine(
   );
   if (!originalSpine || originalSpine.type !== "spine") return snapshot;
 
-  // Keep top-level project blocks on the right; nested blocks stay inside their group.
+  const originalNodesById = new Map(snapshot.nodes.map((node) => [node.id, node]));
   const positionedNodes = snapshot.nodes.map((node) => {
-    if (
-      node.type !== "whiteboard"
-      || node.id === NEXTJS_ROOT_ID
-      || node.parentId
-    ) return node;
+    if (node.type !== "whiteboard" || node.id === NEXTJS_ROOT_ID) return node;
+
+    const depth = getTreeDepth(node, originalNodesById);
+    const treeParentId = node.data.treeParentId;
+    const treeParent = treeParentId ? originalNodesById.get(treeParentId) : undefined;
+    const isNestedInFolder = Boolean(
+      treeParent
+      && treeParent.id !== NEXTJS_ROOT_ID
+      && treeParent.type === "whiteboard"
+      && treeParent.data.kind === "folder",
+    );
+    const snap = snapToDepthColumn(getAbsolutePosition(node, originalNodesById).x);
+    const nextX = node.parentId
+      ? node.position.x
+      : isNestedInFolder
+        ? getDepthColumnX(depth)
+        : Math.max(NEXTJS_MIN_NODE_X, snap.x);
 
     return {
       ...node,
       position: {
-        x: Math.max(node.position.x, NEXTJS_MIN_NODE_X),
+        x: nextX,
         y: Math.max(node.position.y, NEXTJS_MIN_NODE_Y),
+      },
+      data: {
+        ...node.data,
+        depth,
       },
     };
   });
@@ -143,7 +237,7 @@ export function syncNextJsSpine(
     };
   });
 
-  // Small, paired handles make any point on the line a valid connection point.
+  // Separate source and target handles make the whole vertical line easy to grab.
   const freeHandles: WhiteboardSpineData["handles"] = [];
   const freeHandleCount = Math.max(2, Math.floor(spineHeight / FREE_HANDLE_SPACING));
   for (let index = 1; index < freeHandleCount; index += 1) {
@@ -200,7 +294,7 @@ export function syncNextJsSpine(
     ...snapshot,
     nodes: nextNodes,
     edges: [...userEdges, ...attachmentEdges],
-    templateVersion: 3,
+    templateVersion: 4,
   };
 }
 
@@ -216,6 +310,7 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
         subtitle: "Rename your project",
         description: "",
         kind: "root",
+        depth: 0,
       },
       draggable: false,
       deletable: false,
@@ -241,6 +336,6 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
   return syncNextJsSpine({
     nodes,
     edges: [],
-    templateVersion: 3,
+    templateVersion: 4,
   });
 }

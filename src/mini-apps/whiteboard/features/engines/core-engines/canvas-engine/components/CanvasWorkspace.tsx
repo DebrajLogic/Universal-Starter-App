@@ -13,6 +13,7 @@ import {
   Panel,
   Position,
   ReactFlow,
+  useViewport,
 } from "@xyflow/react";
 import type {
   Connection,
@@ -29,7 +30,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, DragEvent, MouseEvent } from "react";
+import type { CSSProperties, DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   Braces,
   Code2,
@@ -51,6 +52,11 @@ import type {
   WhiteboardSpineData,
 } from "../../../../node-system/node.types";
 import type { WhiteboardTool } from "./TopToolbar";
+import {
+  NEXTJS_DEPTH_LANE_BASE_X,
+  NEXTJS_DEPTH_LANE_STEP,
+  NEXTJS_DEPTH_LANE_WIDTH,
+} from "../../../../node-system/nextjs-board.preset";
 
 interface CanvasWorkspaceProps {
   mode: WhiteboardMode;
@@ -68,6 +74,8 @@ interface CanvasWorkspaceProps {
   onPaneClick: (event: MouseEvent) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
+  onLongPressNodeDrag: (node: WhiteboardFlowNode) => void;
+  onNodeDragStop: (node: WhiteboardFlowNode) => void;
 }
 
 const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
@@ -413,6 +421,70 @@ function WhiteboardSpineNode({ data }: NodeProps) {
   );
 }
 
+const DEPTH_LANE_LABELS = [
+  "Root",
+  "App / Features / Shared",
+  "Route / Domain",
+  "Sub-folder",
+  "Leaf Files",
+];
+
+/** SA-WB-MAGNETIC-DEPTH-SWIMLANES — shows the depth columns behind the live canvas. */
+function DepthSwimlanes({ nodes }: { nodes: WhiteboardFlowNode[] }) {
+  const viewport = useViewport();
+  const maxDepth = Math.max(
+    4,
+    ...nodes
+      .filter((node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+        node.type === "whiteboard" && node.data.kind !== "root",
+      )
+      .map((node) => node.data.depth ?? 1),
+  );
+
+  return (
+    <Panel
+      position="top-left"
+      className="!pointer-events-none !z-0 !m-0 !h-full !w-full !max-w-none"
+      style={{ zIndex: 0 }}
+    >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {Array.from({ length: maxDepth + 1 }, (_, depth) => {
+          const laneLeft = NEXTJS_DEPTH_LANE_BASE_X + depth * NEXTJS_DEPTH_LANE_STEP;
+          const label = depth <= 4
+            ? DEPTH_LANE_LABELS[depth]
+            : "Nested";
+          const screenLeft = viewport.x + laneLeft * viewport.zoom;
+          const screenWidth = NEXTJS_DEPTH_LANE_WIDTH * viewport.zoom;
+
+          return (
+            <div
+              key={depth}
+              data-component-id={"SA-WB-DEPTH-LANE-" + depth}
+              data-inspector-name={"Depth " + depth + " swimlane"}
+              className="absolute bottom-0 top-0 border-x border-white/[0.035]"
+              style={{
+                left: screenLeft,
+                width: screenWidth,
+                background: depth === 0
+                  ? "rgba(34,211,238,0.035)"
+                  : depth % 2 === 0
+                    ? "rgba(148,163,184,0.018)"
+                    : "rgba(148,163,184,0.032)",
+              }}
+            >
+              <div className="absolute left-2 top-3 max-w-[calc(100%-16px)] truncate rounded-md border border-white/[0.06] bg-slate-950/55 px-2 py-1 text-[9px] font-medium text-slate-500 backdrop-blur-sm">
+                <span className="text-slate-300/70">Depth {depth}</span>
+                <span className="mx-1 text-slate-700">·</span>
+                {label}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
 const NODE_TYPES: NodeTypes = {
   whiteboard: WhiteboardFlowNode,
   spine: WhiteboardSpineNode,
@@ -434,7 +506,45 @@ export function CanvasWorkspace({
   onPaneClick,
   onDragOver,
   onDrop,
+  onLongPressNodeDrag,
+  onNodeDragStop,
 }: CanvasWorkspaceProps) {
+  const pointerDownRef = useRef<{ nodeId: string; startedAt: number } | null>(null);
+  const longPressNodeIdRef = useRef<string | null>(null);
+  const lastPushedYRef = useRef<number | null>(null);
+
+  const handlePointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    const nodeElement = target?.closest<HTMLElement>(".react-flow__node");
+    const nodeId = nodeElement?.dataset.id;
+    pointerDownRef.current = nodeId
+      ? { nodeId, startedAt: Date.now() }
+      : null;
+  };
+
+  const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
+    const pointerDown = pointerDownRef.current;
+    const isLongPress = pointerDown?.nodeId === node.id
+      && Date.now() - pointerDown.startedAt >= 450;
+    longPressNodeIdRef.current = isLongPress ? node.id : null;
+    lastPushedYRef.current = node.position.y;
+  };
+
+  const handleNodeDrag = (_event: unknown, node: WhiteboardFlowNode) => {
+    if (longPressNodeIdRef.current !== node.id) return;
+    const lastY = lastPushedYRef.current;
+    if (lastY !== null && Math.abs(node.position.y - lastY) < 7) return;
+    lastPushedYRef.current = node.position.y;
+    onLongPressNodeDrag(node);
+  };
+
+  const handleNodeDragStop = (_event: unknown, node: WhiteboardFlowNode) => {
+    onNodeDragStop(node);
+    longPressNodeIdRef.current = null;
+    lastPushedYRef.current = null;
+    pointerDownRef.current = null;
+  };
+
   return (
     <div
       data-component-id="SA-WB-CANVAS-WORKSPACE"
@@ -442,6 +552,7 @@ export function CanvasWorkspace({
       className="whiteboard-flow-shell"
       onDragOver={onDragOver}
       onDrop={onDrop}
+      onPointerDownCapture={handlePointerDownCapture}
     >
       <WhiteboardNodeActionsContext.Provider
         value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename }}
@@ -454,6 +565,9 @@ export function CanvasWorkspace({
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
           onPaneClick={onPaneClick}
+          onNodeDragStart={handleNodeDragStart}
+          onNodeDrag={handleNodeDrag}
+          onNodeDragStop={handleNodeDragStop}
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
@@ -476,6 +590,7 @@ export function CanvasWorkspace({
           connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
           className={"whiteboard-flow whiteboard-flow--" + activeTool}
         >
+          {mode === "nextjs" && <DepthSwimlanes nodes={nodes} />}
           <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
           {mode === "universal" && nodes.length === 0 && !selectedKind && (
             <Panel position="top-center" className="pointer-events-none mt-20">
