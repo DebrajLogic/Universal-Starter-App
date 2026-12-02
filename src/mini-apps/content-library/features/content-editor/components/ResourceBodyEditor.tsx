@@ -473,6 +473,7 @@ export function ResourceBodyEditor({
       return;
     }
 
+    rememberSelection();
     range.deleteContents();
     const fragment = range.createContextualFragment(html);
     const lastNode = fragment.lastChild;
@@ -549,6 +550,7 @@ export function ResourceBodyEditor({
   // Apply a familiar writing action without losing the selected words.
   function runCommand(command: string, commandValue?: string) {
     restoreSavedSelection();
+    rememberSelection();
     document.execCommand(command, false, commandValue);
     rememberSelection();
     syncValue();
@@ -564,6 +566,7 @@ export function ResourceBodyEditor({
     if (!editor || !range || range.collapsed ||
         !editor.contains(range.commonAncestorContainer)) return false;
 
+    rememberSelection();
     wrapper.appendChild(range.extractContents());
     range.insertNode(wrapper);
 
@@ -607,6 +610,7 @@ export function ResourceBodyEditor({
       return;
     }
 
+    rememberSelection();
     const selectedContent = document.createElement("div");
     selectedContent.appendChild(range.extractContents());
 
@@ -654,6 +658,7 @@ export function ResourceBodyEditor({
   // Restore normal text while keeping the words and any original rich styling.
   function removeCodeFormatting() {
     restoreSavedSelection();
+    rememberSelection();
 
     const range = savedRangeRef.current;
     const node = range?.startContainer;
@@ -801,6 +806,7 @@ export function ResourceBodyEditor({
   // Apply color only to selected words and keep their existing formatting.
   function applyTextStyle(property: TextStyleProperty, color: string) {
     restoreSavedSelection();
+    rememberSelection();
 
     const editor = editorRef.current;
     const range = savedRangeRef.current;
