@@ -427,7 +427,7 @@ async function prepareImage(file: File): Promise<string> {
   let blob: Blob | null = null;
 
   while (quality >= 0.42) {
-    blob = await new Promise((resolve) =>
+    blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, "image/webp", quality),
     );
     if (blob && blob.size <= IMAGE_LIMIT_BYTES) break;
@@ -563,8 +563,9 @@ export function ResourceBodyEditor({
     const clipboard = event.clipboardData;
     const html = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain").trim();
+    const pastedImage = Array.from(clipboard.items).find((item) =>\n      item.type.startsWith("image/"),\n    )?.getAsFile();
 
-    if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
+    if (pastedImage) {\n      event.preventDefault();\n      void addDroppedImage(pastedImage);\n      return;\n    }\n\n    if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
       event.preventDefault();
       insertHtmlAtCursor(
         '<figure draggable="true" data-image-block="true" style="width:100%">' +
