@@ -2,7 +2,7 @@
 // CATEGORIES (Give every resource a clear place to live)
 // =============================================================================
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 
 const categorySchema: CollectionSchema = {
   collection: "categories",
