@@ -2,8 +2,9 @@
 
 // ============================================================================
 // SA-WHITEBOARD-CANVAS-WORKSPACE-VIEW
-// Brings the library, canvas, toolbar, and inspector into one responsive desk.
-// Both modes use the same interaction tools but keep separate board data.
+// Gives the canvas most of the screen and keeps all blocks in one right drawer.
+// Clicking a library block selects it; clicking the canvas places it.
+// Dragging a library block places it at the exact drop point.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
@@ -12,10 +13,10 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import type { Connection, Edge, NodeTypes, NodeChange, EdgeChange } from "@xyflow/react";
-import { BlockLibraryPanel } from "./panels/BlockLibraryPanel";
-import { NodeInspectorPanel } from "./panels/NodeInspectorPanel";
+import { WorkspaceRightPanel } from "./panels/WorkspaceRightPanel";
 import { WhiteboardFlowNode, WhiteboardSpineNode } from "./components/WhiteboardFlowNode";
 import { WhiteboardToolbar } from "./components/WhiteboardToolbar";
+import type { WhiteboardTool } from "./components/WhiteboardToolbar";
 import { useWhiteboardStore } from "../../../features/graph-engine/board.store";
 import type {
   WhiteboardFlowNode as FlowNode,
@@ -44,13 +45,13 @@ interface CanvasWorkspaceViewProps {
 type SaveState = "ready" | "saving" | "saved" | "error";
 
 function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
-  const canvasRef = useRef<HTMLDivElement>(null);
   const { fitView, screenToFlowPosition } = useReactFlow();
   const [isReady, setIsReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("ready");
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
-  const [isInspectorOpen, setIsInspectorOpen] = useState(false);
+  const [selectedKind, setSelectedKind] = useState<WhiteboardNodeKind | null>(null);
+  const [activeTool, setActiveTool] = useState<WhiteboardTool>("select");
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
@@ -66,7 +67,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     [board.nodes, selectedNodeId],
   );
 
-  // Load both boards once so each one remembers its own last session.
+  // Load both boards once so each canvas remembers its own last session.
   useEffect(() => {
     const savedBoards = loadWhiteboardBoards();
     if (savedBoards) replaceBoards(savedBoards);
@@ -74,12 +75,12 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     setIsReady(true);
   }, [replaceBoards]);
 
-  // Fit the saved board after it has loaded so the first view is never off-screen.
+  // Fit the saved board after it loads so the architecture starts in view.
   useEffect(() => {
-    if (isReady) void fitView({ padding: 0.22, duration: 250 });
+    if (isReady) void fitView({ padding: 0.16, duration: 250 });
   }, [fitView, isReady]);
 
-  // Save changes after a short pause so dragging does not write on every pixel.
+  // Save edits after a short pause so dragging never writes on every pixel.
   useEffect(() => {
     if (!isReady) return;
 
@@ -88,7 +89,6 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
       if (state.boards === previous.boards) return;
       setSaveState("saving");
       if (saveTimer) clearTimeout(saveTimer);
-
       saveTimer = setTimeout(() => {
         const didSave = saveWhiteboardBoards(state.boards);
         setSaveState(didSave ? "saved" : "error");
@@ -116,31 +116,42 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     [connectNodes, mode],
   );
 
+  const placeBlock = useCallback((kind: WhiteboardNodeKind, screenX: number, screenY: number) => {
+    const position = screenToFlowPosition({ x: screenX, y: screenY });
+    const id = addNode(mode, kind, position);
+    setSelectedNodeId(id);
+    setSelectedKind(null);
+    setActiveTool("select");
+    setIsRightPanelOpen(true);
+  }, [addNode, mode, screenToFlowPosition]);
+
+  const onPaneClick = useCallback((event: MouseEvent) => {
+    if (!selectedKind || activeTool !== "select") return;
+    placeBlock(selectedKind, event.clientX, event.clientY);
+  }, [activeTool, placeBlock, selectedKind]);
+
+  const onCanvasDragOver = useCallback((event: DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  }, []);
+
+  const onCanvasDrop = useCallback((event: DragEvent) => {
+    event.preventDefault();
+    const kind = event.dataTransfer.getData("application/x-whiteboard-node") as WhiteboardNodeKind;
+    if (!kind) return;
+    placeBlock(kind, event.clientX, event.clientY);
+  }, [placeBlock]);
+
   const onSelectionChange = useCallback(
     ({ nodes }: { nodes: FlowNode[]; edges: Edge[] }) => {
       const nextId = nodes[0]?.id ?? null;
       setSelectedNodeId(nextId);
-      if (nextId) setIsInspectorOpen(true);
+      if (nextId) {
+        setSelectedKind(null);
+        setIsRightPanelOpen(true);
+      }
     },
     [],
-  );
-
-  const addBlock = useCallback(
-    (kind: WhiteboardNodeKind) => {
-      const bounds = canvasRef.current?.getBoundingClientRect();
-      if (!bounds) return;
-
-      const position = screenToFlowPosition({
-        x: bounds.left + bounds.width / 2,
-        y: bounds.top + bounds.height / 2,
-      });
-
-      const id = addNode(mode, kind, position);
-      setSelectedNodeId(id);
-      setIsInspectorOpen(true);
-      setIsLibraryOpen(false);
-    },
-    [addNode, mode, screenToFlowPosition],
   );
 
   const updateSelectedNode = useCallback(
@@ -149,29 +160,37 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
     [mode, updateNodeData],
   );
 
-  const deleteSelectedNode = useCallback(
-    (id: string) => {
-      removeNode(mode, id);
-      setSelectedNodeId(null);
-      setIsInspectorOpen(false);
-    },
-    [mode, removeNode],
-  );
+  const deleteSelectedNode = useCallback((id: string) => {
+    removeNode(mode, id);
+    setSelectedNodeId(null);
+  }, [mode, removeNode]);
+
+  const onToolChange = useCallback((tool: WhiteboardTool) => {
+    setActiveTool(tool);
+    if (tool !== "select") setSelectedKind(null);
+  }, []);
 
   return (
     <div data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0e14]">
       <WhiteboardToolbar
         mode={mode}
+        activeTool={activeTool}
         saveState={saveState}
+        isPanelOpen={isRightPanelOpen}
+        onToolChange={onToolChange}
         onUndo={undoBoardChange}
         onRedo={redoBoardChange}
-        onFit={() => void fitView({ padding: 0.22, duration: 250 })}
-        onToggleLibrary={() => setIsLibraryOpen((open) => !open)}
-        onToggleInspector={() => setIsInspectorOpen((open) => !open)}
+        onFit={() => void fitView({ padding: 0.16, duration: 250 })}
+        onTogglePanel={() => setIsRightPanelOpen((open) => !open)}
       />
+
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <BlockLibraryPanel mode={mode} isOpen={isLibraryOpen} onAdd={addBlock} onClose={() => setIsLibraryOpen(false)} />
-        <div ref={canvasRef} className="relative min-h-0 min-w-0 flex-1">
+        <div
+          data-component-id="SA-WHITEBOARD-CANVAS-SURFACE"
+          className="relative min-h-0 min-w-0 flex-1"
+          onDragOver={onCanvasDragOver}
+          onDrop={onCanvasDrop}
+        >
           <ReactFlow<FlowNode, Edge>
             nodes={board.nodes}
             edges={board.edges}
@@ -179,21 +198,23 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
+            onPaneClick={onPaneClick}
             onSelectionChange={onSelectionChange}
             fitView
-            fitViewOptions={{ padding: 0.22 }}
+            fitViewOptions={{ padding: 0.16 }}
             minZoom={0.16}
             maxZoom={2}
-            nodesDraggable
-            nodesConnectable
-            elementsSelectable
+            nodesDraggable={activeTool === "select"}
+            nodesConnectable={activeTool === "connect"}
+            elementsSelectable={activeTool === "select"}
+            panOnDrag={activeTool === "pan"}
             deleteKeyCode={["Backspace", "Delete"]}
             onlyRenderVisibleElements
             defaultEdgeOptions={{ type: "smoothstep", style: { stroke: "#64748b", strokeWidth: 1.8 } }}
             connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
             className={`whiteboard-flow whiteboard-flow--${activeTool}`}
           >
-            <Background color="rgba(148,163,184,.22)" gap={22} size={1} />
+            <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
             <Controls position="bottom-left" showInteractive={false} />
             <MiniMap
               position="bottom-right"
@@ -202,41 +223,50 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
               nodeColor={(node) => node.type === "spine" ? "#38bdf8" : "#475569"}
               maskColor="rgba(3,7,18,.72)"
             />
-            {mode === "universal" && board.nodes.length === 0 && (
+            {mode === "universal" && board.nodes.length === 0 && !selectedKind && (
               <Panel position="top-center" className="pointer-events-none mt-16">
                 <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/70 px-5 py-4 text-center shadow-xl backdrop-blur">
                   <p className="text-sm font-semibold text-slate-200">Your canvas is clear.</p>
-                  <p className="mt-1 text-xs text-slate-500">Add a block from the library to start building.</p>
+                  <p className="mt-1 text-xs text-slate-500">Choose a block on the right, then click here to place it.</p>
+                </div>
+              </Panel>
+            )}
+            {selectedKind && activeTool === "select" && (
+              <Panel position="top-center" className="pointer-events-none mt-4">
+                <div className="rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1.5 text-[10px] text-cyan-200 shadow-lg">
+                  {selectedKind} selected — click the canvas to place it
                 </div>
               </Panel>
             )}
             {mode === "nextjs" && (
               <Panel position="top-left" className="pointer-events-none">
-                <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-400 backdrop-blur">
+                <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
                   ROOT SPINE <span className="mx-1 text-cyan-400">/</span> SECTION SPINES
                 </div>
               </Panel>
             )}
           </ReactFlow>
         </div>
-        <NodeInspectorPanel
-          node={selectedNode}
-          isOpen={isInspectorOpen}
-          onChange={updateSelectedNode}
-          onDelete={deleteSelectedNode}
-          onClose={() => setIsInspectorOpen(false)}
+
+        <WorkspaceRightPanel
+          mode={mode}
+          selectedNode={selectedNode}
+          selectedKind={selectedKind}
+          onSelectKind={(kind) => {
+            setSelectedKind(kind);
+            setSelectedNodeId(null);
+            setActiveTool("select");
+            setIsRightPanelOpen(true);
+          }}
+          onChangeNode={updateSelectedNode}
+          onDeleteNode={deleteSelectedNode}
+          isOpen={isRightPanelOpen}
+          onClose={() => setIsRightPanelOpen(false)}
+          onShowBlocks={() => {
+            setSelectedNodeId(null);
+            setSelectedKind(null);
+          }}
         />
-        {(isLibraryOpen || isInspectorOpen) && (
-          <button
-            type="button"
-            aria-label="Close open panels"
-            onClick={() => {
-              setIsLibraryOpen(false);
-              setIsInspectorOpen(false);
-            }}
-            className="absolute inset-0 z-10 bg-black/40 lg:hidden"
-          />
-        )}
       </div>
     </div>
   );
