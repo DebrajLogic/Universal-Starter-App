@@ -552,6 +552,12 @@ export function ResourceBodyEditor({
       return;
     }
 
+    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeMarkdown(plainText)) {
+      event.preventDefault();
+      insertHtmlAtCursor(markdownToEditorHtml(plainText));
+      return;
+    }
+
     if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeCode(plainText)) {
       event.preventDefault();
       const fence = String.fromCharCode(96).repeat(3);
@@ -561,35 +567,8 @@ export function ResourceBodyEditor({
       return;
     }
 
-    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeMarkdown(plainText)) {
-      event.preventDefault();
-      insertHtmlAtCursor(markdownToEditorHtml(plainText));
-      return;
-    }
-
     // Let the browser preserve copied rich text and code formatting.
     window.setTimeout(syncValue, 0);
-  }
-
-  // Add a compressed image file as a movable image block.
-  async function addDroppedImage(file: File) {
-    try {
-      const source = await prepareImage(file);
-      const name = file.name.replace(/\.[^.]+$/, "").replace(/\]/g, "");
-
-      insertHtmlAtCursor(
-        '<figure draggable="true" data-image-block="true" style="width:100%">' +
-          '<img src="' + source + '" alt="' + escapeHtml(name) + '" />' +
-          "<figcaption contenteditable=\"true\">" +
-          escapeHtml(name) +
-          "</figcaption></figure>",
-      );
-      setMessage("Image added to the page.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : "Could not add this image.",
-      );
-    }
   }
 
   // Put the cursor where an image is dropped before preparing the file.
