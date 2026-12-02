@@ -425,7 +425,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const edges = addEdge(
           {
             ...connection,
-            type: "bezier",
+            type: "default",
             animated: false,
             selectable: true,
             focusable: true,

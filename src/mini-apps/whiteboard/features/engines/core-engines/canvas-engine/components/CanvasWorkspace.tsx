@@ -203,7 +203,7 @@ function NodeBorderConnectors() {
             type="target"
             position={side.position}
             id={"target-" + side.name + "-" + point}
-            style={style}
+            style={targetStyle}
             className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
           />,
         ];
@@ -604,7 +604,7 @@ export function CanvasWorkspace({
           connectionMode={ConnectionMode.Loose}
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{
-            type: "bezier",
+            type: "default",
             selectable: true,
             focusable: true,
             interactionWidth: 24,

@@ -282,7 +282,7 @@ export function syncNextJsSpine(
     )
     .map((edge) => ({
       ...edge,
-      type: "bezier",
+      type: "default",
       style: {
         ...edge.style,
         stroke: (edge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
@@ -295,7 +295,7 @@ export function syncNextJsSpine(
     sourceHandle: "node-" + node.id,
     target: node.id,
     targetHandle: "target-left",
-    type: "bezier",
+    type: "default",
     selectable: false,
     focusable: false,
     data: { starterAttachment: true, stroke: "#38bdf8" },
