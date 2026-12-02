@@ -51,6 +51,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [isReady, setIsReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("ready");
   const [selectedKind, setSelectedKind] = useState<WhiteboardNodeKind | null>(null);
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<WhiteboardTool>("select");
   const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
   const [isTreeOpen, setIsTreeOpen] = useState(true);
@@ -60,6 +61,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const updateEdges = useWhiteboardStore((state) => state.updateEdges);
   const addNode = useWhiteboardStore((state) => state.addNode);
   const connectNodes = useWhiteboardStore((state) => state.connectNodes);
+  const updateNodeData = useWhiteboardStore((state) => state.updateNodeData);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
   // Load both saved boards once, then clear history so old sessions are not undoable.
@@ -176,6 +178,19 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     };
   }), [board.edges, roleFilter]);
 
+  const onStartRename = useCallback((id: string) => {
+    setEditingNodeId(id);
+  }, []);
+
+  const onCommitRename = useCallback((id: string, title: string) => {
+    updateNodeData(mode, id, { title });
+    setEditingNodeId(null);
+  }, [mode, updateNodeData]);
+
+  const onCancelRename = useCallback(() => {
+    setEditingNodeId(null);
+  }, []);
+
   const onToolChange = useCallback((tool: WhiteboardTool) => {
     setActiveTool(tool);
     if (tool !== "select") setSelectedKind(null);
@@ -193,6 +208,10 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         edges={visibleEdges}
         selectedKind={selectedKind}
         activeTool={activeTool}
+        editingNodeId={editingNodeId}
+        onStartRename={onStartRename}
+        onCommitRename={onCommitRename}
+        onCancelRename={onCancelRename}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

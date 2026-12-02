@@ -24,7 +24,9 @@ export function buildAsciiTree(
 ): string {
   if (nodes.length === 0) return "BOARD\n└── (empty)";
 
-  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const nodesById = new Map<string, WhiteboardFlowNode>(
+    nodes.map((node) => [node.id, node] as const),
+  );
   const outgoing = new Map<string, Edge[]>();
   const incoming = new Set<string>();
 

@@ -21,6 +21,7 @@ import type {
   NodeProps,
   NodeTypes,
 } from "@xyflow/react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
 import {
   Braces,
@@ -50,6 +51,10 @@ interface CanvasWorkspaceProps {
   edges: Edge[];
   selectedKind: WhiteboardNodeKind | null;
   activeTool: WhiteboardTool;
+  editingNodeId: string | null;
+  onStartRename: (id: string) => void;
+  onCommitRename: (id: string, title: string) => void;
+  onCancelRename: () => void;
   onNodesChange: (changes: NodeChange<WhiteboardFlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange[]) => void;
   onConnect: (connection: Connection) => void;
@@ -90,8 +95,28 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   shared: "border-amber-300/50 bg-amber-950/80",
 };
 
-function WhiteboardFlowNode({ data, selected }: NodeProps) {
+interface WhiteboardNodeActions {
+  editingNodeId: string | null;
+  onStartRename: (id: string) => void;
+  onCommitRename: (id: string, title: string) => void;
+  onCancelRename: () => void;
+}
+
+const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
+
+function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const nodeData = data as WhiteboardNodeData;
+  const actions = useContext(WhiteboardNodeActionsContext);
+  const [draftTitle, setDraftTitle] = useState(nodeData.title);
+  const isEditing = actions?.editingNodeId === id;
+
+  useEffect(() => {
+    if (isEditing) setDraftTitle(nodeData.title);
+  }, [isEditing, nodeData.title]);
+
+  const commitRename = () => {
+    actions?.onCommitRename(id, draftTitle.trim() || nodeData.title);
+  };
   const Icon = NODE_ICONS[nodeData.kind] ?? File;
   const isRoot = nodeData.kind === "root";
   const isSection = nodeData.kind === "section";
@@ -135,9 +160,38 @@ function WhiteboardFlowNode({ data, selected }: NodeProps) {
           <Icon size={14} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold leading-4 text-slate-50">
-            {nodeData.title}
-          </p>
+          {isEditing ? (
+            <input
+              autoFocus
+              aria-label="Rename block"
+              value={draftTitle}
+              onChange={(event) => setDraftTitle(event.target.value)}
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  actions?.onCancelRename();
+                }
+              }}
+              onBlur={commitRename}
+              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-xs text-white outline-none"
+            />
+          ) : (
+            <p
+              title="Double-click to rename"
+              onDoubleClick={(event) => {
+                event.stopPropagation();
+                actions?.onStartRename(id);
+              }}
+              className="cursor-text truncate text-xs font-semibold leading-4 text-slate-50"
+            >
+              {nodeData.title}
+            </p>
+          )}
           {nodeData.subtitle && (
             <p className="mt-0.5 truncate text-[9px] leading-3 text-slate-300/80">
               {nodeData.subtitle}
@@ -218,6 +272,10 @@ export function CanvasWorkspace({
   edges,
   selectedKind,
   activeTool,
+  editingNodeId,
+  onStartRename,
+  onCommitRename,
+  onCancelRename,
   onNodesChange,
   onEdgesChange,
   onConnect,
@@ -233,6 +291,14 @@ export function CanvasWorkspace({
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
+      <WhiteboardNodeActionsContext.Provider
+        value={{
+          editingNodeId,
+          onStartRename,
+          onCommitRename,
+          onCancelRename,
+        }}
+      >
       <ReactFlow<WhiteboardFlowNode, Edge>
         nodes={nodes}
         edges={edges}
@@ -288,6 +354,7 @@ export function CanvasWorkspace({
           </Panel>
         )}
       </ReactFlow>
+      </WhiteboardNodeActionsContext.Provider>
     </div>
   );
 }
