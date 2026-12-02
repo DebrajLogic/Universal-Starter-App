@@ -38,7 +38,7 @@ export const services = { notifications };
 export { registerAccountCleanup } from "@/AUTH/account_cleanup";
 export type { AuthUser } from "@/MainApp/server";
 export type { BaseRecord, DbContract } from "@/DB";
-export type { CollectionSchema } from "@/DB/validation/types";
+export type { CollectionSchema } from "@/DB";
 export type { AppNotification } from "@/shared/notifications";
 export { exportLocalStorageToJson, stringifyLocalStorageExport } from "./utils/local-storage-export";
 export type { LocalStorageExportEntry, LocalStorageJsonExport, LocalStorageMiniAppGroup } from "./utils/local-storage-export";
