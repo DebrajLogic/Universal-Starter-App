@@ -274,10 +274,19 @@ function ResourceCodeBlock({
         .resource-code-block .hljs-property,
         .resource-code-block .hljs-attribute { color: #FCD34D; }
         .resource-code-block .hljs-operator,
-        .resource-code-block .hljs-punctuation { color: #F9A8D4; }
+        .resource-code-block .hljs-punctuation,
+        .resource-code-block .hljs-symbol,
+        .resource-code-block .hljs-bullet { color: #F9A8D4; }
         .resource-code-block .hljs-meta,
         .resource-code-block .hljs-variable,
+        .resource-code-block .hljs-template-variable,
         .resource-code-block .hljs-params { color: #FDBA74; }
+        .resource-code-block .hljs-selector-class,
+        .resource-code-block .hljs-selector-id,
+        .resource-code-block .hljs-selector-pseudo,
+        .resource-code-block .hljs-doctag { color: #C4B5FD; }
+        .resource-code-block .hljs-section,
+        .resource-code-block .hljs-subst { color: #FDE68A; }
       `}</style>
     </>
   );
