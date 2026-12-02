@@ -4,6 +4,7 @@
 // RESOURCE BODY EDITOR (Let writers create content without fighting the tools)
 // =============================================================================
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type {
   ClipboardEvent,
   DragEvent,
@@ -29,6 +30,7 @@ import {
   Quote,
   Redo2,
   Undo2,
+  X,
 } from "lucide-react";
 
 type ResourceBodyEditorProps = {
@@ -729,10 +731,14 @@ export function ResourceBodyEditor({
   });
   const [isToolbarVisible, setIsToolbarVisible] = useState(false);
   const [activeMenu, setActiveMenu] = useState<ToolbarMenu>(null);
+  const [menuTop, setMenuTop] = useState(0);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
   const [customTextColors, setCustomTextColors] = useState<string[]>([]);
   const [customHighlightColors, setCustomHighlightColors] = useState<string[]>([]);
   const [paletteLoaded, setPaletteLoaded] = useState(false);
-  const [isMenuAbove, setIsMenuAbove] = useState(false);
   const [menuLeft, setMenuLeft] = useState(0);
   const menuAnchorRef = useRef<HTMLElement | null>(null);
 
@@ -869,22 +875,6 @@ export function ResourceBodyEditor({
           window.innerHeight - height - 8,
           anchor.bottom + 12,
         );
-    const menuHeight = activeMenu === "more"
-      ? 190
-      : activeMenu === "heading" ||
-          activeMenu === "color" ||
-          activeMenu === "highlight"
-        ? 180
-        : 130;
-
-    setIsMenuAbove(
-      Boolean(
-        activeMenu &&
-        window.innerHeight - (top + height) < menuHeight &&
-        top > menuHeight + 8,
-      ),
-    );
-
     setToolbarPosition((current) =>
       Math.abs(current.top - top) > 1 || Math.abs(current.left - left) > 1
         ? { top, left }
@@ -900,20 +890,22 @@ export function ResourceBodyEditor({
 
     if (!toolbar || !anchor) return;
 
-    const toolbarBounds = toolbar.getBoundingClientRect();
     const anchorBounds = anchor.getBoundingClientRect();
     const menuWidth = activeMenu === "color" || activeMenu === "highlight"
       ? 248
-      : 220;
+      : 224;
+    const menuHeight = activeMenu === "more" ? 250 : 230;
     const left = Math.max(
-      0,
-      Math.min(
-        toolbarBounds.width - menuWidth - 8,
-        anchorBounds.left - toolbarBounds.left,
-      ),
+      8,
+      Math.min(window.innerWidth - menuWidth - 8, anchorBounds.left),
     );
+    const belowTop = anchorBounds.bottom + 3;
+    const top = belowTop + menuHeight <= window.innerHeight - 8
+      ? belowTop
+      : Math.max(8, anchorBounds.top - menuHeight - 3);
 
     setMenuLeft(left);
+    setMenuTop(top);
   }
 
   // Restore the saved text range after a toolbar button takes focus.
@@ -1068,27 +1060,35 @@ export function ResourceBodyEditor({
     updateToolbarPosition();
   }
 
-  // Add a safe web link to the selected words or insert the URL at the caret.
+  // Open a styled link form instead of the browser's plain URL prompt.
   function addLink() {
-    const enteredUrl = window.prompt("Paste the link URL");
-    if (!enteredUrl) return;
+    setLinkText(savedRangeRef.current?.toString() || "");
+    setLinkUrl("");
+    setLinkDialogOpen(true);
+  }
 
-    const url = enteredUrl.trim();
+  // Apply the link to selected words or insert its label at the saved cursor.
+  function saveLink() {
+    const url = linkUrl.trim();
 
     if (!/^https?:\/\//i.test(url)) {
       setMessage("Use a link that starts with http:// or https://.");
       return;
     }
 
+    restoreSavedSelection();
+
     if (savedRangeRef.current && !savedRangeRef.current.collapsed) {
       runCommand("createLink", url);
     } else {
-      restoreSavedSelection();
+      const label = linkText.trim() || url;
       insertHtmlAtCursor(
-        '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + "</a>",
+        '<a href="' + escapeHtml(url) + '">' + escapeHtml(label) + "</a>",
       );
       setActiveMenu(null);
     }
+
+    setLinkDialogOpen(false);
   }
 
   // Open a submenu from the option under the pointer or finger.
@@ -1658,7 +1658,10 @@ export function ResourceBodyEditor({
 
               if (
                 nextTarget instanceof Node &&
-                event.currentTarget.contains(nextTarget)
+                (
+                  event.currentTarget.contains(nextTarget) ||
+                  menuRef.current?.contains(nextTarget)
+                )
               ) {
                 return;
               }
@@ -1846,16 +1849,29 @@ export function ResourceBodyEditor({
               <MoreHorizontal size={18} />
             </button>
 
-            {activeMenu && (
+            {activeMenu && createPortal(
               <div
+                ref={menuRef}
+                onMouseLeave={(event) => {
+                  const nextTarget = event.relatedTarget;
+
+                  if (
+                    nextTarget instanceof Node &&
+                    toolbarRef.current?.contains(nextTarget)
+                  ) {
+                    return;
+                  }
+
+                  setActiveMenu(null);
+                  menuAnchorRef.current = null;
+                }}
                 data-inspector-name="INDEX-CONTENT-EDITOR-TOOLBAR-MENU"
                 data-component="ContentEditorToolbarMenu"
-                style={{ left: menuLeft }}
+                style={{ left: menuLeft, top: menuTop }}
                 className={[
-                  "absolute min-w-52 max-w-[calc(100vw-16px)]",
-                  "max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl",
+                  "fixed z-[90] min-w-52 max-w-[calc(100vw-16px)]",
+                  "max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl",
                   "border border-color_3 bg-color_2 p-2 shadow-2xl",
-                  isMenuAbove ? "bottom-full mb-2" : "top-full mt-2",
                 ].join(" ")}
               >
                 {activeMenu === "color" && (
@@ -2060,8 +2076,78 @@ export function ResourceBodyEditor({
                     </button>
                   </>
                 )}
-              </div>
+              </div>,
+              document.body,
             )}
+          </div>
+        )}
+
+        {linkDialogOpen && (
+          <div
+            data-inspector-name="INDEX-CONTENT-EDITOR-LINK-POPOVER"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                setLinkDialogOpen(false);
+              }
+            }}
+          >
+            <div className="w-full max-w-md rounded-2xl border border-color_3 bg-color_2 p-5 shadow-2xl">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-color_4">Add a link</h3>
+                  <p className="mt-1 text-xs text-color_5">Give readers a clear path to the source.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLinkDialogOpen(false)}
+                  aria-label="Close link dialog"
+                  className="rounded-lg p-2 hover:bg-color_3"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+              <label className="mt-4 block text-xs font-semibold text-color_5">
+                Link URL
+                <input
+                  autoFocus
+                  type="url"
+                  value={linkUrl}
+                  onChange={(event) => setLinkUrl(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") saveLink();
+                    if (event.key === "Escape") setLinkDialogOpen(false);
+                  }}
+                  placeholder="https://example.com"
+                  className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4 outline-none focus:border-color_6"
+                />
+              </label>
+              <label className="mt-3 block text-xs font-semibold text-color_5">
+                Link text
+                <input
+                  value={linkText}
+                  onChange={(event) => setLinkText(event.target.value)}
+                  placeholder="Text readers will click"
+                  className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4 outline-none focus:border-color_6"
+                />
+              </label>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLinkDialogOpen(false)}
+                  className="rounded-lg px-4 py-2.5 text-xs font-semibold text-color_5 hover:bg-color_3"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveLink}
+                  className="rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  Add link
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
