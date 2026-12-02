@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type {
+  ChangeEvent,
   ClipboardEvent,
   DragEvent,
   KeyboardEvent,
@@ -40,8 +41,11 @@ import {
   HIGHLIGHT_COLORS,
   MAX_BODY_LENGTH,
   TEXT_COLORS,
+  buildCodeBlockHtml,
+  detectCodeLanguage,
   escapeHtml,
   getReadableTextColor,
+  highlightCodeHtml,
   htmlToMarkdown,
   looksLikeCode,
   looksLikeImageUrl,
@@ -464,16 +468,45 @@ export function ResourceBodyEditor({
     restoreSavedSelection();
     const selectedText = savedRangeRef.current?.toString() || "";
 
-    if (!selectedText) {
-      insertHtmlAtCursor("<pre><code></code></pre>");
-    } else {
-      insertHtmlAtCursor(
-        "<pre><code>" + escapeHtml(selectedText) + "</code></pre>",
-      );
-    }
+    const language = detectCodeLanguage(selectedText);
+    insertHtmlAtCursor(buildCodeBlockHtml(selectedText, language));
 
     setActiveMenu(null);
     updateToolbarPosition();
+  }
+
+  // Let writers correct the detected language without editing the source.
+  function handleCodeLanguageChange(event: ChangeEvent<HTMLDivElement>) {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) ||
+        !target.hasAttribute("data-code-language")) return;
+
+    const block = target.closest("pre");
+    const code = block?.querySelector("code");
+    if (!block || !code) return;
+
+    const language = target.value;
+    block.dataset.language = language;
+    code.className = "language-" + language;
+    code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+    syncValue();
+  }
+
+  // Refresh token colors after editing while keeping the saved source unchanged.
+  function refreshCodeBlockHighlighting() {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.querySelectorAll<HTMLPreElement>("pre").forEach((block) => {
+      const code = block.querySelector("code");
+      if (!code) return;
+      const language = block.dataset.language ||
+        detectCodeLanguage(code.textContent || "");
+      block.dataset.language = language;
+      code.className = "language-" + language;
+      code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+    });
+    syncValue(false);
   }
 
   // Open a styled link form instead of the browser's plain URL prompt.
@@ -648,7 +681,7 @@ export function ResourceBodyEditor({
       event.preventDefault();
       const fence = String.fromCharCode(96).repeat(3);
       insertHtmlAtCursor(
-        markdownToEditorHtml(fence + "text\n" + plainText + "\n" + fence),
+        markdownToEditorHtml(fence + "\n" + plainText + "\n" + fence),
       );
       return;
     }
@@ -1610,6 +1643,8 @@ export function ResourceBodyEditor({
           aria-multiline="true"
           spellCheck
           onInput={syncValue}
+          onChange={handleCodeLanguageChange}
+          onBlur={refreshCodeBlockHighlighting}
           onPaste={handlePaste}
           onDrop={handleDrop}
           onDragStart={handleDragStart}
@@ -1734,15 +1769,38 @@ export function ResourceBodyEditor({
           color: var(--color-color_5);
         }
         .index-writing-canvas :global(pre) {
+          max-width: 100%;
           margin: 1rem 0;
-          overflow: auto;
+          overflow-x: hidden;
           border-radius: 0.8rem;
           background: var(--color-color_3);
-          padding: 1rem;
+          padding: 0.85rem 1rem 1rem;
           font-family: ui-monospace, monospace;
           font-size: 0.85rem;
           line-height: 1.7;
-          white-space: pre;
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          word-break: normal;
+        }
+        .index-writing-canvas :global(.index-code-toolbar) {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          margin: 0 0 0.75rem;
+          color: var(--color-color_5);
+          font: 600 0.65rem/1.2 ui-sans-serif, sans-serif;
+          letter-spacing: 0.12em;
+        }
+        .index-writing-canvas :global(.index-code-toolbar select) {
+          max-width: 55%;
+          border: 1px solid var(--color-color_3);
+          border-radius: 0.5rem;
+          background: var(--color-color_2);
+          padding: 0.35rem 0.55rem;
+          color: var(--color-color_4);
+          font: 500 0.75rem/1.2 ui-sans-serif, sans-serif;
+          letter-spacing: normal;
         }
         .index-writing-canvas :global(code) {
           border-radius: 0.25rem;
@@ -1752,9 +1810,22 @@ export function ResourceBodyEditor({
           font-size: 0.9em;
         }
         .index-writing-canvas :global(pre code) {
+          display: block;
           background: transparent;
           padding: 0;
+          white-space: inherit;
+          overflow-wrap: inherit;
         }
+        .index-writing-canvas :global(.code-token-keyword) { color: #C084FC; }
+        .index-writing-canvas :global(.code-token-string) { color: #86EFAC; }
+        .index-writing-canvas :global(.code-token-number) { color: #FCA5A5; }
+        .index-writing-canvas :global(.code-token-comment) {
+          color: #94A3B8;
+          font-style: italic;
+        }
+        .index-writing-canvas :global(.code-token-tag) { color: #67E8F9; }
+        .index-writing-canvas :global(.code-token-builtin) { color: #FDE68A; }
+        .index-writing-canvas :global(.code-token-operator) { color: #F9A8D4; }
         .index-writing-canvas :global(ul),
         .index-writing-canvas :global(ol) {
           margin: 0.8rem 0;
