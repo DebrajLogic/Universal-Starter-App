@@ -7,30 +7,27 @@
 // ============================================================================
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
-import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
 import { buildAsciiTree } from "../ascii-tree";
 
 interface TreePreviewSidebarProps {
   nodes: WhiteboardFlowNode[];
-  edges: Edge[];
   isOpen: boolean;
   onToggle: () => void;
 }
 
 export function TreePreviewSidebar({
   nodes,
-  edges,
   isOpen,
   onToggle,
 }: TreePreviewSidebarProps) {
   const [copyState, setCopyState] = useState("Copy");
   const treeText = useMemo(
-    () => buildAsciiTree(nodes, edges),
-    [edges, nodes],
+    () => buildAsciiTree(nodes),
+    [nodes],
   );
-  const blockCount = nodes.filter((node) => node.type !== "spine").length;
+  const blockCount = nodes.filter((node) => node.type === "whiteboard" && node.data.kind !== "ring").length;
   const userWireCount = edges.filter((edge) =>
     !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment,
   ).length;
