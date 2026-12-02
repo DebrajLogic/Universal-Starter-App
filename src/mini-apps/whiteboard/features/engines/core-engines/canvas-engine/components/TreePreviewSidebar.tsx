@@ -7,18 +7,21 @@
 // ============================================================================
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
+import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
 import { buildAsciiTree } from "../ascii-tree";
 
 interface TreePreviewSidebarProps {
   nodes: WhiteboardFlowNode[];
+  edges: Edge[];
   isOpen: boolean;
   onToggle: () => void;
 }
 
 export function TreePreviewSidebar({
   nodes,
+  edges,
   isOpen,
   onToggle,
 }: TreePreviewSidebarProps) {
