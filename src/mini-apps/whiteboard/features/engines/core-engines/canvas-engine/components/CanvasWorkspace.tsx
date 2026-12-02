@@ -557,6 +557,7 @@ export function CanvasWorkspace({
       <WhiteboardNodeActionsContext.Provider
         value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename }}
       >
+        {/* SA-WB-DIRECT-CANVAS-PAN — empty-space drag and trackpad scroll move the board without changing tools. */}
         <ReactFlow<WhiteboardFlowNode, Edge>
           nodes={nodes}
           edges={edges}
@@ -571,9 +572,7 @@ export function CanvasWorkspace({
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
-          // Empty-canvas drag pans by default; node drag still moves blocks normally.
           panOnDrag
-          // Trackpads pan with two-finger scroll. Ctrl/Command + scroll and pinch still zoom.
           panOnScroll
           panOnScrollMode="free"
           panOnScrollSpeed={0.75}
