@@ -3,12 +3,16 @@
 // =============================================================================
 // CODEMIRROR BLOCK MANAGER (Give every code block its own reliable editor)
 // =============================================================================
-import { useEffect, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
 import CodeMirror from "@uiw/react-codemirror";
-import { indentWithTab } from "@codemirror/commands";
-import { keymap } from "@codemirror/view";
 import { useCodeLanguageSupport } from "../../../shared/hooks/useCodeLanguageSupport";
 
 type MountedCodeBlock = {
@@ -30,7 +34,7 @@ type MountedCodeMirrorProps = {
 };
 
 // Edit the hidden source node so Markdown saving never reads CodeMirror's UI.
-function MountedCodeMirror({
+const MountedCodeMirror = memo(function MountedCodeMirror({
   block,
   onCodeChange,
 }: MountedCodeMirrorProps) {
@@ -47,10 +51,8 @@ function MountedCodeMirror({
     <CodeMirror
       value={block.value}
       onChange={handleChange}
-      extensions={[
-        ...languageExtensions,
-        keymap.of([indentWithTab]),
-      ]}
+      extensions={languageExtensions}
+      indentWithTab
       theme="dark"
       height="auto"
       minHeight="96px"
@@ -81,7 +83,7 @@ function MountedCodeMirror({
       }}
     />
   );
-}
+});
 
 // Watch inserted, removed, edited, and relabeled code blocks without
 // rebuilding the surrounding rich-text page.
@@ -90,6 +92,15 @@ export function CodeMirrorCodeBlockManager({
   onCodeChange,
 }: CodeMirrorCodeBlockManagerProps) {
   const [blocks, setBlocks] = useState<MountedCodeBlock[]>([]);
+  const onCodeChangeRef = useRef(onCodeChange);
+
+  useEffect(() => {
+    onCodeChangeRef.current = onCodeChange;
+  }, [onCodeChange]);
+
+  const notifyCodeChange = useCallback(() => {
+    onCodeChangeRef.current();
+  }, []);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -118,21 +129,28 @@ export function CodeMirrorCodeBlockManager({
       });
 
       setBlocks((current) => {
+        const previousByMount = new Map<HTMLDivElement, MountedCodeBlock>();
+        current.forEach((block) => {
+          previousByMount.set(block.mount, block);
+        });
+
+        const stableBlocks = nextBlocks.map((next) => {
+          const previous = previousByMount.get(next.mount);
+          const isSame =
+            previous &&
+            previous.id === next.id &&
+            previous.source === next.source &&
+            previous.language === next.language &&
+            previous.value === next.value;
+
+          return isSame ? previous : next;
+        });
+
         const isUnchanged =
-          current.length === nextBlocks.length &&
-          current.every((block, index) => {
-            const next = nextBlocks[index];
+          current.length === stableBlocks.length &&
+          current.every((block, index) => block === stableBlocks[index]);
 
-            return (
-              block.id === next.id &&
-              block.mount === next.mount &&
-              block.source === next.source &&
-              block.language === next.language &&
-              block.value === next.value
-            );
-          });
-
-        return isUnchanged ? current : nextBlocks;
+        return isUnchanged ? current : stableBlocks;
       });
     }
 
@@ -156,7 +174,7 @@ export function CodeMirrorCodeBlockManager({
         createPortal(
           <MountedCodeMirror
             block={block}
-            onCodeChange={onCodeChange}
+            onCodeChange={notifyCodeChange}
           />,
           block.mount,
           block.id,
