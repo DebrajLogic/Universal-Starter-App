@@ -289,7 +289,6 @@ function ResourceCodeBlock({
           outline: none;
         }
       `}</style>
-      `}</style>
     </>
   );
 }
