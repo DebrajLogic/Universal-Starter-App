@@ -12,16 +12,19 @@ import type {
 } from "react";
 import {
   Bold,
+  ChevronDown,
   Code2,
   Download,
   FileUp,
-  Heading1,
-  Heading2,
+  Heading,
+  Heading3,
   ImagePlus,
   Italic,
+  Link2,
   List,
   ListOrdered,
   Minus,
+  MoreHorizontal,
   Quote,
   Redo2,
   Undo2,
@@ -30,6 +33,13 @@ import {
 type ResourceBodyEditorProps = {
   value: string;
   onChange: (value: string) => void;
+};
+
+type ToolbarMenu = "heading" | "code" | "list" | "more" | null;
+
+type ToolbarPosition = {
+  top: number;
+  left: number;
 };
 
 const MAX_BODY_LENGTH = 750000;
@@ -611,6 +621,15 @@ export function ResourceBodyEditor({
   // Keep the editable page mounted so the cursor never jumps while typing.
   const editorRef = useRef<HTMLDivElement>(null);
 
+  // Keep the floating tools beside the exact text the writer is changing.
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [toolbarPosition, setToolbarPosition] = useState<ToolbarPosition>({
+    top: 0,
+    left: 8,
+  });
+  const [isToolbarVisible, setIsToolbarVisible] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<ToolbarMenu>(null);
+
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
 
@@ -663,6 +682,68 @@ export function ResourceBodyEditor({
     if (editor.contains(range.commonAncestorContainer)) {
       savedRangeRef.current = range.cloneRange();
     }
+  }
+
+  // Place the toolbar near the caret or highlighted text, never at the page top.
+  function updateToolbarPosition() {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    let range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+
+    if (!range || !editor?.contains(range.commonAncestorContainer)) {
+      range = savedRangeRef.current;
+    }
+
+    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
+      setIsToolbarVisible(false);
+      return;
+    }
+
+    const selectionRect = range.getBoundingClientRect();
+    const anchor = selectionRect.height || selectionRect.width
+      ? selectionRect
+      : range.startContainer.parentElement?.getBoundingClientRect() ||
+        editor.getBoundingClientRect();
+    const width = toolbarRef.current?.offsetWidth ||
+      Math.min(560, window.innerWidth - 16);
+    const height = toolbarRef.current?.offsetHeight || 52;
+    const left = Math.max(
+      8,
+      Math.min(
+        window.innerWidth - width - 8,
+        anchor.left + anchor.width / 2 - width / 2,
+      ),
+    );
+    const top = anchor.top - height - 12 >= 8
+      ? anchor.top - height - 12
+      : Math.min(
+          window.innerHeight - height - 8,
+          anchor.bottom + 12,
+        );
+
+    setToolbarPosition((current) =>
+      Math.abs(current.top - top) > 1 || Math.abs(current.left - left) > 1
+        ? { top, left }
+        : current,
+    );
+    setIsToolbarVisible(true);
+  }
+
+  // Restore the saved text range after a toolbar button takes focus.
+  function restoreSavedSelection() {
+    const editor = editorRef.current;
+    const range = savedRangeRef.current;
+
+    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
+      editor?.focus();
+      return;
+    }
+
+    editor.focus();
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
   }
 
   // Save the current page as Markdown after each meaningful edit.
@@ -758,11 +839,72 @@ export function ResourceBodyEditor({
     }
   }
 
-  // Apply a familiar writing action and return the cursor to the page.
+  // Apply a familiar writing action without losing the selected words.
   function runCommand(command: string, commandValue?: string) {
-    editorRef.current?.focus();
+    restoreSavedSelection();
     document.execCommand(command, false, commandValue);
+    rememberSelection();
     syncValue();
+    setActiveMenu(null);
+    updateToolbarPosition();
+  }
+
+  // Wrap highlighted words in inline code, or start an empty code span.
+  function applyInlineCode() {
+    const selectedText = savedRangeRef.current?.toString() || "";
+
+    if (!selectedText) {
+      insertHtmlAtCursor("<code></code>");
+    } else {
+      insertHtmlAtCursor("<code>" + escapeHtml(selectedText) + "</code>");
+    }
+
+    setActiveMenu(null);
+    updateToolbarPosition();
+  }
+
+  // Turn highlighted text into a code block without throwing the text away.
+  function applyCodeBlock() {
+    const selectedText = savedRangeRef.current?.toString() || "";
+
+    if (!selectedText) {
+      insertHtmlAtCursor("<pre><code></code></pre>");
+    } else {
+      insertHtmlAtCursor(
+        "<pre><code>" + escapeHtml(selectedText) + "</code></pre>",
+      );
+    }
+
+    setActiveMenu(null);
+    updateToolbarPosition();
+  }
+
+  // Add a safe web link to the selected words or insert the URL at the caret.
+  function addLink() {
+    const enteredUrl = window.prompt("Paste the link URL");
+    if (!enteredUrl) return;
+
+    const url = enteredUrl.trim();
+
+    if (!/^https?:\/\//i.test(url)) {
+      setMessage("Use a link that starts with http:// or https://.");
+      return;
+    }
+
+    if (savedRangeRef.current && !savedRangeRef.current.collapsed) {
+      runCommand("createLink", url);
+    } else {
+      insertHtmlAtCursor(
+        '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + "</a>",
+      );
+      setActiveMenu(null);
+    }
+  }
+
+  // Open a small group of related tools without crowding the main toolbar.
+  function toggleToolbarMenu(menu: Exclude<ToolbarMenu, null>) {
+    setActiveMenu((current) => current === menu ? null : menu);
+    updateToolbarPosition();
   }
 
   // Turn a direct image link or Markdown paste into real content blocks.
@@ -1103,13 +1245,61 @@ export function ResourceBodyEditor({
     URL.revokeObjectURL(url);
   }
 
-  // Keep the insert menu small and close to the writing area.
+  // Keep the quick tools beside the cursor when writers use the keyboard.
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "/" && !window.getSelection()?.toString()) {
-      setShowInsertMenu(true);
+      window.requestAnimationFrame(() => {
+        updateToolbarPosition();
+        setActiveMenu("more");
+      });
     }
-    if (event.key === "Escape") setShowInsertMenu(false);
+
+    if (event.key === "Escape") {
+      setActiveMenu(null);
+      setIsToolbarVisible(false);
+    }
   }
+
+  // Keep the floating toolbar in view while the page or window moves.
+  useEffect(() => {
+    if (!isToolbarVisible) return;
+
+    const repositionToolbar = () => updateToolbarPosition();
+
+    window.addEventListener("scroll", repositionToolbar, true);
+    window.addEventListener("resize", repositionToolbar);
+
+    return () => {
+      window.removeEventListener("scroll", repositionToolbar, true);
+      window.removeEventListener("resize", repositionToolbar);
+    };
+  }, [isToolbarVisible]);
+
+  // Follow the active text selection and hide the tools when focus leaves.
+  useEffect(() => {
+    function followSelection() {
+      const editor = editorRef.current;
+      const selection = window.getSelection();
+
+      if (
+        editor &&
+        selection?.rangeCount &&
+        selection.anchorNode &&
+        editor.contains(selection.anchorNode)
+      ) {
+        rememberSelection();
+        updateToolbarPosition();
+      } else if (!activeMenu) {
+        setIsToolbarVisible(false);
+      }
+    }
+
+    document.addEventListener("selectionchange", followSelection);
+
+    return () => {
+      document.removeEventListener("selectionchange", followSelection);
+    };
+  }, [activeMenu]);
 
   return (
     <section
@@ -1118,218 +1308,299 @@ export function ResourceBodyEditor({
       className="overflow-hidden rounded-2xl border border-color_3 bg-color_1"
     >
       {/* ================================================================== */}
-      {/* SMALL WRITING TOOLBAR (Keep common actions close)                  */}
+      {/* FLOATING WRITING TOOLS (Keep every common action beside the text)   */}
       {/* ================================================================== */}
-      <div
-        className={[
-          "flex flex-wrap items-center gap-1 border-b border-color_3",
-          "px-3 py-2",
-        ].join(" ")}
-      >
-        <button
-          type="button"
-          title="Undo"
-          aria-label="Undo"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("undo")}
-          className="editor-tool"
-        >
-          <Undo2 size={16} />
-        </button>
-        <button
-          type="button"
-          title="Redo"
-          aria-label="Redo"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("redo")}
-          className="editor-tool"
-        >
-          <Redo2 size={16} />
-        </button>
-        <span className="mx-1 h-5 border-l border-color_3" />
-        <button
-          type="button"
-          title="Heading 1"
-          aria-label="Heading 1"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("formatBlock", "h1")}
-          className="editor-tool"
-        >
-          <Heading1 size={16} />
-        </button>
-        <button
-          type="button"
-          title="Heading 2"
-          aria-label="Heading 2"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("formatBlock", "h2")}
-          className="editor-tool"
-        >
-          <Heading2 size={16} />
-        </button>
-        <button
-          type="button"
-          title="Bold"
-          aria-label="Bold"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("bold")}
-          className="editor-tool"
-        >
-          <Bold size={16} />
-        </button>
-        <button
-          type="button"
-          title="Italic"
-          aria-label="Italic"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("italic")}
-          className="editor-tool"
-        >
-          <Italic size={16} />
-        </button>
-        <button
-          type="button"
-          title="Bullet list"
-          aria-label="Bullet list"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("insertUnorderedList")}
-          className="editor-tool"
-        >
-          <List size={16} />
-        </button>
-        <button
-          type="button"
-          title="Numbered list"
-          aria-label="Numbered list"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("insertOrderedList")}
-          className="editor-tool"
-        >
-          <ListOrdered size={16} />
-        </button>
-        <button
-          type="button"
-          title="Quote"
-          aria-label="Quote"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => runCommand("formatBlock", "blockquote")}
-          className="editor-tool"
-        >
-          <Quote size={16} />
-        </button>
-        <button
-          type="button"
-          title="Code block"
-          aria-label="Code block"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => insertHtmlAtCursor("<pre><code></code></pre>")}
-          className="editor-tool"
-        >
-          <Code2 size={16} />
-        </button>
-        <button
-          type="button"
-          title="Divider"
-          aria-label="Divider"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => insertHtmlAtCursor("<hr /><p><br /></p>")}
-          className="editor-tool"
-        >
-          <Minus size={16} />
-        </button>
-        <button
-          type="button"
-          title="Add image"
-          aria-label="Add image"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            rememberSelection();
-            fileInputRef.current?.click();
-          }}
-          className="editor-tool"
-        >
-          <ImagePlus size={16} />
-        </button>
-        <button
-          type="button"
-          title="Import file"
-          aria-label="Import file"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => {
-            rememberSelection();
-            fileInputRef.current?.click();
-          }}
-          className="editor-tool"
-        >
-          <FileUp size={16} />
-        </button>
-        <button
-          type="button"
-          title="Export Markdown"
-          aria-label="Export Markdown"
-          onClick={exportMarkdown}
-          className="editor-tool"
-        >
-          <Download size={16} />
-        </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={ACCEPTED_IMPORT_TYPES}
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file?.type.startsWith("image/")) {
-              void addDroppedImage(file);
-            } else {
-              void importFile(file);
-            }
-            event.target.value = "";
-          }}
-        />
-      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPTED_IMPORT_TYPES}
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+
+          if (file?.type.startsWith("image/")) {
+            void addDroppedImage(file);
+          } else {
+            void importFile(file);
+          }
+
+          event.target.value = "";
+        }}
+      />
 
       {/* ================================================================== */}
       {/* CONTINUOUS PAGE (Write and arrange content)                         */}
       {/* ================================================================== */}
       <div className="relative">
-        {showInsertMenu && (
+        {isToolbarVisible && (
           <div
+            ref={toolbarRef}
+            data-inspector-name="INDEX-CONTENT-EDITOR-FLOATING-TOOLBAR"
+            data-component="ContentEditorFloatingToolbar"
+            role="toolbar"
+            aria-label="Writing tools"
+            style={{
+              top: toolbarPosition.top,
+              left: toolbarPosition.left,
+            }}
             className={[
-              "absolute left-4 top-3 z-20 w-56 rounded-xl border",
-              "border-color_3 bg-color_2 p-2 shadow-xl",
+              "fixed z-[80] flex w-[min(560px,calc(100vw-16px))]",
+              "flex-wrap items-center gap-1 rounded-2xl border",
+              "border-color_3 bg-color_2/95 p-2 shadow-2xl backdrop-blur-xl",
             ].join(" ")}
           >
-            <p className="px-2 py-1 text-xs font-semibold text-color_5">
-              INSERT BLOCK
-            </p>
-            {[
-              { label: "Heading 1", html: "<h1></h1>" },
-              { label: "Heading 2", html: "<h2></h2>" },
-              { label: "Quote", html: "<blockquote><p></p></blockquote>" },
-              { label: "Code block", html: "<pre><code></code></pre>" },
-              { label: "Divider", html: "<hr /><p></p>" },
-            ].map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  editorRef.current?.focus();
-                  document.execCommand("delete");
-                  insertHtmlAtCursor(item.html);
-                  setShowInsertMenu(false);
-                }}
+            <button
+              type="button"
+              title="Undo"
+              aria-label="Undo"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => runCommand("undo")}
+              className="editor-tool"
+            >
+              <Undo2 size={17} />
+            </button>
+            <button
+              type="button"
+              title="Redo"
+              aria-label="Redo"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => runCommand("redo")}
+              className="editor-tool"
+            >
+              <Redo2 size={17} />
+            </button>
+            <span className="mx-1 h-6 border-l border-color_3" />
+            <button
+              type="button"
+              title="Heading styles"
+              aria-label="Heading styles"
+              aria-expanded={activeMenu === "heading"}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => toggleToolbarMenu("heading")}
+              className="editor-tool-label"
+            >
+              <Heading size={17} />
+              <span>Heading</span>
+              <ChevronDown size={13} />
+            </button>
+            <button
+              type="button"
+              title="Bold"
+              aria-label="Bold"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => runCommand("bold")}
+              className="editor-tool"
+            >
+              <Bold size={17} />
+            </button>
+            <button
+              type="button"
+              title="Italic"
+              aria-label="Italic"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => runCommand("italic")}
+              className="editor-tool"
+            >
+              <Italic size={17} />
+            </button>
+            <button
+              type="button"
+              title="Add link"
+              aria-label="Add link"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={addLink}
+              className="editor-tool"
+            >
+              <Link2 size={17} />
+            </button>
+            <button
+              type="button"
+              title="List styles"
+              aria-label="List styles"
+              aria-expanded={activeMenu === "list"}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => toggleToolbarMenu("list")}
+              className="editor-tool"
+            >
+              <List size={17} />
+              <ChevronDown size={13} />
+            </button>
+            <button
+              type="button"
+              title="Quote"
+              aria-label="Quote"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => runCommand("formatBlock", "blockquote")}
+              className="editor-tool"
+            >
+              <Quote size={17} />
+            </button>
+            <button
+              type="button"
+              title="Code styles"
+              aria-label="Code styles"
+              aria-expanded={activeMenu === "code"}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => toggleToolbarMenu("code")}
+              className="editor-tool"
+            >
+              <Code2 size={17} />
+              <ChevronDown size={13} />
+            </button>
+            <button
+              type="button"
+              title="More writing tools"
+              aria-label="More writing tools"
+              aria-expanded={activeMenu === "more"}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => toggleToolbarMenu("more")}
+              className="editor-tool"
+            >
+              <MoreHorizontal size={18} />
+            </button>
+
+            {activeMenu && (
+              <div
+                data-inspector-name="INDEX-CONTENT-EDITOR-TOOLBAR-MENU"
+                data-component="ContentEditorToolbarMenu"
                 className={[
-                  "block w-full rounded-lg px-3 py-2 text-left text-sm",
-                  "hover:bg-color_3",
+                  "absolute left-0 top-full mt-2 min-w-52 max-w-[calc(100vw-16px)]",
+                  "rounded-xl border border-color_3 bg-color_2 p-2 shadow-2xl",
                 ].join(" ")}
               >
-                {item.label}
-              </button>
-            ))}
+                {activeMenu === "heading" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      Turn this into
+                    </p>
+                    {[
+                      { label: "Heading 1", detail: "Main title", value: "h1" },
+                      { label: "Heading 2", detail: "Section title", value: "h2" },
+                      { label: "Heading 3", detail: "Small heading", value: "h3" },
+                      { label: "Paragraph", detail: "Regular text", value: "p" },
+                    ].map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        onPointerDown={(event) => event.preventDefault()}
+                        onClick={() => runCommand("formatBlock", item.value)}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                      >
+                        <span className="font-semibold">{item.label}</span>
+                        <span className="text-xs text-color_5">{item.detail}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
+
+                {activeMenu === "code" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      Code format
+                    </p>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={applyInlineCode}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <Code2 size={16} />
+                      <span><strong>Inline code</strong><small className="block text-xs text-color_5">For a word or short line</small></span>
+                    </button>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={applyCodeBlock}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <Code2 size={16} />
+                      <span><strong>Code block</strong><small className="block text-xs text-color_5">For a full code sample</small></span>
+                    </button>
+                  </>
+                )}
+
+                {activeMenu === "list" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      List format
+                    </p>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => runCommand("insertUnorderedList")}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <List size={16} /> Bulleted list
+                    </button>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => runCommand("insertOrderedList")}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <ListOrdered size={16} /> Numbered list
+                    </button>
+                  </>
+                )}
+
+                {activeMenu === "more" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      More actions
+                    </p>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        insertHtmlAtCursor("<hr /><p><br /></p>");
+                        setActiveMenu(null);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <Minus size={16} /> Divider
+                    </button>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        rememberSelection();
+                        setActiveMenu(null);
+                        fileInputRef.current?.click();
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <ImagePlus size={16} /> Add image or file
+                    </button>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        rememberSelection();
+                        setActiveMenu(null);
+                        fileInputRef.current?.click();
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <FileUp size={16} /> Import content
+                    </button>
+                    <button
+                      type="button"
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        setActiveMenu(null);
+                        exportMarkdown();
+                      }}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+                    >
+                      <Download size={16} /> Export Markdown
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
+
         <div
           ref={editorRef}
           onPointerDown={handleImageResizeStart}
@@ -1349,10 +1620,12 @@ export function ResourceBodyEditor({
           onDragEnd={handleDragEnd}
           onMouseUp={() => {
             rememberSelection();
+            updateToolbarPosition();
             syncValue();
           }}
           onTouchEnd={() => {
             rememberSelection();
+            updateToolbarPosition();
             syncValue();
           }}
           onDragOver={(event) => {
@@ -1371,11 +1644,13 @@ export function ResourceBodyEditor({
           onKeyDown={handleKeyDown}
           onKeyUp={() => {
             rememberSelection();
-            if (window.getSelection()?.toString()) setShowInsertMenu(false);
+            updateToolbarPosition();
+            if (window.getSelection()?.toString()) setActiveMenu(null);
           }}
           onClick={() => {
             rememberSelection();
-            setShowInsertMenu(false);
+            updateToolbarPosition();
+            setActiveMenu(null);
           }}
           className={[
             "index-writing-canvas min-h-[520px] px-5 py-7 text-base",
@@ -1401,12 +1676,30 @@ export function ResourceBodyEditor({
       <style jsx>{`
         .editor-tool {
           display: inline-flex;
-          width: 34px;
-          height: 34px;
+          min-width: 36px;
+          height: 36px;
           align-items: center;
           justify-content: center;
-          border-radius: 8px;
+          gap: 5px;
+          border-radius: 9px;
           color: var(--color-color_5);
+        }
+        .editor-tool-label {
+          display: inline-flex;
+          min-height: 36px;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          border-radius: 9px;
+          padding: 0 9px;
+          color: var(--color-color_5);
+          font-size: 12px;
+          font-weight: 600;
+        }
+        .editor-tool:focus-visible,
+        .editor-tool-label:focus-visible {
+          outline: 2px solid var(--color-color_6);
+          outline-offset: 2px;
         }
         .editor-tool:hover {
           background: var(--color-color_3);
