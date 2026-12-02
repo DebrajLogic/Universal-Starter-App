@@ -1,7 +1,6 @@
 // =============================================================================
 // HTML-TO-MARKDOWN ENGINE (Save editor changes in a portable format)
 // =============================================================================
-import { escapeHtml } from "../../../../shared/utils/html";
 import { normalizeEditorColor } from "../../resource-body-editor.utils";
 
 export function htmlToMarkdown(html: string): string {
@@ -123,20 +122,7 @@ export function htmlToMarkdown(html: string): string {
       const content = (code?.textContent || node.textContent || "")
         .replace(/\n+$/, "");
       const fence = String.fromCharCode(96).repeat(3);
-      const hasRichFormatting = Boolean(
-        code?.querySelector("strong, b, em, i, u, a, span[style]"),
-      );
-
-      if (hasRichFormatting && code) {
-        return (
-          '<pre data-index-code-block="true" data-language="' +
-          escapeHtml(language) +
-          '"><code>' +
-          code.innerHTML +
-          "</code></pre>"
-        );
-      }
-
+      // Save source text only, so the language can repaint every token.
       return fence + language + "\n" + content + "\n" + fence;
     }
 
