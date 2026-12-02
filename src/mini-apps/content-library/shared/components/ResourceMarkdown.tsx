@@ -4,7 +4,7 @@
 // RESOURCE MARKDOWN (Show rich writing as a clean, readable article)
 // =============================================================================
 import { useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 
 export type ResourceHeading = {
@@ -55,8 +55,50 @@ function isSafeResourceImageSource(source: string): boolean {
   );
 }
 
-// Render safe inline Markdown without allowing pasted HTML to run.
+// Render safe inline Markdown and only the two editor-approved text styles.
 function renderInlineText(value: string): ReactNode[] {
+  const styledOpen = /<span style="([^"]+)">/i.exec(value);
+
+  if (styledOpen && styledOpen.index !== undefined) {
+    const start = styledOpen.index;
+    const tagPattern = /<\/?span(?:\s+style="[^"]*")?>/gi;
+    tagPattern.lastIndex = start;
+    let depth = 0;
+    let closingEnd = -1;
+    let tag: RegExpExecArray | null;
+
+    while ((tag = tagPattern.exec(value))) {
+      if (tag[0].startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          closingEnd = tagPattern.lastIndex;
+          break;
+        }
+      } else {
+        depth += 1;
+      }
+    }
+
+    if (closingEnd > start) {
+      const innerStart = start + styledOpen[0].length;
+      const inner = value.slice(innerStart, closingEnd - 7);
+      const safeStyle: CSSProperties = {};
+      const color = styledOpen[1].match(/(?:^|;)\s*color:\s*(#[0-9a-f]{6})\s*(?:;|$)/i);
+      const highlight = styledOpen[1].match(/(?:^|;)\s*background-color:\s*(#[0-9a-f]{6})\s*(?:;|$)/i);
+
+      if (color) safeStyle.color = color[1];
+      if (highlight) safeStyle.backgroundColor = highlight[1];
+
+      return [
+        ...renderInlineText(value.slice(0, start)),
+        <span key={"styled-" + start} style={safeStyle}>
+          {renderInlineText(inner)}
+        </span>,
+        ...renderInlineText(value.slice(closingEnd)),
+      ];
+    }
+  }
+
   const inlinePatternParts = [
     "!\\[[^\\]]*\\]\\([^)]+\\)",
     "\\x60[^\\x60]+\\x60",
