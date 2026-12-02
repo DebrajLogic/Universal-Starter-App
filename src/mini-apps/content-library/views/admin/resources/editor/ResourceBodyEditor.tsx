@@ -737,21 +737,144 @@ export function ResourceBodyEditor({
       {/* SMALL WRITING TOOLTIP (Keep common actions close without taking space)    */}
       {/* ========================================================================= */}
       <div className="flex flex-wrap items-center gap-1 border-b border-color_3 px-3 py-2">
-        <button type="button" title="Undo" aria-label="Undo" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("undo")} className="editor-tool"><Undo2 size={16} /></button>
-        <button type="button" title="Redo" aria-label="Redo" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("redo")} className="editor-tool"><Redo2 size={16} /></button>
+        <button
+          type="button"
+          title="Undo"
+          aria-label="Undo"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("undo")}
+          className="editor-tool"
+        >
+          <Undo2 size={16} />
+        </button>
+        <button
+          type="button"
+          title="Redo"
+          aria-label="Redo"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("redo")}
+          className="editor-tool"
+        >
+          <Redo2 size={16} />
+        </button>
         <span className="mx-1 h-5 border-l border-color_3" />
-        <button type="button" title="Heading 1" aria-label="Heading 1" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "h1")} className="editor-tool"><Heading1 size={16} /></button>
-        <button type="button" title="Heading 2" aria-label="Heading 2" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "h2")} className="editor-tool"><Heading2 size={16} /></button>
-        <button type="button" title="Bold" aria-label="Bold" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("bold")} className="editor-tool"><Bold size={16} /></button>
-        <button type="button" title="Italic" aria-label="Italic" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("italic")} className="editor-tool"><Italic size={16} /></button>
-        <button type="button" title="Bullet list" aria-label="Bullet list" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("insertUnorderedList")} className="editor-tool"><List size={16} /></button>
-        <button type="button" title="Numbered list" aria-label="Numbered list" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("insertOrderedList")} className="editor-tool"><ListOrdered size={16} /></button>
-        <button type="button" title="Quote" aria-label="Quote" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "blockquote")} className="editor-tool"><Quote size={16} /></button>
-        <button type="button" title="Code block" aria-label="Code block" onMouseDown={(event) => event.preventDefault()} onClick={() => insertHtmlAtCursor("<pre><code></code></pre>")} className="editor-tool"><Code2 size={16} /></button>
-        <button type="button" title="Divider" aria-label="Divider" onMouseDown={(event) => event.preventDefault()} onClick={() => insertHtmlAtCursor("<hr /><p><br /></p>")} className="editor-tool"><Minus size={16} /></button>
-        <button type="button" title="Add image" aria-label="Add image" onClick={() => fileInputRef.current?.click()} className="editor-tool"><ImagePlus size={16} /></button>
-        <button type="button" title="Import file" aria-label="Import file" onClick={() => fileInputRef.current?.click()} className="editor-tool"><FileUp size={16} /></button>
-        <button type="button" title="Export Markdown" aria-label="Export Markdown" onClick={exportMarkdown} className="editor-tool"><Download size={16} /></button>
+        <button
+          type="button"
+          title="Heading 1"
+          aria-label="Heading 1"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("formatBlock", "h1")}
+          className="editor-tool"
+        >
+          <Heading1 size={16} />
+        </button>
+        <button
+          type="button"
+          title="Heading 2"
+          aria-label="Heading 2"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("formatBlock", "h2")}
+          className="editor-tool"
+        >
+          <Heading2 size={16} />
+        </button>
+        <button
+          type="button"
+          title="Bold"
+          aria-label="Bold"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("bold")}
+          className="editor-tool"
+        >
+          <Bold size={16} />
+        </button>
+        <button
+          type="button"
+          title="Italic"
+          aria-label="Italic"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("italic")}
+          className="editor-tool"
+        >
+          <Italic size={16} />
+        </button>
+        <button
+          type="button"
+          title="Bullet list"
+          aria-label="Bullet list"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("insertUnorderedList")}
+          className="editor-tool"
+        >
+          <List size={16} />
+        </button>
+        <button
+          type="button"
+          title="Numbered list"
+          aria-label="Numbered list"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("insertOrderedList")}
+          className="editor-tool"
+        >
+          <ListOrdered size={16} />
+        </button>
+        <button
+          type="button"
+          title="Quote"
+          aria-label="Quote"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => runCommand("formatBlock", "blockquote")}
+          className="editor-tool"
+        >
+          <Quote size={16} />
+        </button>
+        <button
+          type="button"
+          title="Code block"
+          aria-label="Code block"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => insertHtmlAtCursor("<pre><code></code></pre>")}
+          className="editor-tool"
+        >
+          <Code2 size={16} />
+        </button>
+        <button
+          type="button"
+          title="Divider"
+          aria-label="Divider"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => insertHtmlAtCursor("<hr /><p><br /></p>")}
+          className="editor-tool"
+        >
+          <Minus size={16} />
+        </button>
+        <button
+          type="button"
+          title="Add image"
+          aria-label="Add image"
+          onClick={() => fileInputRef.current?.click()}
+          className="editor-tool"
+        >
+          <ImagePlus size={16} />
+        </button>
+        <button
+          type="button"
+          title="Import file"
+          aria-label="Import file"
+          onClick={() => fileInputRef.current?.click()}
+          className="editor-tool"
+        >
+          <FileUp size={16} />
+        </button>
+        <button
+          type="button"
+          title="Export Markdown"
+          aria-label="Export Markdown"
+          onClick={exportMarkdown}
+          className="editor-tool"
+        >
+          <Download size={16} />
+        </button>
         <input
           ref={fileInputRef}
           type="file"
