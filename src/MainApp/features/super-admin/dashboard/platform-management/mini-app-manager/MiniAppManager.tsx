@@ -64,12 +64,15 @@ export function MiniAppManager({ activeTab }: { activeTab: string }) {
     let isCurrent = true;
 
     // Load saved switches once so the cards always reflect the live app setup.
-    void getMiniAppRuntimeSettings().then((result) => {
-      if (!isCurrent) return;
+    void getMiniAppRuntimeSettings()
+      .then((result) => {
+        if (!isCurrent) return;
 
-      if (!result.ok) {
-        setError(result.error);
-      } else {
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+
         const nextStates = Object.fromEntries(
           Object.entries(result.settings).map(([id, settings]) => [
             id,
@@ -78,10 +81,18 @@ export function MiniAppManager({ activeTab }: { activeTab: string }) {
         ) as Partial<AppStates>;
 
         setAppStates(nextStates);
-      }
-
-      setIsLoading(false);
-    });
+      })
+      .catch((cause: unknown) => {
+        if (!isCurrent) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not load mini-app settings.",
+        );
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
 
     return () => {
       isCurrent = false;
@@ -96,19 +107,28 @@ export function MiniAppManager({ activeTab }: { activeTab: string }) {
     setError("");
     setNotice("");
 
-    const result = await setMiniAppEnabled(appId, nextEnabled);
+    try {
+      const result = await setMiniAppEnabled(appId, nextEnabled);
 
-    if (!result.ok) {
-      setError(result.error);
-    } else {
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+
       setAppStates((current) => ({ ...current, [appId]: nextEnabled }));
       setNotice(
         MINI_APP_SWITCHES[appId].name +
           (nextEnabled ? " is now enabled." : " is now disabled."),
       );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not update this mini-app.",
+      );
+    } finally {
+      setBusyAppId(null);
     }
-
-    setBusyAppId(null);
   }
 
   if (activeTab !== "installed") {
