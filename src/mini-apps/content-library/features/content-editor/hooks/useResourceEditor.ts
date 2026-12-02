@@ -9,7 +9,7 @@ import {
   createResource,
   updateResource,
 } from "../../content/actions";
-import type { LibraryResource } from "../../content";
+import type { LibraryResource } from "../../../shared/types/content.types";
 import {
   buildResourcePayload,
   createEditorValues,
