@@ -5,6 +5,7 @@ import MiniApp_blog_0 from './blog/app';
 import MiniApp_content_library_1 from './content-library/index';
 import MiniApp_ecommerce_2 from './ecommerce/app';
 import MiniApp_saas_3 from './saas/app';
+import MiniApp_whiteboard_4 from './whiteboard/index';
 
 export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {
   'blog': MiniApp_blog_0,
@@ -12,4 +13,5 @@ export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }
   'content_library': MiniApp_content_library_1,
   'ecommerce': MiniApp_ecommerce_2,
   'saas': MiniApp_saas_3,
+  'whiteboard': MiniApp_whiteboard_4,
 };
