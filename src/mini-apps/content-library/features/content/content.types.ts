@@ -46,7 +46,7 @@ const resourceFields = {
   title: z.string().trim().min(1).max(160),
   slug: z.string().trim().max(180).default(""),
   description: z.string().trim().max(2000).default(""),
-  body: z.string().trim().max(20000).default(""),
+  body: z.string().trim().max(750000).default(""),
   type: ResourceTypeSchema.default("article"),
   url: z.string().trim().max(2048).default(""),
   thumbnail: z.string().trim().max(2048).default(""),
