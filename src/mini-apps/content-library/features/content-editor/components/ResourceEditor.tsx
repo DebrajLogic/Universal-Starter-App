@@ -14,7 +14,6 @@ import {
   Save,
   Send,
   Settings2,
-  Trash2,
   X,
 } from "lucide-react";
 import type { LibraryResource, ResourceType } from "../../content/content.types";
@@ -103,6 +102,7 @@ export function ResourceEditor({
   // Keep save feedback short and close to the writing actions.
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [publishedState, setPublishedState] = useState(resource?.isPublished ?? false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
@@ -242,12 +242,14 @@ export function ResourceEditor({
     try {
       if (resource) {
         await updateResource(resource.id, payload);
+        setPublishedState(isPublished);
         window.localStorage.removeItem(draftKey);
         setDraftReady(false);
         setMessage(isPublished ? "Resource published." : "Draft saved.");
         router.refresh();
       } else {
         await createResource(payload);
+        setPublishedState(isPublished);
         window.localStorage.removeItem(draftKey);
         setDraftReady(false);
         setMessage(isPublished ? "Resource published." : "Draft saved.");
@@ -344,12 +346,12 @@ export function ResourceEditor({
             data-inspector-name="INDEX-RESOURCE-EDITOR-PUBLISH-STATUS"
             className={[
               "rounded-full border px-3 py-2 text-xs font-semibold",
-              resource?.isPublished
+              publishedState
                 ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
                 : "border-color_3 bg-color_2 text-color_5",
             ].join(" ")}
           >
-            {busy ? "Saving…" : resource?.isPublished ? "Live" : "Draft"}
+            {busy ? "Saving…" : publishedState ? "Live" : "Draft"}
           </span>
           <button
             type="button"
@@ -378,6 +380,17 @@ export function ResourceEditor({
       {/* ========================================================================= */}
       <main className="overflow-hidden rounded-3xl border border-color_3 bg-color_2 shadow-sm">
         <div className="px-5 pb-5 pt-5 sm:px-10 sm:pt-7">
+          <input
+            ref={thumbnailInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            aria-label="Upload resource cover image"
+            onChange={(event) => {
+              void uploadThumbnail(event.target.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
           <div
             data-inspector-name="INDEX-RESOURCE-EDITOR-COVER-AREA"
             className="group relative mb-7"
