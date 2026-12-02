@@ -9,6 +9,7 @@ import type {
   ChangeEvent,
   ClipboardEvent,
   DragEvent,
+  FormEvent,
   KeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
@@ -49,13 +50,8 @@ import {
   prepareImage,
   sanitizePastedHtml,
 } from "../resource-body-editor.utils";
-import {
-  buildCodeBlockHtml,
-  refreshCodeBlock,
-} from "../engines/code-block/code-block.engine";
-import {
-  detectCodeLanguage,
-} from "../../../shared/engines/highlighting/highlighting.engine";
+import { buildCodeBlockHtml } from "../engines/code-block/code-block.engine";
+import { CodeMirrorCodeBlockManager } from "./CodeMirrorCodeBlockManager";
 import {
   markdownToEditorHtml,
 } from "../engines/content-conversion/markdown-to-html.engine";
@@ -66,10 +62,6 @@ import {
   createEditorHistorySnapshot,
   restoreEditorHistorySelection,
 } from "../engines/editor-interaction/history.engine";
-import {
-  getCodeTextOffset,
-  getCodeTextPoint,
-} from "../engines/editor-interaction/selection.engine";
 import {
   TOOLBAR_IDLE_HIDE_DELAY_MS,
   calculateToolbarMenuPosition,
@@ -169,7 +161,6 @@ export function ResourceBodyEditor({
 
   // Keep the last cursor spot when a writer opens the image or file picker.
   const savedRangeRef = useRef<Range | null>(null);
-  const codeHighlightFrameRef = useRef<number | null>(null);
   const lastEditorInputAtRef = useRef(0);
 
   // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
@@ -262,6 +253,14 @@ export function ResourceBodyEditor({
     if (!editor || !selection?.rangeCount) return;
 
     const range = selection.getRangeAt(0);
+
+    const rangeNode = range.commonAncestorContainer;
+    const rangeElement = rangeNode instanceof Element
+      ? rangeNode
+      : rangeNode.parentElement;
+
+    // CodeMirror owns its own cursor and must not become a rich-text selection.
+    if (rangeElement?.closest(".cm-editor")) return;
 
     if (editor.contains(range.commonAncestorContainer)) {
       savedRangeRef.current = range.cloneRange();
@@ -585,13 +584,14 @@ export function ResourceBodyEditor({
     scheduleToolbarHide();
   }
 
-  // Turn selected text into a clean code sample and place the caret inside it.
+  // Turn selected words into a real CodeMirror block and open it for typing.
   function applyCodeBlock() {
     restoreSavedSelection();
     rememberSelection();
 
     const editor = editorRef.current;
     const range = savedRangeRef.current?.cloneRange();
+
     if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
       return;
     }
@@ -601,7 +601,9 @@ export function ResourceBodyEditor({
     const isEmptySelection = range.collapsed;
 
     if (isEmptySelection) {
-      wrapper.innerHTML = buildCodeBlockHtml("", "text");
+      wrapper.innerHTML = buildCodeBlockHtml("", "text", {
+        autoFocus: true,
+      });
     } else {
       const selectedContent = document.createElement("div");
       selectedContent.appendChild(range.extractContents());
@@ -622,30 +624,28 @@ export function ResourceBodyEditor({
       const source = (
         selectedContent.innerText || selectedContent.textContent || ""
       ).replace(/\n+$/, "");
-      const language = detectCodeLanguage(source);
 
-      // Language colors now replace old bold, italic, and text-color spans.
-      wrapper.innerHTML = buildCodeBlockHtml(source, language);
+      wrapper.innerHTML = buildCodeBlockHtml(source, "text", {
+        autoFocus: true,
+      });
     }
 
     const codeBlock = wrapper.firstElementChild;
     if (!codeBlock) return;
 
-    // Clear the old browser selection before inserting its replacement block.
+    // Place the writing cursor after the block; CodeMirror takes focus next.
     selection?.removeAllRanges();
     range.insertNode(codeBlock);
 
-    const codeElement = codeBlock.querySelector("code") || codeBlock;
-    const caret = document.createRange();
-    caret.selectNodeContents(codeElement);
-    caret.collapse(isEmptySelection);
+    const nextRange = document.createRange();
+    nextRange.setStartAfter(codeBlock);
+    nextRange.collapse(true);
 
     editor.focus();
     selection?.removeAllRanges();
-    selection?.addRange(caret);
-    savedRangeRef.current = caret.cloneRange();
+    selection?.addRange(nextRange);
+    savedRangeRef.current = nextRange.cloneRange();
 
-    // Ignore the browser's delayed selection event from this programmatic change.
     lastEditorInputAtRef.current = Date.now();
     clearToolbarHideTimer();
     setActiveMenu(null);
@@ -712,9 +712,13 @@ export function ResourceBodyEditor({
     scheduleToolbarHide();
   }
 
-  // Repaint the active sample after typing and restore its cursor by text offset.
-  function handleEditorInput() {
-    // Typing is a quiet mode: keep the writing surface clear of floating tools.
+  // Keep normal writing edits separate from the embedded CodeMirror editors.
+  function handleEditorInput(event: FormEvent<HTMLDivElement>) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".cm-editor")
+    ) return;
+
     lastEditorInputAtRef.current = Date.now();
     clearToolbarHideTimer();
     setIsToolbarVisible(false);
@@ -722,96 +726,22 @@ export function ResourceBodyEditor({
     menuAnchorRef.current = null;
 
     syncValue();
-
-    const editor = editorRef.current;
-    const selection = window.getSelection();
-    const focusNode = selection?.focusNode;
-    const focusElement = focusNode instanceof Element
-      ? focusNode
-      : focusNode?.parentElement;
-    const block = focusElement?.closest<HTMLPreElement>("pre");
-    const code = block?.querySelector("code");
-
-    if (!editor || !block || !code) return;
-
-    const anchorOffset = selection?.anchorNode
-      ? getCodeTextOffset(
-          code,
-          selection.anchorNode,
-          selection.anchorOffset,
-        )
-      : null;
-    const focusOffset = focusNode
-      ? getCodeTextOffset(code, focusNode, selection!.focusOffset)
-      : null;
-
-    if (codeHighlightFrameRef.current !== null) {
-      window.cancelAnimationFrame(codeHighlightFrameRef.current);
-    }
-
-    codeHighlightFrameRef.current = window.requestAnimationFrame(() => {
-      codeHighlightFrameRef.current = null;
-      if (!editor.isConnected || !editor.contains(block)) return;
-
-      refreshCodeBlock(block, { autoDetect: true });
-
-      if (anchorOffset !== null && focusOffset !== null) {
-        const anchorPoint = getCodeTextPoint(code, anchorOffset);
-        const focusPoint = getCodeTextPoint(code, focusOffset);
-        const currentSelection = window.getSelection();
-
-        currentSelection?.removeAllRanges();
-        if (currentSelection?.setBaseAndExtent) {
-          currentSelection.setBaseAndExtent(
-            anchorPoint.node,
-            anchorPoint.offset,
-            focusPoint.node,
-            focusPoint.offset,
-          );
-        } else {
-          const caret = document.createRange();
-          caret.setStart(focusPoint.node, focusPoint.offset);
-          caret.collapse(true);
-          currentSelection?.addRange(caret);
-        }
-
-        savedRangeRef.current = currentSelection?.rangeCount
-          ? currentSelection.getRangeAt(0).cloneRange()
-          : null;
-      }
-
-      syncValue(false);
-    });
   }
 
-  // Let writers correct the detected language without editing the source.
+  // Change the parser without changing the code or guessing a new language.
   function handleCodeLanguageChange(event: ChangeEvent<HTMLDivElement>) {
     const target = event.target;
+
     if (
       !(target instanceof HTMLSelectElement) ||
       !target.hasAttribute("data-code-language")
     ) return;
 
-    const block = target.closest("pre");
-    const code = block?.querySelector("code");
-    if (!block || !code) return;
+    const block = target.closest<HTMLPreElement>("pre");
+    if (!block) return;
 
-    const language = target.value;
-    block.dataset.language = language;
-    code.className = "language-" + language;
-    refreshCodeBlock(block);
+    block.dataset.language = target.value;
     syncValue();
-  }
-
-  // Refresh every code sample when the writer leaves the writing canvas.
-  function refreshCodeBlockHighlighting() {
-    const editor = editorRef.current;
-    if (!editor) return;
-
-    editor.querySelectorAll<HTMLPreElement>("pre").forEach((block) => {
-      refreshCodeBlock(block, { autoDetect: true });
-    });
-    syncValue(false);
   }
 
   // Open a styled link form instead of the browser's plain URL prompt.
@@ -954,6 +884,11 @@ export function ResourceBodyEditor({
 
   // Turn a direct image link or Markdown paste into real content blocks.
   function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".cm-editor")
+    ) return;
+
     const clipboard = event.clipboardData;
     const html = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain").trim();
@@ -1135,6 +1070,11 @@ export function ResourceBodyEditor({
 
   // Handle image moves, image files, and image links dropped into the page.
   function handleDrop(event: DragEvent<HTMLDivElement>) {
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".cm-editor")
+    ) return;
+
     const editor = editorRef.current;
     const draggedImage = draggedImageRef.current;
     const isImageMove =
@@ -1292,6 +1232,12 @@ export function ResourceBodyEditor({
 
   // Keep undo and redo inside the editor instead of letting the browser take over.
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // CodeMirror has its own undo trail and keyboard commands.
+    if (
+      event.target instanceof Element &&
+      event.target.closest(".cm-editor")
+    ) return;
+
     const isUndoKey = (event.metaKey || event.ctrlKey) &&
       event.key.toLowerCase() === "z";
     const isRedoKey = (event.metaKey || event.ctrlKey) &&
@@ -1366,8 +1312,19 @@ export function ResourceBodyEditor({
     function followSelection() {
       const editor = editorRef.current;
       const selection = window.getSelection();
+      const anchorNode = selection?.anchorNode;
+      const anchorElement = anchorNode instanceof Element
+        ? anchorNode
+        : anchorNode?.parentElement;
 
       if (activeMenuRef.current) return;
+
+      // CodeMirror has its own selection and must not open the writing toolbar.
+      if (anchorElement?.closest(".cm-editor")) {
+        clearToolbarHideTimer();
+        setIsToolbarVisible(false);
+        return;
+      }
 
       // Selection changes caused by typing must not reopen the toolbar.
       if (Date.now() - lastEditorInputAtRef.current < 650) {
@@ -1998,27 +1955,37 @@ export function ResourceBodyEditor({
           onInput={handleEditorInput}
           onChange={handleCodeLanguageChange}
           onBlur={(event) => {
-            // Keep the picker alive when focus moves from the canvas into it.
+            // Keep nested code tools alive while focus stays inside the canvas.
             const nextFocus = event.relatedTarget;
             if (
               nextFocus instanceof Node &&
               event.currentTarget.contains(nextFocus)
             ) return;
 
-            refreshCodeBlockHighlighting();
+            syncValue(false);
           }}
           onPaste={handlePaste}
           onDrop={handleDrop}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
-          onMouseUp={() => {
+          onMouseUp={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".cm-editor")
+            ) return;
+
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
             scheduleToolbarHide();
             syncValue();
           }}
-          onTouchEnd={() => {
+          onTouchEnd={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".cm-editor")
+            ) return;
+
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
@@ -2026,6 +1993,11 @@ export function ResourceBodyEditor({
             syncValue();
           }}
           onDragOver={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".cm-editor")
+            ) return;
+
             if (
               draggedImageRef.current ||
               event.dataTransfer.files.length ||
@@ -2039,7 +2011,12 @@ export function ResourceBodyEditor({
             }
           }}
           onKeyDown={handleKeyDown}
-          onKeyUp={() => {
+          onKeyUp={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".cm-editor")
+            ) return;
+
             rememberSelection();
 
             if (Date.now() - lastEditorInputAtRef.current < 650) {
@@ -2052,7 +2029,12 @@ export function ResourceBodyEditor({
             scheduleToolbarHide();
             if (window.getSelection()?.toString()) setActiveMenu(null);
           }}
-          onClick={() => {
+          onClick={(event) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".cm-editor")
+            ) return;
+
             lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
@@ -2064,6 +2046,10 @@ export function ResourceBodyEditor({
             "leading-8 text-color_4 outline-none sm:px-10 sm:py-10",
           ].join(" ")}
           data-placeholder={EDITOR_PLACEHOLDER}
+        />
+        <CodeMirrorCodeBlockManager
+          editorRef={editorRef}
+          onCodeChange={() => syncValue(false)}
         />
       </div>
 
@@ -2282,46 +2268,39 @@ export function ResourceBodyEditor({
         }
       `}</style>
 
-      {/* Keep generated Highlight.js spans colored after the editor creates them. */}
+      {/* Keep CodeMirror readable while its parser controls every token color. */}
       <style jsx global>{`
-        .index-writing-canvas .hljs-keyword,
-        .index-writing-canvas .hljs-selector-tag,
-        .index-writing-canvas .hljs-literal { color: #C084FC !important; }
-        .index-writing-canvas .hljs-string,
-        .index-writing-canvas .hljs-regexp,
-        .index-writing-canvas .hljs-template-tag { color: #86EFAC !important; }
-        .index-writing-canvas .hljs-number { color: #FCA5A5 !important; }
-        .index-writing-canvas .hljs-comment,
-        .index-writing-canvas .hljs-quote {
-          color: #94A3B8 !important;
-          font-style: italic;
+        .index-writing-canvas .index-code-editor-mount {
+          width: 100%;
+          min-width: 0;
+          overflow: hidden;
         }
-        .index-writing-canvas .hljs-tag,
-        .index-writing-canvas .hljs-name,
-        .index-writing-canvas .hljs-attr { color: #67E8F9 !important; }
-        .index-writing-canvas .hljs-built_in,
-        .index-writing-canvas .hljs-builtin-name { color: #FDE68A !important; }
-        .index-writing-canvas .hljs-type,
-        .index-writing-canvas .hljs-title.class_ { color: #67E8F9 !important; }
-        .index-writing-canvas .hljs-title.function_,
-        .index-writing-canvas .hljs-title.function,
-        .index-writing-canvas .hljs-function { color: #93C5FD !important; }
-        .index-writing-canvas .hljs-property,
-        .index-writing-canvas .hljs-attribute { color: #FCD34D !important; }
-        .index-writing-canvas .hljs-operator,
-        .index-writing-canvas .hljs-punctuation,
-        .index-writing-canvas .hljs-symbol,
-        .index-writing-canvas .hljs-bullet { color: #F9A8D4 !important; }
-        .index-writing-canvas .hljs-meta,
-        .index-writing-canvas .hljs-variable,
-        .index-writing-canvas .hljs-template-variable,
-        .index-writing-canvas .hljs-params { color: #FDBA74 !important; }
-        .index-writing-canvas .hljs-selector-class,
-        .index-writing-canvas .hljs-selector-id,
-        .index-writing-canvas .hljs-selector-pseudo,
-        .index-writing-canvas .hljs-doctag { color: #C4B5FD !important; }
-        .index-writing-canvas .hljs-section,
-        .index-writing-canvas .hljs-subst { color: #FDE68A !important; }
+        .index-writing-canvas .index-code-editor-mount .cm-editor {
+          width: 100%;
+          min-width: 0;
+          border-radius: 0.55rem;
+          font-size: 0.82rem;
+        }
+        .index-writing-canvas .index-code-editor-mount .cm-scroller {
+          overflow: auto;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          line-height: 1.65;
+        }
+        .index-writing-canvas .index-code-editor-mount .cm-content {
+          min-height: 5rem;
+          padding: 0.4rem 0;
+          white-space: pre;
+        }
+        .index-writing-canvas .index-code-editor-mount .cm-gutters {
+          display: none;
+        }
+        .index-writing-canvas .index-code-editor-mount .cm-editor.cm-focused {
+          outline: none;
+        }
+        .index-writing-canvas pre code[data-code-source][hidden] {
+          display: none !important;
+        }
+      `}</style>
       `}</style>
     </section>
   );
