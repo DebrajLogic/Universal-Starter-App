@@ -389,6 +389,18 @@ function looksLikeImageUrl(value: string): boolean {
   );
 }
 
+
+// Recognize pasted source code when the clipboard has no code-block markup.
+function looksLikeCode(value: string): boolean {
+  const lines = value.split("\n").filter((line) => line.trim());
+
+  return (
+    lines.length >= 2 &&
+    /(^|\n)\s*(import |export |const |let |var |function |return |class |def |SELECT |CREATE TABLE)/i.test(value) &&
+    /[{};()]|=>/.test(value)
+  );
+}
+
 // Compress dropped images so they fit inside a resource record.
 async function prepareImage(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
@@ -528,7 +540,7 @@ export function ResourceBodyEditor({
     const html = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain").trim();
 
-    if (!html && looksLikeImageUrl(plainText)) {
+    if (looksLikeImageUrl(plainText) && !/<img\\b/i.test(html)) {
       event.preventDefault();
       insertHtmlAtCursor(
         '<figure data-image-block="true" style="width:100%">' +
@@ -538,7 +550,7 @@ export function ResourceBodyEditor({
       return;
     }
 
-    if (!html && looksLikeMarkdown(plainText)) {
+    if ((!html || !/<pre\\b|<code\\b/i.test(html)) && looksLikeCode(plainText)) {\n      event.preventDefault();\n      insertHtmlAtCursor(\n        markdownToEditorHtml("```text\\n" + plainText + "\\n```"),\n      );\n      return;\n    }\n\n    if ((!html || !/<pre\\b|<code\\b/i.test(html)) && looksLikeMarkdown(plainText)) {
       event.preventDefault();
       insertHtmlAtCursor(markdownToEditorHtml(plainText));
       return;
@@ -615,7 +627,7 @@ export function ResourceBodyEditor({
       const text = await file.text();
       let imported = text;
 
-      if (extension === "html" || extension === "htm") {
+      if (extension === "csv" || extension === "tsv") {\n        const separator = extension === "tsv" ? "\\t" : ",";\n        const rows = text.trim().split(/\\r?\\n/).map((row) =>\n          row.split(separator).map((cell) => cell.trim().replace(/^"|"$/g, "")),\n        );\n        imported = rows.length\n          ? [\n              "| " + rows[0].join(" | ") + " |",\n              "| " + rows[0].map(() => "---").join(" | ") + " |",\n              ...rows.slice(1).map((row) => "| " + row.join(" | ") + " |"),\n            ].join("\\n")\n          : "";\n      } else if (extension === "html" || extension === "htm") {
         const parsed = new DOMParser().parseFromString(text, "text/html");
         imported = htmlToMarkdown(parsed.body.innerHTML);
       } else if (extension === "json") {
@@ -687,7 +699,7 @@ export function ResourceBodyEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".md,.markdown,.txt,.html,.htm,.json,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
+          accept=".md,.markdown,.txt,.html,.htm,.json,.csv,.tsv,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
