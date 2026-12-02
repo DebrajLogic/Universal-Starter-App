@@ -381,8 +381,9 @@ function htmlToMarkdown(html: string): string {
 
 // Recognize Markdown so pasted content becomes real headings and lists.
 function looksLikeMarkdown(value: string): boolean {
-  return /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[|^\s*\|.+\|\s*$)/m.test(
-    value,
+  return (
+    /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[)/m.test(value) ||
+    /^\s*\|.+\|\s*$/m.test(value)
   );
 }
 
@@ -400,12 +401,14 @@ function looksLikeImageUrl(value: string): boolean {
 // Recognize source code when the clipboard has no code-block markup.
 function looksLikeCode(value: string): boolean {
   const lines = value.split("\n").filter((line) => line.trim());
+  const codeStarts = [
+    /(^|\n)\s*(import |export |const |let |var )/i,
+    /(^|\n)\s*(function |return |class |def )/i,
+    /(^|\n)\s*(SELECT |CREATE TABLE)/i,
+  ];
+  const hasCodeStart = codeStarts.some((pattern) => pattern.test(value));
 
-  return (
-    lines.length >= 2 &&
-    /(^|\n)\s*(import |export |const |let |var |function |return |class |def |SELECT |CREATE TABLE)/i.test(value) &&
-    /[{};()]|=>/.test(value)
-  );
+  return lines.length >= 2 && hasCodeStart && /[{};()]|=>/.test(value);
 }
 
 // Compress dropped images so they fit inside a resource record.
