@@ -652,6 +652,7 @@ export function ResourceBodyEditor({
 
   // Let writers import files without leaving the writing page.
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Keep quiet feedback beside the writing tools.
   const [message, setMessage] = useState("");
@@ -1327,6 +1328,17 @@ export function ResourceBodyEditor({
           event.target.value = "";
         }}
       />
+      <input
+        ref={imageInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void addDroppedImage(file);
+          event.target.value = "";
+        }}
+      />
 
       {/* ================================================================== */}
       {/* CONTINUOUS PAGE (Write and arrange content)                         */}
@@ -1565,11 +1577,11 @@ export function ResourceBodyEditor({
                       onClick={() => {
                         rememberSelection();
                         setActiveMenu(null);
-                        fileInputRef.current?.click();
+                        imageInputRef.current?.click();
                       }}
                       className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
                     >
-                      <ImagePlus size={16} /> Add image or file
+                      <ImagePlus size={16} /> Add image
                     </button>
                     <button
                       type="button"
