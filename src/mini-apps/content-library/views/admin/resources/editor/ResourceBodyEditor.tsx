@@ -95,7 +95,7 @@ function markdownToEditorHtml(markdown: string): string {
       /^!\[([^\]]*)\]\(([^)]+)\)(?:\{width=(\d{1,3})%\})?$/,
     );
 
-    if (image) {
+    if (image && isSafeImageSource(image[2])) {
       const width = Math.min(100, Math.max(20, Number(image[3] || 100)));
       blocks.push(
         '<figure draggable="true" data-image-block="true" style="width:' +
@@ -398,6 +398,116 @@ function looksLikeImageUrl(value: string): boolean {
   );
 }
 
+// Accept safe web images and compressed images saved inside a resource.
+function isSafeImageSource(value: string): boolean {
+  return (
+    /^https?:\/\//i.test(value) ||
+    /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(value)
+  );
+}
+
+// Keep copied formatting while stripping scripts and unsafe pasted attributes.
+function sanitizePastedHtml(value: string): string {
+  const parsed = new DOMParser().parseFromString(value, "text/html");
+  const allowedTags = new Set([
+    "a", "b", "blockquote", "br", "code", "div", "em", "figcaption",
+    "figure", "h1", "h2", "h3", "hr", "i", "img", "li", "ol", "p",
+    "pre", "strong", "table", "tbody", "td", "th", "thead", "tr",
+    "u", "ul",
+  ]);
+  const blockedTags = new Set([
+    "iframe", "object", "embed", "script", "style", "svg", "math",
+    "template",
+  ]);
+
+  function cleanNode(node: Node): Node[] {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return [parsed.createTextNode(node.textContent || "")];
+    }
+
+    if (!(node instanceof HTMLElement)) return [];
+
+    const tag = node.tagName.toLowerCase();
+
+    if (blockedTags.has(tag)) return [];
+
+    if (!allowedTags.has(tag)) {
+      return Array.from(node.childNodes).flatMap(cleanNode);
+    }
+
+    const clean = parsed.createElement(tag);
+
+    if (tag === "a") {
+      const href = node.getAttribute("href") || "";
+
+      if (/^https?:\/\//i.test(href)) clean.setAttribute("href", href);
+    }
+
+    if (tag === "img") {
+      const source = node.getAttribute("src") || "";
+
+      if (!isSafeImageSource(source)) return [];
+
+      clean.setAttribute("src", source);
+      clean.setAttribute("alt", node.getAttribute("alt") || "");
+    }
+
+    if (tag === "figure") {
+      clean.setAttribute("draggable", "true");
+      clean.setAttribute("data-image-block", "true");
+      const width = node.style.width.match(/^(\d{1,3})%$/);
+
+      if (width) {
+        clean.style.width = Math.min(
+          100,
+          Math.max(20, Number(width[1])),
+        ) + "%";
+      }
+    }
+
+    if (tag === "figcaption") {
+      clean.setAttribute("contenteditable", "true");
+    }
+
+    if (tag === "pre") {
+      const code = node.querySelector("code");
+      const language = (
+        node.getAttribute("data-language") ||
+        code?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ||
+        ""
+      ).trim();
+
+      if (/^[a-z0-9_+-]{1,30}$/i.test(language)) {
+        clean.setAttribute("data-language", language);
+      }
+    }
+
+    if (tag === "code") {
+      const language = node.className.match(
+        /language-([a-z0-9_+-]+)/i,
+      )?.[1];
+
+      if (language) clean.className = "language-" + language;
+    }
+
+    Array.from(node.childNodes).forEach((child) => {
+      cleanNode(child).forEach((safeChild) => clean.appendChild(safeChild));
+    });
+
+    return [clean];
+  }
+
+  return Array.from(parsed.body.childNodes)
+    .flatMap(cleanNode)
+    .map((node) => {
+      if (node instanceof HTMLElement) return node.outerHTML;
+      const wrapper = parsed.createElement("div");
+      wrapper.appendChild(node);
+      return wrapper.innerHTML;
+    })
+    .join("");
+}
+
 // Recognize source code when the clipboard has no code-block markup.
 function looksLikeCode(value: string): boolean {
   const lines = value.split("\n").filter((line) => line.trim());
@@ -465,6 +575,9 @@ export function ResourceBodyEditor({
 
   // Keep the last cursor spot when a writer opens the image or file picker.
   const savedRangeRef = useRef<Range | null>(null);
+
+  // Track an image while the writer moves it to another place.
+  const draggedImageRef = useRef<HTMLElement | null>(null);
 
   // Load the first draft before React starts syncing later edits.
   const hasInitializedRef = useRef(false);
@@ -554,6 +667,30 @@ export function ResourceBodyEditor({
     syncValue();
   }
 
+  // Compress and insert an image without opening a separate editing form.
+  async function addDroppedImage(file: File) {
+    try {
+      const source = await prepareImage(file);
+      const alt = file.name.replace(/\.[^.]+$/, "");
+
+      insertHtmlAtCursor(
+        '<figure draggable="true" data-image-block="true" style="width:100%">' +
+          '<img src="' + escapeHtml(source) + '" alt="' +
+          escapeHtml(alt) + '" />' +
+          '<figcaption contenteditable="true">' +
+          escapeHtml(alt) +
+          "</figcaption></figure>",
+      );
+      setMessage(file.name + " added to the page.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "This image could not be added.",
+      );
+    }
+  }
+
   // Apply a familiar writing action and return the cursor to the page.
   function runCommand(command: string, commandValue?: string) {
     editorRef.current?.focus();
@@ -601,7 +738,21 @@ export function ResourceBodyEditor({
       return;
     }
 
-    // Let the browser preserve copied rich text and code formatting.
+    // Keep rich text and code formatting, but remove unsafe pasted HTML.
+    if (html) {
+      event.preventDefault();
+      const safeHtml = sanitizePastedHtml(html);
+
+      if (safeHtml) {
+        insertHtmlAtCursor(safeHtml);
+      } else if (plainText) {
+        insertHtmlAtCursor(markdownToEditorHtml(plainText));
+      }
+
+      return;
+    }
+
+    // Let the browser preserve plain text when no rich HTML is available.
     window.setTimeout(syncValue, 0);
   }
 
@@ -611,8 +762,9 @@ export function ResourceBodyEditor({
       caretRangeFromPoint?: (left: number, top: number) => Range | null;
     };
     const range = browserDocument.caretRangeFromPoint?.(x, y);
+    const editor = editorRef.current;
 
-    if (!range) return;
+    if (!range || !editor?.contains(range.commonAncestorContainer)) return;
 
     const selection = window.getSelection();
     selection?.removeAllRanges();
@@ -620,8 +772,81 @@ export function ResourceBodyEditor({
     savedRangeRef.current = range.cloneRange();
   }
 
-  // Handle image files and image links dropped into the writing page.
+  // Find the top-level writing block under the pointer.
+  function getTopLevelEditorBlock(target: HTMLElement): HTMLElement | null {
+    const editor = editorRef.current;
+    if (!editor || !editor.contains(target)) return null;
+
+    let block = target;
+
+    while (block.parentElement && block.parentElement !== editor) {
+      block = block.parentElement;
+    }
+
+    return block.parentElement === editor ? block : null;
+  }
+
+  // Start moving an image block without changing its saved content.
+  function handleDragStart(event: DragEvent<HTMLDivElement>) {
+    const target = event.target;
+
+    if (!(target instanceof HTMLElement)) return;
+
+    const imageBlock = target.closest<HTMLElement>(
+      'figure[data-image-block="true"]',
+    );
+
+    if (!imageBlock || !editorRef.current?.contains(imageBlock)) return;
+
+    draggedImageRef.current = imageBlock;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("application/x-index-image-block", "move");
+  }
+
+  // Clear the move marker when the writer releases an image.
+  function handleDragEnd() {
+    draggedImageRef.current = null;
+  }
+
+  // Handle image moves, image files, and image links dropped into the page.
   function handleDrop(event: DragEvent<HTMLDivElement>) {
+    const editor = editorRef.current;
+    const draggedImage = draggedImageRef.current;
+    const isImageMove =
+      Boolean(draggedImage) ||
+      event.dataTransfer.types.includes("application/x-index-image-block");
+
+    if (isImageMove) {
+      event.preventDefault();
+
+      if (!editor || !draggedImage) return;
+
+      const pointerTarget = document.elementFromPoint(
+        event.clientX,
+        event.clientY,
+      );
+      const targetBlock =
+        pointerTarget instanceof HTMLElement
+          ? getTopLevelEditorBlock(pointerTarget)
+          : null;
+
+      if (!targetBlock) {
+        editor.appendChild(draggedImage);
+      } else if (targetBlock !== draggedImage) {
+        const bounds = targetBlock.getBoundingClientRect();
+        const placeBefore = event.clientY < bounds.top + bounds.height / 2;
+
+        editor.insertBefore(
+          draggedImage,
+          placeBefore ? targetBlock : targetBlock.nextSibling,
+        );
+      }
+
+      draggedImageRef.current = null;
+      syncValue();
+      return;
+    }
+
     placeCursorAtDropPoint(event.clientX, event.clientY);
 
     const file = Array.from(event.dataTransfer.files).find((item) =>
@@ -881,7 +1106,7 @@ export function ResourceBodyEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".md,.markdown,.txt,.html,.htm,.json,.csv,.tsv,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
+          accept=".md,.markdown,.txt,.html,.htm,.json,.csv,.tsv,.pdf,.docx,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -939,6 +1164,8 @@ export function ResourceBodyEditor({
           onInput={syncValue}
           onPaste={handlePaste}
           onDrop={handleDrop}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
           onMouseUp={() => {
             rememberSelection();
             syncValue();
@@ -949,8 +1176,10 @@ export function ResourceBodyEditor({
           }}
           onDragOver={(event) => {
             if (
+              draggedImageRef.current ||
               event.dataTransfer.files.length ||
-              event.dataTransfer.types.includes("text/plain")
+              event.dataTransfer.types.includes("text/plain") ||
+              event.dataTransfer.types.includes("application/x-index-image-block")
             ) {
               event.preventDefault();
             }
