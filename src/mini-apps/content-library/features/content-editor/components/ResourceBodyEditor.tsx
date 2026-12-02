@@ -598,8 +598,12 @@ export function ResourceBodyEditor({
 
     const editor = editorRef.current;
     const range = savedRangeRef.current;
-    if (!editor || !range || range.collapsed) {
-      setMessage("Select the code you want to turn into a block first.");
+    if (!editor || !range) return;
+
+    if (range.collapsed) {
+      insertHtmlAtCursor(buildCodeBlockHtml("", "text"));
+      setActiveMenu(null);
+      updateToolbarPosition();
       return;
     }
 
