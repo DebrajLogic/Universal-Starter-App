@@ -795,7 +795,14 @@ export function ResourceBodyEditor({
           onInput={syncValue}
           onPaste={handlePaste}
           onDrop={handleDrop}
-          onMouseUp={() => {\n            rememberSelection();\n            syncValue();\n          }}\n          onTouchEnd={() => {\n            rememberSelection();\n            syncValue();\n          }}
+          onMouseUp={() => {
+            rememberSelection();
+            syncValue();
+          }}
+          onTouchEnd={() => {
+            rememberSelection();
+            syncValue();
+          }}
           onDragOver={(event) => {
             if (
               event.dataTransfer.files.length ||
@@ -809,7 +816,10 @@ export function ResourceBodyEditor({
             rememberSelection();
             if (window.getSelection()?.toString()) setShowInsertMenu(false);
           }}
-          onClick={() => {\n            rememberSelection();\n            setShowInsertMenu(false);\n          }}
+          onClick={() => {
+            rememberSelection();
+            setShowInsertMenu(false);
+          }}
           className="index-writing-canvas min-h-[520px] px-5 py-7 text-base leading-8 text-color_4 outline-none sm:px-10 sm:py-10"
           data-placeholder="Start writing… Paste text, code, links, or images. Type / for blocks."
         />
