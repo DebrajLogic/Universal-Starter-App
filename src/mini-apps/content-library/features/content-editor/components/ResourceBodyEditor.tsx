@@ -552,8 +552,10 @@ function looksLikeCode(value: string): boolean {
   const lines = value.split("\n").filter((line) => line.trim());
   const codeStarts = [
     /(^|\n)\s*(import |export |const |let |var )/i,
-    /(^|\n)\s*(function |return |class |def )/i,
-    /(^|\n)\s*(SELECT |CREATE TABLE)/i,
+    /(^|\n)\s*(function |return |class |def |async |await )/i,
+    /(^|\n)\s*(interface |type |enum |namespace |package |using )/i,
+    /(^|\n)\s*(SELECT |CREATE TABLE|#include|fn |func )/i,
+    /(^|\n)\s*(public |private |protected |from |print\()/i,
   ];
   const hasCodeStart = codeStarts.some((pattern) => pattern.test(value));
 
@@ -672,7 +674,8 @@ export function ResourceBodyEditor({
     editor.querySelectorAll<HTMLElement>(
       'figure[data-image-block="true"]',
     ).forEach((figure) => {
-      const parentWidth = figure.parentElement?.getBoundingClientRect().width || 0;
+      const parentWidth =
+        figure.parentElement?.getBoundingClientRect().width || 0;
       const displayedWidth = figure.getBoundingClientRect().width;
 
       if (parentWidth > 0 && displayedWidth > 0) {
@@ -872,7 +875,8 @@ export function ResourceBodyEditor({
 
     if (!isResizeCorner) return;
 
-    const parentWidth = figure.parentElement?.getBoundingClientRect().width || 0;
+    const parentWidth =
+      figure.parentElement?.getBoundingClientRect().width || 0;
     if (!parentWidth) return;
 
     event.preventDefault();
@@ -1022,8 +1026,8 @@ export function ResourceBodyEditor({
 
     const extension = file.name.split(".").pop()?.toLowerCase() || "";
     const codeExtensions = [
-      "js", "jsx", "mjs", "cjs", "ts", "tsx", "mdx", "py", "css",
-      "xml", "sql", "sh", "yaml", "yml", "java", "go", "rs", "php",
+      "js", "jsx", "mjs", "cjs", "ts", "tsx", "py", "css", "xml",
+      "sql", "sh", "yaml", "yml", "java", "go", "rs", "php",
       "rb", "swift", "kt", "c", "cpp", "h", "cs", "vue", "svelte",
       "toml", "ini", "graphql",
     ];
