@@ -13,23 +13,11 @@ import {
   Settings2,
   X,
 } from "lucide-react";
-import {
-  type ResourceEditorProps,
-} from "../resource-editor.types";
+import type { ResourceEditorProps } from "../resource-editor.types";
+import type { ResourceType } from "../../content/content.types";
 import { useResourceEditor } from "../hooks/useResourceEditor";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
 import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
-
-// =============================================================================
-// EDITOR VIEW (Put writing first and keep publishing details out of the way)
-// =============================================================================
-
-export type ResourceEditorProps = {
-  resource?: LibraryResource;
-  categories: CategoryOption[];
-  revisions?: ResourceRevision[];
-  availableTags?: string[];
-};
 
 export function ResourceEditor({
   resource,
