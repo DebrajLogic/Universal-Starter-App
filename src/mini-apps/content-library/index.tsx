@@ -3,7 +3,7 @@
 // =============================================================================
 import { notFound, redirect } from "next/navigation";
 import { auth, db } from "@/MainApp/server";
-import type { AuthUser } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp";
 import { LibraryShell } from "./shared/components/LibraryShell";
 import { AdminNav } from "./shared/components/AdminNav";
 import { ExploreView } from "./views/public/explore/ExploreView";
