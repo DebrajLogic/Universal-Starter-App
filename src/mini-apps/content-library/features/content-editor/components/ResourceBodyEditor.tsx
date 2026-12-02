@@ -41,6 +41,7 @@ import {
   MAX_BODY_LENGTH,
   TEXT_COLORS,
   escapeHtml,
+  getReadableTextColor,
   htmlToMarkdown,
   looksLikeCode,
   looksLikeImageUrl,
@@ -135,6 +136,10 @@ export function ResourceBodyEditor({
   // Keep the last cursor spot when a writer opens the image or file picker.
   const savedRangeRef = useRef<Range | null>(null);
 
+  // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
+  const undoHistoryRef = useRef<string[]>([]);
+  const redoHistoryRef = useRef<string[]>([]);
+
   // Track an image while the writer moves it to another place.
   const draggedImageRef = useRef<HTMLElement | null>(null);
 
@@ -166,6 +171,10 @@ export function ResourceBodyEditor({
       editor.innerHTML = markdownToEditorHtml(value);
       lastValueRef.current = value;
       hasInitializedRef.current = true;
+
+      // Start a fresh undo trail only when saved content enters from outside.
+      undoHistoryRef.current = [editor.innerHTML];
+      redoHistoryRef.current = [];
     }
   }, [value]);
 
@@ -270,9 +279,20 @@ export function ResourceBodyEditor({
   }
 
   // Save the current page as Markdown after each meaningful edit.
-  function syncValue() {
+  function syncValue(shouldRecordHistory = true) {
     const editor = editorRef.current;
     if (!editor) return;
+
+    // Keep a real editing history so Cmd+Z and Cmd+Shift+Z stay inside this page.
+    if (shouldRecordHistory) {
+      const currentHtml = editor.innerHTML;
+      const history = undoHistoryRef.current;
+
+      if (history[history.length - 1] !== currentHtml) {
+        undoHistoryRef.current = [...history, currentHtml].slice(-150);
+        redoHistoryRef.current = [];
+      }
+    }
 
     // Save each image at its real displayed width, not its old inline width.
     editor.querySelectorAll<HTMLElement>(
@@ -360,6 +380,46 @@ export function ResourceBodyEditor({
           : "This image could not be added.",
       );
     }
+  }
+
+  // Restore one saved editing step without asking the browser to undo the page.
+  function restoreHistorySnapshot(html: string) {
+    const editor = editorRef.current;
+    if (!editor) return;
+
+    editor.innerHTML = html;
+    savedRangeRef.current = null;
+    syncValue(false);
+
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    savedRangeRef.current = range.cloneRange();
+  }
+
+  // Undo the last edit inside the writing page, not in the browser.
+  function undoEditor() {
+    const history = undoHistoryRef.current;
+    if (history.length <= 1) return;
+
+    const current = history.pop();
+    if (current !== undefined) redoHistoryRef.current.push(current);
+
+    const previous = history[history.length - 1];
+    if (previous !== undefined) restoreHistorySnapshot(previous);
+  }
+
+  // Redo the last step the writer chose to undo.
+  function redoEditor() {
+    const next = redoHistoryRef.current.pop();
+    if (next === undefined) return;
+
+    undoHistoryRef.current.push(next);
+    restoreHistorySnapshot(next);
   }
 
   // Apply a familiar writing action without losing the selected words.
@@ -474,8 +534,12 @@ export function ResourceBodyEditor({
     const styledText = document.createElement("span");
     styledText.style[property] = color;
 
-    // Remove the old version of this style from the selected fragment first.
-    // This lets a new choice replace an earlier color instead of stacking it.
+    // Pick the stronger black-or-white contrast so every highlight stays readable.
+    if (property === "backgroundColor") {
+      styledText.style.color = getReadableTextColor(color);
+    }
+
+    // Remove older formatting that could hide the new readable color.
     const selectedContent = range.extractContents();
     const clearOldStyle = (node: Node) => {
       const cssProperty =
@@ -483,12 +547,16 @@ export function ResourceBodyEditor({
 
       if (node instanceof HTMLElement) {
         node.style.removeProperty(cssProperty);
+        if (property === "backgroundColor") node.style.removeProperty("color");
       }
 
       // extractContents returns a DocumentFragment, not an HTMLElement.
       if (node instanceof DocumentFragment || node instanceof HTMLElement) {
         node.querySelectorAll<HTMLElement>("[style]").forEach((child) => {
           child.style.removeProperty(cssProperty);
+          if (property === "backgroundColor") {
+            child.style.removeProperty("color");
+          }
         });
       }
     };
@@ -869,8 +937,27 @@ export function ResourceBodyEditor({
     URL.revokeObjectURL(url);
   }
 
-  // Keep the quick tools beside the cursor when writers use the keyboard.
+  // Keep undo and redo inside the editor instead of letting the browser take over.
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const isUndoKey = (event.metaKey || event.ctrlKey) &&
+      event.key.toLowerCase() === "z";
+    const isRedoKey = (event.metaKey || event.ctrlKey) &&
+      (event.key.toLowerCase() === "y" ||
+        (event.key.toLowerCase() === "z" && event.shiftKey));
+
+    if (isUndoKey || isRedoKey) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (isRedoKey) {
+        redoEditor();
+      } else {
+        undoEditor();
+      }
+
+      return;
+    }
+
     if (event.key === "/" && !window.getSelection()?.toString()) {
       window.requestAnimationFrame(() => {
         updateToolbarPosition();
@@ -1027,7 +1114,7 @@ export function ResourceBodyEditor({
               title="Undo"
               aria-label="Undo"
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => runCommand("undo")}
+              onClick={undoEditor}
               className="editor-tool"
             >
               <Undo2 size={17} />
@@ -1037,7 +1124,7 @@ export function ResourceBodyEditor({
               title="Redo"
               aria-label="Redo"
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => runCommand("redo")}
+              onClick={redoEditor}
               className="editor-tool"
             >
               <Redo2 size={17} />
