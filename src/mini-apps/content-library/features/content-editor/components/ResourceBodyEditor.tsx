@@ -799,8 +799,10 @@ export function ResourceBodyEditor({
         );
     const menuHeight = activeMenu === "more"
       ? 190
-      : activeMenu === "heading"
-        ? 170
+      : activeMenu === "heading" ||
+          activeMenu === "color" ||
+          activeMenu === "highlight"
+        ? 180
         : 130;
 
     setIsMenuAbove(
@@ -1032,9 +1034,7 @@ export function ResourceBodyEditor({
     menu: Exclude<ToolbarMenu, null>,
     anchor: HTMLElement,
   ) {
-    if (activeMenu === menu) {
-      setActiveMenu(null);
-      menuAnchorRef.current = null;
+    if (activeMenu === menu && menuAnchorRef.current === anchor) {
       return;
     }
 
@@ -1542,7 +1542,16 @@ export function ResourceBodyEditor({
               top: toolbarPosition.top,
               left: toolbarPosition.left,
             }}
-            onMouseLeave={() => {
+            onMouseLeave={(event) => {
+              const nextTarget = event.relatedTarget;
+
+              if (
+                nextTarget instanceof Node &&
+                event.currentTarget.contains(nextTarget)
+              ) {
+                return;
+              }
+
               setActiveMenu(null);
               menuAnchorRef.current = null;
             }}
