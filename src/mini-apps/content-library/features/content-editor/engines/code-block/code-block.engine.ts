@@ -25,7 +25,6 @@ export type RefreshCodeBlockOptions = {
 export function buildCodeBlockHtml(
   code: string,
   language: string,
-  formattedHtml?: string,
 ): string {
   const normalized = normalizeCodeLanguage(language);
   const safeLanguage = /^[a-z0-9_+-]{1,30}$/i.test(normalized)
@@ -42,9 +41,10 @@ export function buildCodeBlockHtml(
     "</option>",
   ).join("");
 
-  const codeHtml = formattedHtml === undefined
+  // Large samples stay plain so highlighting never blocks the writing flow.
+  const codeHtml = code.length <= MAX_CODE_BLOCK_HIGHLIGHT_LENGTH
     ? highlightCodeHtml(code, safeLanguage)
-    : formattedHtml;
+    : escapeHtml(code);
 
   return (
     '<pre data-language="' + escapeHtml(safeLanguage) + '">' +
@@ -66,9 +66,7 @@ export function refreshCodeBlock(
   const code = block.querySelector("code");
   if (!code) return false;
 
-  // Keep hand-formatted code intact instead of painting over the writer's styles.
-  if (code.querySelector("strong, b, em, i, u, a, span[style]")) return false;
-
+  // Code blocks use language colors; old rich-text spans must not block them.
   const source = code.textContent || "";
   let language = normalizeCodeLanguage(
     block.dataset.language ||
@@ -79,6 +77,10 @@ export function refreshCodeBlock(
   // Skip expensive detection for long samples so typing stays quick.
   if (source.length > MAX_CODE_BLOCK_HIGHLIGHT_LENGTH) {
     code.className = "hljs language-" + language;
+    // Remove stale token spans once, then leave long source fast to edit.
+    if (code.querySelector('[class^="hljs-"]')) {
+      code.textContent = source;
+    }
     return false;
   }
 
