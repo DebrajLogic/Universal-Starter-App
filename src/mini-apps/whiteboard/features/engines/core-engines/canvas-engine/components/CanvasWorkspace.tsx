@@ -91,7 +91,7 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   root: "border-cyan-300/70 bg-cyan-950/95",
   section: "border-indigo-400/60 bg-indigo-950/85",
   note: "border-amber-300/50 bg-amber-950/80",
-  folder: "border-slate-500/45 bg-slate-800/65",
+  folder: "border-sky-400/50 bg-sky-950/80",
   page: "border-violet-400/50 bg-violet-950/80",
   component: "border-fuchsia-400/50 bg-fuchsia-950/80",
   api: "border-emerald-400/50 bg-emerald-950/80",

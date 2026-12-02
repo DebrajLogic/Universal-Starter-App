@@ -288,6 +288,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       },
 
       addNode: (mode, kind, position) => {
+        const board = get().boards[mode];
         const id = globalThis.crypto.randomUUID();
         const node: WhiteboardFlowNode = {
           id,

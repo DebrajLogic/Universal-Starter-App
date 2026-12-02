@@ -88,7 +88,7 @@ function getAbsoluteY(
 }
 
 function getNodeHeight(node: WhiteboardFlowNode): number {
-  return node.height ?? Number(node.style?.height) || NEXTJS_NODE_HEIGHT;
+  return node.height ?? (Number(node.style?.height) || NEXTJS_NODE_HEIGHT);
 }
 
 /** SA-WB-NEXTJS-SPINE-SYNC — keeps every project block wired to the vertical root line. */
