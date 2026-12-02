@@ -133,7 +133,7 @@ function ResourceCodeBlock({
   }
 
   return (
-    <div className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1">
+    <div\n      data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"\n      data-component="ResourceCodeBlock"\n      className="my-6 overflow-hidden rounded-2xl border border-color_3 bg-color_1"\n    >
       <div className="flex items-center justify-between gap-3 border-b border-color_3 px-4 py-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-color_5">
           {language || "Code"}
@@ -384,5 +384,5 @@ export function ResourceMarkdown({ body }: { body: string }) {
   // Keep the final list when the article ends with list items.
   flushList();
 
-  return <div>{blocks}</div>;
+  return (\n    <div\n      data-inspector-name="INDEX-SHARED-RESOURCE-MARKDOWN"\n      data-component="ResourceMarkdown"\n    >\n      {blocks}\n    </div>\n  );
 }
