@@ -5,6 +5,8 @@ import type {
   ToolbarPosition,
 } from "../../resource-body-editor.types";
 
+export const TOOLBAR_IDLE_HIDE_DELAY_MS = 1000;
+
 export type ToolbarMenuPosition = {
   left: number;
   top: number;
