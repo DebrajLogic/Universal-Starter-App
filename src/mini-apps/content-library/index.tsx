@@ -166,7 +166,7 @@ export default async function ContentLibraryApp({
     const hasReviewed = reviews.some((item) => item.userId === user?.id);
 
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel={resource.title}>
         <ResourceDetailView
           resource={resource}
           user={user}
@@ -188,7 +188,7 @@ export default async function ContentLibraryApp({
   if (route === "my-library") {
     const library = await getUserLibrary();
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel="My Library">
         <MyLibraryView
           bookmarks={library.bookmarks}
           resources={library.resources}
@@ -223,7 +223,7 @@ export default async function ContentLibraryApp({
     });
 
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel="Collections">
         <CollectionsView
           collections={collections}
           resources={library.resources}
@@ -246,13 +246,23 @@ export default async function ContentLibraryApp({
     ]);
     const resources = addCategoryNames(rawResources, categories);
     const active = route === "admin" ? "Overview" : "Resources";
+    const editorResource = isEditRoute
+      ? resources.find((item) => item.id === slug[2])
+      : undefined;
+    const currentLabel = route === "admin"
+      ? "Overview"
+      : isEditRoute
+        ? "Edit: " + (editorResource?.title || "Resource")
+        : route === "admin/content/new"
+          ? "New Resource"
+          : "Resources";
 
     if (isEditRoute && !resources.some((item) => item.id === slug[2])) {
       notFound();
     }
 
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel={currentLabel}>
         <AdminNav active={active} />
         {route === "admin" ? (
           <AdminDashboardView
@@ -293,7 +303,7 @@ export default async function ContentLibraryApp({
     );
 
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel="Categories">
         <AdminNav active="Categories" />
         <CategoryManagerView
           categories={categories}
@@ -313,7 +323,7 @@ export default async function ContentLibraryApp({
     );
 
     return (
-      <LibraryShell user={user}>
+      <LibraryShell user={user} currentLabel="Reviews">
         <AdminNav active="Reviews" />
         <ReviewManagerView
           reviews={reviews}
