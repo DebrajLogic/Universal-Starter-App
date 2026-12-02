@@ -2,7 +2,7 @@
 // NOTES (Keep private reading notes beside each saved resource)
 // =============================================================================
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 
 const noteSchema: CollectionSchema = {
   collection: "notes",
