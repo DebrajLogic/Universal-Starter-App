@@ -235,7 +235,8 @@ function pushLaneNeighbors(
   draggedId: string,
 ): WhiteboardBoardSnapshot {
   const dragged = board.nodes.find(
-    (node) => node.id === draggedId && node.type === "whiteboard",
+    (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+      node.id === draggedId && node.type === "whiteboard",
   );
   if (!dragged || dragged.data.kind === "root") return board;
 
@@ -505,7 +506,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       finishNextJsNodeDrag: (id) => {
         const board = get().boards.nextjs;
         const dragged = board.nodes.find(
-          (node) => node.id === id && node.type === "whiteboard",
+          (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+            node.id === id && node.type === "whiteboard",
         );
         if (!dragged || dragged.data.kind === "root") return;
 
