@@ -7,9 +7,9 @@ import {
   memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
-  useMemo,
 } from "react";
 import type { RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -66,12 +66,15 @@ const MountedCodeMirror = memo(function MountedCodeMirror({
     [languageExtensions],
   );
 
-  const handleChange = useCallback((nextValue: string) => {
-    if (block.source.textContent === nextValue) return;
+  const handleChange = useCallback(
+    (nextValue: string) => {
+      if (block.source.textContent === nextValue) return;
 
-    block.source.textContent = nextValue;
-    onCodeChange();
-  }, [block.source, onCodeChange]);
+      block.source.textContent = nextValue;
+      onCodeChange();
+    },
+    [block.source, onCodeChange],
+  );
 
   return (
     <CodeMirror
@@ -168,7 +171,22 @@ export function CodeMirrorCodeBlockManager({
       });
     }
 
-    const observer = new MutationObserver(refreshMountedBlocks);
+    // Ignore CodeMirror's own DOM repaint; only source, language, and block
+    // changes need to refresh the mounted editor list.
+    const observer = new MutationObserver((records) => {
+      const hasRelevantChange = records.some((record) => {
+        if (record.type === "attributes") return true;
+
+        const target = record.target;
+        const element = target instanceof Element
+          ? target
+          : target.parentElement;
+
+        return !element?.closest(".cm-editor");
+      });
+
+      if (hasRelevantChange) refreshMountedBlocks();
+    });
 
     observer.observe(editor, {
       childList: true,
