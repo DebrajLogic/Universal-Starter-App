@@ -143,6 +143,8 @@ export async function selectMainAppAuth(
 
 export async function getMiniAppRuntimeSettings() {
   try {
+    await requireSuperAdmin();
+
     const global = await providerSettings.get();
     const defaults = Object.fromEntries(
       Object.entries(MINI_APP_SWITCHES).map(([id, app]) => [
