@@ -460,6 +460,9 @@ export function ResourceBodyEditor({
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
 
+  // Keep the last cursor spot when a writer opens the image or file picker.
+  const savedRangeRef = useRef<Range | null>(null);
+
   // Load the first draft before React starts syncing later edits.
   const hasInitializedRef = useRef(false);
 
@@ -481,6 +484,20 @@ export function ResourceBodyEditor({
       hasInitializedRef.current = true;
     }
   }, [value]);
+
+  // Remember the cursor so toolbar actions keep the right insertion point.
+  function rememberSelection() {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+
+    if (!editor || !selection?.rangeCount) return;
+
+    const range = selection.getRangeAt(0);
+
+    if (editor.contains(range.commonAncestorContainer)) {
+      savedRangeRef.current = range.cloneRange();
+    }
+  }
 
   // Save the current page as Markdown after each meaningful edit.
   function syncValue() {
@@ -506,29 +523,29 @@ export function ResourceBodyEditor({
     editor.focus();
 
     const selection = window.getSelection();
+    let range = selection?.rangeCount ? selection.getRangeAt(0) : null;
 
-    if (!selection || selection.rangeCount === 0) {
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
+      range = savedRangeRef.current;
+    }
+
+    if (!range || !editor.contains(range.commonAncestorContainer)) {
       editor.insertAdjacentHTML("beforeend", html);
       syncValue();
       return;
     }
 
-    const range = selection.getRangeAt(0);
+    range.deleteContents();
+    const fragment = range.createContextualFragment(html);
+    const lastNode = fragment.lastChild;
+    range.insertNode(fragment);
 
-    if (!editor.contains(range.commonAncestorContainer)) {
-      editor.insertAdjacentHTML("beforeend", html);
-    } else {
-      range.deleteContents();
-      const fragment = range.createContextualFragment(html);
-      const lastNode = fragment.lastChild;
-      range.insertNode(fragment);
-
-      if (lastNode) {
-        range.setStartAfter(lastNode);
-        range.collapse(true);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+    if (lastNode) {
+      range.setStartAfter(lastNode);
+      range.collapse(true);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      savedRangeRef.current = range.cloneRange();
     }
 
     syncValue();
@@ -778,8 +795,7 @@ export function ResourceBodyEditor({
           onInput={syncValue}
           onPaste={handlePaste}
           onDrop={handleDrop}
-          onMouseUp={syncValue}
-          onTouchEnd={syncValue}
+          onMouseUp={() => {\n            rememberSelection();\n            syncValue();\n          }}\n          onTouchEnd={() => {\n            rememberSelection();\n            syncValue();\n          }}
           onDragOver={(event) => {
             if (
               event.dataTransfer.files.length ||
@@ -790,9 +806,10 @@ export function ResourceBodyEditor({
           }}
           onKeyDown={handleKeyDown}
           onKeyUp={() => {
+            rememberSelection();
             if (window.getSelection()?.toString()) setShowInsertMenu(false);
           }}
-          onClick={() => setShowInsertMenu(false)}
+          onClick={() => {\n            rememberSelection();\n            setShowInsertMenu(false);\n          }}
           className="index-writing-canvas min-h-[520px] px-5 py-7 text-base leading-8 text-color_4 outline-none sm:px-10 sm:py-10"
           data-placeholder="Start writing… Paste text, code, links, or images. Type / for blocks."
         />
