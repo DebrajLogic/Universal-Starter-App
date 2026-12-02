@@ -5,7 +5,7 @@
 // =============================================================================
 import { useEffect, useState } from "react";
 import type { Extension } from "@codemirror/state";
-import { loadCodeLanguageExtension } from "../engines/highlighting/highlighting.engine";
+import { loadCodeLanguageExtensions } from "../engines/highlighting/highlighting.engine";
 
 // Load only the parser this code block needs and ignore late responses.
 export function useCodeLanguageSupport(language: string): Extension[] {
