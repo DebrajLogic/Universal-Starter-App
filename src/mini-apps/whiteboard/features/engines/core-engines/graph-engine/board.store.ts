@@ -514,7 +514,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         if (!movingIds.size) return;
         const movement = mode === "nextjs" ? { x: 0, y: delta.y } : delta;
         const nextNodes = board.nodes.map((node) => {
-          if (!movingIds.has(node.id)) return node;
+          if (!movingIds.has(node.id) || node.selected) return node;
           if (node.parentId && movingIds.has(node.parentId)) return node;
           return {
             ...node,
@@ -613,6 +613,28 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
       moveNextJsTreeChildren: (id, delta) => {
         const board = get().boards.nextjs;
+        const draggedNode = board.nodes.find((node) => node.id === id);
+        if (draggedNode?.type === "whiteboard") {
+          const ancestorIds = new Set<string>();
+          let parentId = draggedNode.parentId;
+          while (parentId && !ancestorIds.has(parentId)) {
+            ancestorIds.add(parentId);
+            const parent = board.nodes.find((node) => node.id === parentId);
+            if (parent?.selected) return;
+            parentId = parent?.parentId;
+          }
+
+          parentId = draggedNode.data.treeParentId;
+          while (parentId && !ancestorIds.has(parentId)) {
+            ancestorIds.add(parentId);
+            const parent = board.nodes.find((node) => node.id === parentId);
+            if (parent?.selected) return;
+            parentId = parent?.type === "whiteboard"
+              ? parent.data.treeParentId
+              : undefined;
+          }
+        }
+
         const descendants = new Set<string>();
         const pending = [id];
 
@@ -626,7 +648,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
               && node.data.treeParentId === parentId
               && !descendants.has(node.id)
             ) {
-              descendants.add(node.id);
+              if (!node.selected) descendants.add(node.id);
               pending.push(node.id);
             }
           });
@@ -637,7 +659,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const nextBoard = syncNextJsSpine({
           ...board,
           nodes: board.nodes.map((node) => {
-            if (!descendants.has(node.id)) return node;
+            if (!descendants.has(node.id) || node.selected) return node;
             if (node.parentId && descendants.has(node.parentId)) return node;
             return {
               ...node,
