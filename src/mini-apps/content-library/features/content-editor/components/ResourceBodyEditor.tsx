@@ -850,6 +850,7 @@ export function ResourceBodyEditor({
 
   // Wrap highlighted words in inline code, or start an empty code span.
   function applyInlineCode() {
+    restoreSavedSelection();
     const selectedText = savedRangeRef.current?.toString() || "";
 
     if (!selectedText) {
@@ -864,6 +865,7 @@ export function ResourceBodyEditor({
 
   // Turn highlighted text into a code block without throwing the text away.
   function applyCodeBlock() {
+    restoreSavedSelection();
     const selectedText = savedRangeRef.current?.toString() || "";
 
     if (!selectedText) {
@@ -893,6 +895,7 @@ export function ResourceBodyEditor({
     if (savedRangeRef.current && !savedRangeRef.current.collapsed) {
       runCommand("createLink", url);
     } else {
+      restoreSavedSelection();
       insertHtmlAtCursor(
         '<a href="' + escapeHtml(url) + '">' + escapeHtml(url) + "</a>",
       );
@@ -1564,6 +1567,7 @@ export function ResourceBodyEditor({
                       type="button"
                       onPointerDown={(event) => event.preventDefault()}
                       onClick={() => {
+                        restoreSavedSelection();
                         insertHtmlAtCursor("<hr /><p><br /></p>");
                         setActiveMenu(null);
                       }}
