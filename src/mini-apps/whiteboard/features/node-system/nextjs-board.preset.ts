@@ -274,12 +274,21 @@ export function syncNextJsSpine(
   });
 
   const validNodeIds = new Set(nextNodes.map((node) => node.id));
-  const userEdges = snapshot.edges.filter(
-    (edge) =>
+  const userEdges = snapshot.edges
+    .filter((edge) =>
       !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment
       && validNodeIds.has(edge.source)
       && validNodeIds.has(edge.target),
-  );
+    )
+    .map((edge) => ({
+      ...edge,
+      type: "bezier",
+      style: {
+        ...edge.style,
+        stroke: (edge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
+        strokeWidth: 3,
+      },
+    }));
   const attachmentEdges: Edge[] = projectNodes.map((node) => ({
     id: "starter-attachment-" + node.id,
     source: NEXTJS_SPINE_ID,

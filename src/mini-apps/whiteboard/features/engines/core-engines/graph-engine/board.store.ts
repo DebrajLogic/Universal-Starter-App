@@ -267,7 +267,6 @@ function pushLaneNeighbors(
     && node.id !== draggedId
     && node.data.kind !== "root"
     && !node.parentId
-    && (node.data.depth ?? 1) === draggedDepth
     && (node.data.depth ?? 1) === draggedDepth,
   );
   const above = siblings
@@ -654,7 +653,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         });
 
         const nextDragged = nextNodes.find(
-          (node) => node.id === id && node.type === "whiteboard",
+          (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+            node.id === id && node.type === "whiteboard",
         );
         const siblingRows = nextNodes.filter((node) =>
           node.type === "whiteboard"

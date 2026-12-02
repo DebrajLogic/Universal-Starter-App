@@ -30,7 +30,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, DragEvent, MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   Braces,
   Code2,
@@ -97,58 +97,58 @@ const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
 };
 
 const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
-  root: "border-cyan-300/70 bg-cyan-950/95",
-  section: "border-indigo-400/60 bg-indigo-950/85",
-  note: "border-amber-300/50 bg-amber-950/80",
-  folder: "border-sky-400/50 bg-sky-950/80",
-  page: "border-violet-400/50 bg-violet-950/80",
-  component: "border-fuchsia-400/50 bg-fuchsia-950/80",
-  api: "border-emerald-400/50 bg-emerald-950/80",
-  database: "border-orange-400/50 bg-orange-950/80",
-  route: "border-sky-400/50 bg-sky-950/80",
-  view: "border-violet-400/50 bg-violet-950/80",
-  feature: "border-fuchsia-400/50 bg-fuchsia-950/80",
-  engine: "border-emerald-400/50 bg-emerald-950/80",
-  shared: "border-amber-300/50 bg-amber-950/80",
-  container: "border-cyan-400/45 bg-cyan-950/25",
+  root: "border-cyan-200 bg-cyan-900/95",
+  section: "border-indigo-300 bg-indigo-900/95",
+  note: "border-amber-200 bg-amber-900/95",
+  folder: "border-sky-200 bg-sky-900/95",
+  page: "border-violet-200 bg-violet-900/95",
+  component: "border-fuchsia-200 bg-fuchsia-900/95",
+  api: "border-emerald-200 bg-emerald-900/95",
+  database: "border-orange-200 bg-orange-900/95",
+  route: "border-sky-200 bg-sky-900/95",
+  view: "border-violet-200 bg-violet-900/95",
+  feature: "border-fuchsia-200 bg-fuchsia-900/95",
+  engine: "border-emerald-200 bg-emerald-900/95",
+  shared: "border-amber-200 bg-amber-900/95",
+  container: "border-cyan-200/80 bg-cyan-900/45",
 };
 
 // SA-WB-NEXTJS-FOLDER-TONES — colors only names people commonly use in Next.js apps.
 const FOLDER_TONES: Record<string, string> = {
-  app: "border-blue-300/45 bg-blue-400/15 text-blue-100",
-  pages: "border-blue-300/45 bg-blue-400/15 text-blue-100",
-  public: "border-cyan-300/45 bg-cyan-400/15 text-cyan-100",
-  src: "border-indigo-300/45 bg-indigo-400/15 text-indigo-100",
-  components: "border-violet-300/45 bg-violet-400/15 text-violet-100",
-  views: "border-sky-300/45 bg-sky-400/15 text-sky-100",
-  features: "border-purple-300/45 bg-purple-400/15 text-purple-100",
-  shared: "border-emerald-300/45 bg-emerald-400/15 text-emerald-100",
-  ui: "border-teal-300/45 bg-teal-400/15 text-teal-100",
-  hooks: "border-orange-300/45 bg-orange-400/15 text-orange-100",
-  services: "border-amber-300/45 bg-amber-400/15 text-amber-100",
-  api: "border-rose-300/45 bg-rose-400/15 text-rose-100",
-  lib: "border-slate-300/45 bg-slate-400/15 text-slate-100",
-  utils: "border-slate-300/45 bg-slate-400/15 text-slate-100",
-  types: "border-yellow-300/45 bg-yellow-400/15 text-yellow-100",
-  styles: "border-pink-300/45 bg-pink-400/15 text-pink-100",
-  assets: "border-cyan-300/45 bg-cyan-400/15 text-cyan-100",
-  config: "border-stone-300/45 bg-stone-400/15 text-stone-100",
-  engines: "border-indigo-300/45 bg-indigo-400/15 text-indigo-100",
-  tests: "border-lime-300/45 bg-lime-400/15 text-lime-100",
-  test: "border-lime-300/45 bg-lime-400/15 text-lime-100",
-  node_modules: "border-stone-300/45 bg-stone-400/15 text-stone-100",
-  ".next": "border-slate-300/45 bg-slate-400/15 text-slate-100",
-  constants: "border-yellow-300/45 bg-yellow-400/15 text-yellow-100",
-  context: "border-teal-300/45 bg-teal-400/15 text-teal-100",
-  providers: "border-teal-300/45 bg-teal-400/15 text-teal-100",
-  validators: "border-orange-300/45 bg-orange-400/15 text-orange-100",
-  migrations: "border-amber-300/45 bg-amber-400/15 text-amber-100",
-  __tests__: "border-lime-300/45 bg-lime-400/15 text-lime-100",
-  data: "border-amber-300/45 bg-amber-400/15 text-amber-100",
-  actions: "border-orange-300/45 bg-orange-400/15 text-orange-100",
-  layouts: "border-violet-300/45 bg-violet-400/15 text-violet-100",
-  schemas: "border-yellow-300/45 bg-yellow-400/15 text-yellow-100",
-  middleware: "border-rose-300/45 bg-rose-400/15 text-rose-100",
+  app: "border-blue-200/90 bg-blue-500/30 text-blue-50",
+  pages: "border-blue-200/90 bg-blue-500/30 text-blue-50",
+  public: "border-cyan-200/90 bg-cyan-500/30 text-cyan-50",
+  src: "border-indigo-200/90 bg-indigo-500/30 text-indigo-50",
+  components: "border-violet-200/90 bg-violet-500/30 text-violet-50",
+  views: "border-sky-200/90 bg-sky-500/30 text-sky-50",
+  features: "border-purple-200/90 bg-purple-500/30 text-purple-50",
+  shared: "border-emerald-200/90 bg-emerald-500/30 text-emerald-50",
+  ui: "border-teal-200/90 bg-teal-500/30 text-teal-50",
+  hooks: "border-orange-200/90 bg-orange-500/30 text-orange-50",
+  services: "border-amber-200/90 bg-amber-500/30 text-amber-50",
+  api: "border-rose-200/90 bg-rose-500/30 text-rose-50",
+  lib: "border-slate-200/90 bg-slate-500/30 text-slate-50",
+  utils: "border-slate-200/90 bg-slate-500/30 text-slate-50",
+  types: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
+  styles: "border-pink-200/90 bg-pink-500/30 text-pink-50",
+  assets: "border-cyan-200/90 bg-cyan-500/30 text-cyan-50",
+  config: "border-stone-200/90 bg-stone-500/30 text-stone-50",
+  engines: "border-indigo-200/90 bg-indigo-500/30 text-indigo-50",
+  tests: "border-lime-200/90 bg-lime-500/30 text-lime-50",
+  test: "border-lime-200/90 bg-lime-500/30 text-lime-50",
+  node_modules: "border-stone-200/90 bg-stone-500/30 text-stone-50",
+  ".next": "border-slate-200/90 bg-slate-500/30 text-slate-50",
+  constants: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
+  context: "border-teal-200/90 bg-teal-500/30 text-teal-50",
+  providers: "border-teal-200/90 bg-teal-500/30 text-teal-50",
+  validators: "border-orange-200/90 bg-orange-500/30 text-orange-50",
+  migrations: "border-amber-200/90 bg-amber-500/30 text-amber-50",
+  __tests__: "border-lime-200/90 bg-lime-500/30 text-lime-50",
+  data: "border-amber-200/90 bg-amber-500/30 text-amber-50",
+  actions: "border-orange-200/90 bg-orange-500/30 text-orange-50",
+  layouts: "border-violet-200/90 bg-violet-500/30 text-violet-50",
+  schemas: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
+  middleware: "border-rose-200/90 bg-rose-500/30 text-rose-50",
 };
 
 function getNextJsFolderTone(data: WhiteboardNodeData): string {
@@ -157,7 +157,7 @@ function getNextJsFolderTone(data: WhiteboardNodeData): string {
   }
 
   const folderName = data.title.trim().replace(/\/+$/, "").split("/").pop()?.toLowerCase() ?? "";
-  return FOLDER_TONES[folderName] ?? "border-slate-500/45 bg-slate-700/55 text-slate-200";
+  return FOLDER_TONES[folderName] ?? "border-slate-300/80 bg-slate-700/90 text-slate-50";
 }
 
 interface WhiteboardNodeActions {
@@ -178,7 +178,7 @@ function NodeBorderConnectors() {
     { name: "top", position: Position.Top, axis: "left" },
     { name: "bottom", position: Position.Bottom, axis: "left" },
   ] as const;
-  const steps = [8, 18, 28, 38, 48, 58, 68, 78, 88];
+  const steps = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
 
   return (
     <div
@@ -187,14 +187,15 @@ function NodeBorderConnectors() {
       className="contents"
     >
       {sides.flatMap((side) => steps.flatMap((point) => {
-        const style = { [side.axis]: point + "%" };
+        const sourceStyle: CSSProperties = { [side.axis]: (point - 1) + "%" };
+        const targetStyle: CSSProperties = { [side.axis]: (point + 1) + "%" };
         return [
           <Handle
             key={"source-" + side.name + "-" + point}
             type="source"
             position={side.position}
             id={"source-" + side.name + "-" + point}
-            style={style}
+            style={targetStyle}
             className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
           />,
           <Handle
@@ -240,7 +241,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const isNextJsFolder = isNextJsModule && nodeData.kind === "folder";
   const nextJsTone = isNextJsFolder
     ? getNextJsFolderTone(nodeData)
-    : "border-slate-500/45 bg-slate-800/65 text-slate-200";
+    : "border-slate-300/80 bg-slate-700/90 text-slate-50";
 
   if (isContainer) {
     return (
@@ -337,7 +338,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
               ? "h-5 w-5 rounded-full bg-black/20 text-current"
               : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
         }>
-          <Icon size={isRoot ? 17 : isNextJsModule ? 12 : 14} />
+          <Icon size={isRoot ? 17 : isNextJsModule ? 14 : 14} />
         </span>
         <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
           {isEditing ? (
@@ -371,7 +372,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
               className={
                 "cursor-text truncate " +
                 (isNextJsModule
-                  ? "text-[11px] font-semibold leading-4 text-current"
+                  ? "text-[13px] font-semibold leading-5 text-current"
                   : "text-sm font-semibold leading-5 text-slate-50")
               }
             >
