@@ -376,21 +376,23 @@ function htmlToMarkdown(html: string): string {
 
 // Recognize Markdown so pasted content becomes real headings and lists.
 function looksLikeMarkdown(value: string): boolean {
-  return /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|```|^---$|!\[)/m.test(
+  return /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[|^\s*\|.+\|\s*$)/m.test(
     value,
   );
 }
 
-// Keep image links separate from normal website links.
+// Recognize direct image links, including common Google image hosts.
 function looksLikeImageUrl(value: string): boolean {
   return (
     /^https?:\/\//i.test(value) &&
-    /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(value)
+    (
+      /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(value) ||
+      /\.(googleusercontent|gstatic)\.com\//i.test(value)
+    )
   );
 }
 
-
-// Recognize pasted source code when the clipboard has no code-block markup.
+// Recognize source code when the clipboard has no code-block markup.
 function looksLikeCode(value: string): boolean {
   const lines = value.split("\n").filter((line) => line.trim());
 
@@ -540,7 +542,7 @@ export function ResourceBodyEditor({
     const html = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain").trim();
 
-    if (looksLikeImageUrl(plainText) && !/<img\\b/i.test(html)) {
+    if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
       event.preventDefault();
       insertHtmlAtCursor(
         '<figure data-image-block="true" style="width:100%">' +
@@ -550,7 +552,16 @@ export function ResourceBodyEditor({
       return;
     }
 
-    if ((!html || !/<pre\\b|<code\\b/i.test(html)) && looksLikeCode(plainText)) {\n      event.preventDefault();\n      insertHtmlAtCursor(\n        markdownToEditorHtml("```text\\n" + plainText + "\\n```"),\n      );\n      return;\n    }\n\n    if ((!html || !/<pre\\b|<code\\b/i.test(html)) && looksLikeMarkdown(plainText)) {
+    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeCode(plainText)) {
+      event.preventDefault();
+      const fence = String.fromCharCode(96).repeat(3);
+      insertHtmlAtCursor(
+        markdownToEditorHtml(fence + "text\n" + plainText + "\n" + fence),
+      );
+      return;
+    }
+
+    if ((!html || !/<pre\b|<code\b/i.test(html)) && looksLikeMarkdown(plainText)) {
       event.preventDefault();
       insertHtmlAtCursor(markdownToEditorHtml(plainText));
       return;
@@ -627,7 +638,19 @@ export function ResourceBodyEditor({
       const text = await file.text();
       let imported = text;
 
-      if (extension === "csv" || extension === "tsv") {\n        const separator = extension === "tsv" ? "\\t" : ",";\n        const rows = text.trim().split(/\\r?\\n/).map((row) =>\n          row.split(separator).map((cell) => cell.trim().replace(/^"|"$/g, "")),\n        );\n        imported = rows.length\n          ? [\n              "| " + rows[0].join(" | ") + " |",\n              "| " + rows[0].map(() => "---").join(" | ") + " |",\n              ...rows.slice(1).map((row) => "| " + row.join(" | ") + " |"),\n            ].join("\\n")\n          : "";\n      } else if (extension === "html" || extension === "htm") {
+      if (extension === "csv" || extension === "tsv") {
+        const separator = extension === "tsv" ? "\t" : ",";
+        const rows = text.trim().split(/\r?\n/).map((row) =>
+          row.split(separator).map((cell) => cell.trim().replace(/^"|"$/g, "")),
+        );
+        imported = rows.length
+          ? [
+              "| " + rows[0].join(" | ") + " |",
+              "| " + rows[0].map(() => "---").join(" | ") + " |",
+              ...rows.slice(1).map((row) => "| " + row.join(" | ") + " |"),
+            ].join("\n")
+          : "";
+      } else if (extension === "html" || extension === "htm") {
         const parsed = new DOMParser().parseFromString(text, "text/html");
         imported = htmlToMarkdown(parsed.body.innerHTML);
       } else if (extension === "json") {
