@@ -73,6 +73,41 @@ export function ResourceEditor({
     ? values.thumbnail
     : automaticThumbnail;
 
+  // Keep uploaded images when the URL field is blank; Remove stays the clear action.
+  function saveThumbnailDraft() {
+    const url = thumbnailUrlDraft.trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+      setMessage("Use an image URL that starts with http:// or https://.");
+      return;
+    }
+
+    if (url) {
+      changeField("thumbnail", url);
+      changeField("thumbnailMode", "manual");
+    } else if (
+      values.thumbnailMode !== "manual" ||
+      !values.thumbnail.startsWith("data:image/")
+    ) {
+      changeField("thumbnail", "");
+      changeField("thumbnailMode", "automatic");
+    }
+
+    setThumbnailDialogOpen(false);
+  }
+
+  function saveCoverDraft() {
+    const url = coverUrlDraft.trim();
+    if (url && !/^https?:\/\//i.test(url)) {
+      setMessage("Use an image URL that starts with http:// or https://.");
+      return;
+    }
+
+    if (url || !values.coverImage.startsWith("data:image/")) {
+      changeField("coverImage", url);
+    }
+    setCoverDialogOpen(false);
+  }
+
   return (
     <div
       data-inspector-name="INDEX-FEATURE-RESOURCE-EDITOR"
@@ -270,14 +305,7 @@ export function ResourceEditor({
                       onKeyDown={(event) => {
                         if (event.key === "Enter") {
                           event.preventDefault();
-                          const url = thumbnailUrlDraft.trim();
-                          if (url && !/^https?:\/\//i.test(url)) {
-                            setMessage("Use an image URL that starts with http:// or https://.");
-                            return;
-                          }
-                          changeField("thumbnail", url);
-                          changeField("thumbnailMode", url ? "manual" : "automatic");
-                          setThumbnailDialogOpen(false);
+                          saveThumbnailDraft();
                         }
                         if (event.key === "Escape") setThumbnailDialogOpen(false);
                       }}
@@ -316,16 +344,7 @@ export function ResourceEditor({
                       </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          const url = thumbnailUrlDraft.trim();
-                          if (url && !/^https?:\/\//i.test(url)) {
-                            setMessage("Use an image URL that starts with http:// or https://.");
-                            return;
-                          }
-                          changeField("thumbnail", url);
-                          changeField("thumbnailMode", url ? "manual" : "automatic");
-                          setThumbnailDialogOpen(false);
-                        }}
+                        onClick={saveThumbnailDraft}
                         className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"
                       >
                         Save
@@ -416,13 +435,7 @@ export function ResourceEditor({
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();
-                      const url = coverUrlDraft.trim();
-                      if (url && !/^https?:\/\//i.test(url)) {
-                        setMessage("Use an image URL that starts with http:// or https://.");
-                        return;
-                      }
-                      changeField("coverImage", url);
-                      setCoverDialogOpen(false);
+                      saveCoverDraft();
                     }
                     if (event.key === "Escape") setCoverDialogOpen(false);
                   }}
@@ -460,15 +473,7 @@ export function ResourceEditor({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      const url = coverUrlDraft.trim();
-                      if (url && !/^https?:\/\//i.test(url)) {
-                        setMessage("Use an image URL that starts with http:// or https://.");
-                        return;
-                      }
-                      changeField("coverImage", url);
-                      setCoverDialogOpen(false);
-                    }}
+                    onClick={saveCoverDraft}
                     className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white"
                   >
                     Save
