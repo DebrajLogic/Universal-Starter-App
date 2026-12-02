@@ -24,6 +24,8 @@ import {
   ListOrdered,
   Minus,
   MoreHorizontal,
+  Palette,
+  Highlighter,
   Quote,
   Redo2,
   Undo2,
@@ -34,7 +36,37 @@ type ResourceBodyEditorProps = {
   onChange: (value: string) => void;
 };
 
-type ToolbarMenu = "heading" | "code" | "list" | "more" | null;
+type ToolbarMenu =
+  | "heading"
+  | "code"
+  | "list"
+  | "more"
+  | "color"
+  | "highlight"
+  | null;
+
+type TextStyleProperty = "color" | "backgroundColor";
+
+const TEXT_COLORS = [
+  "#111827",
+  "#DC2626",
+  "#EA580C",
+  "#CA8A04",
+  "#16A34A",
+  "#0891B2",
+  "#2563EB",
+  "#9333EA",
+];
+
+const HIGHLIGHT_COLORS = [
+  "#FEF08A",
+  "#BBF7D0",
+  "#BFDBFE",
+  "#FBCFE8",
+  "#FED7AA",
+  "#E9D5FF",
+  "#E5E7EB",
+];
 
 type ToolbarPosition = {
   top: number;
@@ -75,6 +107,11 @@ function inlineMarkdownToHtml(value: string): string {
   html = html.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
   html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  html = html.replace(
+    /&lt;span style=&quot;(color|background-color):\s*(#[0-9a-f]{6})&quot;&gt;([\s\S]*?)&lt;\/span&gt;/gi,
+    (_match, property: string, color: string, text: string) =>
+      '<span style="' + property + ":" + color + '">' + text + "</span>",
+  );
   html = html.replace(
     /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
     '<a href="$2">$1</a>',
@@ -278,6 +315,31 @@ function htmlToMarkdown(html: string): string {
       return "![" + (image.alt || "") + "](" + image.src + ")";
     }
     if (node.tagName === "U") return "<u>" + content + "</u>";
+    if (node.tagName === "SPAN") {
+      const color = node.style.color;
+      const highlight = node.style.backgroundColor;
+      let styledContent = content;
+
+      if (/^#[0-9a-f]{6}$/i.test(color)) {
+        styledContent =
+          '<span style="color:' + color.toUpperCase() + '">' +
+          styledContent + "</span>";
+      }
+
+      if (/^#[0-9a-f]{6}$/i.test(highlight)) {
+        styledContent =
+          '<span style="background-color:' + highlight.toUpperCase() + '">' +
+          styledContent + "</span>";
+      }
+
+      return styledContent;
+    }
+    if (node.tagName === "FONT") {
+      const color = node.getAttribute("color") || "";
+      return /^#[0-9a-f]{6}$/i.test(color)
+        ? '<span style="color:' + color + '">' + content + "</span>"
+        : content;
+    }
     if (node.tagName === "CODE") return "`" + content + "`";
     if (node.tagName === "BR") return "\n";
 
@@ -441,7 +503,7 @@ function sanitizePastedHtml(value: string): string {
     "a", "b", "blockquote", "br", "code", "div", "em", "figcaption",
     "figure", "h1", "h2", "h3", "hr", "i", "img", "li", "ol", "p",
     "pre", "strong", "table", "tbody", "td", "th", "thead", "tr",
-    "u", "ul",
+    "span", "u", "ul",
   ]);
   const blockedTags = new Set([
     "iframe", "object", "embed", "script", "style", "svg", "math",
@@ -469,6 +531,19 @@ function sanitizePastedHtml(value: string): string {
       const href = node.getAttribute("href") || "";
 
       if (/^https?:\/\//i.test(href)) clean.setAttribute("href", href);
+    }
+
+    if (tag === "span") {
+      const color = node.style.color;
+      const highlight = node.style.backgroundColor;
+
+      if (/^#[0-9a-f]{6}$/i.test(color)) {
+        clean.style.color = color;
+      }
+
+      if (/^#[0-9a-f]{6}$/i.test(highlight)) {
+        clean.style.backgroundColor = highlight;
+      }
     }
 
     if (tag === "img") {
@@ -629,6 +704,8 @@ export function ResourceBodyEditor({
   const [isToolbarVisible, setIsToolbarVisible] = useState(false);
   const [activeMenu, setActiveMenu] = useState<ToolbarMenu>(null);
   const [isMenuAbove, setIsMenuAbove] = useState(false);
+  const [menuLeft, setMenuLeft] = useState(0);
+  const menuAnchorRef = useRef<HTMLElement | null>(null);
 
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
@@ -740,6 +817,29 @@ export function ResourceBodyEditor({
         : current,
     );
     setIsToolbarVisible(true);
+  }
+
+  // Align each submenu with the exact toolbar option that opened it.
+  function updateToolbarMenuPosition() {
+    const toolbar = toolbarRef.current;
+    const anchor = menuAnchorRef.current;
+
+    if (!toolbar || !anchor) return;
+
+    const toolbarBounds = toolbar.getBoundingClientRect();
+    const anchorBounds = anchor.getBoundingClientRect();
+    const menuWidth = activeMenu === "color" || activeMenu === "highlight"
+      ? 248
+      : 220;
+    const left = Math.max(
+      0,
+      Math.min(
+        toolbarBounds.width - menuWidth - 8,
+        anchorBounds.left - toolbarBounds.left,
+      ),
+    );
+
+    setMenuLeft(left);
   }
 
   // Restore the saved text range after a toolbar button takes focus.
@@ -917,10 +1017,63 @@ export function ResourceBodyEditor({
     }
   }
 
-  // Open a small group of related tools without crowding the main toolbar.
-  function toggleToolbarMenu(menu: Exclude<ToolbarMenu, null>) {
-    setActiveMenu((current) => current === menu ? null : menu);
-    window.requestAnimationFrame(updateToolbarPosition);
+  // Open a submenu from the option under the pointer or finger.
+  function openToolbarMenu(
+    menu: Exclude<ToolbarMenu, null>,
+    anchor: HTMLElement,
+  ) {
+    menuAnchorRef.current = anchor;
+    setActiveMenu(menu);
+    window.requestAnimationFrame(updateToolbarMenuPosition);
+  }
+
+  // Keep click support for touchscreens and keyboard users.
+  function toggleToolbarMenu(
+    menu: Exclude<ToolbarMenu, null>,
+    anchor: HTMLElement,
+  ) {
+    if (activeMenu === menu) {
+      setActiveMenu(null);
+      menuAnchorRef.current = null;
+      return;
+    }
+
+    openToolbarMenu(menu, anchor);
+  }
+
+  // Apply color only to selected words and keep their existing formatting.
+  function applyTextStyle(property: TextStyleProperty, color: string) {
+    restoreSavedSelection();
+
+    const editor = editorRef.current;
+    const range = savedRangeRef.current;
+
+    if (!editor || !range || range.collapsed) {
+      setMessage("Select the text you want to format first.");
+      return;
+    }
+
+    if (!editor.contains(range.commonAncestorContainer)) return;
+
+    const styledText = document.createElement("span");
+    styledText.style[property] = color;
+
+    const selectedContent = range.extractContents();
+    styledText.appendChild(selectedContent);
+    range.insertNode(styledText);
+
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(styledText);
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+
+    savedRangeRef.current = nextRange.cloneRange();
+    syncValue();
+    setActiveMenu(null);
+    menuAnchorRef.current = null;
+    updateToolbarPosition();
   }
 
   // Turn a direct image link or Markdown paste into real content blocks.
@@ -1293,13 +1446,21 @@ export function ResourceBodyEditor({
     };
   }, [isToolbarVisible, activeMenu]);
 
-  // Flip the submenu above the toolbar when the screen has little room below.
+  // Keep the open submenu aligned when the toolbar or screen changes size.
   useEffect(() => {
     if (!activeMenu || !isToolbarVisible) return;
 
-    const frame = window.requestAnimationFrame(updateToolbarPosition);
+    const frame = window.requestAnimationFrame(() => {
+      updateToolbarPosition();
+      updateToolbarMenuPosition();
+    });
 
-    return () => window.cancelAnimationFrame(frame);
+    window.addEventListener("resize", updateToolbarMenuPosition);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updateToolbarMenuPosition);
+    };
   }, [activeMenu, isToolbarVisible]);
 
   // Follow the active text selection and hide the tools when focus leaves.
@@ -1381,6 +1542,10 @@ export function ResourceBodyEditor({
               top: toolbarPosition.top,
               left: toolbarPosition.left,
             }}
+            onMouseLeave={() => {
+              setActiveMenu(null);
+              menuAnchorRef.current = null;
+            }}
             className={[
               "fixed z-[80] flex w-[min(560px,calc(100vw-16px))]",
               "flex-wrap items-center gap-1 rounded-2xl border",
@@ -1414,7 +1579,14 @@ export function ResourceBodyEditor({
               aria-label="Heading styles"
               aria-expanded={activeMenu === "heading"}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => toggleToolbarMenu("heading")}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("heading", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("heading", event.currentTarget)
+              }
               className="editor-tool-label"
             >
               <Heading size={17} />
@@ -1457,7 +1629,14 @@ export function ResourceBodyEditor({
               aria-label="List styles"
               aria-expanded={activeMenu === "list"}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => toggleToolbarMenu("list")}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("list", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("list", event.currentTarget)
+              }
               className="editor-tool"
             >
               <List size={17} />
@@ -1479,7 +1658,14 @@ export function ResourceBodyEditor({
               aria-label="Code styles"
               aria-expanded={activeMenu === "code"}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => toggleToolbarMenu("code")}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("code", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("code", event.currentTarget)
+              }
               className="editor-tool"
             >
               <Code2 size={17} />
@@ -1487,11 +1673,54 @@ export function ResourceBodyEditor({
             </button>
             <button
               type="button"
+              title="Text color"
+              aria-label="Text color"
+              aria-expanded={activeMenu === "color"}
+              onPointerDown={(event) => event.preventDefault()}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("color", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("color", event.currentTarget)
+              }
+              className="editor-tool"
+            >
+              <Palette size={17} />
+            </button>
+            <button
+              type="button"
+              title="Text highlight"
+              aria-label="Text highlight"
+              aria-expanded={activeMenu === "highlight"}
+              onPointerDown={(event) => event.preventDefault()}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("highlight", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("highlight", event.currentTarget)
+              }
+              className="editor-tool"
+            >
+              <Highlighter size={17} />
+            </button>
+            <button
+              type="button"
               title="More writing tools"
               aria-label="More writing tools"
               aria-expanded={activeMenu === "more"}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => toggleToolbarMenu("more")}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") {
+                  openToolbarMenu("more", event.currentTarget);
+                }
+              }}
+              onClick={(event) =>
+                toggleToolbarMenu("more", event.currentTarget)
+              }
               className="editor-tool"
             >
               <MoreHorizontal size={18} />
@@ -1501,13 +1730,87 @@ export function ResourceBodyEditor({
               <div
                 data-inspector-name="INDEX-CONTENT-EDITOR-TOOLBAR-MENU"
                 data-component="ContentEditorToolbarMenu"
+                style={{ left: menuLeft }}
                 className={[
-                  "absolute left-0 min-w-52 max-w-[calc(100vw-16px)]",
+                  "absolute min-w-52 max-w-[calc(100vw-16px)]",
                   "max-h-[calc(100vh-24px)] overflow-y-auto rounded-xl",
                   "border border-color_3 bg-color_2 p-2 shadow-2xl",
                   isMenuAbove ? "bottom-full mb-2" : "top-full mt-2",
                 ].join(" ")}
               >
+                {activeMenu === "color" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      Text color
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 px-3 py-2">
+                      {TEXT_COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          title={"Use " + color}
+                          aria-label={"Set text color " + color}
+                          onPointerDown={(event) => event.preventDefault()}
+                          onClick={() => applyTextStyle("color", color)}
+                          className="h-8 w-8 rounded-full border border-color_3 shadow-sm transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </div>
+                    <label className="flex items-center justify-between gap-3 border-t border-color_3 px-3 py-3 text-sm">
+                      <span>Custom color</span>
+                      <input
+                        type="color"
+                        aria-label="Choose custom text color"
+                        defaultValue="#2563EB"
+                        onChange={(event) =>
+                          applyTextStyle("color", event.currentTarget.value)
+                        }
+                        className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+                      />
+                    </label>
+                  </>
+                )}
+
+                {activeMenu === "highlight" && (
+                  <>
+                    <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
+                      Text highlight
+                    </p>
+                    <div className="grid grid-cols-4 gap-2 px-3 py-2">
+                      {HIGHLIGHT_COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          title={"Highlight with " + color}
+                          aria-label={"Highlight text " + color}
+                          onPointerDown={(event) => event.preventDefault()}
+                          onClick={() =>
+                            applyTextStyle("backgroundColor", color)
+                          }
+                          className="h-8 w-8 rounded-lg border border-color_3 shadow-sm transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{ backgroundColor: color }}
+                        />
+                      ))}
+                    </div>
+                    <label className="flex items-center justify-between gap-3 border-t border-color_3 px-3 py-3 text-sm">
+                      <span>Custom highlight</span>
+                      <input
+                        type="color"
+                        aria-label="Choose custom highlight color"
+                        defaultValue="#FEF08A"
+                        onChange={(event) =>
+                          applyTextStyle(
+                            "backgroundColor",
+                            event.currentTarget.value,
+                          )
+                        }
+                        className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+                      />
+                    </label>
+                  </>
+                )}
+
                 {activeMenu === "heading" && (
                   <>
                     <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-color_5">
