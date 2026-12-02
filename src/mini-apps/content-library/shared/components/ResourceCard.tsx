@@ -16,7 +16,7 @@ import {
   PlayCircle,
   Pencil,
 } from "lucide-react";
-import type { LibraryResource, ResourceType } from "../../features/content/content.types";
+import type { LibraryResource, ResourceType } from "../types/content.types";
 import { BookmarkButton } from "./BookmarkButton";
 
 const typeIcons: Record<ResourceType, typeof BookOpen> = {
