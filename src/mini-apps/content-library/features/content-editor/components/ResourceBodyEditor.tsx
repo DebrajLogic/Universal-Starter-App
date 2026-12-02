@@ -154,6 +154,7 @@ export function ResourceBodyEditor({
   // Keep the last cursor spot when a writer opens the image or file picker.
   const savedRangeRef = useRef<Range | null>(null);
   const codeHighlightFrameRef = useRef<number | null>(null);
+  const lastEditorInputAtRef = useRef(0);
 
   // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
   const undoHistoryRef = useRef<EditorHistorySnapshot[]>([]);
@@ -724,7 +725,9 @@ export function ResourceBodyEditor({
       const paragraph = document.createElement("p");
 
       if (code) {
-        code.querySelectorAll<HTMLElement>('span[class^="code-token-"]').forEach(
+        code.querySelectorAll<HTMLElement>(
+          'span[class^="code-token-"], span[class^="hljs-"]',
+        ).forEach(
           (token) => token.replaceWith(...Array.from(token.childNodes)),
         );
         paragraph.append(...Array.from(code.childNodes));
@@ -814,6 +817,8 @@ export function ResourceBodyEditor({
     if (code.querySelector("strong, b, em, i, u, a, span[style]")) return;
 
     const source = code.textContent || "";
+    if (source.length > MAX_CODE_BLOCK_HIGHLIGHT_LENGTH) return;
+
     let language = block.dataset.language || "text";
 
     if (autoDetect && language === "text") {
@@ -834,6 +839,12 @@ export function ResourceBodyEditor({
 
   // Repaint the active sample after typing and restore its cursor by text offset.
   function handleEditorInput() {
+    // Typing is a quiet mode: keep the writing surface clear of floating tools.
+    lastEditorInputAtRef.current = Date.now();
+    setIsToolbarVisible(false);
+    setActiveMenu(null);
+    menuAnchorRef.current = null;
+
     syncValue();
 
     const editor = editorRef.current;
@@ -1480,6 +1491,12 @@ export function ResourceBodyEditor({
 
       if (activeMenu) return;
 
+      // Selection changes caused by typing must not reopen the toolbar.
+      if (Date.now() - lastEditorInputAtRef.current < 650) {
+        setIsToolbarVisible(false);
+        return;
+      }
+
       if (
         editor &&
         selection?.rangeCount &&
@@ -2099,11 +2116,13 @@ export function ResourceBodyEditor({
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           onMouseUp={() => {
+            lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
             syncValue();
           }}
           onTouchEnd={() => {
+            lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
             syncValue();
@@ -2124,10 +2143,17 @@ export function ResourceBodyEditor({
           onKeyDown={handleKeyDown}
           onKeyUp={() => {
             rememberSelection();
+
+            if (Date.now() - lastEditorInputAtRef.current < 650) {
+              setIsToolbarVisible(false);
+              return;
+            }
+
             updateToolbarPosition();
             if (window.getSelection()?.toString()) setActiveMenu(null);
           }}
           onClick={() => {
+            lastEditorInputAtRef.current = 0;
             rememberSelection();
             updateToolbarPosition();
             setActiveMenu(null);
@@ -2265,19 +2291,32 @@ export function ResourceBodyEditor({
           white-space: inherit;
           overflow-wrap: inherit;
         }
-        .index-writing-canvas :global(.code-token-keyword) { color: #C084FC; }
-        .index-writing-canvas :global(.code-token-string) { color: #86EFAC; }
-        .index-writing-canvas :global(.code-token-number) { color: #FCA5A5; }
-        .index-writing-canvas :global(.code-token-comment) {
+        .index-writing-canvas :global(.hljs-keyword),
+        .index-writing-canvas :global(.hljs-selector-tag),
+        .index-writing-canvas :global(.hljs-literal) { color: #C084FC; }
+        .index-writing-canvas :global(.hljs-string),
+        .index-writing-canvas :global(.hljs-regexp),
+        .index-writing-canvas :global(.hljs-template-tag) { color: #86EFAC; }
+        .index-writing-canvas :global(.hljs-number) { color: #FCA5A5; }
+        .index-writing-canvas :global(.hljs-comment),
+        .index-writing-canvas :global(.hljs-quote) {
           color: #94A3B8;
           font-style: italic;
         }
-        .index-writing-canvas :global(.code-token-tag) { color: #67E8F9; }
-        .index-writing-canvas :global(.code-token-builtin) { color: #FDE68A; }
-        .index-writing-canvas :global(.code-token-type) { color: #67E8F9; }
-        .index-writing-canvas :global(.code-token-function) { color: #93C5FD; }
-        .index-writing-canvas :global(.code-token-property) { color: #FCD34D; }
-        .index-writing-canvas :global(.code-token-operator) { color: #F9A8D4; }
+        .index-writing-canvas :global(.hljs-tag),
+        .index-writing-canvas :global(.hljs-name),
+        .index-writing-canvas :global(.hljs-attr) { color: #67E8F9; }
+        .index-writing-canvas :global(.hljs-built_in),
+        .index-writing-canvas :global(.hljs-builtin-name) { color: #FDE68A; }
+        .index-writing-canvas :global(.hljs-type),
+        .index-writing-canvas :global(.hljs-title.class_) { color: #67E8F9; }
+        .index-writing-canvas :global(.hljs-title.function_),
+        .index-writing-canvas :global(.hljs-title.function),
+        .index-writing-canvas :global(.hljs-function) { color: #93C5FD; }
+        .index-writing-canvas :global(.hljs-property),
+        .index-writing-canvas :global(.hljs-attribute) { color: #FCD34D; }
+        .index-writing-canvas :global(.hljs-operator),
+        .index-writing-canvas :global(.hljs-punctuation) { color: #F9A8D4; }
         .index-writing-canvas :global(ul),
         .index-writing-canvas :global(ol) {
           margin: 0.8rem 0;
