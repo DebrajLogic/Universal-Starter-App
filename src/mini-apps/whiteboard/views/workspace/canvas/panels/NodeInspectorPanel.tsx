@@ -22,8 +22,6 @@ interface NodeInspectorPanelProps {
 export function NodeInspectorPanel({
   node, isOpen, onChange, onDelete, onClose,
 }: NodeInspectorPanelProps) {
-  const isEditable = node?.type === "whiteboard";
-
   return (
     <aside
       data-component-id="SA-WHITEBOARD-NODE-INSPECTOR"
@@ -44,7 +42,7 @@ export function NodeInspectorPanel({
         <div className="mt-6 rounded-lg border border-dashed border-white/10 p-4 text-xs leading-5 text-slate-500">
           Select a block to edit its name and notes.
         </div>
-      ) : !isEditable ? (
+      ) : node.type === "spine" ? (
         <div className="mt-6 rounded-lg border border-cyan-400/20 bg-cyan-400/5 p-3 text-xs leading-5 text-slate-300">
           This is a structural spine. It keeps the architecture branches aligned.
         </div>
