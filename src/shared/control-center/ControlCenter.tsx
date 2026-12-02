@@ -65,21 +65,45 @@ function StatusBadge({ state, active = false }: StatusEntry & {
 }
 
 // CC-MAINAPP-CONTROL-CENTER-TEST-LED
-// Show the connection result through one clear LED, without changing the test itself.
-function TestLedButton({ providerName, status, disabled, onClick }: {
+// Keep the LED dark until a test starts, then flash its result and switch off.
+function TestLedButton({ providerName, onClick }: {
   providerName: string;
-  status: StatusEntry;
-  disabled: boolean;
-  onClick: () => void;
+  onClick: () => Promise<boolean>;
 }) {
-  const isChecking = status.state === 'connecting';
-  const ledColor = status.state === 'connected'
-    ? 'bg-emerald-400 shadow-[0_0_0_2px_rgba(16,185,129,0.18),0_0_10px_rgba(16,185,129,0.85)]'
-    : status.state === 'connecting'
-      ? 'bg-amber-400 shadow-[0_0_0_2px_rgba(245,158,11,0.18),0_0_10px_rgba(245,158,11,0.85)]'
-      : status.state === 'error'
-        ? 'bg-red-500 shadow-[0_0_0_2px_rgba(239,68,68,0.18),0_0_10px_rgba(239,68,68,0.85)]'
-        : 'bg-slate-500 shadow-[inset_0_1px_2px_rgba(0,0,0,0.8)]';
+  const [ledState, setLedState] = useState<
+    'idle' | 'checking' | 'success' | 'failure'
+  >('idle');
+  const isChecking = ledState === 'checking';
+
+  useEffect(() => {
+    if (ledState !== 'success' && ledState !== 'failure') return;
+
+    const duration = ledState === 'success' ? 900 : 520;
+    const timeout = window.setTimeout(() => setLedState('idle'), duration);
+
+    return () => window.clearTimeout(timeout);
+  }, [ledState]);
+
+  async function runTest() {
+    if (isChecking) return;
+
+    setLedState('checking');
+
+    try {
+      const passed = await onClick();
+      setLedState(passed ? 'success' : 'failure');
+    } catch {
+      setLedState('failure');
+    }
+  }
+
+  const ledColor = ledState === 'checking'
+    ? 'bg-blue-400 shadow-[0_0_0_2px_rgba(59,130,246,0.2),0_0_11px_rgba(59,130,246,0.95)] animate-[pulse_0.8s_ease-in-out_infinite]'
+    : ledState === 'success'
+      ? 'bg-emerald-400 shadow-[0_0_0_2px_rgba(16,185,129,0.2),0_0_11px_rgba(16,185,129,0.95)]'
+      : ledState === 'failure'
+        ? 'bg-red-500 shadow-[0_0_0_2px_rgba(239,68,68,0.2),0_0_11px_rgba(239,68,68,0.95)] animate-[pulse_0.22s_ease-in-out_2]'
+        : 'bg-[#101318] shadow-[inset_0_1px_2px_rgba(0,0,0,0.95)]';
 
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -89,14 +113,14 @@ function TestLedButton({ providerName, status, disabled, onClick }: {
       <button
         type="button"
         data-component-id="CC-MAINAPP-CONTROL-CENTER-TEST-LED-BUTTON"
-        onClick={onClick}
-        disabled={disabled || isChecking}
+        onClick={() => void runTest()}
+        disabled={isChecking}
         aria-label={'Test ' + providerName + ' connection'}
         aria-busy={isChecking}
         title="Test connection"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-[#343941] bg-gradient-to-br from-[#343941] via-[#191d23] to-[#090b0e] shadow-[inset_0_2px_3px_rgba(255,255,255,0.12),inset_0_-4px_6px_rgba(0,0,0,0.9),0_2px_5px_rgba(0,0,0,0.3)] transition hover:brightness-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span className={'h-[9px] w-[9px] rounded-full border border-black/80 ' + ledColor + (isChecking ? ' animate-pulse' : '')} />
+        <span className={'h-[9px] w-[9px] rounded-full border border-black/80 ' + ledColor} />
       </button>
     </div>
   );
@@ -153,7 +177,7 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   active: boolean;
   error?: string;
   success?: string;
-  onToggle: () => void;
+  onToggle: () => Promise<boolean>;
   onSelect: () => void;
   canSelect: boolean;
   onErrorDismiss?: () => void;
@@ -175,8 +199,6 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <TestLedButton
             providerName={provider.name}
-            status={status}
-            disabled={provider.readiness === 'setup'}
             onClick={onToggle}
           />
           {canSelect && (
@@ -359,16 +381,19 @@ export function ControlCenter() {
     };
   }, []);
 
-  async function checkProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
+  async function checkProvider(
+    kind: 'db' | 'auth',
+    provider: ProviderDefinition,
+  ): Promise<boolean> {
     const key = kind + ':' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
     setProviderSuccesses(previous => ({ ...previous, [key]: '' }));
     setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Running adapter check' } }));
-    if (provider.readiness === 'setup') {
-      setStatuses(previous => ({ ...previous, [key]: { state: 'offline', detail: 'Adapter is not configured' } }));
-      return;
-    }
     try {
+      if (provider.readiness === 'setup') {
+        throw new Error(provider.statusLabel);
+      }
+
       if (kind === 'db' && provider.id === 'local-json' && activeDatabase === 'local-json') {
         const response = await fetch('/api/control-center/database-crud-test', {
           method: 'POST',
@@ -383,7 +408,7 @@ export function ControlCenter() {
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'CRUD test passed' } }));
         const success = 'Database create, read, update, and delete checks passed.';
         setProviderSuccesses(previous => ({ ...previous, [key]: success }));
-        return;
+        return true;
       }
       if (kind === 'db' && provider.id !== 'localstorage') {
         const response = await fetch('/api/control-center/database-health?provider=' + encodeURIComponent(provider.id), { cache: 'no-store' });
@@ -392,15 +417,17 @@ export function ControlCenter() {
         setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Server connection check passed' } }));
         const success = 'Database connection check passed.';
         setProviderSuccesses(previous => ({ ...previous, [key]: success }));
-        return;
+        return true;
       }
       await refreshStatus();
       const success = 'Connection check passed.';
       setProviderSuccesses(previous => ({ ...previous, [key]: success }));
+      return true;
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'Unknown provider error';
       setStatuses(previous => ({ ...previous, [key]: { state: 'error', detail: 'Connection failed' } }));
       setProviderErrors(previous => ({ ...previous, [key]: detail }));
+      return false;
     }
   }
 
@@ -484,7 +511,7 @@ export function ControlCenter() {
       success={providerSuccesses[kind + ':' + provider.id]}
       onErrorDismiss={() => setProviderErrors(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
       onSuccessDismiss={() => setProviderSuccesses(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
-      onToggle={() => void checkProvider(kind, provider)}
+      onToggle={() => checkProvider(kind, provider)}
       onSelect={() => void activateProvider(kind, provider)} />;
   });
 
