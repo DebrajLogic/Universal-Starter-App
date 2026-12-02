@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Bookmark, BookOpenCheck, CheckCircle2, Search, TrendingUp } from "lucide-react";
 import { updateBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
-import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryResource } from "../../../shared/types/content.types";
 
 export function MyLibraryView({ bookmarks, resources }: { bookmarks: LibraryBookmark[]; resources: LibraryResource[] }) {
   // Keep search, filters, and status feedback close to the reader's list.
