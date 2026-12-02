@@ -2183,44 +2183,6 @@ export function ResourceBodyEditor({
           white-space: inherit;
           overflow-wrap: inherit;
         }
-        .index-writing-canvas :global(.hljs-keyword),
-        .index-writing-canvas :global(.hljs-selector-tag),
-        .index-writing-canvas :global(.hljs-literal) { color: #C084FC; }
-        .index-writing-canvas :global(.hljs-string),
-        .index-writing-canvas :global(.hljs-regexp),
-        .index-writing-canvas :global(.hljs-template-tag) { color: #86EFAC; }
-        .index-writing-canvas :global(.hljs-number) { color: #FCA5A5; }
-        .index-writing-canvas :global(.hljs-comment),
-        .index-writing-canvas :global(.hljs-quote) {
-          color: #94A3B8;
-          font-style: italic;
-        }
-        .index-writing-canvas :global(.hljs-tag),
-        .index-writing-canvas :global(.hljs-name),
-        .index-writing-canvas :global(.hljs-attr) { color: #67E8F9; }
-        .index-writing-canvas :global(.hljs-built_in),
-        .index-writing-canvas :global(.hljs-builtin-name) { color: #FDE68A; }
-        .index-writing-canvas :global(.hljs-type),
-        .index-writing-canvas :global(.hljs-title.class_) { color: #67E8F9; }
-        .index-writing-canvas :global(.hljs-title.function_),
-        .index-writing-canvas :global(.hljs-title.function),
-        .index-writing-canvas :global(.hljs-function) { color: #93C5FD; }
-        .index-writing-canvas :global(.hljs-property),
-        .index-writing-canvas :global(.hljs-attribute) { color: #FCD34D; }
-        .index-writing-canvas :global(.hljs-operator),
-        .index-writing-canvas :global(.hljs-punctuation),
-        .index-writing-canvas :global(.hljs-symbol),
-        .index-writing-canvas :global(.hljs-bullet) { color: #F9A8D4; }
-        .index-writing-canvas :global(.hljs-meta),
-        .index-writing-canvas :global(.hljs-variable),
-        .index-writing-canvas :global(.hljs-template-variable),
-        .index-writing-canvas :global(.hljs-params) { color: #FDBA74; }
-        .index-writing-canvas :global(.hljs-selector-class),
-        .index-writing-canvas :global(.hljs-selector-id),
-        .index-writing-canvas :global(.hljs-selector-pseudo),
-        .index-writing-canvas :global(.hljs-doctag) { color: #C4B5FD; }
-        .index-writing-canvas :global(.hljs-section),
-        .index-writing-canvas :global(.hljs-subst) { color: #FDE68A; }
         .index-writing-canvas :global(ul),
         .index-writing-canvas :global(ol) {
           margin: 0.8rem 0;
@@ -2283,6 +2245,48 @@ export function ResourceBodyEditor({
             height: 32px;
           }
         }
+      `}</style>
+
+      {/* Keep generated Highlight.js spans colored after the editor creates them. */}
+      <style jsx global>{`
+        .index-writing-canvas .hljs-keyword,
+        .index-writing-canvas .hljs-selector-tag,
+        .index-writing-canvas .hljs-literal { color: #C084FC !important; }
+        .index-writing-canvas .hljs-string,
+        .index-writing-canvas .hljs-regexp,
+        .index-writing-canvas .hljs-template-tag { color: #86EFAC !important; }
+        .index-writing-canvas .hljs-number { color: #FCA5A5 !important; }
+        .index-writing-canvas .hljs-comment,
+        .index-writing-canvas .hljs-quote {
+          color: #94A3B8 !important;
+          font-style: italic;
+        }
+        .index-writing-canvas .hljs-tag,
+        .index-writing-canvas .hljs-name,
+        .index-writing-canvas .hljs-attr { color: #67E8F9 !important; }
+        .index-writing-canvas .hljs-built_in,
+        .index-writing-canvas .hljs-builtin-name { color: #FDE68A !important; }
+        .index-writing-canvas .hljs-type,
+        .index-writing-canvas .hljs-title.class_ { color: #67E8F9 !important; }
+        .index-writing-canvas .hljs-title.function_,
+        .index-writing-canvas .hljs-title.function,
+        .index-writing-canvas .hljs-function { color: #93C5FD !important; }
+        .index-writing-canvas .hljs-property,
+        .index-writing-canvas .hljs-attribute { color: #FCD34D !important; }
+        .index-writing-canvas .hljs-operator,
+        .index-writing-canvas .hljs-punctuation,
+        .index-writing-canvas .hljs-symbol,
+        .index-writing-canvas .hljs-bullet { color: #F9A8D4 !important; }
+        .index-writing-canvas .hljs-meta,
+        .index-writing-canvas .hljs-variable,
+        .index-writing-canvas .hljs-template-variable,
+        .index-writing-canvas .hljs-params { color: #FDBA74 !important; }
+        .index-writing-canvas .hljs-selector-class,
+        .index-writing-canvas .hljs-selector-id,
+        .index-writing-canvas .hljs-selector-pseudo,
+        .index-writing-canvas .hljs-doctag { color: #C4B5FD !important; }
+        .index-writing-canvas .hljs-section,
+        .index-writing-canvas .hljs-subst { color: #FDE68A !important; }
       `}</style>
     </section>
   );
