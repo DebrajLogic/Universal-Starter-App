@@ -2,6 +2,7 @@
 // =============================================================================
 // RESOURCE BODY EDITOR HELPERS (Keep text conversion and safety rules reusable)
 // =============================================================================
+export { escapeHtml } from "../../shared/utils/html";
 export const TEXT_COLORS = [
   "#111827",
   "#DC2626",
@@ -40,15 +41,6 @@ export const ACCEPTED_IMPORT_TYPES = [
   ".rb", ".swift", ".kt", ".c", ".cpp", ".h", ".cs", ".vue", ".svelte",
   ".toml", ".ini", ".graphql", "image/*",
 ].join(",");
-
-// Escape pasted text before it becomes part of the editable page.
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
 
 // Choose black or white text based on the highlight's strongest contrast.
 export function getReadableTextColor(background: string): string {

@@ -1,12 +1,12 @@
 // =============================================================================
 // CODE BLOCK ENGINE (Create and repaint code blocks in one predictable way)
 // =============================================================================
-import { escapeHtml } from "../../resource-body-editor.utils";
+import { escapeHtml } from "../../../../shared/utils/html";
 import {
   detectCodeLanguage,
   highlightCodeHtml,
   normalizeCodeLanguage,
-} from "../highlighting/highlighting.engine";
+} from "../../../../shared/engines/highlighting/highlighting.engine";
 
 export const CODE_LANGUAGES = [
   "text", "javascript", "typescript", "python", "html", "css", "json",

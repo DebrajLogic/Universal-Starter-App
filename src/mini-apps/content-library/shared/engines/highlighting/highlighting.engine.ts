@@ -24,7 +24,7 @@ import sql from "highlight.js/lib/languages/sql";
 import swift from "highlight.js/lib/languages/swift";
 import typescript from "highlight.js/lib/languages/typescript";
 import yaml from "highlight.js/lib/languages/yaml";
-import { escapeHtml } from "../../resource-body-editor.utils";
+import { escapeHtml } from "../../utils/html";
 
 // Register each grammar once so every editor action uses the same highlighter.
 const CODE_HIGHLIGHT_LANGUAGES = {

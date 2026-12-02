@@ -1,10 +1,8 @@
 // =============================================================================
 // HTML-TO-MARKDOWN ENGINE (Save editor changes in a portable format)
 // =============================================================================
-import {
-  escapeHtml,
-  normalizeEditorColor,
-} from "../../resource-body-editor.utils";
+import { escapeHtml } from "../../../../shared/utils/html";
+import { normalizeEditorColor } from "../../resource-body-editor.utils";
 
 export function htmlToMarkdown(html: string): string {
   const root = document.createElement("div");

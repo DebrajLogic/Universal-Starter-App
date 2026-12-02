@@ -6,6 +6,11 @@
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import {
+  detectCodeLanguage,
+  highlightCodeHtml,
+  normalizeCodeLanguage,
+} from "../engines/highlighting/highlighting.engine";
 
 export type ResourceHeading = {
   id: string;
@@ -186,6 +191,10 @@ function ResourceCodeBlock({
 }) {
   // Show a short confirmation after the reader copies a code sample.
   const [copied, setCopied] = useState(false);
+  const resolvedLanguage = normalizeCodeLanguage(
+    language.trim() || detectCodeLanguage(code),
+  );
+  const highlightedCode = highlightCodeHtml(code, resolvedLanguage);
 
   // Copy only the code, not the language label or toolbar.
   async function copyCode() {
@@ -216,7 +225,7 @@ function ResourceCodeBlock({
         <span
           className="text-xs font-semibold uppercase tracking-wide text-color_5"
         >
-          {language || "Code"}
+          {resolvedLanguage === "text" ? "Code" : resolvedLanguage}
         </span>
         <button
           type="button"
@@ -231,9 +240,40 @@ function ResourceCodeBlock({
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-sm leading-6 text-color_4">
-        <code className="font-mono">{code}</code>
+        <code
+          className={"hljs language-" + resolvedLanguage + " font-mono"}
+          dangerouslySetInnerHTML={{ __html: highlightedCode }}
+        />
       </pre>
     </div>
+    <style jsx global>{`
+      .resource-code-block .hljs-keyword,
+      .resource-code-block .hljs-selector-tag,
+      .resource-code-block .hljs-literal { color: #C084FC; }
+      .resource-code-block .hljs-string,
+      .resource-code-block .hljs-regexp,
+      .resource-code-block .hljs-template-tag { color: #86EFAC; }
+      .resource-code-block .hljs-number { color: #FCA5A5; }
+      .resource-code-block .hljs-comment,
+      .resource-code-block .hljs-quote { color: #94A3B8; font-style: italic; }
+      .resource-code-block .hljs-tag,
+      .resource-code-block .hljs-name,
+      .resource-code-block .hljs-attr { color: #67E8F9; }
+      .resource-code-block .hljs-built_in,
+      .resource-code-block .hljs-builtin-name { color: #FDE68A; }
+      .resource-code-block .hljs-type,
+      .resource-code-block .hljs-title.class_ { color: #67E8F9; }
+      .resource-code-block .hljs-title.function_,
+      .resource-code-block .hljs-title.function,
+      .resource-code-block .hljs-function { color: #93C5FD; }
+      .resource-code-block .hljs-property,
+      .resource-code-block .hljs-attribute { color: #FCD34D; }
+      .resource-code-block .hljs-operator,
+      .resource-code-block .hljs-punctuation { color: #F9A8D4; }
+      .resource-code-block .hljs-meta,
+      .resource-code-block .hljs-variable,
+      .resource-code-block .hljs-params { color: #FDBA74; }
+    `}</style>
   );
 }
 

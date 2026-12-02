@@ -1,10 +1,10 @@
 // =============================================================================
 // MARKDOWN-TO-HTML ENGINE (Turn saved writing into safe, editable blocks)
 // =============================================================================
-import { detectCodeLanguage } from "../highlighting/highlighting.engine";
+import { detectCodeLanguage } from "../../../../shared/engines/highlighting/highlighting.engine";
 import { buildCodeBlockHtml } from "../code-block/code-block.engine";
+import { escapeHtml } from "../../../../shared/utils/html";
 import {
-  escapeHtml,
   isSafeImageSource,
   sanitizePastedHtml,
 } from "../../resource-body-editor.utils";
