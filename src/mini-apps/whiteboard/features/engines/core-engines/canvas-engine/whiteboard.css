@@ -269,6 +269,8 @@
   }
 
   .whiteboard-flow .react-flow__node.selected .whiteboard-node-handle {
+    width: 14px !important;
+    height: 14px !important;
     opacity: 1 !important;
     pointer-events: all;
   }
