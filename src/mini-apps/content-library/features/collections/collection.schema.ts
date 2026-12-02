@@ -2,7 +2,7 @@
 // COLLECTIONS (Let readers group saved resources their own way)
 // =============================================================================
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 
 const collectionSchema: CollectionSchema = {
   collection: "collections",
