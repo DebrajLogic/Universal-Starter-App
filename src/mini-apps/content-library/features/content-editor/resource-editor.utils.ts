@@ -108,15 +108,27 @@ export async function prepareResourceThumbnail(file: File): Promise<string> {
 
 // Pick the first safe image when no manual thumbnail is selected.
 export function getFirstImageFromBody(body: string): string {
-  const imagePattern =
-    /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
+  const markdownImages = Array.from(
+    body.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gi),
+    (match) => ({ index: match.index || 0, source: match[1] }),
+  );
+  const htmlImages = Array.from(
+    body.matchAll(
+      /<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi,
+    ),
+    (match) => ({
+      index: match.index || 0,
+      source: match[1] || match[2] || match[3] || "",
+    }),
+  );
 
-  for (const match of body.matchAll(imagePattern)) {
-    const source = (match[1] || match[2] || match[3] || match[4] || "")
-      .trim()
-      .replace(/&amp;/g, "&");
+  const images = [...markdownImages, ...htmlImages]
+    .sort((first, second) => first.index - second.index);
+
+  for (const image of images) {
+    const source = image.source.trim().replace(/&amp;/g, "&");
     const isWebImage = /^https?:\/\//i.test(source);
-    const isEmbeddedImage =
+    const isEmbeddedImage = source.length <= 200000 &&
       /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(source);
 
     if (isWebImage || isEmbeddedImage) return source;

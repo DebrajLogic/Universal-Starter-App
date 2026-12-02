@@ -478,8 +478,10 @@ export function ResourceBodyEditor({
   // Let writers correct the detected language without editing the source.
   function handleCodeLanguageChange(event: ChangeEvent<HTMLDivElement>) {
     const target = event.target;
-    if (!(target instanceof HTMLSelectElement) ||
-        !target.hasAttribute("data-code-language")) return;
+    if (
+      !(target instanceof HTMLSelectElement) ||
+      !target.hasAttribute("data-code-language")
+    ) return;
 
     const block = target.closest("pre");
     const code = block?.querySelector("code");

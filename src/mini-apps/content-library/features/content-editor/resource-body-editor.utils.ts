@@ -74,20 +74,48 @@ export function detectCodeLanguage(code: string): string {
       // A failed JSON parse lets the other language checks continue.
     }
   }
-  if (/^<!doctype\s+html|^<html[\s>]|<\/?(div|main|section|article|body|head|script|style)\b/i.test(source)) return "html";
-  if (/^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE TABLE|ALTER TABLE)\b/im.test(source)) return "sql";
-  if (/^#!.*(bash|sh)|^\s*(echo|cd|npm|pnpm|yarn|git|docker|mkdir|curl)\s+/m.test(source)) return "bash";
-  if (/^\s*(def |class |from \w+ import |import \w+|print\()/m.test(source) &&
-      /:|\breturn\b|\bself\b/.test(source)) return "python";
-  if (/^\s*(interface |type \w+\s*=|enum )|:\s*(string|number|boolean|unknown|any)\b/.test(source)) return "typescript";
-  if (/^\s*(public class |private class |class \w+\s*\{)|\bSystem\.out\./m.test(source)) return "java";
-  if (/^\s*(package main|func \w+\()/m.test(source)) return "go";
-  if (/^\s*(fn main|use std::|let mut )/m.test(source)) return "rust";
-  if (/^\s*(#include|int main\s*\()/m.test(source)) return "cpp";
-  if (/^\s*(const |let |var |function |export |import )/m.test(source) ||
-      /=>|console\.(log|warn|error)\(/.test(source)) return "javascript";
-  if (/^[.#]?[\w-]+\s*\{[^}]*:[^}]*;?\s*\}/s.test(source)) return "css";
-  if (/^\s*[\w-]+:\s*[^\n]+(?:\n[\w-]+:\s*[^\n]+)+/.test(source)) return "yaml";
+  const languageRules: Array<[string, RegExp]> = [
+    [
+      "html",
+      /^<!doctype\s+html|^<html[\s>]|<\/?(div|main|section|article|body|head|script|style)\b/i,
+    ],
+    [
+      "sql",
+      /^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE TABLE|ALTER TABLE)\b/im,
+    ],
+    [
+      "bash",
+      /^#!.*(bash|sh)|^\s*(echo|cd|npm|pnpm|yarn|git|docker|mkdir|curl)\s+/m,
+    ],
+    [
+      "python",
+      /^\s*(def |class |from \w+ import |import \w+|print\()/m,
+    ],
+    [
+      "typescript",
+      /^\s*(interface |type \w+\s*=|enum )|:\s*(string|number|boolean|unknown|any)\b/m,
+    ],
+    [
+      "java",
+      /^\s*(public class |private class |class \w+\s*\{)|\bSystem\.out\./m,
+    ],
+    ["go", /^\s*(package main|func \w+\()/m],
+    ["rust", /^\s*(fn main|use std::|let mut )/m],
+    ["cpp", /^\s*(#include|int main\s*\()/m],
+    [
+      "javascript",
+      /^\s*(const |let |var |function |export |import )|=>|console\.(log|warn|error)\(/m,
+    ],
+    ["css", /^[.#]?[\w-]+\s*\{[^}]*:[^}]*;?\s*\}/s],
+    ["yaml", /^\s*[\w-]+:\s*[^\n]+(?:\n[\w-]+:\s*[^\n]+)+/],
+  ];
+
+  for (const [language, pattern] of languageRules) {
+    if (pattern.test(source)) {
+      if (language !== "python" ||
+          /:|\breturn\b|\bself\b/.test(source)) return language;
+    }
+  }
 
   return "text";
 }
@@ -110,8 +138,19 @@ export function highlightCodeHtml(code: string, language: string): string {
     "console window document Math JSON Array Object String Number Boolean " +
     "Promise Date Error Map Set print len range enumerate"
   ).split(/\s+/));
-  const tokenPattern =
-    /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|<\/?[A-Za-z][^>]*>|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b\d+(?:\.\d+)?\b|[A-Za-z_$][\w$]*|=>|===?|!==?|<=|>=|&&|\|\||[{}()[\].,;:+*/%<>=!?-]/g;
+  const tokenPattern = new RegExp([
+    String.raw\`/\\*[\\s\\S]*?\\*/\`,
+    String.raw\`//[^\\n]*\`,
+    String.raw\`#[^\\n]*\`,
+    String.raw\`<\\/?[A-Za-z][^>]*>\`,
+    String.raw\`"(?:\\\\.|[^"\\\\])*"\`,
+    String.raw\`'(?:\\\\.|[^'\\\\])*'\`,
+    String.raw\`\\x60(?:\\\\.|[^\\x60\\\\])*\\x60\`,
+    String.raw\`\\b\\d+(?:\\.\\d+)?\\b\`,
+    String.raw\`[A-Za-z_$][\\w$]*\`,
+    String.raw\`=>|===?|!==?|<=|>=|&&|\\|\\|\`,
+    String.raw\`[{}()[\\].,;:+*/%<>=!?-]\`,
+  ].join("|"), "g");
 
   return code.replace(tokenPattern, (token) => {
     let tokenType = "";
