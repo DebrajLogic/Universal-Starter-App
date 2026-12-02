@@ -170,7 +170,7 @@ function MiniAppIcon({ appId }: { appId: string }) {
 
 // CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW
 // Stack each provider name and status so every row stays aligned.
-function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, statusLabel, statusTone, availabilityEnabled, availabilityDisabled, onAvailabilityChange, onErrorDismiss, onSuccessDismiss }: {
+function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, statusLabel, statusTone, availabilityEnabled, availabilityDisabled, availabilitySupported, dimmed, onAvailabilityChange, onErrorDismiss, onSuccessDismiss }: {
   kind: 'db' | 'auth';
   provider: ProviderDefinition;
   status: StatusEntry;
@@ -184,6 +184,8 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   statusTone?: StatusTone;
   availabilityEnabled?: boolean;
   availabilityDisabled?: boolean;
+  availabilitySupported?: boolean;
+  dimmed?: boolean;
   onAvailabilityChange?: () => void;
   onErrorDismiss?: () => void;
   onSuccessDismiss?: () => void;
@@ -191,7 +193,7 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   return (
     <div
       data-component-id="CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW"
-      className="min-w-0 rounded-lg px-3 py-3 transition-colors hover:bg-color_2"
+      className={`min-w-0 rounded-lg px-3 py-3 transition-colors hover:bg-color_2 ${dimmed ? 'opacity-55' : ''}`}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-color_2 text-color_6">
@@ -210,10 +212,14 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
             providerName={provider.name}
             onClick={onToggle}
           />
-          {typeof availabilityEnabled === 'boolean' && (
+          {kind === 'db' && typeof availabilityEnabled === 'boolean' && (
             <SettingSwitch
               checked={availabilityEnabled}
-              label={'Turn ' + provider.name + (availabilityEnabled ? ' off' : ' on')}
+              label={
+                availabilitySupported
+                  ? 'Turn ' + provider.name + (availabilityEnabled ? ' off' : ' on')
+                  : provider.name + ' availability control is not supported yet'
+              }
               disabled={availabilityDisabled}
               onChange={() => onAvailabilityChange?.()}
             />
@@ -548,10 +554,10 @@ export function ControlCenter() {
     const isEnabled = availableDatabases.includes(provider.id);
     const connectionPassed = statuses['db:' + provider.id]?.state === 'connected';
 
-    if (!isManaged || !connectionPassed) {
+    if (!connectionPassed) {
       return { label: 'Offline', tone: 'muted' as const, rank: 2 };
     }
-    if (isEnabled) {
+    if (isManaged && isEnabled) {
       return { label: 'Online', tone: 'success' as const, rank: 0 };
     }
     return { label: 'Available', tone: 'info' as const, rank: 1 };
@@ -577,8 +583,16 @@ export function ControlCenter() {
       status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
       statusLabel={databaseStatus?.label}
       statusTone={databaseStatus?.tone}
-      availabilityEnabled={isManagedDatabase ? isDatabaseEnabled : undefined}
-      availabilityDisabled={!isSuperAdmin || !!databaseSwitchBusy[provider.id] || active}
+      availabilityEnabled={kind === 'db' ? isManagedDatabase && isDatabaseEnabled : undefined}
+      availabilitySupported={isManagedDatabase}
+      dimmed={kind === 'db' && databaseStatus?.label === 'Offline'}
+      availabilityDisabled={
+        !isSuperAdmin ||
+        !isManagedDatabase ||
+        databaseStatus?.label === 'Offline' ||
+        !!databaseSwitchBusy[provider.id] ||
+        active
+      }
       onAvailabilityChange={() => void toggleDatabaseAvailability(provider)}
       active={kind === 'auth' && active}
       canSelect={canSelect}
