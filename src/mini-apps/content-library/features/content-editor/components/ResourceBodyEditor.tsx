@@ -66,7 +66,12 @@ const HIGHLIGHT_COLORS = [
   "#FED7AA",
   "#E9D5FF",
   "#E5E7EB",
+  "#FEE2E2",
+  "#FFEDD5",
+  "#CFFAFE",
 ];
+
+const COLOR_PALETTE_STORAGE_KEY = "index-editor-color-palette-v1";
 
 type ToolbarPosition = {
   top: number;
@@ -724,9 +729,55 @@ export function ResourceBodyEditor({
   });
   const [isToolbarVisible, setIsToolbarVisible] = useState(false);
   const [activeMenu, setActiveMenu] = useState<ToolbarMenu>(null);
+  const [customTextColors, setCustomTextColors] = useState<string[]>([]);
+  const [customHighlightColors, setCustomHighlightColors] = useState<string[]>([]);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
   const [isMenuAbove, setIsMenuAbove] = useState(false);
   const [menuLeft, setMenuLeft] = useState(0);
   const menuAnchorRef = useRef<HTMLElement | null>(null);
+
+  // Keep personal colors beside the original palette between writing sessions.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(COLOR_PALETTE_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) as {
+        text?: unknown;
+        highlight?: unknown;
+      } : {};
+
+      setCustomTextColors(
+        Array.isArray(parsed.text)
+          ? parsed.text.filter((color): color is string =>
+              typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+            )
+          : [],
+      );
+      setCustomHighlightColors(
+        Array.isArray(parsed.highlight)
+          ? parsed.highlight.filter((color): color is string =>
+              typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color),
+            )
+          : [],
+      );
+    } catch {
+      window.localStorage.removeItem(COLOR_PALETTE_STORAGE_KEY);
+    }
+
+    setPaletteLoaded(true);
+  }, []);
+
+  // Save chosen colors so the quick palettes remember them next time.
+  useEffect(() => {
+    if (!paletteLoaded) return;
+
+    window.localStorage.setItem(
+      COLOR_PALETTE_STORAGE_KEY,
+      JSON.stringify({
+        text: customTextColors,
+        highlight: customHighlightColors,
+      }),
+    );
+  }, [customTextColors, customHighlightColors, paletteLoaded]);
 
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
@@ -1079,7 +1130,21 @@ export function ResourceBodyEditor({
     const styledText = document.createElement("span");
     styledText.style[property] = color;
 
+    // Remove the old version of this style from the selected fragment first.
+    // This lets a new choice replace an earlier color instead of stacking it.
     const selectedContent = range.extractContents();
+    const clearOldStyle = (node: Node) => {
+      if (!(node instanceof HTMLElement)) return;
+      node.style.removeProperty(
+        property === "backgroundColor" ? "background-color" : property,
+      );
+      node.querySelectorAll<HTMLElement>("[style]").forEach((child) => {
+        child.style.removeProperty(
+          property === "backgroundColor" ? "background-color" : property,
+        );
+      });
+    };
+    clearOldStyle(selectedContent as unknown as Node);
     styledText.appendChild(selectedContent);
     range.insertNode(styledText);
 
@@ -1092,9 +1157,33 @@ export function ResourceBodyEditor({
 
     savedRangeRef.current = nextRange.cloneRange();
     syncValue();
+    if (property === "color") {
+      setCustomTextColors((current) => current);
+    }
     setActiveMenu(null);
     menuAnchorRef.current = null;
     updateToolbarPosition();
+  }
+
+  // Add a custom color to the quick palette without removing the defaults.
+  function rememberCustomColor(property: TextStyleProperty, color: string) {
+    if (!/^#[0-9a-f]{6}$/i.test(color)) return;
+
+    if (property === "color") {
+      setCustomTextColors((current) =>
+        current.includes(color.toUpperCase())
+          ? current
+          : [...current, color.toUpperCase()],
+      );
+    } else {
+      setCustomHighlightColors((current) =>
+        current.includes(color.toUpperCase())
+          ? current
+          : [...current, color.toUpperCase()],
+      );
+    }
+
+    applyTextStyle(property, color);
   }
 
   // Turn a direct image link or Markdown paste into real content blocks.
@@ -1577,8 +1666,8 @@ export function ResourceBodyEditor({
               menuAnchorRef.current = null;
             }}
             className={[
-              "fixed z-[80] flex w-[min(560px,calc(100vw-16px))]",
-              "flex-wrap items-center gap-1 rounded-2xl border",
+              "fixed z-[80] flex w-[min(680px,calc(100vw-16px))]",
+              "flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border",
               "border-color_3 bg-color_2/95 p-2 shadow-2xl backdrop-blur-xl",
             ].join(" ")}
           >
@@ -1774,7 +1863,7 @@ export function ResourceBodyEditor({
                       Text color
                     </p>
                     <div className="grid grid-cols-4 gap-2 px-3 py-2">
-                      {TEXT_COLORS.map((color) => (
+                      {[...new Set([...TEXT_COLORS, ...customTextColors])].map((color) => (
                         <button
                           key={color}
                           type="button"
@@ -1794,7 +1883,7 @@ export function ResourceBodyEditor({
                         aria-label="Choose custom text color"
                         defaultValue="#2563EB"
                         onChange={(event) =>
-                          applyTextStyle("color", event.currentTarget.value)
+                          rememberCustomColor("color", event.currentTarget.value)
                         }
                         className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
                       />
@@ -1808,7 +1897,7 @@ export function ResourceBodyEditor({
                       Text highlight
                     </p>
                     <div className="grid grid-cols-4 gap-2 px-3 py-2">
-                      {HIGHLIGHT_COLORS.map((color) => (
+                      {[...new Set([...HIGHLIGHT_COLORS, ...customHighlightColors])].map((color) => (
                         <button
                           key={color}
                           type="button"
@@ -1830,7 +1919,7 @@ export function ResourceBodyEditor({
                         aria-label="Choose custom highlight color"
                         defaultValue="#FEF08A"
                         onChange={(event) =>
-                          applyTextStyle(
+                          rememberCustomColor(
                             "backgroundColor",
                             event.currentTarget.value,
                           )
