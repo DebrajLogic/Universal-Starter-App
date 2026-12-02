@@ -3,6 +3,7 @@
 // =============================================================================
 // RESOURCE EDITOR VIEW (Keep the writing page focused on its layout)
 // =============================================================================
+import Link from "next/link";
 import {
   ArrowLeft,
   Check,
