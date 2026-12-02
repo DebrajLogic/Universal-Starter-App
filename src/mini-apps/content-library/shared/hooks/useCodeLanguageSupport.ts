@@ -16,9 +16,9 @@ export function useCodeLanguageSupport(language: string): Extension[] {
 
     setExtensions([]);
 
-    loadCodeLanguageExtension(language)
+    loadCodeLanguageExtensions(language)
       .then((extension) => {
-        if (isActive) setExtensions(extension ? [extension] : []);
+        if (isActive) setExtensions(extension);
       })
       .catch(() => {
         if (isActive) setExtensions([]);
