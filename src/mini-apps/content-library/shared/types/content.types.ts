@@ -20,8 +20,6 @@ function normalizeResource(value: unknown): unknown {
     type: row.type ?? "article",
     url: row.url ?? "",
     thumbnail: row.thumbnail ?? row.image ?? "",
-    thumbnailMode: row.thumbnailMode ??
-      ((row.thumbnail ?? row.image) ? "manual" : "automatic"),
     categoryId: row.categoryId ?? "",
     categoryName: row.categoryName ?? row.category ?? "",
     tags: Array.isArray(row.tags) ? row.tags : [],
@@ -53,7 +51,6 @@ const resourceFields = {
   url: z.string().trim().max(2048).default(""),
   // Allow a compressed uploaded thumbnail as well as a normal image URL.
   thumbnail: z.string().trim().max(200000).default(""),
-  thumbnailMode: z.enum(["manual", "automatic"]).default("automatic"),
   categoryId: z.string().trim().default(""),
   categoryName: z.string().trim().default(""),
   tags: z.array(z.string().trim().min(1).max(30)).max(20).default([]),

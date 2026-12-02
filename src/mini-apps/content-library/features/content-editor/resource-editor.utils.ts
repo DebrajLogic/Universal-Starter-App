@@ -22,8 +22,6 @@ export function createEditorValues(
     type: resource.type,
     url: resource.url || "",
     thumbnail: resource.thumbnail || "",
-    thumbnailMode: resource.thumbnailMode ||
-      (resource.thumbnail ? "manual" : "automatic"),
     categoryId: resource.categoryId || "",
     tags: resource.tags,
     readTime: String(resource.readTime),
@@ -106,25 +104,6 @@ export async function prepareResourceThumbnail(file: File): Promise<string> {
   });
 }
 
-// Pick the first safe image when no manual thumbnail is selected.
-export function getFirstImageFromBody(body: string): string {
-  const imagePattern =
-    /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)|<img\b[^>]*\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/gi;
-
-  for (const match of body.matchAll(imagePattern)) {
-    const source = (match[1] || match[2] || match[3] || match[4] || "")
-      .trim()
-      .replace(/&amp;/g, "&");
-    const isWebImage = /^https?:\/\//i.test(source);
-    const isEmbeddedImage =
-      /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(source);
-
-    if (isWebImage || isEmbeddedImage) return source;
-  }
-
-  return "";
-}
-
 // Build one clean payload; the database action handles the actual save.
 export function buildResourcePayload(
   values: EditorValues,
@@ -135,9 +114,6 @@ export function buildResourcePayload(
 
   return {
     ...values,
-    thumbnail: values.thumbnailMode === "manual"
-      ? values.thumbnail
-      : getFirstImageFromBody(values.body),
     categoryName: category?.name || "",
     tags: values.tags.map((tag) => tag.trim()).filter(Boolean),
     readTime: Number(values.readTime),
