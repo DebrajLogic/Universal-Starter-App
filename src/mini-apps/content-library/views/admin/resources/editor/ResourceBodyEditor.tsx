@@ -1,159 +1,841 @@
 "use client";
 
 // =============================================================================
-// RESOURCE BODY EDITOR (Help writers shape clear, readable content)
+// RESOURCE BODY EDITOR (Let writers create content without fighting the tools)
 // =============================================================================
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
 import {
   Bold,
-  Italic,
+  Code2,
+  Download,
+  FileUp,
+  Heading1,
   Heading2,
-  Heading3,
+  ImagePlus,
+  Italic,
   List,
   ListOrdered,
+  Minus,
   Quote,
-  Eye,
-  PencilLine,
+  Redo2,
+  Undo2,
 } from "lucide-react";
-import { ResourceMarkdown } from "../../../../shared/components/ResourceMarkdown";
 
 type ResourceBodyEditorProps = {
   value: string;
   onChange: (value: string) => void;
 };
 
+const MAX_BODY_LENGTH = 750000;
+const IMAGE_LIMIT_BYTES = 140000;
+
+// =============================================================================
+// MARKDOWN HELPERS (Keep saved content portable and easy to reuse)
+// =============================================================================
+
+// Escape pasted text before it becomes part of the editable page.
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Convert common Markdown marks into HTML the writing page can edit.
+function inlineMarkdownToHtml(value: string): string {
+  let html = escapeHtml(value);
+
+  html = html.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  html = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+    '<a href="$2">$1</a>',
+  );
+
+  return html;
+}
+
+// Turn Markdown into editable blocks when a writer pastes or imports it.
+function markdownToEditorHtml(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: string[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("```")) {
+      const language = escapeHtml(line.slice(3).trim());
+      const code: string[] = [];
+      index += 1;
+
+      while (index < lines.length && !lines[index].startsWith("```")) {
+        code.push(lines[index]);
+        index += 1;
+      }
+
+      blocks.push(
+        '<pre data-language="' + language + '"><code>' +
+          escapeHtml(code.join("\n")) +
+          "</code></pre>",
+      );
+      index += 1;
+      continue;
+    }
+
+    const image = line.match(
+      /^!\[([^\]]*)\]\(([^)]+)\)(?:\{width=(\d{1,3})%\})?$/,
+    );
+
+    if (image) {
+      const width = Math.min(100, Math.max(20, Number(image[3] || 100)));
+      blocks.push(
+        '<figure data-image-block="true" style="width:' +
+          width +
+          '%"><img src="' +
+          escapeHtml(image[2]) +
+          '" alt="' +
+          escapeHtml(image[1]) +
+          '" /><figcaption contenteditable="true">' +
+          escapeHtml(image[1]) +
+          "</figcaption></figure>",
+      );
+      index += 1;
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (heading) {
+      const level = heading[1].length;
+      blocks.push(
+        "<h" + level + ">" +
+          inlineMarkdownToHtml(heading[2]) +
+          "</h" + level + ">",
+      );
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*([-*_])\1\1+\s*$/.test(line)) {
+      blocks.push("<hr />");
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("> ")) {
+      const quoteLines: string[] = [];
+
+      while (index < lines.length && lines[index].startsWith("> ")) {
+        quoteLines.push(
+          "<p>" + inlineMarkdownToHtml(lines[index].slice(2)) + "</p>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<blockquote>" + quoteLines.join("") + "</blockquote>");
+      continue;
+    }
+
+    if (/^\s*[-*+]\s+/.test(line)) {
+      const items: string[] = [];
+
+      while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) {
+        items.push(
+          "<li>" +
+            inlineMarkdownToHtml(lines[index].replace(/^\s*[-*+]\s+/, "")) +
+            "</li>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<ul>" + items.join("") + "</ul>");
+      continue;
+    }
+
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+
+      while (index < lines.length && /^\s*\d+\.\s+/.test(lines[index])) {
+        items.push(
+          "<li>" +
+            inlineMarkdownToHtml(lines[index].replace(/^\s*\d+\.\s+/, "")) +
+            "</li>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<ol>" + items.join("") + "</ol>");
+      continue;
+    }
+
+    const paragraph: string[] = [inlineMarkdownToHtml(line)];
+    index += 1;
+
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^(#{1,3})\s+/.test(lines[index]) &&
+      !lines[index].startsWith("> ") &&
+      !lines[index].startsWith("```") &&
+      !/^\s*[-*+]\s+/.test(lines[index]) &&
+      !/^\s*\d+\.\s+/.test(lines[index])
+    ) {
+      paragraph.push(inlineMarkdownToHtml(lines[index]));
+      index += 1;
+    }
+
+    blocks.push("<p>" + paragraph.join("<br />") + "</p>");
+  }
+
+  return blocks.join("") || "<p></p>";
+}
+
+// Turn edited HTML back into Markdown so older resources stay compatible.
+function htmlToMarkdown(html: string): string {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+
+  function inline(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent || "";
+    if (!(node instanceof HTMLElement)) return "";
+
+    const content = Array.from(node.childNodes).map(inline).join("");
+
+    if (node.tagName === "STRONG" || node.tagName === "B") {
+      return "**" + content + "**";
+    }
+    if (node.tagName === "EM" || node.tagName === "I") {
+      return "*" + content + "*";
+    }
+    if (node.tagName === "U") return "<u>" + content + "</u>";
+    if (node.tagName === "CODE") return "`" + content + "`";
+    if (node.tagName === "BR") return "\n";
+
+    if (node.tagName === "A") {
+      const href = node.getAttribute("href") || "";
+      return /^https?:\/\//i.test(href)
+        ? "[" + content + "](" + href + ")"
+        : content;
+    }
+
+    return content;
+  }
+
+  function block(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent || "").trim();
+    }
+    if (!(node instanceof HTMLElement)) return "";
+
+    const tag = node.tagName.toLowerCase();
+
+    if (tag === "figure" || tag === "img") {
+      const image = tag === "img"
+        ? node as HTMLImageElement
+        : node.querySelector("img");
+
+      if (!image) return "";
+
+      const source = image.getAttribute("src") || "";
+      const alt = image.getAttribute("alt") || "";
+      const figure = tag === "figure" ? node : image.parentElement;
+      const parentWidth =
+        figure?.parentElement?.getBoundingClientRect().width || 0;
+      const pixelWidth =
+        figure instanceof HTMLElement ? figure.offsetWidth : 0;
+      const widthStyle =
+        figure instanceof HTMLElement ? figure.style.width : "";
+      const width = widthStyle.endsWith("%")
+        ? Math.round(Number.parseFloat(widthStyle))
+        : parentWidth && pixelWidth
+          ? Math.round((pixelWidth / parentWidth) * 100)
+          : 100;
+      const safeWidth = Math.min(100, Math.max(20, width));
+      const caption = tag === "figure"
+        ? node.querySelector("figcaption")?.textContent?.trim()
+        : "";
+
+      return (
+        "![" + (caption || alt) + "](" + source + ")" +
+        (safeWidth < 100 ? "{width=" + safeWidth + "%}" : "")
+      );
+    }
+
+    if (tag === "pre") {
+      const code = node.querySelector("code");
+      const language =
+        node.getAttribute("data-language") ||
+        code?.getAttribute("data-language") ||
+        "";
+      const content = (code?.textContent || node.textContent || "")
+        .replace(/\n+$/, "");
+
+      return "```" + language + "\n" + content + "\n```";
+    }
+
+    if (/^h[1-3]$/.test(tag)) {
+      return "#".repeat(Number(tag.slice(1))) + " " + inline(node);
+    }
+
+    if (tag === "blockquote") {
+      return Array.from(node.children)
+        .map((child) => inline(child))
+        .join("\n")
+        .split("\n")
+        .map((line) => "> " + line)
+        .join("\n");
+    }
+
+    if (tag === "ul" || tag === "ol") {
+      return Array.from(node.children)
+        .filter((child) => child.tagName === "LI")
+        .map((child, index) => {
+          const marker = tag === "ol" ? index + 1 + ". " : "- ";
+          return marker + inline(child);
+        })
+        .join("\n");
+    }
+
+    if (tag === "hr") return "---";
+
+    if (tag === "table") {
+      const rows = Array.from(node.querySelectorAll("tr")).map((row) =>
+        Array.from(row.children).map((cell) => cell.textContent || ""),
+      );
+
+      if (!rows.length) return "";
+
+      const header = "| " + rows[0].join(" | ") + " |";
+      const divider = "| " + rows[0].map(() => "---").join(" | ") + " |";
+      const body = rows.slice(1).map(
+        (row) => "| " + row.join(" | ") + " |",
+      );
+
+      return [header, divider, ...body].join("\n");
+    }
+
+    if (tag === "p") return inline(node);
+    if (tag === "div") {
+      return Array.from(node.childNodes).map(block).filter(Boolean).join("\n");
+    }
+
+    return inline(node);
+  }
+
+  return Array.from(root.childNodes)
+    .map(block)
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
+}
+
+// Recognize Markdown so pasted content becomes real headings and lists.
+function looksLikeMarkdown(value: string): boolean {
+  return /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|```|^---$|!\[)/m.test(
+    value,
+  );
+}
+
+// Keep image links separate from normal website links.
+function looksLikeImageUrl(value: string): boolean {
+  return (
+    /^https?:\/\//i.test(value) &&
+    /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(value)
+  );
+}
+
+// Compress dropped images so they fit inside a resource record.
+async function prepareImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1600 / bitmap.width, 1200 / bitmap.height);
+
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This image could not be prepared.");
+
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let quality = 0.82;
+  let blob: Blob | null = null;
+
+  while (quality >= 0.42) {
+    blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality),
+    );
+    if (blob && blob.size <= IMAGE_LIMIT_BYTES) break;
+    quality -= 0.1;
+  }
+
+  if (!blob || blob.size > IMAGE_LIMIT_BYTES) {
+    throw new Error("This image is too large. Try a smaller image.");
+  }
+
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("This image could not be read."));
+    reader.readAsDataURL(blob as Blob);
+  });
+}
+
+// =============================================================================
+// EDITOR UI (Keep writing, formatting, and importing on one page)
+// =============================================================================
+
 export function ResourceBodyEditor({
   value,
   onChange,
 }: ResourceBodyEditorProps) {
-  // Keep the writing area ready when a writer uses the formatting toolbar.
-  const editorRef = useRef<HTMLTextAreaElement>(null);
+  // Keep the editable page mounted so the cursor never jumps while typing.
+  const editorRef = useRef<HTMLDivElement>(null);
 
-  // Let writers switch between raw writing and a clean reading preview.
-  const [preview, setPreview] = useState(false);
+  // Remember the last value so normal typing does not reset the page.
+  const lastValueRef = useRef(value);
 
-  // Wrap selected words with simple Markdown formatting.
-  function insertFormatting(before: string, after = "") {
+  // Let writers import files without leaving the writing page.
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Keep quiet feedback beside the writing tools.
+  const [message, setMessage] = useState("");
+  const [showInsertMenu, setShowInsertMenu] = useState(false);
+
+  // Load saved content once, then replace only for an outside change.
+  useEffect(() => {
     const editor = editorRef.current;
+    if (!editor || value === lastValueRef.current) return;
 
+    editor.innerHTML = markdownToEditorHtml(value);
+    lastValueRef.current = value;
+  }, [value]);
+
+  // Save the current page as Markdown after each meaningful edit.
+  function syncValue() {
+    const editor = editorRef.current;
     if (!editor) return;
 
-    const start = editor.selectionStart;
-    const end = editor.selectionEnd;
-    const selected = value.slice(start, end);
-    const replacement = before + (selected || "text") + after;
+    const nextValue = htmlToMarkdown(editor.innerHTML);
 
-    onChange(value.slice(0, start) + replacement + value.slice(end));
+    if (nextValue.length > MAX_BODY_LENGTH) {
+      setMessage("This resource is too large. Remove a large image or file.");
+      return;
+    }
 
-    // Put the cursor after the inserted format so writing can continue.
-    window.requestAnimationFrame(() => {
-      editor.focus();
-      const cursor = start + replacement.length;
-      editor.setSelectionRange(cursor, cursor);
-    });
+    lastValueRef.current = nextValue;
+    onChange(nextValue);
   }
 
-  // Add a list marker to the current line without changing other content.
-  function insertLinePrefix(prefix: string) {
+  // Insert a block at the cursor without opening another form.
+  function insertHtmlAtCursor(html: string) {
     const editor = editorRef.current;
-
     if (!editor) return;
 
-    const start = editor.selectionStart;
-    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    editor.focus();
 
-    onChange(value.slice(0, lineStart) + prefix + value.slice(lineStart));
+    const selection = window.getSelection();
 
-    // Keep the cursor on the line after its new marker.
-    window.requestAnimationFrame(() => {
-      editor.focus();
-      const cursor = start + prefix.length;
-      editor.setSelectionRange(cursor, cursor);
-    });
+    if (!selection || selection.rangeCount === 0) {
+      editor.insertAdjacentHTML("beforeend", html);
+      syncValue();
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+
+    if (!editor.contains(range.commonAncestorContainer)) {
+      editor.insertAdjacentHTML("beforeend", html);
+    } else {
+      range.deleteContents();
+      const fragment = range.createContextualFragment(html);
+      const lastNode = fragment.lastChild;
+      range.insertNode(fragment);
+
+      if (lastNode) {
+        range.setStartAfter(lastNode);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+
+    syncValue();
+  }
+
+  // Apply a familiar writing action and return the cursor to the page.
+  function runCommand(command: string, commandValue?: string) {
+    editorRef.current?.focus();
+    document.execCommand(command, false, commandValue);
+    syncValue();
+  }
+
+  // Turn a direct image link or Markdown paste into real content blocks.
+  function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
+    const clipboard = event.clipboardData;
+    const html = clipboard.getData("text/html");
+    const plainText = clipboard.getData("text/plain").trim();
+
+    if (!html && looksLikeImageUrl(plainText)) {
+      event.preventDefault();
+      insertHtmlAtCursor(
+        '<figure data-image-block="true" style="width:100%">' +
+          '<img src="' + escapeHtml(plainText) + '" alt="" />' +
+          "<figcaption contenteditable=\"true\"></figcaption></figure>",
+      );
+      return;
+    }
+
+    if (!html && looksLikeMarkdown(plainText)) {
+      event.preventDefault();
+      insertHtmlAtCursor(markdownToEditorHtml(plainText));
+      return;
+    }
+
+    // Let the browser preserve copied rich text and code formatting.
+    window.setTimeout(syncValue, 0);
+  }
+
+  // Add a compressed image file as a movable image block.
+  async function addDroppedImage(file: File) {
+    try {
+      const source = await prepareImage(file);
+      const name = file.name.replace(/\.[^.]+$/, "").replace(/\]/g, "");
+
+      insertHtmlAtCursor(
+        '<figure data-image-block="true" style="width:100%">' +
+          '<img src="' + source + '" alt="' + escapeHtml(name) + '" />' +
+          "<figcaption contenteditable=\"true\">" +
+          escapeHtml(name) +
+          "</figcaption></figure>",
+      );
+      setMessage("Image added to the page.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not add this image.",
+      );
+    }
+  }
+
+  // Handle image files and image links dropped into the writing page.
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    const file = Array.from(event.dataTransfer.files).find((item) =>
+      item.type.startsWith("image/"),
+    );
+
+    if (file) {
+      event.preventDefault();
+      void addDroppedImage(file);
+      return;
+    }
+
+    const droppedText = event.dataTransfer.getData("text/plain").trim();
+
+    if (looksLikeImageUrl(droppedText)) {
+      event.preventDefault();
+      insertHtmlAtCursor(
+        '<figure data-image-block="true" style="width:100%">' +
+          '<img src="' + escapeHtml(droppedText) + '" alt="" />' +
+          "<figcaption contenteditable=\"true\"></figcaption></figure>",
+      );
+    }
+  }
+
+  // Import Markdown, text, HTML, and common code files into the page.
+  async function importFile(file?: File) {
+    if (!file) return;
+
+    const extension = file.name.split(".").pop()?.toLowerCase() || "";
+    const codeExtensions = [
+      "js", "jsx", "ts", "tsx", "py", "css", "xml", "sql",
+      "sh", "yaml", "yml", "java", "go", "rs",
+    ];
+
+    if (extension === "pdf" || extension === "docx") {
+      setMessage(
+        "For PDF or Word files, copy the content and paste it here. " +
+          "The editor keeps the copied formatting.",
+      );
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      let imported = text;
+
+      if (extension === "html" || extension === "htm") {
+        const parsed = new DOMParser().parseFromString(text, "text/html");
+        imported = htmlToMarkdown(parsed.body.innerHTML);
+      } else if (extension === "json") {
+        try {
+          imported = "```json\n" +
+            JSON.stringify(JSON.parse(text), null, 2) +
+            "\n```";
+        } catch {
+          imported = "```json\n" + text + "\n```";
+        }
+      } else if (codeExtensions.includes(extension)) {
+        imported =
+          "```" + (extension === "js" ? "javascript" : extension) +
+          "\n" + text + "\n```";
+      }
+
+      insertHtmlAtCursor(markdownToEditorHtml(imported));
+      setMessage(file.name + " added to the page.");
+    } catch {
+      setMessage("This file could not be opened as text.");
+    }
+  }
+
+  // Download a Markdown copy without changing the saved resource.
+  function exportMarkdown() {
+    const blob = new Blob([value], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "index-resource.md";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Keep the insert menu small and close to the writing area.
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "/" && !window.getSelection()?.toString()) {
+      setShowInsertMenu(true);
+    }
+    if (event.key === "Escape") setShowInsertMenu(false);
   }
 
   return (
     <section
-      data-inspector-name="INDEX-RESOURCE-BODY-EDITOR"
+      data-inspector-name="INDEX-ADMIN-CONTINUOUS-WRITING-CANVAS"
       data-component="ResourceBodyEditor"
       className="overflow-hidden rounded-2xl border border-color_3 bg-color_1"
     >
       {/* ========================================================================= */}
-      {/* EDITOR HEADER (Give writers familiar tools without clutter)               */}
+      {/* SMALL WRITING TOOLTIP (Keep common actions close without taking space)    */}
       {/* ========================================================================= */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-color_3 px-4 py-3">
-        <div>
-          <h3 className="text-sm font-semibold">Main content</h3>
-          <p className="mt-1 text-xs text-color_5">
-            Use the toolbar to format headings, lists, and key points.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setPreview((current) => !current)}
-          className="inline-flex items-center gap-2 rounded-full border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_3"
-        >
-          {preview ? <PencilLine size={14} /> : <Eye size={14} />}
-          {preview ? "Write" : "Preview"}
-        </button>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* FORMATTING TOOLBAR (Make common writing styles one click away)             */}
-      {/* ========================================================================= */}
-      {!preview && (
-        <div className="flex flex-wrap gap-1 border-b border-color_3 p-2">
-          {[
-            { label: "Bold", icon: Bold, action: () => insertFormatting("**", "**") },
-            { label: "Italic", icon: Italic, action: () => insertFormatting("*", "*") },
-            { label: "Heading 2", icon: Heading2, action: () => insertLinePrefix("## ") },
-            { label: "Heading 3", icon: Heading3, action: () => insertLinePrefix("### ") },
-            { label: "Bullet list", icon: List, action: () => insertLinePrefix("- ") },
-            { label: "Numbered list", icon: ListOrdered, action: () => insertLinePrefix("1. ") },
-            { label: "Quote", icon: Quote, action: () => insertLinePrefix("> ") },
-          ].map((tool) => (
-            <button
-              key={tool.label}
-              type="button"
-              title={tool.label}
-              aria-label={tool.label}
-              onClick={tool.action}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-color_5 hover:bg-color_3 hover:text-color_4"
-            >
-              <tool.icon size={16} />
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* WRITING OR PREVIEW (Keep the writing space clear on every screen)          */}
-      {/* ========================================================================= */}
-      {preview ? (
-        <div className="min-h-72 px-5 py-4">
-          {value.trim() ? (
-            <ResourceMarkdown body={value} />
-          ) : (
-            <p className="text-sm text-color_5">
-              Your content preview appears here as you write.
-            </p>
-          )}
-        </div>
-      ) : (
-        <textarea
-          ref={editorRef}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          rows={18}
-          maxLength={20000}
-          placeholder={"Start with a clear opening...\n\nUse headings to break up long sections."}
-          className="min-h-72 w-full resize-y bg-transparent px-5 py-4 text-sm leading-7 text-color_4 outline-none placeholder:text-color_5"
+      <div className="flex flex-wrap items-center gap-1 border-b border-color_3 px-3 py-2">
+        <button type="button" title="Undo" aria-label="Undo" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("undo")} className="editor-tool"><Undo2 size={16} /></button>
+        <button type="button" title="Redo" aria-label="Redo" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("redo")} className="editor-tool"><Redo2 size={16} /></button>
+        <span className="mx-1 h-5 border-l border-color_3" />
+        <button type="button" title="Heading 1" aria-label="Heading 1" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "h1")} className="editor-tool"><Heading1 size={16} /></button>
+        <button type="button" title="Heading 2" aria-label="Heading 2" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "h2")} className="editor-tool"><Heading2 size={16} /></button>
+        <button type="button" title="Bold" aria-label="Bold" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("bold")} className="editor-tool"><Bold size={16} /></button>
+        <button type="button" title="Italic" aria-label="Italic" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("italic")} className="editor-tool"><Italic size={16} /></button>
+        <button type="button" title="Bullet list" aria-label="Bullet list" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("insertUnorderedList")} className="editor-tool"><List size={16} /></button>
+        <button type="button" title="Numbered list" aria-label="Numbered list" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("insertOrderedList")} className="editor-tool"><ListOrdered size={16} /></button>
+        <button type="button" title="Quote" aria-label="Quote" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand("formatBlock", "blockquote")} className="editor-tool"><Quote size={16} /></button>
+        <button type="button" title="Code block" aria-label="Code block" onMouseDown={(event) => event.preventDefault()} onClick={() => insertHtmlAtCursor("<pre><code></code></pre>")} className="editor-tool"><Code2 size={16} /></button>
+        <button type="button" title="Divider" aria-label="Divider" onMouseDown={(event) => event.preventDefault()} onClick={() => insertHtmlAtCursor("<hr /><p><br /></p>")} className="editor-tool"><Minus size={16} /></button>
+        <button type="button" title="Add image" aria-label="Add image" onClick={() => fileInputRef.current?.click()} className="editor-tool"><ImagePlus size={16} /></button>
+        <button type="button" title="Import file" aria-label="Import file" onClick={() => fileInputRef.current?.click()} className="editor-tool"><FileUp size={16} /></button>
+        <button type="button" title="Export Markdown" aria-label="Export Markdown" onClick={exportMarkdown} className="editor-tool"><Download size={16} /></button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".md,.markdown,.txt,.html,.htm,.json,.js,.jsx,.ts,.tsx,.py,.css,.sql,.sh,.yaml,.yml,.xml,.java,.go,.rs,image/*"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file?.type.startsWith("image/")) {
+              void addDroppedImage(file);
+            } else {
+              void importFile(file);
+            }
+            event.target.value = "";
+          }}
         />
-      )}
-
-      <div className="border-t border-color_3 px-4 py-2 text-right text-xs text-color_5">
-        {value.length.toLocaleString()} / 20,000 characters
       </div>
+
+      {/* ========================================================================= */}
+      {/* CONTINUOUS PAGE (Write, paste, and arrange everything in one place)       */}
+      {/* ========================================================================= */}
+      <div className="relative">
+        {showInsertMenu && (
+          <div className="absolute left-4 top-3 z-20 w-56 rounded-xl border border-color_3 bg-color_2 p-2 shadow-xl">
+            <p className="px-2 py-1 text-xs font-semibold text-color_5">
+              INSERT BLOCK
+            </p>
+            {[
+              { label: "Heading 1", html: "<h1></h1>" },
+              { label: "Heading 2", html: "<h2></h2>" },
+              { label: "Quote", html: "<blockquote><p></p></blockquote>" },
+              { label: "Code block", html: "<pre><code></code></pre>" },
+              { label: "Divider", html: "<hr /><p></p>" },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  insertHtmlAtCursor(item.html);
+                  setShowInsertMenu(false);
+                }}
+                className="block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-color_3"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-label="Write your resource"
+          aria-multiline="true"
+          spellCheck
+          onInput={syncValue}
+          onPaste={handlePaste}
+          onDrop={handleDrop}
+          onDragOver={(event) => {
+            if (event.dataTransfer.files.length) event.preventDefault();
+          }}
+          onKeyDown={handleKeyDown}
+          onKeyUp={() => {
+            if (window.getSelection()?.toString()) setShowInsertMenu(false);
+          }}
+          onClick={() => setShowInsertMenu(false)}
+          className="index-writing-canvas min-h-[520px] px-5 py-7 text-base leading-8 text-color_4 outline-none sm:px-10 sm:py-10"
+          data-placeholder="Start writing… Paste text, code, links, or images. Type / for blocks."
+        />
+      </div>
+
+      {/* ========================================================================= */}
+      {/* QUIET STATUS (Explain what happened without interrupting the writing)     */}
+      {/* ========================================================================= */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-color_3 px-4 py-2 text-xs text-color_5">
+        <span>{message || "Paste Markdown, code, links, or images. Drag blocks to move them."}</span>
+        <span>{value.length.toLocaleString()} characters</span>
+      </div>
+
+      <style jsx>{`
+        .editor-tool {
+          display: inline-flex;
+          width: 34px;
+          height: 34px;
+          align-items: center;
+          justify-content: center;
+          border-radius: 8px;
+          color: var(--color_5);
+        }
+        .editor-tool:hover {
+          background: var(--color_3);
+          color: var(--color_4);
+        }
+        .index-writing-canvas:empty::before {
+          color: var(--color_5);
+          content: attr(data-placeholder);
+          pointer-events: none;
+        }
+        .index-writing-canvas :global(h1) {
+          margin: 1.4rem 0 0.8rem;
+          font-size: 2rem;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+        .index-writing-canvas :global(h2) {
+          margin: 1.25rem 0 0.65rem;
+          font-size: 1.5rem;
+          font-weight: 650;
+          line-height: 1.3;
+        }
+        .index-writing-canvas :global(h3) {
+          margin: 1rem 0 0.5rem;
+          font-size: 1.2rem;
+          font-weight: 650;
+        }
+        .index-writing-canvas :global(p) {
+          margin: 0.7rem 0;
+          min-height: 1.5rem;
+        }
+        .index-writing-canvas :global(blockquote) {
+          margin: 1rem 0;
+          border-left: 3px solid var(--color_6);
+          padding: 0.25rem 0 0.25rem 1rem;
+          color: var(--color_5);
+        }
+        .index-writing-canvas :global(pre) {
+          margin: 1rem 0;
+          overflow: auto;
+          border-radius: 0.8rem;
+          background: var(--color_3);
+          padding: 1rem;
+          font-family: ui-monospace, monospace;
+          font-size: 0.85rem;
+          line-height: 1.7;
+          white-space: pre;
+        }
+        .index-writing-canvas :global(code) {
+          border-radius: 0.25rem;
+          background: var(--color_3);
+          padding: 0.1rem 0.25rem;
+          font-family: ui-monospace, monospace;
+          font-size: 0.9em;
+        }
+        .index-writing-canvas :global(pre code) {
+          background: transparent;
+          padding: 0;
+        }
+        .index-writing-canvas :global(ul),
+        .index-writing-canvas :global(ol) {
+          margin: 0.8rem 0;
+          padding-left: 1.6rem;
+        }
+        .index-writing-canvas :global(ul) { list-style: disc; }
+        .index-writing-canvas :global(ol) { list-style: decimal; }
+        .index-writing-canvas :global(figure) {
+          display: block;
+          min-width: 160px;
+          max-width: 100%;
+          margin: 1.25rem 0;
+          overflow: auto;
+          resize: both;
+          border-radius: 0.8rem;
+          padding: 0.25rem;
+          background: var(--color_2);
+        }
+        .index-writing-canvas :global(figure img) {
+          display: block;
+          width: 100%;
+          max-width: 100%;
+          border-radius: 0.55rem;
+        }
+        .index-writing-canvas :global(figcaption) {
+          padding: 0.4rem 0.2rem;
+          color: var(--color_5);
+          font-size: 0.75rem;
+          line-height: 1.4;
+        }
+        .index-writing-canvas :global(table) {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 1rem 0;
+        }
+        .index-writing-canvas :global(th),
+        .index-writing-canvas :global(td) {
+          border: 1px solid var(--color_3);
+          padding: 0.5rem;
+          text-align: left;
+        }
+        @media (max-width: 640px) {
+          .index-writing-canvas { min-height: 420px; padding: 1.25rem; }
+          .index-writing-canvas :global(figure) { resize: horizontal; }
+        }
+      `}</style>
     </section>
   );
 }
