@@ -4,7 +4,12 @@
 // RESOURCE BODY EDITOR (Let writers create content without fighting the tools)
 // =============================================================================
 import { useEffect, useRef, useState } from "react";
-import type { ClipboardEvent, DragEvent, KeyboardEvent } from "react";
+import type {
+  ClipboardEvent,
+  DragEvent,
+  KeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   Bold,
   Code2,
@@ -35,8 +40,10 @@ const DEFAULT_EDITOR_MESSAGE =
   "Paste Markdown, code, links, or images. Drag images to move them.";
 const ACCEPTED_IMPORT_TYPES = [
   ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".csv", ".tsv",
-  ".js", ".jsx", ".ts", ".tsx", ".py", ".css", ".sql",
-  ".sh", ".yaml", ".yml", ".xml", ".java", ".go", ".rs", "image/*",
+  ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mdx", ".py", ".css",
+  ".sql", ".sh", ".yaml", ".yml", ".xml", ".java", ".go", ".rs", ".php",
+  ".rb", ".swift", ".kt", ".c", ".cpp", ".h", ".cs", ".vue", ".svelte",
+  ".toml", ".ini", ".graphql", "image/*",
 ].join(",");
 
 // =============================================================================
@@ -611,6 +618,15 @@ export function ResourceBodyEditor({
   // Track an image while the writer moves it to another place.
   const draggedImageRef = useRef<HTMLElement | null>(null);
 
+  // Track touch and mouse resizing so image sizes stay saved in the article.
+  const imageResizeRef = useRef<{
+    figure: HTMLElement;
+    pointerId: number;
+    startX: number;
+    startWidth: number;
+    parentWidth: number;
+  } | null>(null);
+
   // Load the first draft before React starts syncing later edits.
   const hasInitializedRef = useRef(false);
 
@@ -651,6 +667,22 @@ export function ResourceBodyEditor({
   function syncValue() {
     const editor = editorRef.current;
     if (!editor) return;
+
+    // Save each image at its real displayed width, not its old inline width.
+    editor.querySelectorAll<HTMLElement>(
+      'figure[data-image-block="true"]',
+    ).forEach((figure) => {
+      const parentWidth = figure.parentElement?.getBoundingClientRect().width || 0;
+      const displayedWidth = figure.getBoundingClientRect().width;
+
+      if (parentWidth > 0 && displayedWidth > 0) {
+        const width = Math.min(
+          100,
+          Math.max(20, Math.round((displayedWidth / parentWidth) * 100)),
+        );
+        figure.style.width = width + "%";
+      }
+    });
 
     const nextValue = htmlToMarkdown(editor.innerHTML);
 
@@ -820,6 +852,72 @@ export function ResourceBodyEditor({
     return block.parentElement === editor ? block : null;
   }
 
+  // Start resizing from the visible corner handle on mouse or touch screens.
+  function handleImageResizeStart(event: ReactPointerEvent<HTMLDivElement>) {
+    const target = event.target;
+
+    if (!(target instanceof HTMLElement)) return;
+
+    const figure = target.closest<HTMLElement>(
+      'figure[data-image-block="true"]',
+    );
+    const editor = editorRef.current;
+
+    if (!figure || !editor?.contains(figure)) return;
+
+    const bounds = figure.getBoundingClientRect();
+    const isResizeCorner =
+      event.clientX >= bounds.right - 28 &&
+      event.clientY >= bounds.bottom - 28;
+
+    if (!isResizeCorner) return;
+
+    const parentWidth = figure.parentElement?.getBoundingClientRect().width || 0;
+    if (!parentWidth) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    imageResizeRef.current = {
+      figure,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startWidth: bounds.width,
+      parentWidth,
+    };
+  }
+
+  // Match the image width to the pointer while the writer drags the handle.
+  function handleImageResizeMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const resize = imageResizeRef.current;
+
+    if (!resize || resize.pointerId !== event.pointerId) return;
+
+    event.preventDefault();
+
+    const nextWidth = Math.min(
+      100,
+      Math.max(
+        20,
+        ((resize.startWidth + event.clientX - resize.startX) /
+          resize.parentWidth) *
+          100,
+      ),
+    );
+
+    resize.figure.style.width = Math.round(nextWidth) + "%";
+  }
+
+  // Save the new image width as soon as the writer releases the handle.
+  function handleImageResizeEnd(event: ReactPointerEvent<HTMLDivElement>) {
+    const resize = imageResizeRef.current;
+
+    if (!resize || resize.pointerId !== event.pointerId) return;
+
+    imageResizeRef.current = null;
+    syncValue();
+  }
+
   // Start moving an image block without changing its saved content.
   function handleDragStart(event: DragEvent<HTMLDivElement>) {
     const target = event.target;
@@ -924,8 +1022,10 @@ export function ResourceBodyEditor({
 
     const extension = file.name.split(".").pop()?.toLowerCase() || "";
     const codeExtensions = [
-      "js", "jsx", "ts", "tsx", "py", "css", "xml", "sql",
-      "sh", "yaml", "yml", "java", "go", "rs",
+      "js", "jsx", "mjs", "cjs", "ts", "tsx", "mdx", "py", "css",
+      "xml", "sql", "sh", "yaml", "yml", "java", "go", "rs", "php",
+      "rb", "swift", "kt", "c", "cpp", "h", "cs", "vue", "svelte",
+      "toml", "ini", "graphql",
     ];
 
     if (extension === "pdf" || extension === "docx") {
@@ -964,9 +1064,12 @@ export function ResourceBodyEditor({
           imported = "```json\n" + text + "\n```";
         }
       } else if (codeExtensions.includes(extension)) {
-        imported =
-          "```" + (extension === "js" ? "javascript" : extension) +
-          "\n" + text + "\n```";
+        const language = ["js", "jsx", "mjs", "cjs"].includes(extension)
+          ? "javascript"
+          : ["ts", "tsx"].includes(extension)
+            ? "typescript"
+            : extension;
+        imported = "```" + language + "\n" + text + "\n```";
       }
 
       // Keep imported content within the same limit as a typed resource.
@@ -1223,6 +1326,10 @@ export function ResourceBodyEditor({
         )}
         <div
           ref={editorRef}
+          onPointerDown={handleImageResizeStart}
+          onPointerMove={handleImageResizeMove}
+          onPointerUp={handleImageResizeEnd}
+          onPointerCancel={handleImageResizeEnd}
           contentEditable
           suppressContentEditableWarning
           role="textbox"
@@ -1361,15 +1468,29 @@ export function ResourceBodyEditor({
         .index-writing-canvas :global(ul) { list-style: disc; }
         .index-writing-canvas :global(ol) { list-style: decimal; }
         .index-writing-canvas :global(figure) {
+          position: relative;
           display: block;
           min-width: 160px;
           max-width: 100%;
           margin: 1.25rem 0;
-          overflow: auto;
-          resize: both;
+          overflow: hidden;
+          resize: none;
           border-radius: 0.8rem;
           padding: 0.25rem;
           background: var(--color-color_2);
+        }
+        .index-writing-canvas :global(figure::after) {
+          position: absolute;
+          right: 0;
+          bottom: 0;
+          width: 28px;
+          height: 28px;
+          border-right: 3px solid var(--color-color_6);
+          border-bottom: 3px solid var(--color-color_6);
+          border-bottom-right-radius: 0.8rem;
+          content: "";
+          cursor: nwse-resize;
+          touch-action: none;
         }
         .index-writing-canvas :global(figure img) {
           display: block;
@@ -1396,7 +1517,10 @@ export function ResourceBodyEditor({
         }
         @media (max-width: 640px) {
           .index-writing-canvas { min-height: 420px; padding: 1.25rem; }
-          .index-writing-canvas :global(figure) { resize: horizontal; }
+          .index-writing-canvas :global(figure::after) {
+            width: 32px;
+            height: 32px;
+          }
         }
       `}</style>
     </section>
