@@ -2,16 +2,18 @@
 // INDEX APP SHELL (Give every page the same calm, clear frame)
 // =============================================================================
 import type { ReactNode } from "react";
-import { Footer, Header } from "@/MainApp";
+import { Breadcrumbs, Footer, Header } from "@/MainApp";
 import type { AuthUser } from "@/MainApp";
 import { LibraryAccountMenu } from "./LibraryAccountMenu";
 
 export function LibraryShell({
   user,
   children,
+  currentLabel,
 }: {
   user: AuthUser | null;
   children: ReactNode;
+  currentLabel?: string;
 }) {
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
@@ -32,6 +34,24 @@ export function LibraryShell({
         rightSlot={<LibraryAccountMenu user={user} />}
       />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
+        <Breadcrumbs
+          baseLabel="Index"
+          baseHref="/content_library"
+          currentLabel={currentLabel}
+          labels={{
+            explore: "Discover",
+            resource: "Resources",
+            "my-library": "My Library",
+            collections: "Collections",
+            admin: "Studio",
+            content: "Resources",
+            new: "New Resource",
+            categories: "Categories",
+            reviews: "Reviews",
+          }}
+          hrefs={{ resource: "/content_library/explore" }}
+          className="mb-6"
+        />
         {children}
       </main>
       <Footer
