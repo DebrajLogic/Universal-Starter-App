@@ -12,7 +12,7 @@ import {
   Plus,
   Tags,
 } from "lucide-react";
-import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryResource } from "../../../shared/types/content.types";
 import type { LibraryReview } from "../../../features/reviews/review.queries";
 
 export function AdminDashboardView({
