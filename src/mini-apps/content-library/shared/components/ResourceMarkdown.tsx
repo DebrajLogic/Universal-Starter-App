@@ -261,7 +261,6 @@ function ResourceCodeBlock({
             highlightActiveLine: false,
             highlightActiveLineGutter: false,
             highlightSelectionMatches: false,
-            tabSize: 2,
           }}
         />
       </div>
