@@ -6,7 +6,7 @@ import {
   ResourceInputSchema,
   ResourceSchema,
   ResourceUpdateSchema,
-} from "./content.types";
+} from "../../shared/types/content.types";
 
 const contentSchema: CollectionSchema = {
   collection: "content",
