@@ -41,19 +41,26 @@ import {
   HIGHLIGHT_COLORS,
   MAX_BODY_LENGTH,
   TEXT_COLORS,
-  buildCodeBlockHtml,
-  detectCodeLanguage,
   escapeHtml,
   getReadableTextColor,
-  highlightCodeHtml,
-  htmlToMarkdown,
   looksLikeCode,
   looksLikeImageUrl,
   looksLikeMarkdown,
-  markdownToEditorHtml,
   prepareImage,
   sanitizePastedHtml,
 } from "../resource-body-editor.utils";
+import {
+  buildCodeBlockHtml,
+  MAX_CODE_BLOCK_HIGHLIGHT_LENGTH,
+  refreshCodeBlock,
+} from "../engines/code-block/code-block.engine";
+import {
+  detectCodeLanguage,
+} from "../engines/highlighting/highlighting.engine";
+import {
+  htmlToMarkdown,
+  markdownToEditorHtml,
+} from "../engines/content-conversion/content-conversion.engine";
 import type {
   ResourceBodyEditorProps,
   TextStyleProperty,
@@ -71,9 +78,6 @@ type EditorHistorySnapshot = {
   anchor: EditorSelectionPoint | null;
   focus: EditorSelectionPoint | null;
 };
-
-// Large samples stay plain while shorter samples get syntax colors after insertion.
-const MAX_CODE_BLOCK_HIGHLIGHT_LENGTH = 12000;
 
 // =============================================================================
 // EDITOR UI (Keep writing, formatting, and importing on one page)
@@ -695,7 +699,7 @@ export function ResourceBodyEditor({
         const code = codeBlock.querySelector("code");
         if (!code) return;
 
-        code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+        refreshCodeBlock(codeBlock as HTMLPreElement);
 
         const caret = document.createRange();
         caret.selectNodeContents(code);
@@ -809,34 +813,6 @@ export function ResourceBodyEditor({
     };
   }
 
-  // Repaint code tokens without leaving the cursor at the start of the sample.
-  function refreshOneCodeBlock(block: HTMLPreElement, autoDetect = false) {
-    const code = block.querySelector("code");
-    if (!code) return;
-
-    if (code.querySelector("strong, b, em, i, u, a, span[style]")) return;
-
-    const source = code.textContent || "";
-    if (source.length > MAX_CODE_BLOCK_HIGHLIGHT_LENGTH) return;
-
-    let language = block.dataset.language || "text";
-
-    if (autoDetect && language === "text") {
-      const detected = detectCodeLanguage(source);
-      if (detected !== "text") {
-        language = detected;
-        block.dataset.language = detected;
-        const picker = block.querySelector<HTMLSelectElement>(
-          "select[data-code-language]",
-        );
-        if (picker) picker.value = detected;
-      }
-    }
-
-    code.className = "language-" + language;
-    code.innerHTML = highlightCodeHtml(source, language);
-  }
-
   // Repaint the active sample after typing and restore its cursor by text offset.
   function handleEditorInput() {
     // Typing is a quiet mode: keep the writing surface clear of floating tools.
@@ -877,7 +853,7 @@ export function ResourceBodyEditor({
       codeHighlightFrameRef.current = null;
       if (!editor.isConnected || !editor.contains(block)) return;
 
-      refreshOneCodeBlock(block, true);
+      refreshCodeBlock(block, { autoDetect: true });
 
       if (anchorOffset !== null && focusOffset !== null) {
         const anchorPoint = getCodeTextPoint(code, anchorOffset);
@@ -923,7 +899,7 @@ export function ResourceBodyEditor({
     const language = target.value;
     block.dataset.language = language;
     code.className = "language-" + language;
-    refreshOneCodeBlock(block, false);
+    refreshCodeBlock(block);
     syncValue();
   }
 
@@ -933,7 +909,7 @@ export function ResourceBodyEditor({
     if (!editor) return;
 
     editor.querySelectorAll<HTMLPreElement>("pre").forEach((block) => {
-      refreshOneCodeBlock(block, true);
+      refreshCodeBlock(block, { autoDetect: true });
     });
     syncValue(false);
   }
