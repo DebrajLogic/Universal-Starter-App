@@ -545,7 +545,7 @@ export function ResourceBodyEditor({
     if (looksLikeImageUrl(plainText) && !/<img\b/i.test(html)) {
       event.preventDefault();
       insertHtmlAtCursor(
-        '<figure data-image-block="true" style="width:100%">' +
+        '<figure draggable="true" data-image-block="true" style="width:100%">' +
           '<img src="' + escapeHtml(plainText) + '" alt="" />' +
           "<figcaption contenteditable=\"true\"></figcaption></figure>",
       );
@@ -578,7 +578,7 @@ export function ResourceBodyEditor({
       const name = file.name.replace(/\.[^.]+$/, "").replace(/\]/g, "");
 
       insertHtmlAtCursor(
-        '<figure data-image-block="true" style="width:100%">' +
+        '<figure draggable="true" data-image-block="true" style="width:100%">' +
           '<img src="' + source + '" alt="' + escapeHtml(name) + '" />' +
           "<figcaption contenteditable=\"true\">" +
           escapeHtml(name) +
@@ -623,7 +623,7 @@ export function ResourceBodyEditor({
     if (looksLikeImageUrl(droppedText)) {
       event.preventDefault();
       insertHtmlAtCursor(
-        '<figure data-image-block="true" style="width:100%">' +
+        '<figure draggable="true" data-image-block="true" style="width:100%">' +
           '<img src="' + escapeHtml(droppedText) + '" alt="" />' +
           "<figcaption contenteditable=\"true\"></figcaption></figure>",
       );
