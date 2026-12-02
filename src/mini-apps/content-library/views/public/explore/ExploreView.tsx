@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import type { AuthUser } from "@/MainApp";
-import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryResource } from "../../../shared/types/content.types";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
 import type { LibraryReview } from "../../../features/reviews/review.queries";
 import { ResourceCard } from "../../../shared/components/ResourceCard";
