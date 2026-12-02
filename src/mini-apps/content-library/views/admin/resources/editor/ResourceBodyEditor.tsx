@@ -98,7 +98,7 @@ function markdownToEditorHtml(markdown: string): string {
     if (image) {
       const width = Math.min(100, Math.max(20, Number(image[3] || 100)));
       blocks.push(
-        '<figure data-image-block="true" style="width:' +
+        '<figure draggable="true" data-image-block="true" style="width:' +
           width +
           '%"><img src="' +
           escapeHtml(image[2]) +
@@ -592,17 +592,31 @@ export function ResourceBodyEditor({
     }
   }
 
+  // Put the cursor where an image is dropped before preparing the file.
+  function placeCursorAtDropPoint(x: number, y: number) {
+    const browserDocument = document as Document & {
+      caretRangeFromPoint?: (left: number, top: number) => Range | null;
+    };
+    const range = browserDocument.caretRangeFromPoint?.(x, y);
+
+    if (!range) return;
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+
   // Handle image files and image links dropped into the writing page.
   function handleDrop(event: DragEvent<HTMLDivElement>) {
+    placeCursorAtDropPoint(event.clientX, event.clientY);
+
     const file = Array.from(event.dataTransfer.files).find((item) =>
       item.type.startsWith("image/"),
     );
 
-    if (file) {
+    if (event.dataTransfer.files.length > 0) {
       event.preventDefault();
-      void addDroppedImage(file);
-      return;
-    }
+      if (file) {\n        void addDroppedImage(file);\n      } else {\n        setMessage("This file type cannot be dropped into the writing page.");\n      }\n      return;\n    }
 
     const droppedText = event.dataTransfer.getData("text/plain").trim();
 
@@ -780,6 +794,8 @@ export function ResourceBodyEditor({
           onInput={syncValue}
           onPaste={handlePaste}
           onDrop={handleDrop}
+          onMouseUp={syncValue}
+          onTouchEnd={syncValue}
           onDragOver={(event) => {
             if (event.dataTransfer.files.length) event.preventDefault();
           }}
