@@ -1,7 +1,7 @@
 // =============================================================================
 // RESOURCE EDITOR HELPERS (Prepare drafts and images before the writer saves)
 // =============================================================================
-import type { LibraryResource, ResourceInput } from "../content/content.types";
+import type { LibraryResource } from "../content/content.types";
 import {
   EMPTY_EDITOR_VALUES,
   type CategoryOption,
@@ -109,7 +109,7 @@ export function buildResourcePayload(
   values: EditorValues,
   categories: CategoryOption[],
   isPublished: boolean,
-): ResourceInput {
+) {
   const category = categories.find((item) => item.id === values.categoryId);
 
   return {
