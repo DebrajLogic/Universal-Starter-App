@@ -240,7 +240,10 @@ export function ResourceEditor({
                     event.stopPropagation();
                     setCoverDialogOpen(false);
                     setThumbnailUrlDraft(
-                      values.thumbnailMode === "manual" ? values.thumbnail : "",
+                      values.thumbnailMode === "manual" &&
+                        !values.thumbnail.startsWith("data:image/")
+                        ? values.thumbnail
+                        : "",
                     );
                     setThumbnailDialogOpen((current) => !current);
                   }}
