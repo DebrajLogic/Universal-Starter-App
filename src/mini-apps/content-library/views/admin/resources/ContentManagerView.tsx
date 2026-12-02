@@ -7,7 +7,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FilePlus2, Pencil, Search, Trash2 } from "lucide-react";
-import type { LibraryResource } from "../../../shared/types/content.types";
+import type {
+  LibraryResource,
+} from "../../../shared/types/content.types";
 import { deleteResource } from "../../../features/content/actions";
 
 export function ContentManagerView({
