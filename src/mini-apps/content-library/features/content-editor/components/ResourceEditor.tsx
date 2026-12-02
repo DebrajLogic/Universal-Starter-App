@@ -15,6 +15,7 @@ import {
   Send,
   Settings2,
   Trash2,
+  X,
 } from "lucide-react";
 import type { LibraryResource, ResourceType } from "../../content/content.types";
 import { createResource, updateResource } from "../../content/content.actions";
@@ -38,7 +39,7 @@ type EditorValues = {
   url: string;
   thumbnail: string;
   categoryId: string;
-  tags: string;
+  tags: string[];
   readTime: string;
   isFeatured: boolean;
   authorName: string;
@@ -53,7 +54,7 @@ const emptyValues: EditorValues = {
   url: "",
   thumbnail: "",
   categoryId: "",
-  tags: "",
+  tags: [],
   readTime: "5",
   isFeatured: false,
   authorName: "",
@@ -67,12 +68,14 @@ export type ResourceEditorProps = {
   resource?: LibraryResource;
   categories: CategoryOption[];
   revisions?: ResourceRevision[];
+  availableTags?: string[];
 };
 
 export function ResourceEditor({
   resource,
   categories,
   revisions = [],
+  availableTags = [],
 }: ResourceEditorProps) {
   const router = useRouter();
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
@@ -89,7 +92,7 @@ export function ResourceEditor({
           url: resource.url || "",
           thumbnail: resource.thumbnail || "",
           categoryId: resource.categoryId || "",
-          tags: resource.tags.join(", "),
+          tags: resource.tags,
           readTime: String(resource.readTime),
           isFeatured: resource.isFeatured,
           authorName: resource.authorName || "",
@@ -104,6 +107,13 @@ export function ResourceEditor({
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [coverDialogOpen, setCoverDialogOpen] = useState(false);
+  const [coverUrlDraft, setCoverUrlDraft] = useState("");
+  const [tagPanelOpen, setTagPanelOpen] = useState(false);
+  const [tagDraft, setTagDraft] = useState("");
+  const [pendingTags, setPendingTags] = useState<string[]>([]);
+  const [editingTag, setEditingTag] = useState<string | null>(null);
+  const [editingTagValue, setEditingTagValue] = useState("");
   const draftKey = "index-resource-draft-" + (resource?.id || "new");
 
   // Recover the last browser draft before the safety copy starts.
@@ -112,10 +122,20 @@ export function ResourceEditor({
       const savedDraft = window.localStorage.getItem(draftKey);
 
       if (savedDraft) {
-        const parsed = JSON.parse(savedDraft) as { values?: EditorValues };
+        const parsed = JSON.parse(savedDraft) as {
+          values?: Partial<EditorValues> & { tags?: string | string[] };
+        };
 
         if (parsed.values && typeof parsed.values.title === "string") {
-          setValues(parsed.values);
+          setValues({
+            ...emptyValues,
+            ...parsed.values,
+            tags: Array.isArray(parsed.values.tags)
+              ? parsed.values.tags
+              : typeof parsed.values.tags === "string"
+                ? parsed.values.tags.split(",").map((tag) => tag.trim()).filter(Boolean)
+                : [],
+          });
           setDraftRestored(true);
         }
       }
@@ -214,7 +234,7 @@ export function ResourceEditor({
     const payload = {
       ...values,
       categoryName: category?.name || "",
-      tags: values.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+      tags: values.tags.map((tag) => tag.trim()).filter(Boolean),
       readTime: Number(values.readTime),
       isPublished,
     };
@@ -245,6 +265,48 @@ export function ResourceEditor({
 
   // Show the selected category in the small reader preview.
   const selectedCategory = categories.find((item) => item.id === values.categoryId);
+
+  // Keep tag edits in this page until the writer saves the whole resource.
+  function openTagPanel() {
+    setPendingTags(values.tags);
+    setTagDraft("");
+    setTagPanelOpen(true);
+    setEditingTag(null);
+  }
+
+  function addDraftTag() {
+    const nextTag = tagDraft.trim().replace(/,/g, "").slice(0, 30);
+    if (!nextTag) return;
+
+    setPendingTags((current) =>
+      current.some((tag) => tag.toLowerCase() === nextTag.toLowerCase())
+        ? current
+        : [...current, nextTag].slice(0, 20),
+    );
+    setTagDraft("");
+  }
+
+  function savePendingTags() {
+    changeField("tags", pendingTags);
+    setTagPanelOpen(false);
+  }
+
+  function saveEditedTag() {
+    if (!editingTag) return;
+    const nextTag = editingTagValue.trim().replace(/,/g, "").slice(0, 30);
+    if (!nextTag) return;
+
+    changeField(
+      "tags",
+      values.tags.map((tag) => tag === editingTag ? nextTag : tag),
+    );
+    setEditingTag(null);
+  }
+
+  function removeTag(tagToRemove: string) {
+    changeField("tags", values.tags.filter((tag) => tag !== tagToRemove));
+    setEditingTag(null);
+  }
 
   return (
     <div
@@ -277,7 +339,18 @@ export function ResourceEditor({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span
+            data-inspector-name="INDEX-RESOURCE-EDITOR-PUBLISH-STATUS"
+            className={[
+              "rounded-full border px-3 py-2 text-xs font-semibold",
+              resource?.isPublished
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+                : "border-color_3 bg-color_2 text-color_5",
+            ].join(" ")}
+          >
+            {busy ? "Saving…" : resource?.isPublished ? "Live" : "Draft"}
+          </span>
           <button
             type="button"
             onClick={() => void saveResource(false)}
@@ -304,7 +377,61 @@ export function ResourceEditor({
       {/* ONE WRITING PAGE (Title, summary, and every content block stay together) */}
       {/* ========================================================================= */}
       <main className="overflow-hidden rounded-3xl border border-color_3 bg-color_2 shadow-sm">
-        <div className="px-5 pb-5 pt-7 sm:px-10 sm:pt-10">
+        <div className="px-5 pb-5 pt-5 sm:px-10 sm:pt-7">
+          <div
+            data-inspector-name="INDEX-RESOURCE-EDITOR-COVER-AREA"
+            className="group relative mb-7"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setCoverUrlDraft(values.thumbnail.startsWith("data:image/") ? "" : values.thumbnail);
+                setCoverDialogOpen(true);
+              }}
+              aria-label="Add or change resource cover image"
+              className={[
+                "relative flex min-h-28 w-full items-center justify-center overflow-hidden",
+                "rounded-2xl border border-dashed border-color_3 bg-color_1",
+                "transition hover:border-color_6 focus-visible:outline-none",
+                "focus-visible:ring-2 focus-visible:ring-color_6 sm:min-h-40",
+                values.thumbnail ? "border-solid" : "",
+              ].join(" ")}
+            >
+              {values.thumbnail ? (
+                <img
+                  src={values.thumbnail}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : (
+                <span className="flex flex-col items-center gap-2 text-color_5">
+                  <ImagePlus size={24} />
+                  <span className="text-sm font-semibold">Add a cover image</span>
+                  <span className="text-xs">Click anywhere in this area to paste an image URL</span>
+                </span>
+              )}
+              {values.thumbnail && (
+                <span className="absolute inset-0 bg-black/15 transition group-hover:bg-black/30" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCoverUrlDraft(values.thumbnail.startsWith("data:image/") ? "" : values.thumbnail);
+                setCoverDialogOpen(true);
+              }}
+              aria-label="Paste cover image URL"
+              title="Paste cover image URL"
+              className="absolute right-3 top-3 z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-white/30 bg-black/55 text-white shadow-lg backdrop-blur transition hover:bg-black/75"
+            >
+              <ImagePlus size={17} />
+            </button>
+            {values.thumbnail && (
+              <span className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+                Click to change cover
+              </span>
+            )}
+          </div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-color_6">
             INDEX / WRITING STUDIO
           </p>
@@ -325,6 +452,112 @@ export function ResourceEditor({
             aria-label="Short introduction"
             className="mt-4 w-full resize-none border-0 bg-transparent p-0 text-base leading-7 text-color_5 outline-none placeholder:text-color_5"
           />
+          <div
+            data-inspector-name="INDEX-RESOURCE-EDITOR-TAGS"
+            className="relative mt-4 flex flex-wrap items-center gap-2"
+          >
+            {values.tags.map((tag) => (
+              <span key={tag} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingTag(editingTag === tag ? null : tag);
+                    setEditingTagValue(tag);
+                    setTagPanelOpen(false);
+                  }}
+                  className="rounded-full border border-color_3 bg-color_1 px-3 py-1.5 text-xs font-semibold text-color_4 hover:border-color_6"
+                >
+                  {tag}
+                </button>
+                {editingTag === tag && (
+                  <span className="absolute left-0 top-full z-30 mt-2 flex w-64 flex-col gap-2 rounded-xl border border-color_3 bg-color_2 p-3 shadow-xl">
+                    <input
+                      autoFocus
+                      value={editingTagValue}
+                      onChange={(event) => setEditingTagValue(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") saveEditedTag();
+                        if (event.key === "Escape") setEditingTag(null);
+                      }}
+                      aria-label="Edit tag"
+                      className="h-10 w-full rounded-lg border border-color_3 bg-color_1 px-3 text-sm"
+                    />
+                    <span className="flex items-center justify-between gap-2">
+                      <button type="button" onClick={() => removeTag(tag)} className="text-xs font-semibold text-red-600">Remove</button>
+                      <span className="flex gap-2">
+                        <button type="button" onClick={() => setEditingTag(null)} className="rounded-lg px-3 py-2 text-xs hover:bg-color_3">Cancel</button>
+                        <button type="button" onClick={saveEditedTag} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white">Save</button>
+                      </span>
+                    </span>
+                  </span>
+                )}
+              </span>
+            ))}
+            <button
+              type="button"
+              onClick={tagPanelOpen ? () => setTagPanelOpen(false) : openTagPanel}
+              className="rounded-full border border-dashed border-color_3 px-3 py-1.5 text-xs font-semibold text-color_5 hover:border-color_6 hover:text-color_4"
+            >
+              + Add tags
+            </button>
+            {tagPanelOpen && (
+              <div className="absolute left-0 top-full z-30 mt-2 w-[min(360px,calc(100vw-48px))] rounded-2xl border border-color_3 bg-color_2 p-4 shadow-2xl">
+                <div className="flex items-center justify-between gap-3">
+                  <strong className="text-sm">Add tags</strong>
+                  <button type="button" onClick={() => setTagPanelOpen(false)} aria-label="Close tags" className="rounded-lg p-1 hover:bg-color_3"><X size={15} /></button>
+                </div>
+                <div className="mt-3 flex gap-2">
+                  <input
+                    value={tagDraft}
+                    onChange={(event) => setTagDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        addDraftTag();
+                      }
+                    }}
+                    maxLength={30}
+                    placeholder="Type a new tag"
+                    aria-label="New tag"
+                    className="h-10 min-w-0 flex-1 rounded-lg border border-color_3 bg-color_1 px-3 text-sm"
+                  />
+                  <button type="button" onClick={addDraftTag} className="rounded-lg border border-color_3 px-3 text-xs font-semibold hover:bg-color_3">Add</button>
+                </div>
+                {availableTags.length > 0 && (
+                  <div className="mt-3 max-h-36 overflow-y-auto">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-color_5">Available tags</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[...new Set(availableTags)].map((tag) => {
+                        const isSelected = pendingTags.some((item) => item.toLowerCase() === tag.toLowerCase());
+                        return (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => setPendingTags((current) =>
+                              isSelected
+                                ? current.filter((item) => item.toLowerCase() !== tag.toLowerCase())
+                                : [...current, tag].slice(0, 20)
+                            )}
+                            className={[
+                              "rounded-full border px-3 py-1.5 text-xs",
+                              isSelected ? "border-color_6 bg-color_6/10 text-color_4" : "border-color_3 hover:bg-color_3",
+                            ].join(" ")}
+                          >
+                            {isSelected ? "✓ " : ""}{tag}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                <div className="mt-4 flex justify-end">
+                  <button type="button" onClick={savePendingTags} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-4 py-2.5 text-xs font-semibold text-white">
+                    <Check size={14} /> Save tags
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="border-t border-color_3">
@@ -349,6 +582,75 @@ export function ResourceEditor({
           </button>
         </div>
       </main>
+
+      {coverDialogOpen && (
+        <div
+          data-inspector-name="INDEX-RESOURCE-EDITOR-COVER-URL-POPOVER"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCoverDialogOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-color_3 bg-color_2 p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Cover image</h2>
+                <p className="mt-1 text-xs text-color_5">Paste an image URL to give this resource a clear visual.</p>
+              </div>
+              <button type="button" onClick={() => setCoverDialogOpen(false)} aria-label="Close cover image popup" className="rounded-lg p-2 hover:bg-color_3"><X size={17} /></button>
+            </div>
+            <label className="mt-4 block text-xs font-semibold text-color_5">
+              Image URL
+              <input
+                autoFocus
+                type="url"
+                value={coverUrlDraft}
+                onChange={(event) => setCoverUrlDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    const url = coverUrlDraft.trim();
+                    if (url && !/^https?:\/\//i.test(url)) {
+                      setMessage("Use an image URL that starts with http:// or https://.");
+                      return;
+                    }
+                    changeField("thumbnail", url);
+                    setCoverDialogOpen(false);
+                  }
+                }}
+                placeholder="https://example.com/cover.webp"
+                className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4"
+              />
+            </label>
+            {coverUrlDraft && /^https?:\/\//i.test(coverUrlDraft) && (
+              <img src={coverUrlDraft} alt="Cover preview" className="mt-3 max-h-40 w-full rounded-xl object-cover" />
+            )}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+              <span className="flex gap-2">
+                <button type="button" onClick={() => changeField("thumbnail", "")} className="rounded-lg px-3 py-2 text-xs font-semibold text-color_5 hover:bg-color_3">Remove</button>
+                <button type="button" onClick={() => thumbnailInputRef.current?.click()} className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_3">Upload file</button>
+              </span>
+              <span className="flex gap-2">
+                <button type="button" onClick={() => setCoverDialogOpen(false)} className="rounded-lg px-3 py-2 text-xs font-semibold hover:bg-color_3">Cancel</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = coverUrlDraft.trim();
+                    if (url && !/^https?:\/\//i.test(url)) {
+                      setMessage("Use an image URL that starts with http:// or https://.");
+                      return;
+                    }
+                    changeField("thumbnail", url);
+                    setCoverDialogOpen(false);
+                  }}
+                  className="rounded-lg bg-color_6 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Save cover
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* READER PREVIEW (Check the article without opening another screen)         */}
@@ -391,9 +693,9 @@ export function ResourceEditor({
           <span className="flex items-center gap-3">
             <Settings2 size={17} className="text-color_6" />
             <span>
-              <strong className="block text-sm">Publishing details</strong>
+              <strong className="block text-sm">Advanced Settings</strong>
               <span className="mt-1 block text-xs text-color_5">
-                Category, tags, cover image, author, and other settings
+                Resource type, category, source, author, and publishing options
               </span>
             </span>
           </span>
@@ -436,16 +738,6 @@ export function ResourceEditor({
           </label>
 
           <label className="text-sm font-medium sm:col-span-2">
-            Tags
-            <input
-              value={values.tags}
-              onChange={(event) => changeField("tags", event.target.value)}
-              placeholder="design, research, tools"
-              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
-            />
-          </label>
-
-          <label className="text-sm font-medium sm:col-span-2">
             Original source URL
             <input
               type="url"
@@ -455,70 +747,6 @@ export function ResourceEditor({
               className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
             />
           </label>
-
-          <div className="space-y-3 text-sm font-medium sm:col-span-2">
-            <span>Resource thumbnail</span>
-            <input
-              ref={thumbnailInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              aria-label="Upload resource thumbnail"
-              onChange={(event) => {
-                void uploadThumbnail(event.target.files?.[0]);
-                event.currentTarget.value = "";
-              }}
-            />
-            {values.thumbnail ? (
-              <div className="overflow-hidden rounded-xl border border-color_3 bg-color_1">
-                <img
-                  src={values.thumbnail}
-                  alt="Resource thumbnail preview"
-                  className="max-h-56 w-full object-cover"
-                />
-                <div className="flex flex-wrap gap-2 p-3">
-                  <button
-                    type="button"
-                    onClick={() => thumbnailInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_2"
-                  >
-                    <ImagePlus size={14} /> Replace image
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => changeField("thumbnail", "")}
-                    className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 hover:bg-color_2"
-                  >
-                    <Trash2 size={14} /> Remove image
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => thumbnailInputRef.current?.click()}
-                className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-color_3 bg-color_1 px-4 py-5 text-color_5 transition hover:border-color_6 hover:text-color_4"
-              >
-                <ImagePlus size={22} />
-                <span className="text-sm font-semibold">Upload thumbnail</span>
-                <span className="text-xs">Choose an image from your device</span>
-              </button>
-            )}
-            <label className="block text-xs font-medium text-color_5">
-              Or paste an image URL
-              <input
-                type="url"
-                value={values.thumbnail.startsWith("data:image/")
-                  ? ""
-                  : values.thumbnail}
-                onChange={(event) =>
-                  changeField("thumbnail", event.target.value)
-                }
-                placeholder="https://"
-                className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4"
-              />
-            </label>
-          </div>
 
           <label className="text-sm font-medium">
             Author
