@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Breadcrumbs } from "@/MainApp";
 import { buildEcommerceBreadcrumbs, type EcommerceCrumb } from "../lib/breadcrumbs";
 
 const STORAGE_KEY = "ecommerce-navigation-breadcrumbs";
@@ -74,14 +74,7 @@ export function EcommerceBreadcrumbs({
 
   if (explicitBreadcrumbs) {
     if (explicitBreadcrumbs.length === 0) return null;
-    return <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">
-      {explicitBreadcrumbs.map((crumb, index) => <span key={crumb.label + index} className="inline-flex items-center gap-2">
-        {index > 0 && <span aria-hidden="true">›</span>}
-        {crumb.href
-          ? <Link href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</Link>
-          : <span aria-current="page" className="font-semibold text-color_4">{crumb.label}</span>}
-      </span>)}
-    </nav>;
+    return <Breadcrumbs items={explicitBreadcrumbs} className="mb-6" />;
   }
 
   // Keep Shop in the stored trail, but hide breadcrumbs on the storefront root.
@@ -98,12 +91,5 @@ export function EcommerceBreadcrumbs({
     href: index === visibleTrail.length - 1 ? undefined : crumb.href,
   }));
 
-  return <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-sm text-color_5">
-    {breadcrumbs.map((crumb, index) => <span key={crumb.href || crumb.label + index} className="inline-flex items-center gap-2">
-      {index > 0 && <span aria-hidden="true">›</span>}
-      {crumb.href
-        ? <Link href={crumb.href} className="transition hover:text-color_4 hover:underline">{crumb.label}</Link>
-        : <span aria-current="page" className="font-semibold text-color_4">{crumb.label}</span>}
-    </span>)}
-  </nav>;
+  return <Breadcrumbs items={breadcrumbs} className="mb-6" />;
 }
