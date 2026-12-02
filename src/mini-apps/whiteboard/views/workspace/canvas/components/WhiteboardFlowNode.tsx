@@ -12,9 +12,8 @@ import {
 import { Handle, Position } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import type {
-  WhiteboardCardNode,
   WhiteboardNodeData,
-  WhiteboardSpineNode,
+  WhiteboardSpineData,
 } from "../../../../features/node-system/node.types";
 
 const NODE_ICONS = {
@@ -39,23 +38,24 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   shared: "border-amber-300/40 bg-amber-950/70",
 };
 
-export function WhiteboardFlowNode({ data, selected }: NodeProps<WhiteboardCardNode>) {
-  const Icon = NODE_ICONS[data.kind];
-  const isRoot = data.kind === "root";
-  const isSection = data.kind === "section";
-  const targetPosition = data.side === "left" ? Position.Right : Position.Left;
-  const sourcePosition = data.side === "left" ? Position.Left : Position.Right;
+export function WhiteboardFlowNode({ data, selected }: NodeProps) {
+  const nodeData = data as WhiteboardNodeData;
+  const Icon = NODE_ICONS[nodeData.kind];
+  const isRoot = nodeData.kind === "root";
+  const isSection = nodeData.kind === "section";
+  const targetPosition = nodeData.side === "left" ? Position.Right : Position.Left;
+  const sourcePosition = nodeData.side === "left" ? Position.Left : Position.Right;
 
   return (
     <div
-      data-component-id={`SA-WHITEBOARD-NODE-${data.kind.toUpperCase()}`}
-      data-inspector-name={`Whiteboard ${data.kind} block`}
-      className={`relative min-w-[190px] rounded-xl border px-3 py-3 shadow-xl transition ${NODE_TONES[data.kind]} ${selected ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14]" : ""} ${isRoot ? "min-w-[270px] px-4 py-4" : ""}`}
+      data-component-id={`SA-WHITEBOARD-NODE-${nodeData.kind.toUpperCase()}`}
+      data-inspector-name={`Whiteboard ${nodeData.kind} block`}
+      className={`relative min-w-[190px] rounded-xl border px-3 py-3 shadow-xl transition ${NODE_TONES[nodeData.kind]} ${selected ? "ring-2 ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14]" : ""} ${isRoot ? "min-w-[270px] px-4 py-4" : ""}`}
     >
       {!isRoot && (
         <Handle
           type="target"
-          position={isSection || data.side ? targetPosition : Position.Top}
+          position={isSection || nodeData.side ? targetPosition : Position.Top}
           id="in"
           className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
         />
@@ -65,14 +65,14 @@ export function WhiteboardFlowNode({ data, selected }: NodeProps<WhiteboardCardN
           <Icon size={16} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-100">{data.title}</p>
-          {data.subtitle && (
-            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-300/80">{data.subtitle}</p>
+          <p className="truncate text-sm font-semibold text-slate-100">{nodeData.title}</p>
+          {nodeData.subtitle && (
+            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-300/80">{nodeData.subtitle}</p>
           )}
         </div>
       </div>
-      {data.description && (
-        <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-4 text-slate-300">{data.description}</p>
+      {nodeData.description && (
+        <p className="mt-2 border-t border-white/10 pt-2 text-[10px] leading-4 text-slate-300">{nodeData.description}</p>
       )}
       <Handle
         type="source"
@@ -84,20 +84,21 @@ export function WhiteboardFlowNode({ data, selected }: NodeProps<WhiteboardCardN
   );
 }
 
-export function WhiteboardSpineNode({ data }: NodeProps<WhiteboardSpineNode>) {
-  const parentPosition = data.parentSide === "left" ? Position.Left : Position.Right;
+export function WhiteboardSpineNode({ data }: NodeProps) {
+  const spineData = data as WhiteboardSpineData;
+  const parentPosition = spineData.parentSide === "left" ? Position.Left : Position.Right;
 
   return (
     <div
       data-component-id="SA-WHITEBOARD-ARCHITECTURE-SPINE"
-      data-inspector-name={data.title}
+      data-inspector-name={spineData.title}
       className="relative h-full w-full"
     >
       <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-gradient-to-b from-cyan-300 via-sky-400 to-indigo-500 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
-      {data.hasRootTarget && (
+      {spineData.hasRootTarget && (
         <Handle type="target" position={Position.Top} id="root-in" className="!h-2.5 !w-2.5 !border-2 !border-cyan-100 !bg-cyan-400" />
       )}
-      {data.parentSide && (
+      {spineData.parentSide && (
         <Handle
           type="target"
           position={parentPosition}
@@ -106,7 +107,7 @@ export function WhiteboardSpineNode({ data }: NodeProps<WhiteboardSpineNode>) {
           className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
         />
       )}
-      {data.handles.map((handle) => (
+      {spineData.handles.map((handle) => (
         <Handle
           key={handle.id}
           type="source"

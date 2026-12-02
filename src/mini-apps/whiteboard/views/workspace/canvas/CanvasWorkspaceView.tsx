@@ -76,7 +76,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
   // Fit the saved board after it has loaded so the first view is never off-screen.
   useEffect(() => {
     if (isReady) void fitView({ padding: 0.22, duration: 250 });
-  }, [board.nodes.length, fitView, isReady]);
+  }, [fitView, isReady]);
 
   // Save changes after a short pause so dragging does not write on every pixel.
   useEffect(() => {
