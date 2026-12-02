@@ -1243,7 +1243,7 @@ export function ResourceBodyEditor({
       {/* QUIET STATUS (Explain what happened without interrupting the writing)     */}
       {/* ========================================================================= */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-color_3 px-4 py-2 text-xs text-color_5">
-        <span>{message || "Paste Markdown, code, links, or images. Drag blocks to move them."}</span>
+        <span>{message || "Paste Markdown, code, links, or images. Drag images to move them."}</span>
         <span>{value.length.toLocaleString()} characters</span>
       </div>
 
