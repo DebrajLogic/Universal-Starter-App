@@ -85,6 +85,16 @@ export async function loadCodeLanguageExtensions(
     return graphql();
   }
 
+  // JSX and TSX need their parser flags set, not a JavaScript guess.
+  if (normalized === "jsx" || normalized === "tsx") {
+    const { javascript } = await import("@codemirror/lang-javascript");
+
+    return [javascript({
+      jsx: true,
+      typescript: normalized === "tsx",
+    }).extension];
+  }
+
   const description = languages.find((item) =>
     item.name.toLowerCase() === normalized ||
     (item.alias || []).some(
