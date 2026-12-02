@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut,
   Palette, Boxes, Component, CircleHelp,
-  LayoutDashboard, ShoppingBag, BookOpen, Layers, Library,
+  LayoutDashboard, ShoppingBag, BookOpen, Layers, Library, ExternalLink,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH';
@@ -17,7 +17,7 @@ import { ActionButton } from '@/MainApp/ui/ActionButton';
 import { FeedbackMessage } from '@/shared/FeedbackMessage';
 import { ComponentInspector } from '@/MainApp/shared/components/ComponentInspector';
 import { useComponentLabels } from '@/MainApp/shared/components/ComponentLabels';
-import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings } from '@/MainApp/data/provider.actions';
+import { getActiveProviderSettings, selectMainAppAuth, getMiniAppRuntimeSettings, updateMiniAppRuntimeSettings, setDatabaseProviderAvailability } from '@/MainApp/data/provider.actions';
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
@@ -180,6 +180,11 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   onToggle: () => Promise<boolean>;
   onSelect: () => void;
   canSelect: boolean;
+  statusLabel?: string;
+  statusTone?: StatusTone;
+  availabilityEnabled?: boolean;
+  availabilityDisabled?: boolean;
+  onAvailabilityChange?: () => void;
   onErrorDismiss?: () => void;
   onSuccessDismiss?: () => void;
 }) {
@@ -194,14 +199,26 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
         </span>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           <span className="max-w-full truncate text-sm font-semibold">{provider.name}</span>
-          <StatusBadge {...status} active={active} />
+          {statusLabel ? (
+            <StatusPill label={statusLabel} tone={statusTone} />
+          ) : (
+            <StatusBadge {...status} active={active} />
+          )}
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <TestLedButton
             providerName={provider.name}
             onClick={onToggle}
           />
-          {canSelect && (
+          {typeof availabilityEnabled === 'boolean' && (
+            <SettingSwitch
+              checked={availabilityEnabled}
+              label={'Turn ' + provider.name + (availabilityEnabled ? ' off' : ' on')}
+              disabled={availabilityDisabled}
+              onChange={() => onAvailabilityChange?.()}
+            />
+          )}
+          {kind === 'auth' && canSelect && (
             <button
               type="button"
               onClick={onSelect}
@@ -244,6 +261,8 @@ export function ControlCenter() {
   const [providerSuccesses, setProviderSuccesses] = useState<Record<string, string>>({});
   const [activeDatabase, setActiveDatabase] = useState<string>('local-json');
   const [activeAuth, setActiveAuth] = useState<string>('local_session');
+  const [availableDatabases, setAvailableDatabases] = useState<string[]>([]);
+  const [databaseSwitchBusy, setDatabaseSwitchBusy] = useState<Record<string, boolean>>({});
   const [miniAppSettings, setMiniAppSettings] = useState<Record<string, { enabled: boolean; database: 'local-json' | 'appwrite' | 'mongodb'; auth: 'local_session' }>>({});
   const [miniAppBusy, setMiniAppBusy] = useState<Record<string, boolean>>({});
   const currentRole = (user as (AuthUser & { role?: string }) | null)?.role;
@@ -314,13 +333,12 @@ export function ControlCenter() {
 
   async function refreshStatus() {
     await refreshMiniAppSettings();
-    let selectedDatabase = activeDatabase;
     try {
       const selected = await getActiveProviderSettings();
       if ('ok' in selected && selected.ok === false) throw new Error(selected.error);
-      selectedDatabase = selected.database;
       setActiveDatabase(selected.database);
       setActiveAuth(selected.auth);
+      setAvailableDatabases(selected.availableDatabases);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not load active provider settings.');
     }
@@ -336,7 +354,7 @@ export function ControlCenter() {
     }
     // Check every MainApp-supported database, not just the active one.
     // This lets an admin switch to any provider that reports Online.
-    for (const providerId of ["local-json", "appwrite"] as const) {
+    for (const providerId of ["local-json", "appwrite", "mongodb"] as const) {
       const key = "db:" + providerId;
       try {
         const response = await fetch("/api/control-center/database-health?provider=" + encodeURIComponent(providerId), { cache: "no-store" });
@@ -431,6 +449,38 @@ export function ControlCenter() {
     }
   }
 
+  // CC-MAINAPP-DATABASE-MASTER-SWITCH
+  // Turn a MainApp database on or off without changing which provider is selected.
+  async function toggleDatabaseAvailability(provider: ProviderDefinition) {
+    const key = 'db:' + provider.id;
+    const isEnabled = availableDatabases.includes(provider.id);
+
+    setDatabaseSwitchBusy(previous => ({ ...previous, [provider.id]: true }));
+    setProviderErrors(previous => ({ ...previous, [key]: '' }));
+    setMessage('');
+
+    try {
+      const result = await setDatabaseProviderAvailability(
+        provider.id as 'local-json' | 'appwrite' | 'mongodb',
+        !isEnabled,
+      );
+
+      if (!result.ok) throw new Error(result.error);
+
+      setAvailableDatabases(result.availableDatabases);
+      router.refresh();
+    } catch (error) {
+      setProviderErrors(previous => ({
+        ...previous,
+        [key]: error instanceof Error
+          ? error.message
+          : 'Could not change database availability.',
+      }));
+    } finally {
+      setDatabaseSwitchBusy(previous => ({ ...previous, [provider.id]: false }));
+    }
+  }
+
   async function updateMiniAppSetting(appId: string, patch: { enabled?: boolean; database?: 'local-json' | 'appwrite' | 'mongodb'; auth?: 'local_session' }) {
     setMiniAppBusy(previous => ({ ...previous, [appId]: true }));
     setMessage('');
@@ -471,21 +521,15 @@ export function ControlCenter() {
     keys.forEach(key => window.localStorage.removeItem(key)); setMessage('Deleted ' + keys.length + ' app data item(s). Other websites’ data was left untouched.');
   }
 
-  async function activateProvider(kind: 'db' | 'auth', provider: ProviderDefinition) {
-    const key = kind + ':' + provider.id;
+  async function activateProvider(provider: ProviderDefinition) {
+    const key = 'auth:' + provider.id;
     setProviderErrors(previous => ({ ...previous, [key]: '' }));
     setProviderSuccesses(previous => ({ ...previous, [key]: '' }));
     setStatuses(previous => ({ ...previous, [key]: { state: 'connecting', detail: 'Connecting...' } }));
     try {
-      if (kind === 'db') {
-        const result = await selectMainAppDatabase(provider.id as 'local-json' | 'appwrite' | 'mongodb');
-        if ('ok' in result && result.ok === false) throw new Error(result.error);
-        setActiveDatabase(result.database);
-      } else {
-        const result = await selectMainAppAuth(provider.id as 'local_session');
-        if ('ok' in result && result.ok === false) throw new Error(result.error);
-        setActiveAuth(result.auth);
-      }
+      const result = await selectMainAppAuth(provider.id as 'local_session');
+      if ('ok' in result && result.ok === false) throw new Error(result.error);
+      setActiveAuth(result.auth);
       setStatuses(previous => ({ ...previous, [key]: { state: 'connected', detail: 'Provider is active' } }));
       const success = provider.name + ' is now active for everyone.';
       setProviderSuccesses(previous => ({ ...previous, [key]: success }));
@@ -497,23 +541,52 @@ export function ControlCenter() {
     }
   }
 
-  const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => providers.map(provider => {
+  // CC-MAINAPP-DATABASE-STATUS-SORT
+  // Keep enabled databases first, then healthy disabled databases, then offline ones.
+  const getDatabaseStatus = (provider: ProviderDefinition) => {
+    const isManaged = provider.id === 'local-json' || provider.id === 'appwrite' || provider.id === 'mongodb';
+    const isEnabled = availableDatabases.includes(provider.id);
+    const connectionPassed = statuses['db:' + provider.id]?.state === 'connected';
+
+    if (!isManaged) return { label: 'Offline', tone: 'muted' as const, rank: 2 };
+    if (isEnabled) return { label: 'Online', tone: 'success' as const, rank: 0 };
+    if (connectionPassed) return { label: 'Available', tone: 'info' as const, rank: 1 };
+    return { label: 'Offline', tone: 'muted' as const, rank: 2 };
+  };
+
+  const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => {
+    const orderedProviders = kind === 'db'
+      ? [...providers].sort((first, second) =>
+          getDatabaseStatus(first).rank - getDatabaseStatus(second).rank,
+        )
+      : providers;
+
+    return orderedProviders.map(provider => {
     const active = kind === 'db' ? activeDatabase === provider.id : activeAuth === provider.id;
-    const supported = kind === 'db'
-      ? provider.id === 'local-json' || provider.id === 'appwrite' || provider.id === 'mongodb'
-      : provider.id === 'local_session';
-    const canSelect = isAdmin && !active && supported && statuses[kind + ':' + provider.id]?.state === 'connected';
+    const isManagedDatabase = kind === 'db' && (
+      provider.id === 'local-json' || provider.id === 'appwrite' || provider.id === 'mongodb'
+    );
+    const isDatabaseEnabled = availableDatabases.includes(provider.id);
+    const databaseStatus = kind === 'db' ? getDatabaseStatus(provider) : null;
+    const supported = provider.id === 'local_session';
+    const canSelect = kind === 'auth' && isAdmin && !active && supported && statuses['auth:' + provider.id]?.state === 'connected';
     return <ProviderRow key={provider.id} kind={kind} provider={provider}
       status={statuses[kind + ':' + provider.id] ?? { state: 'offline', detail: 'No status check registered' }}
-      active={active}
+      statusLabel={databaseStatus?.label}
+      statusTone={databaseStatus?.tone}
+      availabilityEnabled={isManagedDatabase ? isDatabaseEnabled : undefined}
+      availabilityDisabled={!isSuperAdmin || !!databaseSwitchBusy[provider.id] || active}
+      onAvailabilityChange={() => void toggleDatabaseAvailability(provider)}
+      active={kind === 'auth' && active}
       canSelect={canSelect}
       error={providerErrors[kind + ':' + provider.id]}
       success={providerSuccesses[kind + ':' + provider.id]}
       onErrorDismiss={() => setProviderErrors(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
       onSuccessDismiss={() => setProviderSuccesses(previous => ({ ...previous, [kind + ':' + provider.id]: '' }))}
       onToggle={() => checkProvider(kind, provider)}
-      onSelect={() => void activateProvider(kind, provider)} />;
-  });
+      onSelect={() => void activateProvider(provider)} />;
+    });
+  };
 
   return (
     <>
@@ -590,6 +663,18 @@ export function ControlCenter() {
                             <span className="max-w-full truncate text-sm font-semibold">{app.name}</span>
                             <StatusPill label={setting.enabled ? 'Enabled' : 'Paused'} tone={setting.enabled ? 'success' : 'muted'} />
                           </span>
+                          {setting.enabled ? (
+                            <Link
+                              href={'/' + id}
+                              onClick={() => setIsOpen(false)}
+                              aria-label={'Open ' + app.name}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold text-color_6 transition hover:bg-color_6/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6"
+                            >
+                              Open <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <span className="shrink-0 px-2 py-1.5 text-xs text-color_5">Paused</span>
+                          )}
                           <SettingSwitch
                             checked={setting.enabled}
                             label={'Turn ' + app.name + (setting.enabled ? ' off' : ' on')}
@@ -608,7 +693,7 @@ export function ControlCenter() {
                   <Database size={18}/><h3 className="text-sm font-semibold">Database</h3>
                   <span className="ml-auto text-[11px] text-color_5">Provider settings</span>
                 </div>
-                <p className="mb-3 text-xs leading-5 text-color_5">Test a connection, then select an online provider to make it active for MainApp.</p>
+                <p className="mb-3 text-xs leading-5 text-color_5">Switch a database on or off for troubleshooting. Test checks its connection without changing the switch.</p>
                 <div className="rounded-xl border border-color_3 bg-color_1 p-1 shadow-inner shadow-black/10">
                   <div className="divide-y divide-color_3">
                     {renderProviders('db', DATABASE_PROVIDERS)}
@@ -662,7 +747,7 @@ export function ControlCenter() {
             </div>
             <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5">
               <CircleHelp size={16} className="mt-0.5 shrink-0"/>
-              <p>Online means the connection check passed. Offline means the provider is not reachable or is not configured. Use the Make active button beside an Online provider to switch MainApp. Testing a connection does not switch providers.</p>
+              <p>Online means the database switch is on. Available means its connection check passed, but the switch is off. Offline means the provider is not configured or its connection check failed. The active MainApp database cannot be switched off here.</p>
             </div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
