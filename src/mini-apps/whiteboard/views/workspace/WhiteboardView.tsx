@@ -118,7 +118,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
 
   const selectedNodeIds = useMemo(() => {
     const selectedNodes = board.nodes.filter((node) =>
-      node.type === "whiteboard" && node.selected && node.data.kind !== "root",
+      node.type === "whiteboard" && node.selected && node.data.kind !== "root" && node.data.kind !== "ring",
     );
     const selectedIds = new Set(selectedNodes.map((node) => node.id));
     const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
@@ -152,7 +152,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   useEffect(() => {
     if (!isReady || mode !== "nextjs") return;
     const currentBoard = useWhiteboardStore.getState().boards.nextjs;
-    if (currentBoard.templateVersion === 5) return;
+    if (currentBoard.templateVersion === 6) return;
     replaceBoards({
       nextjs: upgradeSavedNextJsBoard(currentBoard),
     });
@@ -364,6 +364,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
 
       <TreePreviewSidebar
         nodes={board.nodes}
+        edges={board.edges}
         isOpen={isTreeOpen}
         onToggle={() => setIsTreeOpen((current) => !current)}
       />
