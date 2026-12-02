@@ -776,7 +776,7 @@ export function ResourceBodyEditor({
           onMouseUp={syncValue}
           onTouchEnd={syncValue}
           onDragOver={(event) => {
-            if (event.dataTransfer.files.length) event.preventDefault();
+            if (\n              event.dataTransfer.files.length ||\n              event.dataTransfer.types.includes("text/plain")\n            ) {\n              event.preventDefault();\n            }
           }}
           onKeyDown={handleKeyDown}
           onKeyUp={() => {
