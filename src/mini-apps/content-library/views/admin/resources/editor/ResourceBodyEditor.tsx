@@ -35,7 +35,7 @@ const DEFAULT_EDITOR_MESSAGE =
   "Paste Markdown, code, links, or images. Drag images to move them.";
 const ACCEPTED_IMPORT_TYPES = [
   ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".csv", ".tsv",
-  ".pdf", ".docx", ".js", ".jsx", ".ts", ".tsx", ".py", ".css", ".sql",
+  ".js", ".jsx", ".ts", ".tsx", ".py", ".css", ".sql",
   ".sh", ".yaml", ".yml", ".xml", ".java", ".go", ".rs", "image/*",
 ].join(",");
 
@@ -913,7 +913,14 @@ export function ResourceBodyEditor({
 
   // Import Markdown, text, HTML, and common code files into the page.
   async function importFile(file?: File) {
+    // Skip empty picks before trying to read a file.
     if (!file) return;
+
+    // Stop oversized imports before they fill the writing page.
+    if (file.size > MAX_BODY_LENGTH) {
+      setMessage("This file is too large. Try a smaller file.");
+      return;
+    }
 
     const extension = file.name.split(".").pop()?.toLowerCase() || "";
     const codeExtensions = [
@@ -960,6 +967,12 @@ export function ResourceBodyEditor({
         imported =
           "```" + (extension === "js" ? "javascript" : extension) +
           "\n" + text + "\n```";
+      }
+
+      // Keep imported content within the same limit as a typed resource.
+      if (imported.length > MAX_BODY_LENGTH) {
+        setMessage("This file is too large. Try a smaller file.");
+        return;
       }
 
       insertHtmlAtCursor(markdownToEditorHtml(imported));
@@ -1168,7 +1181,7 @@ export function ResourceBodyEditor({
       </div>
 
       {/* ================================================================== */}
-      {/* CONTINUOUS PAGE (Write and arrange content)                          */}
+      {/* CONTINUOUS PAGE (Write and arrange content)                         */}
       {/* ================================================================== */}
       <div className="relative">
         {showInsertMenu && (
