@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut, CircleHelp,
-  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, Component, LayoutDashboard,
+  Settings, X, Database, ShieldCheck, Trash2, LogIn, LogOut,
+  CheckCircle2, LoaderCircle, Palette, WifiOff, Boxes, Component,
+  LayoutDashboard, ShoppingBag, BookOpen, Layers, Library, UserRound,
 } from 'lucide-react';
 import type { AuthUser } from '@/AUTH/auth/auth_contract';
 import { auth } from '@/AUTH';
@@ -20,24 +21,93 @@ import { getActiveProviderSettings, selectMainAppDatabase, selectMainAppAuth, ge
 
 type Status = 'connected' | 'connecting' | 'available' | 'offline' | 'error';
 type StatusEntry = { state: Status; detail: string };
+type StatusTone = 'success' | 'info' | 'muted' | 'danger';
 
-function StatusBadge({ state: status }: StatusEntry) {
-  const visualState = status === 'connected' ? 'connected' : 'offline';
-  const styles = {
-    connected: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300',
-    offline: 'border-zinc-500/40 bg-zinc-500/10 text-zinc-500',
-    connecting: 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-300',
+function StatusPill({ label, tone = 'muted' }: {
+  label: string;
+  tone?: StatusTone;
+}) {
+  const styles: Record<StatusTone, string> = {
+    success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    info: 'border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300',
+    muted: 'border-color_3 bg-color_2 text-color_5',
+    danger: 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300',
   };
+
   return (
-    <span className={'inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium ' + (status === 'connecting' ? styles.connecting : styles[visualState])}>
-      {status === 'connecting' ? <LoaderCircle size={12} className="animate-spin" /> : visualState === 'connected' ? <CheckCircle2 size={12} /> : <WifiOff size={12} />}
-      {status === 'connecting' ? 'Connecting...' : visualState === 'connected' ? 'Online' : 'Offline'}
+    <span className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${styles[tone]}`}>
+      {label}
     </span>
   );
 }
 
-// CC-MAINAPP-CONTROL-CENTER-PROVIDER-CARD
-// Keep each provider compact so admins can compare status and actions at a glance.
+function StatusBadge({ state, active = false }: StatusEntry & {
+  active?: boolean;
+}) {
+  const tone: StatusTone = active || state === 'connected'
+    ? 'success'
+    : state === 'connecting'
+      ? 'info'
+      : state === 'error'
+        ? 'danger'
+        : 'muted';
+  const label = active
+    ? 'Active'
+    : state === 'connecting'
+      ? 'Testing...'
+      : state === 'connected'
+        ? 'Online'
+        : state === 'error'
+          ? 'Error'
+          : 'Offline';
+
+  return <StatusPill label={label} tone={tone} />;
+}
+
+// CC-MAINAPP-CONTROL-CENTER-SETTING-SWITCH
+// Use a switch only when the control turns a setting on or off.
+function SettingSwitch({ checked, label, disabled = false, onChange }: {
+  checked: boolean;
+  label: string;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={`relative h-6 w-11 shrink-0 rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${checked ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3'}`}
+    >
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? 'left-[23px]' : 'left-0.5'}`} />
+    </button>
+  );
+}
+
+// CC-MAINAPP-CONTROL-CENTER-MINI-APP-ICON
+// Give each app a quick visual marker without adding dashboard descriptions.
+function MiniAppIcon({ appId }: { appId: string }) {
+  const iconClassName = 'h-[17px] w-[17px]';
+
+  switch (appId) {
+    case 'ecommerce':
+      return <ShoppingBag className={iconClassName} />;
+    case 'blog':
+      return <BookOpen className={iconClassName} />;
+    case 'saas':
+      return <Layers className={iconClassName} />;
+    case 'content_library':
+      return <Library className={iconClassName} />;
+    default:
+      return <Boxes className={iconClassName} />;
+  }
+}
+
+// CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW
+// Keep provider status on the left and real action buttons on the right.
 function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, onErrorDismiss, onSuccessDismiss }: {
   kind: 'db' | 'auth';
   provider: ProviderDefinition;
@@ -51,57 +121,60 @@ function ProviderRow({ kind, provider, status, active, error, success, onToggle,
   onErrorDismiss?: () => void;
   onSuccessDismiss?: () => void;
 }) {
-  const selectable = canSelect && !active;
   return (
-    <article
-      data-component-id="CC-MAINAPP-CONTROL-CENTER-PROVIDER-CARD"
-      role={selectable ? "button" : undefined}
-      tabIndex={selectable ? 0 : undefined}
-      aria-disabled={!selectable}
-      onClick={selectable ? onSelect : undefined}
-      onKeyDown={selectable ? (event) => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSelect();
-        }
-      } : undefined}
-      className={[
-        "flex min-w-0 flex-col gap-3 rounded-lg border bg-color_1 p-3 transition-all",
-        active
-          ? "border-emerald-500/50 bg-emerald-500/[0.04]"
-          : selectable
-            ? "cursor-pointer border-color_3 hover:border-color_6 hover:bg-color_6/[0.045] focus:outline-none focus:ring-2 focus:ring-color_6"
-            : "border-color_3",
-      ].join(" ")}
+    <div
+      data-component-id="CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW"
+      className="min-w-0 border-b border-color_3 py-3 last:border-b-0"
     >
-      <div className="flex min-w-0 items-start gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_3 text-color_6">
-          {kind === "db" ? <Database size={17} /> : <ShieldCheck size={17} />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            {provider.name}
-            {active && <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">Active</span>}
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6">
+            {kind === 'db' ? <Database size={16} /> : <ShieldCheck size={16} />}
           </span>
-          <span className="mt-1 block text-xs leading-4 text-color_5">{provider.detail}</span>
-        </span>
+          <span className="truncate text-sm font-semibold">{provider.name}</span>
+          <StatusBadge {...status} active={active} />
+        </div>
+        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-2">
+          <ActionButton
+            type="button"
+            onClick={onToggle}
+            isLoading={status.state === 'connecting'}
+            loadingText="Testing..."
+            disabled={provider.readiness === 'setup'}
+            className="inline-flex min-h-8 items-center justify-center rounded-md border border-color_3 bg-color_1 px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-color_2 active:translate-y-px active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Test
+          </ActionButton>
+          {canSelect && (
+            <button
+              type="button"
+              onClick={onSelect}
+              className="inline-flex min-h-8 items-center justify-center rounded-md bg-color_6 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 active:translate-y-px active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-color_6 focus-visible:ring-offset-2"
+            >
+              Use
+            </button>
+          )}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-color_3 pt-2.5">
-        <StatusBadge {...status} />
-        <ActionButton
-          type="button"
-          onClick={(event) => { event.stopPropagation(); onToggle(); }}
-          isLoading={status.state === "connecting"}
-          loadingText="Connecting..."
-          disabled={provider.readiness === "setup"}
-          className="inline-flex items-center gap-1 rounded-lg border border-color_3 px-2.5 py-1.5 text-xs font-semibold transition hover:border-color_6 hover:bg-color_2 disabled:opacity-50"
-        >
-          Test connection
-        </ActionButton>
-      </div>
-      {error && <FeedbackMessage type="error" message={error} prefix="Connection failed" className="text-xs" onDismiss={() => onErrorDismiss?.()} />}
-      {success && <FeedbackMessage type="success" message={success} prefix="Success" className="text-xs" onDismiss={() => onSuccessDismiss?.()} />}
-    </article>
+      {error && (
+        <FeedbackMessage
+          type="error"
+          message={error}
+          prefix="Connection failed"
+          className="mt-2 text-xs"
+          onDismiss={() => onErrorDismiss?.()}
+        />
+      )}
+      {success && (
+        <FeedbackMessage
+          type="success"
+          message={success}
+          prefix="Success"
+          className="mt-2 text-xs"
+          onDismiss={() => onSuccessDismiss?.()}
+        />
+      )}
+    </div>
   );
 }
 
@@ -408,101 +481,84 @@ export function ControlCenter() {
             )}
 
             {isSuperAdmin && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Boxes size={17}/></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">Component Inspector</span>
-                    <span className="mt-0.5 block text-xs text-color_5">{inspectorEnabled ? 'ON · Hover to identify components' : 'OFF · Inspector is not listening'}</span>
-                  </span>
-                  <button type="button" role="switch" aria-checked={inspectorEnabled}
-                    aria-label="Toggle Component Inspector"
-                    onClick={toggleInspector}
-                    className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (inspectorEnabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
-                    <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (inspectorEnabled ? 'left-[25px]' : 'left-0.5')}/>
-                  </button>
+              <div className="mt-3 divide-y divide-color_3 border-y border-color_3">
+                <div className="flex min-w-0 flex-wrap items-center gap-3 py-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6"><Boxes size={16}/></span>
+                  <span className="text-sm font-semibold">Component Inspector</span>
+                  <StatusPill label={inspectorEnabled ? 'Enabled' : 'Disabled'} tone={inspectorEnabled ? 'success' : 'muted'} />
+                  <span className="ml-auto"><SettingSwitch checked={inspectorEnabled} label="Toggle Component Inspector" onChange={toggleInspector} /></span>
                 </div>
-                <div className="flex items-center gap-3 rounded-xl border border-color_3 bg-color_2 px-4 py-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-color_6/10 text-color_6"><Component size={17}/></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold">Components Labels</span>
-                    <span className="mt-0.5 block text-xs text-color_5">{componentLabels.enabled ? 'ON · Labels are visible' : 'OFF · Labels are hidden'}</span>
-                  </span>
-                  <button type="button" role="switch" aria-checked={componentLabels.enabled}
-                    aria-label="Toggle Components Labels"
-                    onClick={componentLabels.toggle}
-                    className={'relative h-7 w-12 shrink-0 rounded-full border transition ' + (componentLabels.enabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
-                    <span className={'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ' + (componentLabels.enabled ? 'left-[25px]' : 'left-0.5')}/>
-                  </button>
+                <div className="flex min-w-0 flex-wrap items-center gap-3 py-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6"><Component size={16}/></span>
+                  <span className="text-sm font-semibold">Components Labels</span>
+                  <StatusPill label={componentLabels.enabled ? 'Enabled' : 'Disabled'} tone={componentLabels.enabled ? 'success' : 'muted'} />
+                  <span className="ml-auto"><SettingSwitch checked={componentLabels.enabled} label="Toggle Components Labels" onChange={componentLabels.toggle} /></span>
                 </div>
               </div>
             )}
 
-            <div className="mt-6 space-y-4">
-              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-GRID" className="rounded-xl border border-color_3 bg-color_2 p-3 sm:p-4">
-                <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="mt-6 space-y-5">
+              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-LIST" className="min-w-0">
+                <div className="flex items-center gap-2 border-b border-color_3 pb-2">
                   <Boxes size={18}/><h3 className="text-sm font-semibold">Mini-apps</h3>
-                  <span className="ml-auto rounded-full border border-color_3 bg-color_1 px-2.5 py-1 text-[11px] font-medium text-color_5">
-                    {Object.entries(MINI_APP_SWITCHES).filter(([id, app]) => miniAppSettings[id]?.enabled ?? app.enabled).length} / {Object.keys(MINI_APP_SWITCHES).length} enabled
-                  </span>
                 </div>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="divide-y divide-color_3">
                   {Object.entries(MINI_APP_SWITCHES).map(([id, app]) => {
                     const setting = miniAppSettings[id] ?? { enabled: app.enabled, database: 'local-json' as const, auth: 'local_session' as const };
                     const disabled = !!miniAppBusy[id] || !isAdmin;
                     return (
-                      <div key={id} className="flex min-w-0 items-center gap-3 rounded-lg border border-color_3 bg-color_1 px-3 py-2.5">
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-semibold">{app.name}</span>
-                          <span className="mt-0.5 block text-[11px] text-color_5">{setting.enabled ? 'Enabled' : 'Paused'}</span>
+                      <div key={id} data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-ROW" className="flex min-w-0 flex-wrap items-center gap-3 py-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6"><MiniAppIcon appId={id}/></span>
+                        <span className="truncate text-sm font-semibold">{app.name}</span>
+                        <StatusPill label={setting.enabled ? 'Enabled' : 'Paused'} tone={setting.enabled ? 'success' : 'muted'} />
+                        <span className="ml-auto">
+                          <SettingSwitch
+                            checked={setting.enabled}
+                            label={'Turn ' + app.name + (setting.enabled ? ' off' : ' on')}
+                            disabled={disabled}
+                            onChange={() => void updateMiniAppSetting(id, { enabled: !setting.enabled })}
+                          />
                         </span>
-                        <button type="button" role="switch" aria-checked={setting.enabled}
-                          aria-label={'Turn ' + app.name + (setting.enabled ? ' off' : ' on')}
-                          disabled={disabled}
-                          onClick={() => void updateMiniAppSetting(id, { enabled: !setting.enabled })}
-                          className={'relative h-6 w-11 shrink-0 rounded-full border transition disabled:opacity-50 ' + (setting.enabled ? 'border-emerald-600 bg-emerald-600' : 'border-color_3 bg-color_3')}>
-                          <span className={'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ' + (setting.enabled ? 'left-[23px]' : 'left-0.5')}/>
-                        </button>
                       </div>
                     );
                   })}
                 </div>
               </section>
 
-              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-DATABASE-SECTION" className="rounded-xl border border-color_3 bg-color_2 p-3 sm:p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <Database size={18} /><h3 className="text-sm font-semibold">Database</h3>
-                  <span className="ml-auto text-[11px] text-color_5">Provider settings</span>
+              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-DATABASE-SECTION" className="min-w-0">
+                <div className="flex items-center gap-2 border-b border-color_3 pb-2">
+                  <Database size={18}/><h3 className="text-sm font-semibold">Database</h3>
                 </div>
-                <p className="mb-3 text-xs leading-5 text-color_5">Test a connection, then select an online provider to make it active for MainApp.</p>
-                <div className="grid gap-2 border-t border-color_3 pt-3 sm:grid-cols-2">
+                <div className="divide-y divide-color_3">
                   {renderProviders('db', DATABASE_PROVIDERS)}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-color_3 pt-3">
-                  {isSuperAdmin && <Link href="/control-center/database-migration" className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:border-color_6"><Database size={15}/> Database Migration Studio</Link>}
-                  {isAdmin && <button type="button" onClick={() => { setIsOpen(false); router.push('/control-center/data-manager'); }} className="inline-flex items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90"><Database size={15} /> Manage data</button>}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {isSuperAdmin && <Link href="/control-center/database-migration" className="inline-flex min-h-8 items-center gap-2 rounded-md border border-color_3 bg-color_1 px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-color_2 active:translate-y-px"><Database size={14}/> Database Migration Studio</Link>}
+                  {isAdmin && <button type="button" onClick={() => { setIsOpen(false); router.push('/control-center/data-manager'); }} className="inline-flex min-h-8 items-center gap-2 rounded-md bg-color_6 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 active:translate-y-px"><Database size={14}/> Manage data</button>}
                 </div>
               </section>
 
-              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-AUTH-SECTION" className="rounded-xl border border-color_3 bg-color_2 p-3 sm:p-4">
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <ShieldCheck size={18} /><h3 className="text-sm font-semibold">Authentication</h3>
-                  <span className="ml-auto text-[11px] text-color_5">Sign-in provider</span>
+              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-AUTH-SECTION" className="min-w-0">
+                <div className="flex items-center gap-2 border-b border-color_3 pb-2">
+                  <ShieldCheck size={18}/><h3 className="text-sm font-semibold">Authentication</h3>
                 </div>
-                <p className="mb-3 text-xs leading-5 text-color_5">Check the active sign-in method. OAuth becomes available after its setup is complete.</p>
-                <div className="grid gap-2 border-t border-color_3 pt-3 sm:grid-cols-2">
+                <div className="divide-y divide-color_3">
                   {renderProviders('auth', AUTH_PROVIDERS)}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-color_3 bg-color_1 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{user ? user.name : 'No account signed in'}</p>
-                    <p className="truncate text-xs text-color_5">{user ? user.email : 'Create an account or sign in'}</p>
-                  </div>
-                  {user ? <ActionButton type="button" isLoading={busy} loadingText="Signing out…" onClick={handleSignOut} icon={<LogOut size={15} />} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_1 disabled:opacity-50">Sign out</ActionButton> :
-                    <Link href="/login" onClick={() => setIsOpen(false)} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90"><LogIn size={15} /> Sign in</Link>}
+                <div className="flex min-w-0 flex-wrap items-center gap-3 border-b border-color_3 py-3 last:border-b-0">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-color_2 text-color_6"><UserRound size={16}/></span>
+                  <span className="min-w-0 truncate text-sm font-semibold">{user ? user.name : 'No account signed in'}</span>
+                  <StatusPill label={user ? 'Signed in' : 'Signed out'} tone={user ? 'success' : 'muted'} />
+                  <span className="ml-auto">
+                    {user ? (
+                      <ActionButton type="button" isLoading={busy} loadingText="Signing out..." onClick={handleSignOut} icon={<LogOut size={14}/>} className="inline-flex min-h-8 items-center gap-2 rounded-md border border-color_3 bg-color_1 px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:bg-color_2 active:translate-y-px disabled:opacity-50">Sign out</ActionButton>
+                    ) : (
+                      <Link href="/login" onClick={() => setIsOpen(false)} className="inline-flex min-h-8 items-center gap-2 rounded-md bg-color_6 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:opacity-90 active:translate-y-px"><LogIn size={14}/> Sign in</Link>
+                    )}
+                  </span>
                 </div>
               </section>
-              <div className="rounded-xl border border-color_3 bg-color_2 p-4">
+<div className="rounded-xl border border-color_3 bg-color_2 p-4">
                 <div className="mb-3 flex items-center gap-2"><Palette size={18} /><h3 className="font-semibold">Appearance</h3></div>
                 <div className="flex items-center justify-between gap-3 border-b border-color_3 pb-3">
                   <div><p className="text-sm font-medium">Color mode</p><p className="text-xs text-color_5">Switch between light and dark</p></div>
@@ -522,7 +578,6 @@ export function ControlCenter() {
               </div>
 
             </div>
-            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5"><CircleHelp size={16} className="mt-0.5 shrink-0" /><p>Online means the connection check passed. Offline means the provider is not reachable or not configured. Click an Online provider card to make it active for everyone. Testing a connection does not switch providers.</p></div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
           </section>
