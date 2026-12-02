@@ -70,11 +70,7 @@ export function markdownToEditorHtml(markdown: string): string {
       const language = pre?.getAttribute("data-language") ||
         detectCodeLanguage(code?.textContent || "");
       blocks.push(
-        buildCodeBlockHtml(
-          code?.textContent || "",
-          language,
-          code?.innerHTML || "",
-        ),
+        buildCodeBlockHtml(code?.textContent || "", language),
       );
       index += 1;
       continue;
