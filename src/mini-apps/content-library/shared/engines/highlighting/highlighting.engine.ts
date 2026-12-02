@@ -67,7 +67,7 @@ export function detectCodeLanguage(code: string): string {
   }
 
   const detected = hljs.highlightAuto(source);
-  return detected.language && detected.relevance >= 5
+  return detected.language && detected.relevance > 0
     ? normalizeCodeLanguage(detected.language)
     : "text";
 }
