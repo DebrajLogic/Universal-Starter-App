@@ -3,7 +3,6 @@
 // =============================================================================
 // RESOURCE CONTENT SURFACE (Show one resource in reading or editing mode)
 // =============================================================================
-import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
 
 type ReadOnlyContentProps = {
@@ -26,20 +25,19 @@ export type ResourceContentSurfaceProps =
 export function ResourceContentSurface(
   props: ResourceContentSurfaceProps,
 ) {
+  const isEditable = props.editable === true;
+
   return (
     <div
       data-inspector-name="INDEX-FEATURE-RESOURCE-CONTENT-SURFACE"
       data-component="ResourceContentSurface"
       className="min-w-0"
     >
-      {props.editable ? (
-        <ResourceBodyEditor
-          value={props.body}
-          onChange={props.onChange}
-        />
-      ) : (
-        <ResourceMarkdown body={props.body} />
-      )}
+      <ResourceBodyEditor
+        value={props.body}
+        onChange={isEditable ? props.onChange : () => {}}
+        editable={isEditable}
+      />
     </div>
   );
 }
