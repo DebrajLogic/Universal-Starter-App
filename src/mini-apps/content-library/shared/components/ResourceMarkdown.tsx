@@ -397,4 +397,5 @@ export function ResourceMarkdown({ body }: { body: string }) {
     >
       {blocks}
     </div>
-  );}
+  );
+}
