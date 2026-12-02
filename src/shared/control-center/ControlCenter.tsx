@@ -170,7 +170,7 @@ function MiniAppIcon({ appId }: { appId: string }) {
 
 // CC-MAINAPP-CONTROL-CENTER-PROVIDER-ROW
 // Stack each provider name and status so every row stays aligned.
-function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, onErrorDismiss, onSuccessDismiss }: {
+function ProviderRow({ kind, provider, status, active, error, success, onToggle, onSelect, canSelect, statusLabel, statusTone, availabilityEnabled, availabilityDisabled, onAvailabilityChange, onErrorDismiss, onSuccessDismiss }: {
   kind: 'db' | 'auth';
   provider: ProviderDefinition;
   status: StatusEntry;
