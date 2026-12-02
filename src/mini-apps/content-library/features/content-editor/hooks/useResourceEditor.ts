@@ -8,8 +8,8 @@ import { useRouter } from "next/navigation";
 import {
   createResource,
   updateResource,
-} from "../../content/content.actions";
-import type { LibraryResource } from "../../content/content.types";
+} from "../../content";
+import type { LibraryResource } from "../../content";
 import {
   buildResourcePayload,
   createEditorValues,
