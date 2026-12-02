@@ -627,7 +627,15 @@ export function ResourceBodyEditor({
 
     if (event.dataTransfer.files.length > 0) {
       event.preventDefault();
-      if (file) {\n        void addDroppedImage(file);\n      } else {\n        setMessage("This file type cannot be dropped into the writing page.");\n      }\n      return;\n    }
+
+      if (file) {
+        void addDroppedImage(file);
+      } else {
+        setMessage("This file type cannot be dropped into the writing page.");
+      }
+
+      return;
+    }
 
     const droppedText = event.dataTransfer.getData("text/plain").trim();
 
