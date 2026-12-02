@@ -202,7 +202,7 @@ export function syncNextJsSpine(
       ...node,
       position: {
         x: nextX,
-        y: Math.max(node.position.y, NEXTJS_MIN_NODE_Y),
+        y: node.parentId ? node.position.y : Math.max(node.position.y, NEXTJS_MIN_NODE_Y),
       },
       data: {
         ...node.data,
