@@ -1997,7 +1997,16 @@ export function ResourceBodyEditor({
           spellCheck
           onInput={handleEditorInput}
           onChange={handleCodeLanguageChange}
-          onBlur={refreshCodeBlockHighlighting}
+          onBlur={(event) => {
+            // Keep the picker alive when focus moves from the canvas into it.
+            const nextFocus = event.relatedTarget;
+            if (
+              nextFocus instanceof Node &&
+              event.currentTarget.contains(nextFocus)
+            ) return;
+
+            refreshCodeBlockHighlighting();
+          }}
           onPaste={handlePaste}
           onDrop={handleDrop}
           onDragStart={handleDragStart}
@@ -2160,14 +2169,40 @@ export function ResourceBodyEditor({
           letter-spacing: 0.12em;
         }
         .index-writing-canvas :global(.index-code-toolbar select) {
-          max-width: 55%;
-          border: 1px solid var(--color-color_3);
-          border-radius: 0.5rem;
-          background: var(--color-color_2);
-          padding: 0.35rem 0.55rem;
+          width: min(15rem, 62%);
+          min-width: 9rem;
+          max-width: 100%;
+          min-height: 2.35rem;
+          appearance: none;
+          border: 1px solid rgba(161, 161, 170, 0.32);
+          border-radius: 0.7rem;
+          background-color: var(--color-color_2);
+          background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
+          background-repeat: no-repeat;
+          background-position: right 0.75rem center;
+          background-size: 0.9rem;
+          padding: 0.45rem 2.4rem 0.45rem 0.8rem;
           color: var(--color-color_4);
-          font: 500 0.75rem/1.2 ui-sans-serif, sans-serif;
+          font: 600 0.78rem/1.2 ui-sans-serif, sans-serif;
           letter-spacing: normal;
+          cursor: pointer;
+          transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+        .index-writing-canvas :global(.index-code-toolbar select:hover) {
+          border-color: var(--color-color_6);
+        }
+        .index-writing-canvas :global(.index-code-toolbar select:focus-visible) {
+          border-color: var(--color-color_6);
+          outline: 2px solid color-mix(
+            in srgb,
+            var(--color-color_6) 35%,
+            transparent
+          );
+          outline-offset: 2px;
+        }
+        .index-writing-canvas :global(.index-code-toolbar select option) {
+          background: var(--color-color_2);
+          color: var(--color-color_4);
         }
         .index-writing-canvas :global(code) {
           border-radius: 0.25rem;
