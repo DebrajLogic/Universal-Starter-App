@@ -18,7 +18,7 @@ import {
   CheckCircle2,
   List,
 } from "lucide-react";
-import type { AuthUser } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp";
 import type { LibraryResource } from "../../../features/content/content.types";
 import type { LibraryReview } from "../../../features/reviews/review.queries";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
