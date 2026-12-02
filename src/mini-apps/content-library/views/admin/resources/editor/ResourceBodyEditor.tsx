@@ -216,6 +216,10 @@ function htmlToMarkdown(html: string): string {
     if (node.tagName === "EM" || node.tagName === "I") {
       return "*" + content + "*";
     }
+    if (node.tagName === "IMG") {
+      const image = node as HTMLImageElement;
+      return "![" + (image.alt || "") + "](" + image.src + ")";
+    }
     if (node.tagName === "U") return "<u>" + content + "</u>";
     if (node.tagName === "CODE") return "`" + content + "`";
     if (node.tagName === "BR") return "\n";
@@ -405,6 +409,9 @@ export function ResourceBodyEditor({
   // Remember the last value so normal typing does not reset the page.
   const lastValueRef = useRef(value);
 
+  // Load the first draft before React starts syncing later edits.
+  const hasInitializedRef = useRef(false);
+
   // Let writers import files without leaving the writing page.
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -415,10 +422,13 @@ export function ResourceBodyEditor({
   // Load saved content once, then replace only for an outside change.
   useEffect(() => {
     const editor = editorRef.current;
-    if (!editor || value === lastValueRef.current) return;
+    if (!editor) return;
 
-    editor.innerHTML = markdownToEditorHtml(value);
-    lastValueRef.current = value;
+    if (!hasInitializedRef.current || value !== lastValueRef.current) {
+      editor.innerHTML = markdownToEditorHtml(value);
+      lastValueRef.current = value;
+      hasInitializedRef.current = true;
+    }
   }, [value]);
 
   // Save the current page as Markdown after each meaningful edit.
@@ -680,6 +690,8 @@ export function ResourceBodyEditor({
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
+                  editorRef.current?.focus();
+                  document.execCommand("delete");
                   insertHtmlAtCursor(item.html);
                   setShowInsertMenu(false);
                 }}
