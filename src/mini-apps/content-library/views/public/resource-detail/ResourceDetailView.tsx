@@ -20,7 +20,7 @@ import {
   Pencil,
 } from "lucide-react";
 import type { AuthUser } from "@/MainApp";
-import type { LibraryResource } from "../../../features/content/content.types";
+import type { LibraryResource } from "../../../shared/types/content.types";
 import type { LibraryReview } from "../../../features/reviews/review.queries";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
 import { createReview } from "../../../features/reviews/review.actions";
