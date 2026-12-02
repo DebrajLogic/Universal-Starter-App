@@ -127,11 +127,17 @@ function inlineMarkdownToHtml(value: string): string {
   html = html.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
   html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  html = html.replace(
-    /&lt;span style=&quot;(color|background-color):\s*(#[0-9a-f]{6})&quot;&gt;([\s\S]*?)&lt;\/span&gt;/gi,
-    (_match, property: string, color: string, text: string) =>
-      '<span style="' + property + ":" + color + '">' + text + "</span>",
-  );
+  // Restore nested color and highlight spans one safe layer at a time.
+  for (let pass = 0; pass < 8; pass += 1) {
+    const restoredHtml = html.replace(
+      /&lt;span style=&quot;(color|background-color):\s*(#[0-9a-f]{6})&quot;&gt;([\s\S]*?)&lt;\/span&gt;/gi,
+      (_match, property: string, color: string, text: string) =>
+        '<span style="' + property + ":" + color + '">' + text + "</span>",
+    );
+
+    if (restoredHtml === html) break;
+    html = restoredHtml;
+  }
   html = html.replace(
     /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
     '<a href="$2">$1</a>',
