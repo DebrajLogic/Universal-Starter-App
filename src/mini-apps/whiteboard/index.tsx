@@ -26,7 +26,6 @@ export default function WhiteboardApp({ slug = [] }: WhiteboardAppProps) {
   return (
     <div
       data-component-id="SA-WHITEBOARD-MAIN-APP"
-      data-inspector-name="Whiteboard app shell and route switch"
       className={isWorkspace
         ? "flex h-dvh min-h-[560px] flex-col overflow-hidden bg-color_1 text-color_4"
         : "flex min-h-screen flex-col bg-color_1 text-color_4"}

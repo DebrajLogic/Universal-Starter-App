@@ -106,11 +106,6 @@
   cursor: crosshair;
 }
 
-.whiteboard-flow .react-flow__node.selected {
-  z-index: 20 !important;
-}
-
-
 /* Make selected blocks impossible to miss while keeping their normal size. */
 .whiteboard-flow .react-flow__node.selected {
   z-index: 20 !important;

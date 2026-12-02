@@ -181,7 +181,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
 
   return (
     <div
-      data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE-CONTENT"
+      data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE"
       data-inspector-name="Whiteboard canvas workspace content"
       className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-[#0b0e14]"
     >
@@ -280,7 +280,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
 export function CanvasWorkspaceView({ mode }: CanvasWorkspaceViewProps) {
   return (
     <div
-      data-component-id="SA-WHITEBOARD-CANVAS-REACT-FLOW-PROVIDER"
+      data-component-id="SA-WHITEBOARD-CANVAS-WORKSPACE-VIEW"
       data-inspector-name="React Flow canvas provider"
       className="flex h-full min-h-0 w-full flex-1"
     >
