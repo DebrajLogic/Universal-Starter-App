@@ -116,7 +116,10 @@ export function ResourceBodyEditor({
   const menuAnchorRef = useRef<HTMLElement | null>(null);
   const toolbarHideTimerRef = useRef<number | null>(null);
   const activeMenuRef = useRef<ToolbarMenu>(null);
-  activeMenuRef.current = activeMenu;
+
+  useEffect(() => {
+    activeMenuRef.current = activeMenu;
+  }, [activeMenu]);
 
   // Keep personal colors beside the original palette between writing sessions.
   useEffect(() => {
@@ -706,6 +709,7 @@ export function ResourceBodyEditor({
 
     setActiveMenu(null);
     updateToolbarPosition();
+    scheduleToolbarHide();
   }
 
   // Repaint the active sample after typing and restore its cursor by text offset.
@@ -924,6 +928,7 @@ export function ResourceBodyEditor({
     setActiveMenu(null);
     menuAnchorRef.current = null;
     updateToolbarPosition();
+    scheduleToolbarHide();
   }
 
   // Add a custom color to the quick palette without removing the defaults.
