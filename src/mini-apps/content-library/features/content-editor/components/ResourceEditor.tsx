@@ -3,10 +3,19 @@
 // =============================================================================
 // RESOURCE EDITOR (Keep the whole writing process on one calm page)
 // =============================================================================
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, Eye, Save, Send, Settings2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  ImagePlus,
+  Save,
+  Send,
+  Settings2,
+  Trash2,
+} from "lucide-react";
 import type { LibraryResource, ResourceType } from "../../content/content.types";
 import { createResource, updateResource } from "../../content/content.actions";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
@@ -66,6 +75,7 @@ export function ResourceEditor({
   revisions = [],
 }: ResourceEditorProps) {
   const router = useRouter();
+  const thumbnailInputRef = useRef<HTMLInputElement>(null);
 
   // Load the selected resource or start with a clean writing page.
   const [values, setValues] = useState<EditorValues>(
@@ -137,6 +147,57 @@ export function ResourceEditor({
     value: EditorValues[K],
   ) {
     setValues((current) => ({ ...current, [key]: value }));
+  }
+
+  // Compress cover images before saving so cards load quickly on every screen.
+  async function uploadThumbnail(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setMessage("Choose an image file for the resource thumbnail.");
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1400 / bitmap.width, 1000 / bitmap.height);
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("This image could not be prepared.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+
+      let quality = 0.82;
+      let blob: Blob | null = null;
+      while (quality >= 0.42) {
+        blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/webp", quality),
+        );
+        if (blob && blob.size <= 140000) break;
+        quality -= 0.1;
+      }
+
+      if (!blob || blob.size > 140000) {
+        throw new Error("This image is too large. Try a smaller image.");
+      }
+
+      const reader = new FileReader();
+      const thumbnail = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(
+          new Error("This image could not be read."),
+        );
+        reader.readAsDataURL(blob as Blob);
+      });
+
+      changeField("thumbnail", thumbnail);
+      setMessage("Thumbnail ready. Save or publish to keep it.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not upload this image.",
+      );
+    }
   }
 
   // Save the writing as a draft or publish it for readers.
@@ -395,16 +456,69 @@ export function ResourceEditor({
             />
           </label>
 
-          <label className="text-sm font-medium sm:col-span-2">
-            Cover image URL
+          <div className="space-y-3 text-sm font-medium sm:col-span-2">
+            <span>Resource thumbnail</span>
             <input
-              type="url"
-              value={values.thumbnail}
-              onChange={(event) => changeField("thumbnail", event.target.value)}
-              placeholder="Paste an image address"
-              className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm"
+              ref={thumbnailInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              aria-label="Upload resource thumbnail"
+              onChange={(event) => {
+                void uploadThumbnail(event.target.files?.[0]);
+                event.currentTarget.value = "";
+              }}
             />
-          </label>
+            {values.thumbnail ? (
+              <div className="overflow-hidden rounded-xl border border-color_3 bg-color_1">
+                <img
+                  src={values.thumbnail}
+                  alt="Resource thumbnail preview"
+                  className="max-h-56 w-full object-cover"
+                />
+                <div className="flex flex-wrap gap-2 p-3">
+                  <button
+                    type="button"
+                    onClick={() => thumbnailInputRef.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold hover:bg-color_2"
+                  >
+                    <ImagePlus size={14} /> Replace image
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeField("thumbnail", "")}
+                    className="inline-flex items-center gap-2 rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 hover:bg-color_2"
+                  >
+                    <Trash2 size={14} /> Remove image
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => thumbnailInputRef.current?.click()}
+                className="flex min-h-28 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-color_3 bg-color_1 px-4 py-5 text-color_5 transition hover:border-color_6 hover:text-color_4"
+              >
+                <ImagePlus size={22} />
+                <span className="text-sm font-semibold">Upload thumbnail</span>
+                <span className="text-xs">Choose an image from your device</span>
+              </button>
+            )}
+            <label className="block text-xs font-medium text-color_5">
+              Or paste an image URL
+              <input
+                type="url"
+                value={values.thumbnail.startsWith("data:image/")
+                  ? ""
+                  : values.thumbnail}
+                onChange={(event) =>
+                  changeField("thumbnail", event.target.value)
+                }
+                placeholder="https://"
+                className="mt-2 h-11 w-full rounded-xl border border-color_3 bg-color_1 px-3 text-sm text-color_4"
+              />
+            </label>
+          </div>
 
           <label className="text-sm font-medium">
             Author
