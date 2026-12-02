@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { localJsonAuth } from "@/MainApp/data/local-auth";
-import MigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/MigrationStudio";
+import MigrationStudio from "@/MainApp/features/super-admin/dashboard/infrastructure/database-manager/data-migration/components/MigrationStudio";
 
 export default async function DatabaseMigrationPage() {
   await connection();
