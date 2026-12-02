@@ -881,6 +881,7 @@ export function ResourceBodyEditor({
 
     event.preventDefault();
     event.stopPropagation();
+    figure.draggable = false;
     event.currentTarget.setPointerCapture(event.pointerId);
     imageResizeRef.current = {
       figure,
@@ -918,6 +919,7 @@ export function ResourceBodyEditor({
 
     if (!resize || resize.pointerId !== event.pointerId) return;
 
+    resize.figure.draggable = true;
     imageResizeRef.current = null;
     syncValue();
   }
