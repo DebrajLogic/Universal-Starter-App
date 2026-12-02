@@ -20,7 +20,7 @@ import {
   getAllResources,
   getResourceById,
   getResourceRevisions,
-} from "./features/content/content.queries";
+} from "./features/content/server";
 import {
   getUserLibrary,
   getUserBookmarks,
