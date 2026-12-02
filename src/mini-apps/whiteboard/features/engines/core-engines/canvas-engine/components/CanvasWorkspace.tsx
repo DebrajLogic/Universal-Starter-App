@@ -339,7 +339,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         }>
           <Icon size={isRoot ? 17 : isRing ? 12 : 14} />
         </span>
-        <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
+        <div className={isRoot ? "w-full min-w-0" : isRing ? "hidden" : "min-w-0 flex-1"}>
           {isEditing ? (
             <input
               autoFocus
@@ -388,7 +388,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
       {isRoot && (
         <button
           type="button"
-          data-component-id="SA-WB-ROOT-ADD-RING"
+          data-component-id="SA-WB-ROOT-ADD-SPACER"
           data-inspector-name="Add a movable spacer on the root line"
           aria-label="Add group spacer"
           title="Add a spacer to park connected components together"
