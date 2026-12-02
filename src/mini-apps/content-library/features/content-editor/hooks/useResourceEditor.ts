@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import {
   createResource,
   updateResource,
-} from "../../content";
+} from "../../content/actions";
 import type { LibraryResource } from "../../content";
 import {
   buildResourcePayload,
