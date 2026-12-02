@@ -193,11 +193,17 @@ export function syncNextJsSpine(
     });
   }
   const positionedNodes = snapshot.nodes.map((node) => {
-    if (
-      node.type !== "whiteboard"
-      || node.id === NEXTJS_ROOT_ID
-      || node.data.kind === "ring"
-    ) return node;
+    if (node.type !== "whiteboard" || node.id === NEXTJS_ROOT_ID) return node;
+
+    // Old saved rings become slim spacers fitted to the root's vertical line.
+    if (node.data.kind === "ring") {
+      return {
+        ...node,
+        position: { ...node.position, x: NEXTJS_SPACER_X },
+        style: { ...node.style, width: NEXTJS_SPACER_WIDTH, height: 20 },
+        data: { ...node.data, title: "Parked group" },
+      };
+    }
 
     const depth = getTreeDepth(node, originalNodesById);
     const treeParentId = node.data.treeParentId;
@@ -274,11 +280,26 @@ export function syncNextJsSpine(
 
   const validNodeIds = new Set(nextNodes.map((node) => node.id));
   const userEdges = snapshot.edges
-    .filter((edge) =>
-      !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment
-      && validNodeIds.has(edge.source)
-      && validNodeIds.has(edge.target),
-    )
+    .filter((edge) => {
+      const sourceNode = originalNodesById.get(edge.source);
+      const targetNode = originalNodesById.get(edge.target);
+      const isSpacerRootLink = (
+        sourceNode?.type === "whiteboard"
+        && sourceNode.data.kind === "ring"
+        && (targetNode?.id === NEXTJS_ROOT_ID || targetNode?.id === NEXTJS_SPINE_ID)
+      ) || (
+        targetNode?.type === "whiteboard"
+        && targetNode.data.kind === "ring"
+        && (sourceNode?.id === NEXTJS_ROOT_ID || sourceNode?.id === NEXTJS_SPINE_ID)
+      );
+
+      return !(
+        edge.data as { starterAttachment?: boolean } | undefined
+      )?.starterAttachment
+        && !isSpacerRootLink
+        && validNodeIds.has(edge.source)
+        && validNodeIds.has(edge.target);
+    })
     .map((edge) => ({
       ...edge,
       type: "rubberBand",
