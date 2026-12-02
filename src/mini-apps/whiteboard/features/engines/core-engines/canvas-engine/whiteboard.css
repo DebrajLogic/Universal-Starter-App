@@ -47,6 +47,12 @@
   cursor: grabbing;
 }
 
+/* Space turns the whole canvas into a hand, even when the pointer is over a block. */
+.whiteboard-flow--space-pan .react-flow__node,
+.whiteboard-flow--space-pan .react-flow__edge {
+  pointer-events: none;
+}
+
 .whiteboard-flow .react-flow__node {
   cursor: grab;
 }
