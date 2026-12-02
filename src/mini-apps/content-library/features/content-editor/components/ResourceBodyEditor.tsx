@@ -416,7 +416,10 @@ export function ResourceBodyEditor({
       const displayedWidth = figure.getBoundingClientRect().width;
 
       if (parentWidth > 0 && displayedWidth > 0) {
-        const width = Math.min(100, Math.max(20, Math.round((displayedWidth / parentWidth) * 100)));
+        const width = Math.min(
+          100,
+          Math.max(20, Math.round((displayedWidth / parentWidth) * 100)),
+        );
         figure.style.width = width + "%";
       }
     });
@@ -604,7 +607,9 @@ export function ResourceBodyEditor({
     selectedContent.appendChild(range.extractContents());
 
     // Keep paragraph breaks while moving selected rich text into the code area.
-    selectedContent.querySelectorAll("p, div, h1, h2, h3, li, blockquote").forEach((block) => {
+    selectedContent.querySelectorAll(
+      "p, div, h1, h2, h3, li, ul, ol, blockquote",
+    ).forEach((block) => {
       if (block.nextSibling) {
         block.parentNode?.insertBefore(document.createElement("br"), block.nextSibling);
       }
