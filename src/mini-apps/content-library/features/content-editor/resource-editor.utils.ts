@@ -1,7 +1,7 @@
 // =============================================================================
 // RESOURCE EDITOR HELPERS (Prepare drafts and images before the writer saves)
 // =============================================================================
-import type { LibraryResource } from "../content";
+import type { LibraryResource } from "../../shared/types/content.types";
 import {
   EMPTY_EDITOR_VALUES,
   type CategoryOption,
