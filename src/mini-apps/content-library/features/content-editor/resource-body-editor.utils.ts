@@ -132,10 +132,27 @@ export function highlightCodeHtml(code: string, language: string): string {
   const normalized = normalizeCodeLanguage(language);
 
   const languageKeywords: Record<string, string> = {
-    javascript: "const let var function return if else for while do switch case break continue try catch finally throw new class extends implements interface type enum import export from as async await default this super yield delete typeof instanceof in of",
-    typescript: "const let var function return if else for while do switch case break continue try catch finally throw new class extends implements interface type enum import export from as async await default this super yield delete typeof instanceof in of keyof infer declare abstract satisfies",
+    javascript: [
+      "const let var function return if else for while do switch case break",
+      "continue try catch finally throw new class extends implements interface",
+      "type enum import export from as async await default this super yield",
+      "delete typeof instanceof in of true false null undefined",
+    ].join(" "),
+    typescript: [
+      "const let var function return if else for while do switch case break",
+      "continue try catch finally throw new class extends implements interface",
+      "type enum import export from as async await default this super yield",
+      "delete typeof instanceof in of keyof infer declare abstract satisfies",
+      "true false null undefined",
+    ].join(" "),
     python: "def class return if elif else for while break continue try except finally raise with as import from async await lambda yield pass self True False None and or not in is global nonlocal assert del",
-    sql: "SELECT FROM WHERE JOIN LEFT RIGHT RIGHT OUTER INNER FULL CROSS ON AS INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP BY HAVING LIMIT DISTINCT PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE DEFAULT CHECK INDEX VIEW UNION ALL CASE WHEN THEN ELSE END IS IN EXISTS LIKE BETWEEN",
+    sql: [
+      "SELECT FROM WHERE JOIN LEFT RIGHT OUTER INNER FULL CROSS ON AS INSERT",
+      "INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP",
+      "BY HAVING LIMIT DISTINCT PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE",
+      "DEFAULT CHECK INDEX VIEW UNION ALL CASE WHEN THEN ELSE END IS IN",
+      "EXISTS LIKE BETWEEN",
+    ].join(" "),
     bash: "if then else elif fi for while do done case esac function select in export local readonly declare source return exit break continue",
     json: "true false null",
     html: "doctype html head body title meta link style script main section article div span header footer nav form input button img picture source video audio table thead tbody tr td th ul ol li p h1 h2 h3 a",
