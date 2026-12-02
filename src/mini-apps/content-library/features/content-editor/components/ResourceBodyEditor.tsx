@@ -899,10 +899,10 @@ export function ResourceBodyEditor({
       8,
       Math.min(window.innerWidth - menuWidth - 8, anchorBounds.left),
     );
-    const belowTop = anchorBounds.bottom + 3;
+    const belowTop = anchorBounds.bottom;
     const top = belowTop + menuHeight <= window.innerHeight - 8
       ? belowTop
-      : Math.max(8, anchorBounds.top - menuHeight - 3);
+      : Math.max(8, anchorBounds.top - menuHeight);
 
     setMenuLeft(left);
     setMenuTop(top);
