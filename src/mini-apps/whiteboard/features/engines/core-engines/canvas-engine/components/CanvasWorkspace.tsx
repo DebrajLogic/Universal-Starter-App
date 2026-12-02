@@ -10,6 +10,8 @@ import {
   Background,
   ConnectionMode,
   Handle,
+  MiniMap,
+  SelectionMode,
   Panel,
   Position,
   ReactFlow,
@@ -31,10 +33,10 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, DragEvent, MouseEvent } from "react";
+import type { DragEvent } from "react";
 import {
   Braces,
-  CircleDashed,
+  GripHorizontal,
   Code2,
   Component,
   Database,
@@ -55,7 +57,6 @@ import type {
   WhiteboardNodeKind,
   WhiteboardSpineData,
 } from "../../../../node-system/node.types";
-import type { WhiteboardTool } from "./TopToolbar";
 import {
   NEXTJS_DEPTH_LANE_BASE_X,
   NEXTJS_DEPTH_LANE_STEP,
@@ -66,8 +67,6 @@ interface CanvasWorkspaceProps {
   mode: WhiteboardMode;
   nodes: WhiteboardFlowNode[];
   edges: Edge[];
-  selectedKind: WhiteboardNodeKind | null;
-  activeTool: WhiteboardTool;
   editingNodeId: string | null;
   onStartRename: (id: string) => void;
   onCommitRename: (id: string, title: string) => void;
@@ -75,13 +74,11 @@ interface CanvasWorkspaceProps {
   onNodesChange: (changes: NodeChange<WhiteboardFlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange[]) => void;
   onConnect: (connection: Connection) => void;
-  onPaneClick: (event: MouseEvent) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
   onNodeDragStop: (node: WhiteboardFlowNode) => void;
   onMoveTreeChildren: (id: string, delta: { x: number; y: number }) => void;
   onMoveRingGroup: (id: string, delta: { x: number; y: number }) => void;
-  onMagneticNodeDrag: (node: WhiteboardFlowNode) => void;
   onAddRing: () => void;
   onReconnect: (oldEdge: Edge, connection: Connection) => void;
 }
@@ -101,7 +98,7 @@ const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
   engine: Workflow,
   shared: Layers3,
   container: Layers3,
-  ring: CircleDashed,
+  ring: GripHorizontal,
 };
 
 const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
@@ -119,7 +116,7 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   engine: "border-emerald-200 bg-emerald-900/95",
   shared: "border-amber-200 bg-amber-900/95",
   container: "border-cyan-200/80 bg-cyan-900/45",
-  ring: "border-lime-200 bg-lime-950/70 text-lime-100",
+  ring: "border-lime-300 bg-lime-400/10 text-lime-100",
 };
 
 // SA-WB-NEXTJS-FOLDER-TONES — colors only names people commonly use in Next.js apps.
@@ -180,44 +177,30 @@ interface WhiteboardNodeActions {
 
 const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
 
-/** SA-WB-NODE-BORDER-CONNECTORS — gives every block easy grab points on all four edges. */
+/** SA-WB-NODE-BORDER-CONNECTORS — reveals four clear connection points on hover. */
 function NodeBorderConnectors() {
-  const sides = [
-    { name: "left", position: Position.Left, axis: "top" },
-    { name: "right", position: Position.Right, axis: "top" },
-    { name: "top", position: Position.Top, axis: "left" },
-    { name: "bottom", position: Position.Bottom, axis: "left" },
-  ] as const;
-  const steps = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
+  const handles = [
+    { id: "target-left-50", type: "target" as const, position: Position.Left },
+    { id: "source-right-50", type: "source" as const, position: Position.Right },
+    { id: "target-top-50", type: "target" as const, position: Position.Top },
+    { id: "source-bottom-50", type: "source" as const, position: Position.Bottom },
+  ];
 
   return (
     <div
-      data-component-id="SA-WB-NODE-BORDER-CONNECTORS"
-      data-inspector-name="Invisible wire targets spread around every block edge"
+      data-component-id="SA-WB-NODE-CONNECTION-POINTS"
+      data-inspector-name="Four quiet connection points revealed when needed"
       className="contents"
     >
-      {sides.flatMap((side) => steps.flatMap((point) => {
-        const sourceStyle: CSSProperties = { [side.axis]: (point - 1) + "%" };
-        const targetStyle: CSSProperties = { [side.axis]: (point + 1) + "%" };
-        return [
-          <Handle
-            key={"source-" + side.name + "-" + point}
-            type="source"
-            position={side.position}
-            id={"source-" + side.name + "-" + point}
-            style={sourceStyle}
-            className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
-          />,
-          <Handle
-            key={"target-" + side.name + "-" + point}
-            type="target"
-            position={side.position}
-            id={"target-" + side.name + "-" + point}
-            style={targetStyle}
-            className="!h-3 !w-3 !border-0 !bg-transparent !opacity-0"
-          />,
-        ];
-      }))}
+      {handles.map((handle) => (
+        <Handle
+          key={handle.id}
+          id={handle.id}
+          type={handle.type}
+          position={handle.position}
+          className="whiteboard-node-handle"
+        />
+      ))}
     </div>
   );
 }
@@ -314,6 +297,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
 
   return (
     <motion.div
+      title={isRing ? "Spacer: drag vertically to move the connected group" : undefined}
       initial={{ opacity: 0, scale: 0.96, y: 5 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
@@ -324,7 +308,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         (isRoot
           ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
           : isRing
-            ? "flex h-[68px] w-[68px] flex-col items-center justify-center rounded-full border-2 border-dashed px-2 text-center "
+            ? "flex h-[20px] w-[44px] items-center justify-center rounded-full border-2 border-dashed px-0 text-center "
             : isNextJsFolder
             ? "flex h-[44px] w-[210px] items-center rounded-md px-3 py-1.5 "
             : isNextJsModule
@@ -349,12 +333,12 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           (isRoot
             ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
             : isRing
-              ? "h-6 w-6 rounded-full bg-lime-300/10 text-lime-100"
+              ? "flex h-4 w-8 items-center justify-center rounded-full bg-lime-300/10 text-lime-100"
               : isNextJsModule
                 ? "h-5 w-5 rounded-full bg-black/20 text-current"
                 : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
         }>
-          <Icon size={isRoot ? 17 : isRing ? 18 : 14} />
+          <Icon size={isRoot ? 17 : isRing ? 12 : 14} />
         </span>
         <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
           {isEditing ? (
@@ -406,23 +390,18 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         <button
           type="button"
           data-component-id="SA-WB-ROOT-ADD-RING"
-          data-inspector-name="Add a movable group ring beside the root"
-          aria-label="Add group ring"
-          title="Add a ring to move connected nodes as one group"
+          data-inspector-name="Add a movable spacer on the root line"
+          aria-label="Add group spacer"
+          title="Add a spacer to park connected components together"
           onClick={(event) => {
             event.stopPropagation();
             actions?.onAddRing();
           }}
           className="nodrag nopan absolute -bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full border border-lime-300/40 bg-slate-950 px-2 py-1 text-[9px] font-semibold text-lime-100 shadow-lg transition hover:bg-lime-950"
         >
-          <CircleDashed size={11} />
-          + Ring
+          <GripHorizontal size={11} />
+          + Spacer
         </button>
-      )}
-      {isRing && (
-        <span className="mt-1 text-[9px] font-semibold text-lime-100/80">
-          GROUP
-        </span>
       )}
       <NodeBorderConnectors />
     </motion.div>
@@ -451,9 +430,7 @@ function WhiteboardSpineNode({ data }: NodeProps) {
             left: handle.side === "left" ? 0 : undefined,
             right: handle.side === "right" ? 0 : undefined,
           }}
-          className={handle.kind === "free"
-            ? "!h-2 !w-2 !border !border-slate-300/70 !bg-slate-400/60 !opacity-70 !pointer-events-auto"
-            : "!h-1 !w-1 !border-0 !bg-transparent !opacity-0 !pointer-events-none"}
+          className="whiteboard-spine-attachment-handle"
         />
       ))}
     </div>
@@ -538,7 +515,6 @@ export function CanvasWorkspace({
   nodes,
   edges,
   selectedKind,
-  activeTool,
   editingNodeId,
   onStartRename,
   onCommitRename,
@@ -547,16 +523,46 @@ export function CanvasWorkspace({
   onNodesChange,
   onEdgesChange,
   onConnect,
-  onPaneClick,
   onDragOver,
   onDrop,
   onNodeDragStop,
   onMoveTreeChildren,
   onMoveRingGroup,
-  onMagneticNodeDrag,
   onReconnect,
 }: CanvasWorkspaceProps) {
   const lastDragPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const [isSpacePressed, setIsSpacePressed] = useState(false);
+
+  // Space temporarily turns an empty-canvas drag into a hand tool.
+  useEffect(() => {
+    const isTypingTarget = (target: EventTarget | null) => {
+      const element = target as HTMLElement | null;
+      return Boolean(
+        element?.isContentEditable
+        || ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(element?.tagName ?? "")
+      );
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || isTypingTarget(event.target)) return;
+      event.preventDefault();
+      setIsSpacePressed(true);
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (event.code === "Space") setIsSpacePressed(false);
+    };
+    const handleWindowBlur = () => setIsSpacePressed(false);
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", handleWindowBlur);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", handleWindowBlur);
+    };
+  }, []);
 
   const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
     lastDragPositionRef.current = { ...node.position };
@@ -571,10 +577,12 @@ export function CanvasWorkspace({
       };
       if (Math.abs(delta.x) > 0.1 || Math.abs(delta.y) > 0.1) {
         if (node.type === "whiteboard" && node.data.kind === "ring") {
-          onMoveRingGroup(node.id, delta);
+          onMoveRingGroup(
+            node.id,
+            mode === "nextjs" ? { x: 0, y: delta.y } : delta,
+          );
         } else {
           onMoveTreeChildren(node.id, delta);
-          onMagneticNodeDrag(node);
         }
       }
     }
@@ -606,7 +614,6 @@ export function CanvasWorkspace({
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          onPaneClick={onPaneClick}
           onNodeDragStart={handleNodeDragStart}
           onNodeDrag={handleNodeDrag}
           onNodeDragStop={handleNodeDragStop}
@@ -614,17 +621,25 @@ export function CanvasWorkspace({
           style={{ width: "100%", height: "100%" }}
           minZoom={0.16}
           maxZoom={2}
-          panOnDrag={[1]}
+          panOnDrag={isSpacePressed ? [0, 1] : [1]}
           panOnScroll
+          panOnScrollMode="free"
+          panOnScrollSpeed={0.8}
           zoomOnScroll={false}
           zoomOnPinch
           zoomOnDoubleClick={false}
-          nodesDraggable={activeTool === "select"}
+          nodesDraggable
+          autoPanOnNodeDrag
+          autoPanOnConnect
+          autoPanOnSelection
+          autoPanSpeed={12}
+          connectOnClick
           nodesConnectable
           edgesReconnectable
           elementsSelectable
           edgesFocusable
           selectionOnDrag
+          selectionMode={SelectionMode.Partial}
           multiSelectionKeyCode="Shift"
           selectionKeyCode="Shift"
           connectionMode={ConnectionMode.Loose}
@@ -637,33 +652,43 @@ export function CanvasWorkspace({
             style: { stroke: "#38bdf8", strokeWidth: 3, strokeOpacity: 0.95 },
           }}
           connectionLineStyle={{ stroke: "#67e8f9", strokeWidth: 3 }}
-          className={"whiteboard-flow whiteboard-flow--" + activeTool}
+          className={isSpacePressed ? "whiteboard-flow whiteboard-flow--space-pan" : "whiteboard-flow"}
         >
           {mode === "nextjs" && <DepthSwimlanes nodes={nodes} />}
           <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
-          {mode === "universal" && nodes.length === 0 && !selectedKind && (
+          <MiniMap
+            className="whiteboard-minimap"
+            position="top-right"
+            pannable
+            zoomable
+            nodeColor="#64748b"
+            maskColor="rgba(2, 6, 23, 0.55)"
+            style={{
+              marginTop: 66,
+              marginRight: 12,
+              width: 148,
+              height: 96,
+              background: "rgba(15, 23, 42, 0.88)",
+              border: "1px solid rgba(148, 163, 184, 0.18)",
+              borderRadius: 12,
+            }}
+          />
+          {mode === "universal" && nodes.length === 0 && (
             <Panel position="top-center" className="pointer-events-none mt-20">
               <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/70 px-5 py-4 text-center shadow-xl backdrop-blur">
                 <p className="text-sm font-semibold text-slate-200">Your canvas is clear.</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  Drag a block from the right toolbox to get started.
+                  Click a block in the toolbox or drag it onto the canvas.
                 </p>
-              </div>
-            </Panel>
-          )}
-          {selectedKind && activeTool === "select" && (
-            <Panel position="top-center" className="pointer-events-none mt-20">
-              <div className="rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1.5 text-[10px] text-cyan-200 shadow-lg">
-                {selectedKind} selected — click the canvas to place it
               </div>
             </Panel>
           )}
           <Panel position="bottom-center" className="pointer-events-none !mb-3">
             <div className="rounded-full border border-white/[0.08] bg-slate-950/75 px-3 py-1.5 text-center text-[9px] text-slate-500 shadow-lg backdrop-blur-sm">
-              Hover to highlight <span className="mx-1 text-slate-700">·</span>
-              Drag nodes to move <span className="mx-1 text-slate-700">·</span>
-              Drag a node border to connect <span className="mx-1 text-slate-700">·</span>
-              Two-finger scroll to pan <span className="mx-1 text-slate-700">·</span>
+              Drag blocks to move <span className="mx-1 text-slate-700">·</span>
+              Drag empty space to select <span className="mx-1 text-slate-700">·</span>
+              Space + drag to pan <span className="mx-1 text-slate-700">·</span>
+              Scroll to pan <span className="mx-1 text-slate-700">·</span>
               Pinch to zoom
             </div>
           </Panel>
@@ -672,7 +697,6 @@ export function CanvasWorkspace({
               <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
                 NEXT.JS STARTER <span className="mx-1 text-cyan-400">/</span>
                 MOVE · RENAME · DELETE
-                <span className="mt-1 block text-[9px] text-slate-600">HOLD 0.45S + DRAG TO PUSH NEIGHBORS</span>
               </div>
             </Panel>
           )}
