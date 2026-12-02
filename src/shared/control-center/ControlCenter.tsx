@@ -515,7 +515,7 @@ export function ControlCenter() {
             )}
 
             <div className="mt-6 space-y-4">
-              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-SECTION" className="rounded-xl border border-color_3 bg-color_2 p-3 sm:p-4">
+              <section data-component-id="CC-MAINAPP-CONTROL-CENTER-MINI-APP-GRID" className="rounded-xl border border-color_3 bg-color_2 p-3 sm:p-4">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
                   <Boxes size={18}/><h3 className="text-sm font-semibold">Mini-apps</h3>
                   <span className="ml-auto rounded-full border border-color_3 bg-color_1 px-2.5 py-1 text-[11px] font-medium text-color_5">
@@ -597,6 +597,10 @@ export function ControlCenter() {
                 <div className="mt-3 flex items-center justify-between gap-3"><p className="text-xs text-color_5">Pin up to 3 favorites · {themes.length} themes available</p><button type="button" onClick={() => setShowAllThemes(value => !value)} className="rounded-full border border-color_3 px-3 py-1.5 text-xs font-semibold">{showAllThemes ? 'Show featured' : 'More themes'}</button></div>
               </div>
 
+            </div>
+            <div className="mt-4 flex items-start gap-2 rounded-lg bg-color_2 p-3 text-xs text-color_5">
+              <CircleHelp size={16} className="mt-0.5 shrink-0"/>
+              <p>Online means the connection check passed. Offline means the provider is not reachable or is not configured. Use the Make active button beside an Online provider to switch MainApp. Testing a connection does not switch providers.</p>
             </div>
             {message && <p role="status" className="mt-3 rounded-lg border border-color_3 p-3 text-sm text-color_5">{message}</p>}
             <div className="mt-5 rounded-xl border-2 border-red-500/60 bg-red-500/5 p-4"><div className="flex items-start gap-3"><Trash2 size={18} className="mt-0.5 shrink-0 text-red-600"/><div className="min-w-0 flex-1"><h3 className="font-semibold text-red-700 dark:text-red-300">Delete all app data</h3><p className="mt-1 text-xs text-color_5">Removes this app’s LocalStorage database, local accounts, sessions, cart and saved preferences. Other websites’ data is not touched.</p><button type="button" onClick={deleteAllAppData} className="mt-3 rounded-lg border border-red-500/60 bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button></div></div></div>
