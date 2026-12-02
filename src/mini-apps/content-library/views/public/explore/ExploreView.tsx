@@ -32,6 +32,7 @@ export function ExploreView({
   categories,
   savedIds,
   readingItems,
+  canEditResources,
 }: {
   user: AuthUser | null;
   resources: LibraryResource[];
@@ -39,6 +40,7 @@ export function ExploreView({
   categories: Array<{ id: string; name: string }>;
   savedIds: string[];
   readingItems: ReadingItem[];
+  canEditResources: boolean;
 }) {
   // Keep search and filters quick by working with the page's loaded data.
   const [search, setSearch] = useState("");
@@ -254,6 +256,7 @@ export function ExploreView({
                 resource={resource}
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
+                canEditResources={canEditResources}
               />
             ))}
           </div>
@@ -280,6 +283,7 @@ export function ExploreView({
                 resource={resource}
                 isSaved={false}
                 signedIn
+                canEditResources={canEditResources}
               />
             ))}
           </div>
@@ -311,6 +315,7 @@ export function ExploreView({
                 resource={resource}
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
+                canEditResources={canEditResources}
               />
             ))}
           </div>
@@ -340,6 +345,7 @@ export function ExploreView({
                 resource={resource}
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
+                canEditResources={canEditResources}
               />
             ))}
           </div>
@@ -435,6 +441,7 @@ export function ExploreView({
                 resource={resource}
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
+                canEditResources={canEditResources}
               />
             ))}
           </div>
