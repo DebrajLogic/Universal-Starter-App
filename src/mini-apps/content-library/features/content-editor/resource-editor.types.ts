@@ -1,7 +1,10 @@
 // =============================================================================
 // RESOURCE EDITOR TYPES (Keep the writing form and its saved data in sync)
 // =============================================================================
-import type { LibraryResource, ResourceType } from "../../shared/types/content.types";
+import type {
+  LibraryResource,
+  ResourceType,
+} from "../../shared/types/content.types";
 
 export type CategoryOption = {
   id: string;
