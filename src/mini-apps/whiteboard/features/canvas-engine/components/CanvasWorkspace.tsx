@@ -21,7 +21,13 @@ import type {
   NodeProps,
   NodeTypes,
 } from "@xyflow/react";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import type { DragEvent, MouseEvent } from "react";
 import {
   Braces,
@@ -108,13 +114,20 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const nodeData = data as WhiteboardNodeData;
   const actions = useContext(WhiteboardNodeActionsContext);
   const [draftTitle, setDraftTitle] = useState(nodeData.title);
+  const shouldCommitRename = useRef(true);
   const isEditing = actions?.editingNodeId === id;
 
   useEffect(() => {
-    if (isEditing) setDraftTitle(nodeData.title);
+    if (!isEditing) return;
+    setDraftTitle(nodeData.title);
+    shouldCommitRename.current = true;
   }, [isEditing, nodeData.title]);
 
   const commitRename = () => {
+    if (!shouldCommitRename.current) {
+      shouldCommitRename.current = true;
+      return;
+    }
     actions?.onCommitRename(id, draftTitle.trim() || nodeData.title);
   };
   const Icon = NODE_ICONS[nodeData.kind] ?? File;
@@ -174,6 +187,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
                 }
                 if (event.key === "Escape") {
                   event.preventDefault();
+                  shouldCommitRename.current = false;
                   actions?.onCancelRename();
                 }
               }}
