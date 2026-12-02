@@ -2,7 +2,7 @@
 // REVIEWS (Collect useful feedback on each resource)
 // =============================================================================
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 
 const reviewSchema: CollectionSchema = {
   collection: "reviews",
