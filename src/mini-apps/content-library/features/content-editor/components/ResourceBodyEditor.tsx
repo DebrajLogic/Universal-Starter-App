@@ -153,6 +153,7 @@ export function ResourceBodyEditor({
 
   // Keep the last cursor spot when a writer opens the image or file picker.
   const savedRangeRef = useRef<Range | null>(null);
+  const codeHighlightFrameRef = useRef<number | null>(null);
 
   // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
   const undoHistoryRef = useRef<EditorHistorySnapshot[]>([]);
@@ -224,42 +225,60 @@ export function ResourceBodyEditor({
     }
   }
 
-  // Place the toolbar near the caret or highlighted text, never at the page top.
+  // Anchor the toolbar to the active end of a selection, even across long text.
   function updateToolbarPosition() {
     const editor = editorRef.current;
     const selection = window.getSelection();
-    let range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    let range: Range | null = null;
 
-    if (!range || !editor?.contains(range.commonAncestorContainer)) {
-      range = savedRangeRef.current;
+    if (
+      selection?.focusNode &&
+      editor?.contains(selection.focusNode)
+    ) {
+      range = document.createRange();
+      range.setStart(selection.focusNode, selection.focusOffset);
+      range.collapse(true);
+    } else {
+      const savedRange = savedRangeRef.current;
+      if (
+        savedRange &&
+        editor?.contains(savedRange.commonAncestorContainer)
+      ) {
+        range = savedRange.cloneRange();
+        range.collapse(false);
+      }
     }
 
-    if (!editor || !range || !editor.contains(range.commonAncestorContainer)) {
+    if (!editor || !range) {
       setIsToolbarVisible(false);
       return;
     }
 
-    const selectionRect = range.getBoundingClientRect();
-    const anchor = selectionRect.height || selectionRect.width
-      ? selectionRect
-      : range.startContainer.parentElement?.getBoundingClientRect() ||
-        editor.getBoundingClientRect();
+    let anchor = range.getBoundingClientRect();
+    if (!anchor.height && !anchor.width) {
+      const parent = range.startContainer instanceof Element
+        ? range.startContainer
+        : range.startContainer.parentElement;
+      anchor = parent?.getBoundingClientRect() || editor.getBoundingClientRect();
+    }
+
     const width = toolbarRef.current?.offsetWidth ||
-      Math.min(560, window.innerWidth - 16);
+      Math.min(680, window.innerWidth - 16);
     const height = toolbarRef.current?.offsetHeight || 52;
     const left = Math.max(
       8,
       Math.min(
         window.innerWidth - width - 8,
-        anchor.left + anchor.width / 2 - width / 2,
+        anchor.left - width / 2,
       ),
     );
-    const top = anchor.top - height - 12 >= 8
-      ? anchor.top - height - 12
+    const top = anchor.top - height - 10 >= 8
+      ? anchor.top - height - 10
       : Math.min(
           window.innerHeight - height - 8,
-          anchor.bottom + 12,
+          anchor.bottom + 10,
         );
+
     setToolbarPosition((current) =>
       Math.abs(current.top - top) > 1 || Math.abs(current.left - left) > 1
         ? { top, left }
@@ -268,26 +287,25 @@ export function ResourceBodyEditor({
     setIsToolbarVisible(true);
   }
 
-  // Align each submenu with the exact toolbar option that opened it.
+  // Measure the real submenu so it stays beside its trigger on every screen.
   function updateToolbarMenuPosition() {
-    const toolbar = toolbarRef.current;
     const anchor = menuAnchorRef.current;
-
-    if (!toolbar || !anchor) return;
+    if (!anchor) return;
 
     const anchorBounds = anchor.getBoundingClientRect();
-    const menuWidth = activeMenu === "color" || activeMenu === "highlight"
-      ? 248
-      : 224;
-    const menuHeight = activeMenu === "more" ? 250 : 230;
+    const menuWidth = menuRef.current?.offsetWidth || 240;
+    const menuHeight = menuRef.current?.offsetHeight || 220;
     const left = Math.max(
       8,
-      Math.min(window.innerWidth - menuWidth - 8, anchorBounds.left),
+      Math.min(
+        window.innerWidth - menuWidth - 8,
+        anchorBounds.left + anchorBounds.width / 2 - menuWidth / 2,
+      ),
     );
-    const belowTop = anchorBounds.bottom;
+    const belowTop = anchorBounds.bottom + 6;
     const top = belowTop + menuHeight <= window.innerHeight - 8
       ? belowTop
-      : Math.max(8, anchorBounds.top - menuHeight);
+      : Math.max(8, anchorBounds.top - menuHeight - 6);
 
     setMenuLeft(left);
     setMenuTop(top);
@@ -745,6 +763,140 @@ export function ResourceBodyEditor({
     updateToolbarPosition();
   }
 
+  // Measure a cursor position as plain-text characters inside its code sample.
+  function getCodeTextOffset(
+    code: HTMLElement,
+    node: Node,
+    offset: number,
+  ): number | null {
+    if (!code.contains(node)) return null;
+
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    range.setEnd(node, offset);
+    return range.toString().length;
+  }
+
+  // Find the DOM text point that matches a saved character offset.
+  function getCodeTextPoint(
+    code: HTMLElement,
+    targetOffset: number,
+  ): { node: Node; offset: number } {
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    let remaining = targetOffset;
+    let lastNode: Node = code;
+
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const length = node.textContent?.length || 0;
+      lastNode = node;
+
+      if (remaining <= length) {
+        return { node, offset: remaining };
+      }
+
+      remaining -= length;
+    }
+
+    return {
+      node: lastNode,
+      offset: lastNode === code
+        ? code.childNodes.length
+        : lastNode.textContent?.length || 0,
+    };
+  }
+
+  // Repaint code tokens without leaving the cursor at the start of the sample.
+  function refreshOneCodeBlock(block: HTMLPreElement, autoDetect = false) {
+    const code = block.querySelector("code");
+    if (!code) return;
+
+    if (code.querySelector("strong, b, em, i, u, a, span[style]")) return;
+
+    const source = code.textContent || "";
+    let language = block.dataset.language || "text";
+
+    if (autoDetect && language === "text") {
+      const detected = detectCodeLanguage(source);
+      if (detected !== "text") {
+        language = detected;
+        block.dataset.language = detected;
+        const picker = block.querySelector<HTMLSelectElement>(
+          "select[data-code-language]",
+        );
+        if (picker) picker.value = detected;
+      }
+    }
+
+    code.className = "language-" + language;
+    code.innerHTML = highlightCodeHtml(source, language);
+  }
+
+  // Repaint the active sample after typing and restore its cursor by text offset.
+  function handleEditorInput() {
+    syncValue();
+
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    const focusNode = selection?.focusNode;
+    const focusElement = focusNode instanceof Element
+      ? focusNode
+      : focusNode?.parentElement;
+    const block = focusElement?.closest<HTMLPreElement>("pre");
+    const code = block?.querySelector("code");
+
+    if (!editor || !block || !code) return;
+
+    const anchorOffset = selection?.anchorNode
+      ? getCodeTextOffset(
+          code,
+          selection.anchorNode,
+          selection.anchorOffset,
+        )
+      : null;
+    const focusOffset = focusNode
+      ? getCodeTextOffset(code, focusNode, selection!.focusOffset)
+      : null;
+
+    if (codeHighlightFrameRef.current !== null) {
+      window.cancelAnimationFrame(codeHighlightFrameRef.current);
+    }
+
+    codeHighlightFrameRef.current = window.requestAnimationFrame(() => {
+      codeHighlightFrameRef.current = null;
+      if (!editor.isConnected || !editor.contains(block)) return;
+
+      refreshOneCodeBlock(block, true);
+
+      if (anchorOffset !== null && focusOffset !== null) {
+        const anchorPoint = getCodeTextPoint(code, anchorOffset);
+        const focusPoint = getCodeTextPoint(code, focusOffset);
+        const currentSelection = window.getSelection();
+
+        currentSelection?.removeAllRanges();
+        if (currentSelection?.setBaseAndExtent) {
+          currentSelection.setBaseAndExtent(
+            anchorPoint.node,
+            anchorPoint.offset,
+            focusPoint.node,
+            focusPoint.offset,
+          );
+        } else {
+          const caret = document.createRange();
+          caret.setStart(focusPoint.node, focusPoint.offset);
+          caret.collapse(true);
+          currentSelection?.addRange(caret);
+        }
+
+        savedRangeRef.current = currentSelection?.rangeCount
+          ? currentSelection.getRangeAt(0).cloneRange()
+          : null;
+      }
+
+      syncValue(false);
+    });
+  }
+
   // Let writers correct the detected language without editing the source.
   function handleCodeLanguageChange(event: ChangeEvent<HTMLDivElement>) {
     const target = event.target;
@@ -760,27 +912,17 @@ export function ResourceBodyEditor({
     const language = target.value;
     block.dataset.language = language;
     code.className = "language-" + language;
-    if (!code.querySelector("strong, b, em, i, u, a, span[style]")) {
-      code.innerHTML = highlightCodeHtml(code.textContent || "", language);
-    }
+    refreshOneCodeBlock(block, false);
     syncValue();
   }
 
-  // Refresh token colors after editing while keeping the saved source unchanged.
+  // Refresh every code sample when the writer leaves the writing canvas.
   function refreshCodeBlockHighlighting() {
     const editor = editorRef.current;
     if (!editor) return;
 
     editor.querySelectorAll<HTMLPreElement>("pre").forEach((block) => {
-      const code = block.querySelector("code");
-      if (!code) return;
-      const language = block.dataset.language ||
-        detectCodeLanguage(code.textContent || "");
-      block.dataset.language = language;
-      code.className = "language-" + language;
-      if (!code.querySelector("strong, b, em, i, u, a, span[style]")) {
-        code.innerHTML = highlightCodeHtml(code.textContent || "", language);
-      }
+      refreshOneCodeBlock(block, true);
     });
     syncValue(false);
   }
@@ -1298,7 +1440,7 @@ export function ResourceBodyEditor({
     if (!isToolbarVisible) return;
 
     const repositionToolbar = () => {
-      updateToolbarPosition();
+      if (!activeMenu) updateToolbarPosition();
       if (activeMenu) updateToolbarMenuPosition();
     };
     const frame = window.requestAnimationFrame(repositionToolbar);
@@ -1336,6 +1478,8 @@ export function ResourceBodyEditor({
       const editor = editorRef.current;
       const selection = window.getSelection();
 
+      if (activeMenu) return;
+
       if (
         editor &&
         selection?.rangeCount &&
@@ -1344,7 +1488,7 @@ export function ResourceBodyEditor({
       ) {
         rememberSelection();
         updateToolbarPosition();
-      } else if (!activeMenu) {
+      } else {
         setIsToolbarVisible(false);
       }
     }
@@ -1622,7 +1766,10 @@ export function ResourceBodyEditor({
 
                   if (
                     nextTarget instanceof Node &&
-                    toolbarRef.current?.contains(nextTarget)
+                    (
+                      toolbarRef.current?.contains(nextTarget) ||
+                      menuRef.current?.contains(nextTarget)
+                    )
                   ) {
                     return;
                   }
@@ -1944,7 +2091,7 @@ export function ResourceBodyEditor({
           aria-label="Write your resource"
           aria-multiline="true"
           spellCheck
-          onInput={syncValue}
+          onInput={handleEditorInput}
           onChange={handleCodeLanguageChange}
           onBlur={refreshCodeBlockHighlighting}
           onPaste={handlePaste}
@@ -2127,6 +2274,9 @@ export function ResourceBodyEditor({
         }
         .index-writing-canvas :global(.code-token-tag) { color: #67E8F9; }
         .index-writing-canvas :global(.code-token-builtin) { color: #FDE68A; }
+        .index-writing-canvas :global(.code-token-type) { color: #67E8F9; }
+        .index-writing-canvas :global(.code-token-function) { color: #93C5FD; }
+        .index-writing-canvas :global(.code-token-property) { color: #FCD34D; }
         .index-writing-canvas :global(.code-token-operator) { color: #F9A8D4; }
         .index-writing-canvas :global(ul),
         .index-writing-canvas :global(ol) {
