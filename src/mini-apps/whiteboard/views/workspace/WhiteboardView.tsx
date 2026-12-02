@@ -2,8 +2,8 @@
 
 // ============================================================================
 // WB-WHITEBOARD-VIEW
-// Brings the four workspace parts together around one shared board state.
-// The canvas, palette, toolbar, and tree all read the same board.
+// Brings the canvas, toolbox, toolbar, and tree around one shared board state.
+// It also upgrades old starter saves once, while keeping a user's new edits.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DragEvent, MouseEvent } from "react";
@@ -19,7 +19,9 @@ import type {
 } from "@xyflow/react";
 
 import { useWhiteboardStore } from "../../features/graph-engine/board.store";
+import { createNextJsBoard } from "../../features/node-system/nextjs-board.preset";
 import type {
+  WhiteboardBoardSnapshot,
   WhiteboardFlowNode as FlowNode,
   WhiteboardMode,
   WhiteboardNodeKind,
@@ -46,6 +48,38 @@ interface WhiteboardViewProps {
 
 type SaveState = "ready" | "saving" | "saved" | "error";
 
+const OLD_STARTER_NODE_IDS = new Set([
+  "application-root", "application-spine",
+  "routes", "routes-spine", "app-routes", "app-layout",
+  "views", "views-spine", "public-views", "admin-views",
+  "features", "features-spine", "auth-feature", "catalog-feature",
+  "engines", "engines-spine", "state-engine", "storage-engine",
+  "shared", "shared-spine", "shared-components", "shared-types",
+]);
+
+function upgradeSavedNextJsBoard(
+  savedBoard: WhiteboardBoardSnapshot | undefined,
+): WhiteboardBoardSnapshot | undefined {
+  if (!savedBoard || savedBoard.templateVersion === 2) return savedBoard;
+
+  const freshBoard = createNextJsBoard();
+  const oldRoot = savedBoard.nodes.find((node) => node.id === "application-root");
+  const freshNodes = freshBoard.nodes.map((node) => {
+    if (node.id !== "application-root" || oldRoot?.type !== "whiteboard") return node;
+    return { ...node, data: { ...node.data, title: oldRoot.data.title } };
+  });
+  const customNodes = savedBoard.nodes.filter((node) => !OLD_STARTER_NODE_IDS.has(node.id));
+  const customEdges = savedBoard.edges.filter((edge) =>
+    !OLD_STARTER_NODE_IDS.has(edge.source) && !OLD_STARTER_NODE_IDS.has(edge.target),
+  );
+
+  return {
+    ...freshBoard,
+    nodes: [...freshNodes, ...customNodes],
+    edges: customEdges,
+  };
+}
+
 function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const { fitView, screenToFlowPosition, zoomIn, zoomOut } = useReactFlow();
   const [isReady, setIsReady] = useState(false);
@@ -62,12 +96,37 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const addNode = useWhiteboardStore((state) => state.addNode);
   const connectNodes = useWhiteboardStore((state) => state.connectNodes);
   const updateNodeData = useWhiteboardStore((state) => state.updateNodeData);
+  const groupSelectedNodes = useWhiteboardStore((state) => state.groupSelectedNodes);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
-  // Load both saved boards once, then clear history so old sessions are not undoable.
+  const selectedNodeIds = useMemo(() => {
+    const selectedNodes = board.nodes.filter((node) =>
+      node.type === "whiteboard" && node.selected && node.data.kind !== "root",
+    );
+    const selectedIds = new Set(selectedNodes.map((node) => node.id));
+    const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+
+    return selectedNodes
+      .filter((node) => {
+        let parentId = node.parentId;
+        while (parentId) {
+          if (selectedIds.has(parentId)) return false;
+          parentId = nodesById.get(parentId)?.parentId;
+        }
+        return true;
+      })
+      .map((node) => node.id);
+  }, [board.nodes]);
+
+  // Load both saved boards once. Old Next.js presets receive the new starter map.
   useEffect(() => {
     const savedBoards = loadWhiteboardBoards();
-    if (savedBoards) replaceBoards(savedBoards);
+    if (savedBoards) {
+      replaceBoards({
+        ...savedBoards,
+        nextjs: upgradeSavedNextJsBoard(savedBoards.nextjs),
+      });
+    }
     clearBoardHistory();
     setIsReady(true);
   }, [replaceBoards]);
@@ -196,10 +255,16 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     if (tool !== "select") setSelectedKind(null);
   }, []);
 
+  const onCreateContainer = useCallback(() => {
+    groupSelectedNodes(mode, selectedNodeIds);
+    setSelectedKind(null);
+    setActiveTool("select");
+  }, [groupSelectedNodes, mode, selectedNodeIds]);
+
   return (
     <div
-      data-component-id="WB-WHITEBOARD-VIEW"
-      data-inspector-name="Four-part whiteboard workspace"
+      data-component-id="SA-WB-WHITEBOARD-VIEW"
+      data-inspector-name="Whiteboard workspace with canvas, tree, and toolbox"
       className="whiteboard-workspace"
     >
       <CanvasWorkspace
@@ -234,19 +299,21 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         onZoomOut={() => void zoomOut({ duration: 160 })}
       />
 
-      <BlockPalette
-        selectedKind={selectedKind}
-        onSelectKind={(kind) => {
-          setSelectedKind(kind);
-          setActiveTool("select");
-        }}
-      />
-
       <TreePreviewSidebar
         nodes={board.nodes}
         edges={board.edges}
         isOpen={isTreeOpen}
         onToggle={() => setIsTreeOpen((current) => !current)}
+      />
+
+      <BlockPalette
+        selectedKind={selectedKind}
+        selectedCount={selectedNodeIds.length}
+        onSelectKind={(kind) => {
+          setSelectedKind(kind);
+          setActiveTool("select");
+        }}
+        onCreateContainer={onCreateContainer}
       />
     </div>
   );
@@ -255,7 +322,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
 export function WhiteboardView({ mode }: WhiteboardViewProps) {
   return (
     <div
-      data-component-id="WB-REACT-FLOW-PROVIDER"
+      data-component-id="SA-WB-REACT-FLOW-PROVIDER"
       data-inspector-name="Whiteboard interaction provider"
       className="h-full min-h-0 w-full flex-1"
     >

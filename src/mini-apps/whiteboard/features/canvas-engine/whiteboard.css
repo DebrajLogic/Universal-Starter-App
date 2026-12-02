@@ -1,7 +1,7 @@
 /* ============================================================================
    WB-CANVAS-STYLES
-   Keeps the infinite board behind four floating controls.
-   These styles belong to the canvas feature, not the app-wide shared folder.
+   Keeps the canvas clear and places the live tree left and the toolbox right.
+   Border handles appear on hover, so drawing a wire feels like part of the board.
    ============================================================================ */
 
 .whiteboard-workspace {
@@ -46,14 +46,6 @@
   cursor: grabbing;
 }
 
-.whiteboard-flow--connect .react-flow__pane {
-  cursor: crosshair;
-}
-
-.whiteboard-flow--connect .react-flow__node {
-  cursor: crosshair;
-}
-
 .whiteboard-flow .react-flow__edge-path {
   stroke-linecap: round;
 }
@@ -69,7 +61,7 @@
   transition: opacity 140ms ease, transform 140ms ease;
 }
 
-.whiteboard-flow--connect .react-flow__handle,
+.whiteboard-flow .react-flow__node:hover .react-flow__handle,
 .whiteboard-flow .react-flow__node.selected .react-flow__handle {
   opacity: 1;
   pointer-events: all;
@@ -119,12 +111,12 @@
 }
 
 .whiteboard-block-palette {
-  left: 16px;
+  right: 16px;
   width: 204px;
 }
 
 .whiteboard-tree-sidebar {
-  right: 16px;
+  left: 16px;
   display: flex;
   width: 286px;
   flex-direction: column;
@@ -145,4 +137,54 @@
 .whiteboard-workspace select:focus-visible {
   outline: 2px solid rgba(103, 232, 249, 0.95);
   outline-offset: 2px;
+}
+
+/* SA-WB-MOBILE-DOCK-LAYOUT — keeps both docks reachable without covering the whole board. */
+@media (max-width: 720px) {
+  .whiteboard-floating-toolbar {
+    top: 8px;
+    right: 8px;
+    left: 8px;
+    max-width: none;
+    transform: none;
+    gap: 8px;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+
+  .whiteboard-floating-toolbar > * {
+    flex-shrink: 0;
+  }
+
+  .whiteboard-block-palette,
+  .whiteboard-tree-sidebar {
+    top: auto;
+    bottom: 10px;
+    max-height: 38%;
+    transform: none;
+    width: min(44vw, 286px);
+  }
+
+  .whiteboard-block-palette {
+    right: 8px;
+    left: auto;
+  }
+
+  .whiteboard-tree-sidebar {
+    right: auto;
+    left: 8px;
+  }
+
+  .whiteboard-tree-sidebar--closed {
+    width: 38px;
+  }
+}
+
+
+/* SA-WB-TOUCH-CONNECTORS — makes border handles visible on touch screens without hover. */
+@media (hover: none) {
+  .whiteboard-flow .react-flow__handle {
+    opacity: 1;
+    pointer-events: all;
+  }
 }

@@ -2,8 +2,8 @@
 
 // ============================================================================
 // WB-TREE-PREVIEW-SIDEBAR
-// Turns the live canvas graph into a readable ASCII tree.
-// The Copy button copies this same tree, not a second saved version.
+// Turns the live canvas into a readable tree and copies that same structure.
+// The preview shows starter hierarchy without drawing pretend canvas wires.
 // ============================================================================
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
@@ -30,6 +30,7 @@ export function TreePreviewSidebar({
     () => buildAsciiTree(nodes, edges),
     [edges, nodes],
   );
+  const blockCount = nodes.filter((node) => node.type !== "spine").length;
 
   const copyTree = async () => {
     try {
@@ -43,7 +44,7 @@ export function TreePreviewSidebar({
   if (!isOpen) {
     return (
       <aside
-        data-component-id="WB-TREE-PREVIEW-SIDEBAR-COLLAPSED"
+        data-component-id="SA-WB-TREE-PREVIEW-COLLAPSED"
         data-inspector-name="Collapsed tree preview control"
         className="whiteboard-tree-sidebar whiteboard-tree-sidebar--closed"
       >
@@ -55,9 +56,7 @@ export function TreePreviewSidebar({
           className="flex h-full w-full flex-col items-center gap-2 py-4 text-slate-300 hover:text-white"
         >
           <FolderTree size={17} />
-          <span className="text-[9px] [writing-mode:vertical-rl]">
-            Tree Preview
-          </span>
+          <span className="text-[9px] [writing-mode:vertical-rl]">Tree Preview</span>
           <ChevronLeft size={14} />
         </button>
       </aside>
@@ -66,8 +65,8 @@ export function TreePreviewSidebar({
 
   return (
     <aside
-      data-component-id="WB-TREE-PREVIEW-SIDEBAR"
-      data-inspector-name="Live ASCII tree and copy control"
+      data-component-id="SA-WB-TREE-PREVIEW"
+      data-inspector-name="Live ASCII tree and copy control on the left"
       aria-label="Live tree preview"
       className="whiteboard-tree-sidebar"
     >
@@ -75,12 +74,8 @@ export function TreePreviewSidebar({
         <div className="flex items-center gap-2">
           <FolderTree size={15} className="text-cyan-300" />
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-100">
-              Tree Preview
-            </p>
-            <p className="mt-0.5 text-[9px] text-slate-500">
-              Updates with the canvas
-            </p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-100">Tree Preview</p>
+            <p className="mt-0.5 text-[9px] text-slate-500">Updates with the canvas</p>
           </div>
         </div>
         <button
@@ -96,7 +91,7 @@ export function TreePreviewSidebar({
 
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <span className="text-[9px] text-slate-500">
-          {nodes.length} blocks · {edges.length} wires
+          {blockCount} blocks · {edges.length} wires
         </span>
         <button
           type="button"

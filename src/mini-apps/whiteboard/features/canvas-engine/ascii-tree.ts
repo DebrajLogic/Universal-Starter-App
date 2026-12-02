@@ -1,7 +1,7 @@
 // ============================================================================
 // WB-ASCII-TREE
-// Builds a readable tree from the same nodes and wires shown on the canvas.
-// A visited set keeps loops and cross-links from repeating forever.
+// Turns real connections and container membership into one readable tree.
+// Starter blocks appear under the app root without pretending wires exist.
 // ============================================================================
 import type { Edge } from "@xyflow/react";
 import type {
@@ -22,19 +22,37 @@ export function buildAsciiTree(
   nodes: WhiteboardFlowNode[],
   edges: Edge[],
 ): string {
-  if (nodes.length === 0) return "BOARD\n└── (empty)";
+  const visibleNodes = nodes.filter((node) => node.type !== "spine");
+  if (visibleNodes.length === 0) return "BOARD\n└── (empty)";
 
   const nodesById = new Map<string, WhiteboardFlowNode>(
-    nodes.map((node) => [node.id, node] as const),
+    visibleNodes.map((node) => [node.id, node] as const),
   );
-  const outgoing = new Map<string, Edge[]>();
+  const outgoing = new Map<string, Array<{ node: WhiteboardFlowNode; label: string }>>();
   const incoming = new Set<string>();
 
-  edges.forEach((edge) => {
-    const current = outgoing.get(edge.source) ?? [];
-    current.push(edge);
-    outgoing.set(edge.source, current);
-    incoming.add(edge.target);
+  const addChild = (parentId: string, childId: string, label = "") => {
+    const parentExists = nodesById.has(parentId);
+    const child = nodesById.get(childId);
+    if (!parentExists || !child) return;
+
+    const current = outgoing.get(parentId) ?? [];
+    if (!current.some((item) => item.node.id === childId)) {
+      current.push({ node: child, label });
+      outgoing.set(parentId, current);
+    }
+    incoming.add(childId);
+  };
+
+  // User-made wires are the only relationships shown as explicit connections.
+  edges.forEach((edge) => addChild(edge.source, edge.target,
+    typeof edge.label === "string" ? edge.label : ""));
+
+  // Containers and starter blocks create tree structure without adding visible wires.
+  visibleNodes.forEach((node) => {
+    const data = node.data as WhiteboardNodeData;
+    const parentId = node.parentId ?? data.treeParentId;
+    if (parentId) addChild(parentId, node.id);
   });
 
   const visited = new Set<string>();
@@ -51,25 +69,14 @@ export function buildAsciiTree(
     lines.push(prefix + connector + getNodeTitle(node) + label);
     visited.add(node.id);
 
-    const children = (outgoing.get(node.id) ?? [])
-      .map((edge) => ({
-        node: nodesById.get(edge.target),
-        label: typeof edge.label === "string" ? edge.label : "",
-      }))
-      .filter((item): item is {
-        node: WhiteboardFlowNode;
-        label: string;
-      } => Boolean(item.node));
-
+    const children = outgoing.get(node.id) ?? [];
     children.forEach((child, index) => {
       const isChildLast = index === children.length - 1;
       const childPrefix = prefix + (isLast ? "    " : "│   ");
 
       if (visited.has(child.node.id)) {
         const branch = isChildLast ? "└── " : "├── ";
-        lines.push(
-          childPrefix + branch + "↳ " + getNodeTitle(child.node),
-        );
+        lines.push(childPrefix + branch + "↳ " + getNodeTitle(child.node));
         return;
       }
 
@@ -77,18 +84,16 @@ export function buildAsciiTree(
     });
   };
 
-  const roots = nodes.filter((node) => !incoming.has(node.id));
+  const roots = visibleNodes.filter((node) => !incoming.has(node.id));
   roots.forEach((root, index) => {
     visit(root, "", index === roots.length - 1);
   });
 
-  const unlinked = nodes.filter((node) => !visited.has(node.id));
+  const unlinked = visibleNodes.filter((node) => !visited.has(node.id));
   if (unlinked.length > 0) {
     lines.push("UNLINKED");
     unlinked.forEach((node, index) => {
-      if (!visited.has(node.id)) {
-        visit(node, "", index === unlinked.length - 1);
-      }
+      if (!visited.has(node.id)) visit(node, "", index === unlinked.length - 1);
     });
   }
 

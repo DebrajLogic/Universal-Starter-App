@@ -1,6 +1,6 @@
 // ============================================================================
 // WB-NODE-CONTRACTS
-// Gives both boards one clear language for blocks, spines, and connections.
+// Gives both boards one clear language for blocks, containers, spines, and wires.
 // The canvas reads these shapes; it does not own the project structure.
 // ============================================================================
 import type { Edge, Node } from "@xyflow/react";
@@ -22,7 +22,8 @@ export type WhiteboardNodeKind =
   | "view"
   | "feature"
   | "engine"
-  | "shared";
+  | "shared"
+  | "container";
 
 export type SpineSide = "left" | "right";
 
@@ -32,6 +33,10 @@ export interface WhiteboardNodeData extends Record<string, unknown> {
   description: string;
   kind: WhiteboardNodeKind;
   side?: SpineSide;
+  /** Keeps starter files in the root level of the tree without drawing fake wires. */
+  treeParentId?: string;
+  /** Marks a block as part of the editable Next.js starter template. */
+  starter?: boolean;
 }
 
 export interface SpineHandle {
@@ -54,6 +59,8 @@ export type WhiteboardFlowNode = WhiteboardCardNode | WhiteboardSpineNode;
 export interface WhiteboardBoardSnapshot {
   nodes: WhiteboardFlowNode[];
   edges: Edge[];
+  /** Lets old saved boards receive the new starter layout once, without wiping later edits. */
+  templateVersion?: number;
 }
 
 export type WhiteboardBoardCollection = Record<
@@ -75,4 +82,5 @@ export const WHITEBOARD_NODE_LABELS: Record<WhiteboardNodeKind, string> = {
   feature: "Feature",
   engine: "Engine",
   shared: "Shared Module",
+  container: "Container",
 };

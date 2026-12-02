@@ -2,7 +2,8 @@
 
 // ============================================================================
 // WB-TOP-TOOLBAR
-// Keeps the board title, history, role filter, and canvas controls in one bar.
+// Keeps board history and view controls close without interrupting drawing.
+// Connections happen right on block borders, so there is no connector mode.
 // ============================================================================
 import Link from "next/link";
 import {
@@ -15,7 +16,6 @@ import {
   Redo2,
   Save,
   Undo2,
-  Workflow,
 } from "lucide-react";
 
 import type {
@@ -23,7 +23,7 @@ import type {
   WhiteboardRoleFilter,
 } from "../../node-system/node.types";
 
-export type WhiteboardTool = "select" | "pan" | "connect";
+export type WhiteboardTool = "select" | "pan";
 
 interface TopToolbarProps {
   mode: WhiteboardMode;
@@ -52,9 +52,7 @@ export function TopToolbar({
   onZoomIn,
   onZoomOut,
 }: TopToolbarProps) {
-  const title = mode === "universal"
-    ? "Universal Whiteboard"
-    : "Next.js Whiteboard";
+  const title = mode === "universal" ? "Universal Whiteboard" : "Next.js Whiteboard";
   const saveLabel = {
     ready: "Local save ready",
     saving: "Saving…",
@@ -65,13 +63,12 @@ export function TopToolbar({
   const tools = [
     { id: "select" as const, label: "Select", icon: MousePointer2 },
     { id: "pan" as const, label: "Pan", icon: Hand },
-    { id: "connect" as const, label: "Connect", icon: Workflow },
   ];
 
   return (
     <div
       data-component-id="WB-TOP-TOOLBAR"
-      data-inspector-name="Board title, tools, history, and role filter"
+      data-inspector-name="Board title, selection, history, and view controls"
       className="whiteboard-floating-toolbar"
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -83,9 +80,7 @@ export function TopToolbar({
           <ArrowLeft size={16} />
         </Link>
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold text-slate-100">
-            {title}
-          </p>
+          <p className="truncate text-xs font-semibold text-slate-100">{title}</p>
           <p className="text-[9px] text-slate-500">
             {mode === "universal" ? "Freeform board" : "Architecture board"}
           </p>
@@ -125,9 +120,7 @@ export function TopToolbar({
         <select
           aria-label="Filter wires by role"
           value={roleFilter}
-          onChange={(event) => onRoleFilterChange(
-            event.target.value as WhiteboardRoleFilter,
-          )}
+          onChange={(event) => onRoleFilterChange(event.target.value as WhiteboardRoleFilter)}
           className="h-8 rounded-lg border border-white/10 bg-slate-950 px-2 text-[10px] text-slate-200 outline-none focus:border-cyan-400"
         >
           <option value="all">All</option>
@@ -141,22 +134,10 @@ export function TopToolbar({
       <span className="h-8 w-px bg-white/10" />
 
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={onUndo}
-          aria-label="Undo"
-          title="Undo (Ctrl+Z)"
-          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
-        >
+        <button type="button" onClick={onUndo} aria-label="Undo" title="Undo (Ctrl+Z)" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Undo2 size={15} />
         </button>
-        <button
-          type="button"
-          onClick={onRedo}
-          aria-label="Redo"
-          title="Redo (Ctrl+Shift+Z)"
-          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
-        >
+        <button type="button" onClick={onRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Redo2 size={15} />
         </button>
       </div>
@@ -164,43 +145,19 @@ export function TopToolbar({
       <span className="h-8 w-px bg-white/10" />
 
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={onZoomOut}
-          aria-label="Zoom out"
-          title="Zoom out"
-          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
-        >
+        <button type="button" onClick={onZoomOut} aria-label="Zoom out" title="Zoom out" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Minus size={15} />
         </button>
-        <button
-          type="button"
-          onClick={onZoomIn}
-          aria-label="Zoom in"
-          title="Zoom in"
-          className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"
-        >
+        <button type="button" onClick={onZoomIn} aria-label="Zoom in" title="Zoom in" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white">
           <Plus size={15} />
         </button>
-        <button
-          type="button"
-          onClick={onFit}
-          aria-label="Fit board to screen"
-          title="Fit board"
-          className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"
-        >
+        <button type="button" onClick={onFit} aria-label="Fit board to screen" title="Fit board" className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white">
           <Maximize2 size={15} />
         </button>
       </div>
 
-      <span
-        className="flex items-center gap-1.5 whitespace-nowrap text-[9px] text-slate-500"
-        aria-live="polite"
-      >
-        <Save
-          size={12}
-          className={saveState === "error" ? "text-red-400" : "text-emerald-400"}
-        />
+      <span className="flex items-center gap-1.5 whitespace-nowrap text-[9px] text-slate-500" aria-live="polite">
+        <Save size={12} className={saveState === "error" ? "text-red-400" : "text-emerald-400"} />
         {saveLabel}
       </span>
     </div>

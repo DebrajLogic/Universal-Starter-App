@@ -1,6 +1,7 @@
 // ============================================================================
 // WB-GRAPH-STORE
-// Keeps both boards in one place so every workspace part reads the same state.
+// Keeps both boards in one place so the canvas, tree, and toolbox stay in sync.
+// Grouping moves selected blocks into a real parent container, not a fake frame.
 // ============================================================================
 import { addEdge, applyEdgeChanges, applyNodeChanges } from "@xyflow/react";
 import type {
@@ -50,6 +51,7 @@ interface WhiteboardStore {
     id: string,
     patch: Partial<WhiteboardNodeData>,
   ) => void;
+  groupSelectedNodes: (mode: WhiteboardMode, ids: string[]) => string | null;
   removeNode: (mode: WhiteboardMode, id: string) => void;
   replaceBoards: (boards: Partial<WhiteboardBoardCollection>) => void;
   resetBoard: (mode: WhiteboardMode) => void;
@@ -70,9 +72,150 @@ function createNodeTitle(kind: WhiteboardNodeKind): string {
     feature: "New feature",
     engine: "New engine",
     shared: "New shared module",
+    container: "New container",
   };
 
   return titles[kind];
+}
+
+function getAbsolutePosition(
+  node: WhiteboardFlowNode,
+  nodesById: Map<string, WhiteboardFlowNode>,
+): { x: number; y: number } {
+  let x = node.position.x;
+  let y = node.position.y;
+  let parentId = node.parentId;
+  const visited = new Set<string>();
+
+  while (parentId && !visited.has(parentId)) {
+    visited.add(parentId);
+    const parent = nodesById.get(parentId);
+    if (!parent) break;
+    x += parent.position.x;
+    y += parent.position.y;
+    parentId = parent.parentId;
+  }
+
+  return { x, y };
+}
+
+function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number } {
+  const style = node.style ?? {};
+  const width = node.width ?? (Number(style.width) || 160);
+  const height = node.height ?? (Number(style.height) || 72);
+  return { width, height };
+}
+
+function sortParentsBeforeChildren(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const getDepth = (node: WhiteboardFlowNode) => {
+    let depth = 0;
+    let parentId = node.parentId;
+    const visited = new Set<string>();
+
+    while (parentId && !visited.has(parentId)) {
+      visited.add(parentId);
+      const parent = byId.get(parentId);
+      if (!parent) break;
+      depth += 1;
+      parentId = parent.parentId;
+    }
+
+    return depth;
+  };
+
+  return [...nodes].sort((a, b) => getDepth(a) - getDepth(b));
+}
+
+/** SA-WB-GROUP-SELECTED-BLOCKS — wraps a multi-selection while keeping every block in place. */
+function createContainerForSelection(
+  board: WhiteboardBoardSnapshot,
+  selectedIds: string[],
+): { nodes: WhiteboardFlowNode[]; id: string } | null {
+  const selectedIdSet = new Set(selectedIds);
+  const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+  const selectedNodes = board.nodes.filter((node) =>
+    selectedIdSet.has(node.id)
+    && node.type === "whiteboard"
+    && (node.data as WhiteboardNodeData).kind !== "root",
+  );
+
+  // If a selected container already holds a selected child, move the container only.
+  const topLevelNodes = selectedNodes.filter((node) => {
+    let parentId = node.parentId;
+    const visited = new Set<string>();
+
+    while (parentId && !visited.has(parentId)) {
+      if (selectedIdSet.has(parentId)) return false;
+      visited.add(parentId);
+      parentId = nodesById.get(parentId)?.parentId;
+    }
+
+    return true;
+  });
+
+  if (topLevelNodes.length < 2) return null;
+
+  const absolutePositions = topLevelNodes.map((node) => ({
+    node,
+    position: getAbsolutePosition(node, nodesById),
+    size: getNodeSize(node),
+  }));
+  const minX = Math.min(...absolutePositions.map((item) => item.position.x));
+  const minY = Math.min(...absolutePositions.map((item) => item.position.y));
+  const maxX = Math.max(...absolutePositions.map((item) => item.position.x + item.size.width));
+  const maxY = Math.max(...absolutePositions.map((item) => item.position.y + item.size.height));
+  const paddingX = 30;
+  const headerHeight = 48;
+  const paddingBottom = 30;
+  const groupAbsolute = { x: minX - paddingX, y: minY - headerHeight };
+  const width = Math.max(240, maxX - minX + paddingX * 2);
+  const height = Math.max(170, maxY - minY + headerHeight + paddingBottom);
+
+  const parentIds = new Set(topLevelNodes.map((node) => node.parentId ?? ""));
+  const sharedParentId = parentIds.size === 1 ? topLevelNodes[0].parentId : undefined;
+  const sharedParent = sharedParentId ? nodesById.get(sharedParentId) : undefined;
+  const sharedParentAbsolute = sharedParent
+    ? getAbsolutePosition(sharedParent, nodesById)
+    : { x: 0, y: 0 };
+  const id = globalThis.crypto.randomUUID();
+
+  const container: WhiteboardFlowNode = {
+    id,
+    type: "whiteboard",
+    position: {
+      x: groupAbsolute.x - sharedParentAbsolute.x,
+      y: groupAbsolute.y - sharedParentAbsolute.y,
+    },
+    ...(sharedParentId ? { parentId: sharedParentId, extent: "parent" as const } : {}),
+    style: { width, height },
+    data: {
+      title: "New container",
+      subtitle: topLevelNodes.length + " blocks",
+      description: "A group of related whiteboard blocks",
+      kind: "container",
+    },
+    selected: true,
+    draggable: true,
+    deletable: true,
+  };
+
+  const movedNodes = absolutePositions.map(({ node, position }) => ({
+    ...node,
+    position: {
+      x: position.x - groupAbsolute.x,
+      y: position.y - groupAbsolute.y,
+    },
+    parentId: id,
+    extent: "parent" as const,
+    selected: false,
+  }));
+
+  const nextNodes = board.nodes
+    .filter((node) => !topLevelNodes.some((selected) => selected.id === node.id))
+    .concat(container, movedNodes);
+
+  return { nodes: sortParentsBeforeChildren(nextNodes), id };
 }
 
 export const useWhiteboardStore = create<WhiteboardStore>()(
@@ -82,8 +225,36 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
       updateNodes: (mode, changes) => {
         const board = get().boards[mode];
-        const nodes = applyNodeChanges(changes, board.nodes);
+        const removedIds = new Set(
+          changes.filter((change) => change.type === "remove").map((change) => change.id),
+        );
+        const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
 
+        // Deleting a container unwraps its children instead of deleting their work.
+        const safeNodes = board.nodes.map((node) => {
+          if (!node.parentId || !removedIds.has(node.parentId)) return node;
+          const removedParent = nodesById.get(node.parentId);
+          if (!removedParent) return node;
+
+          const absolute = getAbsolutePosition(node, nodesById);
+          const nextParentId = removedParent.parentId;
+          const nextParent = nextParentId ? nodesById.get(nextParentId) : undefined;
+          const nextParentAbsolute = nextParent
+            ? getAbsolutePosition(nextParent, nodesById)
+            : { x: 0, y: 0 };
+
+          return {
+            ...node,
+            position: {
+              x: absolute.x - nextParentAbsolute.x,
+              y: absolute.y - nextParentAbsolute.y,
+            },
+            parentId: nextParentId,
+            extent: nextParentId ? "parent" as const : undefined,
+          };
+        });
+
+        const nodes = applyNodeChanges(changes, safeNodes);
         set((state) => ({
           boards: {
             ...state.boards,
@@ -175,6 +346,20 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             },
           },
         }));
+      },
+
+      groupSelectedNodes: (mode, ids) => {
+        const result = createContainerForSelection(get().boards[mode], ids);
+        if (!result) return null;
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: { ...state.boards[mode], nodes: result.nodes },
+          },
+        }));
+
+        return result.id;
       },
 
       removeNode: (mode, id) => {

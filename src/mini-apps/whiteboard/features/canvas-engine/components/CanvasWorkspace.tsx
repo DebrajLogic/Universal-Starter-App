@@ -2,12 +2,13 @@
 
 // ============================================================================
 // WB-CANVAS-WORKSPACE
-// Owns the infinite board surface, block rendering, wires, pan, and zoom.
-// It displays board data; WhiteboardView owns the shared state.
+// Keeps the board feeling like paper: move blocks, select groups, and connect
+// from their borders without switching tools. The view owns all saved state.
 // ============================================================================
 import { motion } from "motion/react";
 import {
   Background,
+  ConnectionMode,
   Handle,
   Panel,
   Position,
@@ -28,7 +29,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { DragEvent, MouseEvent } from "react";
+import type { CSSProperties, DragEvent, MouseEvent } from "react";
 import {
   Braces,
   Code2,
@@ -83,10 +84,11 @@ const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
   feature: Code2,
   engine: Workflow,
   shared: Layers3,
+  container: Layers3,
 };
 
 const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
-  root: "border-cyan-400/60 bg-cyan-950/90",
+  root: "border-cyan-300/70 bg-cyan-950/95",
   section: "border-indigo-400/60 bg-indigo-950/85",
   note: "border-amber-300/50 bg-amber-950/80",
   folder: "border-sky-400/50 bg-sky-950/80",
@@ -99,6 +101,7 @@ const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
   feature: "border-fuchsia-400/50 bg-fuchsia-950/80",
   engine: "border-emerald-400/50 bg-emerald-950/80",
   shared: "border-amber-300/50 bg-amber-950/80",
+  container: "border-cyan-400/45 bg-cyan-950/25",
 };
 
 interface WhiteboardNodeActions {
@@ -110,6 +113,49 @@ interface WhiteboardNodeActions {
 
 const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
 
+/** SA-WB-NODE-BORDER-CONNECTORS — gives every block easy grab points on all four edges. */
+function NodeBorderConnectors() {
+  const sides: Array<{
+    name: string;
+    position: Position;
+    sourceStyle: CSSProperties;
+    targetStyle: CSSProperties;
+  }> = [
+    { name: "left", position: Position.Left, sourceStyle: { top: "42%" }, targetStyle: { top: "58%" } },
+    { name: "right", position: Position.Right, sourceStyle: { top: "42%" }, targetStyle: { top: "58%" } },
+    { name: "top", position: Position.Top, sourceStyle: { left: "42%" }, targetStyle: { left: "58%" } },
+    { name: "bottom", position: Position.Bottom, sourceStyle: { left: "42%" }, targetStyle: { left: "58%" } },
+  ];
+
+  return (
+    <div
+      data-component-id="SA-WB-NODE-CONNECTION-HANDLES"
+      data-inspector-name="Hidden-until-hover connection points on each block edge"
+      className="contents"
+    >
+      {sides.map((side) => (
+        <span key={side.name}>
+          <Handle
+            type="source"
+            position={side.position}
+            id={"source-" + side.name}
+            style={side.sourceStyle}
+            className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
+          />
+          <Handle
+            type="target"
+            position={side.position}
+            id={"target-" + side.name}
+            style={side.targetStyle}
+            className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** SA-WB-FLOW-NODE — lets people rename, move, connect, and group each block. */
 function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
   const nodeData = data as WhiteboardNodeData;
   const actions = useContext(WhiteboardNodeActionsContext);
@@ -130,49 +176,94 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
     }
     actions?.onCommitRename(id, draftTitle.trim() || nodeData.title);
   };
+
   const Icon = NODE_ICONS[nodeData.kind] ?? File;
   const isRoot = nodeData.kind === "root";
-  const isSection = nodeData.kind === "section";
-  const targetPosition = nodeData.side === "left"
-    ? Position.Right
-    : Position.Left;
-  const sourcePosition = nodeData.side === "left"
-    ? Position.Left
-    : Position.Right;
-  const widthClass = isRoot
-    ? "min-w-[220px] max-w-[220px] px-3.5 py-3"
-    : isSection
-      ? "min-w-[176px] max-w-[176px] px-3 py-2.5"
-      : "min-w-[150px] max-w-[150px] px-2.5 py-2";
+  const isContainer = nodeData.kind === "container";
+
+  if (isContainer) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        data-component-id="SA-WB-GROUP-CONTAINER"
+        data-inspector-name="Movable container holding selected blocks"
+        className={
+          "relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
+          NODE_TONES.container +
+          (selected ? " ring-2 ring-cyan-300/80" : "")
+        }
+      >
+        <div className="flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2">
+          <Layers3 size={14} className="shrink-0 text-cyan-200" />
+          {isEditing ? (
+            <input
+              autoFocus
+              aria-label="Rename container"
+              value={draftTitle}
+              onChange={(event) => setDraftTitle(event.target.value)}
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  shouldCommitRename.current = false;
+                  actions?.onCancelRename();
+                }
+              }}
+              onBlur={commitRename}
+              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-xs text-white outline-none"
+            />
+          ) : (
+            <p
+              title="Double-click to rename container"
+              onDoubleClick={(event) => {
+                event.stopPropagation();
+                actions?.onStartRename(id);
+              }}
+              className="cursor-text truncate text-xs font-semibold text-cyan-50"
+            >
+              {nodeData.title}
+            </p>
+          )}
+          <span className="ml-auto whitespace-nowrap text-[9px] text-cyan-100/50">
+            {nodeData.subtitle}
+          </span>
+        </div>
+        <NodeBorderConnectors />
+      </motion.div>
+    );
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.96, y: 5 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
-      data-component-id={"WB-NODE-" + nodeData.kind.toUpperCase()}
+      data-component-id={"SA-WB-NODE-" + nodeData.kind.toUpperCase()}
       data-inspector-name={"Whiteboard " + nodeData.kind + " block"}
       className={
-        "relative rounded-lg border shadow-lg transition-all " +
-        widthClass + " " + NODE_TONES[nodeData.kind] + " " +
+        "relative border shadow-lg transition-all " +
+        (isRoot
+          ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
+          : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
+        NODE_TONES[nodeData.kind] +
         (selected
-          ? "z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]"
-          : "hover:border-slate-300/70")
+          ? " z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]"
+          : " hover:border-slate-300/70")
       }
     >
-      {!isRoot && (
-        <Handle
-          type="target"
-          position={isSection || nodeData.side ? targetPosition : Position.Top}
-          id="in"
-          className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
-        />
-      )}
-      <div className="flex min-w-0 items-center gap-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-black/25 text-cyan-100">
-          <Icon size={14} />
+      <div className={isRoot ? "flex flex-col items-center gap-1.5" : "flex min-w-0 items-center gap-2"}>
+        <span className={
+          "flex shrink-0 items-center justify-center bg-black/25 text-cyan-100 " +
+          (isRoot ? "h-8 w-8 rounded-full" : "h-7 w-7 rounded-md")
+        }>
+          <Icon size={isRoot ? 17 : 14} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className={isRoot ? "w-full min-w-0" : "min-w-0 flex-1"}>
           {isEditing ? (
             <input
               autoFocus
@@ -213,64 +304,22 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           )}
         </div>
       </div>
-      <Handle
-        type="source"
-        position={isRoot
-          ? Position.Bottom
-          : isSection
-            ? sourcePosition
-            : Position.Bottom}
-        id="out"
-        className="!h-2.5 !w-2.5 !border-2 !border-slate-100 !bg-cyan-300"
-      />
+      <NodeBorderConnectors />
     </motion.div>
   );
 }
 
+/** SA-WB-ARCHITECTURE-SPINE — keeps the Next.js starter visually anchored without fake wires. */
 function WhiteboardSpineNode({ data }: NodeProps) {
   const spineData = data as WhiteboardSpineData;
-  const parentPosition = spineData.parentSide === "left"
-    ? Position.Left
-    : Position.Right;
 
   return (
     <div
-      data-component-id="WB-ARCHITECTURE-SPINE"
+      data-component-id="SA-WB-ARCHITECTURE-SPINE"
       data-inspector-name={spineData.title}
       className="relative h-full w-full"
     >
       <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
-      {spineData.hasRootTarget && (
-        <Handle
-          type="target"
-          position={Position.Top}
-          id="root-in"
-          className="!h-2.5 !w-2.5 !border-2 !border-cyan-100 !bg-cyan-400"
-        />
-      )}
-      {spineData.parentSide && (
-        <Handle
-          type="target"
-          position={parentPosition}
-          id="parent-in"
-          style={{ top: "50%" }}
-          className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
-        />
-      )}
-      {spineData.handles.map((handle) => (
-        <Handle
-          key={handle.id}
-          type="source"
-          position={handle.side === "left" ? Position.Left : Position.Right}
-          id={handle.id}
-          style={{
-            top: handle.top + "%",
-            left: handle.side === "left" ? 0 : undefined,
-            right: handle.side === "right" ? 0 : undefined,
-          }}
-          className="!h-2.5 !w-2.5 !border-2 !border-slate-200 !bg-cyan-400"
-        />
-      ))}
     </div>
   );
 }
@@ -299,75 +348,72 @@ export function CanvasWorkspace({
 }: CanvasWorkspaceProps) {
   return (
     <div
-      data-component-id="WB-CANVAS-WORKSPACE"
-      data-inspector-name="Infinite canvas with draggable blocks and wires"
+      data-component-id="SA-WB-CANVAS-WORKSPACE"
+      data-inspector-name="Infinite whiteboard with direct border connections"
       className="whiteboard-flow-shell"
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
       <WhiteboardNodeActionsContext.Provider
-        value={{
-          editingNodeId,
-          onStartRename,
-          onCommitRename,
-          onCancelRename,
-        }}
+        value={{ editingNodeId, onStartRename, onCommitRename, onCancelRename }}
       >
-      <ReactFlow<WhiteboardFlowNode, Edge>
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={NODE_TYPES}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onPaneClick={onPaneClick}
-        style={{ width: "100%", height: "100%" }}
-        minZoom={0.16}
-        maxZoom={2}
-        zoomOnScroll
-        zoomOnPinch
-        zoomOnDoubleClick
-        nodesDraggable={activeTool === "select"}
-        nodesConnectable={activeTool === "connect"}
-        elementsSelectable={activeTool === "select"}
-        panOnDrag={activeTool === "pan" ? true : [1]}
-        deleteKeyCode={["Backspace", "Delete"]}
-        defaultEdgeOptions={{
-          type: "smoothstep",
-          style: { stroke: "#94a3b8", strokeWidth: 1.8 },
-        }}
-        connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
-        className={"whiteboard-flow whiteboard-flow--" + activeTool}
-      >
-        <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
-        {mode === "universal" && nodes.length === 0 && !selectedKind && (
-          <Panel position="top-center" className="pointer-events-none mt-20">
-            <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/70 px-5 py-4 text-center shadow-xl backdrop-blur">
-              <p className="text-sm font-semibold text-slate-200">
-                Your canvas is clear.
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Drag a block from the left dock to get started.
-              </p>
-            </div>
-          </Panel>
-        )}
-        {selectedKind && activeTool === "select" && (
-          <Panel position="top-center" className="pointer-events-none mt-20">
-            <div className="rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1.5 text-[10px] text-cyan-200 shadow-lg">
-              {selectedKind} selected — click the canvas to place it
-            </div>
-          </Panel>
-        )}
-        {mode === "nextjs" && (
-          <Panel position="top-left" className="pointer-events-none">
-            <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
-              ROOT SPINE <span className="mx-1 text-cyan-400">/</span>
-              SECTION SPINES
-            </div>
-          </Panel>
-        )}
-      </ReactFlow>
+        <ReactFlow<WhiteboardFlowNode, Edge>
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={NODE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onPaneClick={onPaneClick}
+          style={{ width: "100%", height: "100%" }}
+          minZoom={0.16}
+          maxZoom={2}
+          zoomOnScroll
+          zoomOnPinch
+          zoomOnDoubleClick
+          nodesDraggable={activeTool === "select"}
+          nodesConnectable={activeTool !== "pan"}
+          elementsSelectable={activeTool === "select"}
+          selectionOnDrag
+          multiSelectionKeyCode="Shift"
+          selectionKeyCode="Shift"
+          connectionMode={ConnectionMode.Loose}
+          panOnDrag={activeTool === "pan" ? true : [1]}
+          deleteKeyCode={["Backspace", "Delete"]}
+          defaultEdgeOptions={{
+            type: "smoothstep",
+            style: { stroke: "#94a3b8", strokeWidth: 1.8 },
+          }}
+          connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
+          className={"whiteboard-flow whiteboard-flow--" + activeTool}
+        >
+          <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
+          {mode === "universal" && nodes.length === 0 && !selectedKind && (
+            <Panel position="top-center" className="pointer-events-none mt-20">
+              <div className="rounded-xl border border-dashed border-slate-600/70 bg-slate-950/70 px-5 py-4 text-center shadow-xl backdrop-blur">
+                <p className="text-sm font-semibold text-slate-200">Your canvas is clear.</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Drag a block from the right toolbox to get started.
+                </p>
+              </div>
+            </Panel>
+          )}
+          {selectedKind && activeTool === "select" && (
+            <Panel position="top-center" className="pointer-events-none mt-20">
+              <div className="rounded-full border border-cyan-400/30 bg-slate-950/85 px-3 py-1.5 text-[10px] text-cyan-200 shadow-lg">
+                {selectedKind} selected — click the canvas to place it
+              </div>
+            </Panel>
+          )}
+          {mode === "nextjs" && (
+            <Panel position="top-left" className="pointer-events-none">
+              <div className="rounded-lg border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-slate-500 backdrop-blur">
+                NEXT.JS STARTER <span className="mx-1 text-cyan-400">/</span>
+                MOVE · RENAME · DELETE
+              </div>
+            </Panel>
+          )}
+        </ReactFlow>
       </WhiteboardNodeActionsContext.Provider>
     </div>
   );

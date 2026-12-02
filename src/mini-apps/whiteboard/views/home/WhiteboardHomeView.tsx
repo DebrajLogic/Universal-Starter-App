@@ -30,7 +30,7 @@ const WHITEBOARD_CHOICES = [
     href: "/whiteboard/nextjs",
     title: "Next.js Whiteboard",
     eyebrow: "STRUCTURED ARCHITECTURE",
-    description: "Build your app around a root spine, section branches, and connected components.",
+    description: "Start with common Next.js files already in place. Move, rename, group, and connect blocks as you design your app.",
     icon: Braces,
     tone: "cyan",
     preview: "spine",
@@ -70,17 +70,15 @@ function CanvasPreview({ type }: { type: "blank" | "spine" }) {
         backgroundSize: "20px 20px",
       }}
     >
-      <div className="absolute left-1/2 top-3 h-7 w-28 -translate-x-1/2 rounded-md border border-cyan-400/40 bg-cyan-950/70" />
-      <div className="absolute left-1/2 top-10 h-24 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400/80" />
-      {[0, 1, 2, 3].map((item) => (
-        <div key={item} className="absolute left-1/2 h-px w-24 bg-cyan-400/70" style={{ top: 57 + item * 24, transform: item % 2 ? "translateX(0)" : "translateX(-100%)" }} />
+      <div className="absolute left-1/2 top-3 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full border border-cyan-300/70 bg-cyan-950/90">
+        <Braces size={14} className="text-cyan-200" />
+      </div>
+      <div className="absolute left-1/2 top-12 h-24 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400/80" />
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="absolute h-5 w-16 rounded border border-slate-500/60 bg-slate-800/90" style={{ top: 55 + item * 25, left: "24%" }} />
       ))}
-      {[0, 1, 2, 3].map((item) => (
-        <div
-          key={item}
-          className="absolute h-5 w-16 rounded border border-slate-500/60 bg-slate-800/90"
-          style={{ top: 48 + item * 24, left: item % 2 ? "54%" : "25%" }}
-        />
+      {[0, 1, 2].map((item) => (
+        <div key={item} className="absolute h-5 w-16 rounded border border-slate-500/60 bg-slate-800/90" style={{ top: 55 + item * 25, right: "24%" }} />
       ))}
     </div>
   );
@@ -156,9 +154,9 @@ export function WhiteboardHomeView() {
       <div className="mt-7 flex items-start gap-3 rounded-xl border border-color_3 bg-color_2/60 p-4">
         <Network className="mt-0.5 shrink-0 text-color_6" size={18} />
         <p className="text-xs leading-5 text-color_5">
-          The Next.js canvas is not a regular mind map. Its root spine gives
-          your architecture a clear backbone, with smaller section spines
-          holding the connected parts.
+          The Next.js canvas starts with one root and one vertical backbone.
+          Common project files sit beside it. You can move, rename, delete,
+          group, and connect them as your architecture takes shape.
         </p>
       </div>
     </section>
