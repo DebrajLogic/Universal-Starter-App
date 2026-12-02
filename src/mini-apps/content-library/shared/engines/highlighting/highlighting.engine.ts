@@ -3,7 +3,7 @@
 // =============================================================================
 import { languages } from "@codemirror/language-data";
 import type { Extension } from "@codemirror/state";
-import { GQL } from "@hoppscotch/codemirror-lang-graphql";
+import { graphql } from "cm6-graphql";
 
 // Keep saved language names stable while accepting common file extensions.
 const CODE_LANGUAGE_ALIASES: Record<string, string> = {
@@ -76,13 +76,13 @@ export function getCodeLanguageLabel(language: string): string {
 // Load only the parser a code block needs, so other language grammars stay lazy.
 export async function loadCodeLanguageExtension(
   language: string,
-): Promise<Extension | null> {
+): Promise<Extension[]> {
   const normalized = normalizeCodeLanguage(language);
 
-  if (normalized === "text") return null;
+  if (normalized === "text") return [];
 
   if (normalized === "graphql") {
-    return GQL().extension;
+    return graphql();
   }
 
   const description = languages.find((item) =>
@@ -92,9 +92,9 @@ export async function loadCodeLanguageExtension(
     ),
   );
 
-  if (!description) return null;
+  if (!description) return [];
 
   const support = await description.load();
 
-  return support.extension;
+  return [support.extension];
 }
