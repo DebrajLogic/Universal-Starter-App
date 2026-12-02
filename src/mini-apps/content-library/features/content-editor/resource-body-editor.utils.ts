@@ -1,3 +1,28 @@
+import hljs from "highlight.js/lib/core";
+import bash from "highlight.js/lib/languages/bash";
+import c from "highlight.js/lib/languages/c";
+import cpp from "highlight.js/lib/languages/cpp";
+import csharp from "highlight.js/lib/languages/csharp";
+import css from "highlight.js/lib/languages/css";
+import go from "highlight.js/lib/languages/go";
+import graphql from "highlight.js/lib/languages/graphql";
+import html from "highlight.js/lib/languages/xml";
+import ini from "highlight.js/lib/languages/ini";
+import java from "highlight.js/lib/languages/java";
+import javascript from "highlight.js/lib/languages/javascript";
+import json from "highlight.js/lib/languages/json";
+import kotlin from "highlight.js/lib/languages/kotlin";
+import markdown from "highlight.js/lib/languages/markdown";
+import php from "highlight.js/lib/languages/php";
+import python from "highlight.js/lib/languages/python";
+import ruby from "highlight.js/lib/languages/ruby";
+import rust from "highlight.js/lib/languages/rust";
+import sql from "highlight.js/lib/languages/sql";
+import swift from "highlight.js/lib/languages/swift";
+import toml from "highlight.js/lib/languages/ini";
+import typescript from "highlight.js/lib/languages/typescript";
+import yaml from "highlight.js/lib/languages/yaml";
+
 // =============================================================================
 // RESOURCE BODY EDITOR HELPERS (Keep text conversion and safety rules reusable)
 // =============================================================================
@@ -40,6 +65,17 @@ export const ACCEPTED_IMPORT_TYPES = [
   ".toml", ".ini", ".graphql", "image/*",
 ].join(",");
 
+// Register real language grammars once so every code sample uses the same parser.
+const CODE_HIGHLIGHT_LANGUAGES = {
+  bash, c, cpp, csharp, css, go, graphql, html, ini, java, javascript, json,
+  kotlin, markdown, php, python, ruby, rust, sql, swift, toml, typescript, yaml,
+};
+
+Object.entries(CODE_HIGHLIGHT_LANGUAGES).forEach(([name, grammar]) => {
+  if (!hljs.getLanguage(name)) hljs.registerLanguage(name, grammar);
+});
+hljs.registerLanguage("xml", html);
+
 // =============================================================================
 // MARKDOWN HELPERS (Keep saved content portable and easy to reuse)
 // =============================================================================
@@ -56,375 +92,48 @@ function normalizeCodeLanguage(language: string): string {
     js: "javascript", jsx: "javascript", mjs: "javascript", cjs: "javascript",
     ts: "typescript", tsx: "typescript", py: "python", sh: "bash",
     shell: "bash", yml: "yaml", rs: "rust", cs: "csharp",
+    kt: "kotlin", html5: "html",
   };
   const normalized = language.trim().toLowerCase();
   return aliases[normalized] || normalized || "text";
 }
 
-// Guess common languages from their syntax; uncertain samples stay plain text.
+// Detect a language from its grammar instead of guessing from a few keywords.
 export function detectCodeLanguage(code: string): string {
   const source = code.trim();
   if (!source) return "text";
 
-  if (/^(?:\{|\[)/.test(source)) {
+  if (/^(?:\\{|\\[)/.test(source)) {
     try {
       JSON.parse(source);
       return "json";
     } catch {
-      // A failed JSON parse lets the other language checks continue.
-    }
-  }
-  const languageRules: Array<[string, RegExp]> = [
-    [
-      "html",
-      new RegExp([
-        "^<!doctype\\s+html",
-        "^<html[\\s>]",
-        "<\\/?(div|main|section|article|body|head|script|style)\\b",
-      ].join("|"), "i"),
-    ],
-    [
-      "sql",
-      /^\s*(SELECT|WITH|INSERT|UPDATE|DELETE|CREATE TABLE|ALTER TABLE)\b/im,
-    ],
-    [
-      "bash",
-      /^#!.*(bash|sh)|^\s*(echo|cd|npm|pnpm|yarn|git|docker|mkdir|curl)\s+/m,
-    ],
-    [
-      "python",
-      /^\s*(def |class |from \w+ import |import \w+|print\()/m,
-    ],
-    [
-      "typescript",
-      /^\s*(interface |type \w+\s*=|enum )|:\s*(string|number|boolean|unknown|any)\b/m,
-    ],
-    [
-      "java",
-      /^\s*(public class |private class |class \w+\s*\{)|\bSystem\.out\./m,
-    ],
-    ["go", /^\s*(package main|func \w+\()/m],
-    ["rust", /^\s*(fn main|use std::|let mut )/m],
-    ["cpp", /^\s*(#include|int main\s*\()/m],
-    [
-      "javascript",
-      new RegExp([
-        "^\\s*(const |let |var |function |export |import )",
-        "=>|console\\.(log|warn|error)\\(",
-      ].join("|"), "m"),
-    ],
-    ["css", /^[.#]?[\w-]+\s*\{[^}]*:[^}]*;?\s*\}/s],
-    ["yaml", /^\s*[\w-]+:\s*[^\n]+(?:\n[\w-]+:\s*[^\n]+)+/],
-  ];
-
-  for (const [language, pattern] of languageRules) {
-    if (pattern.test(source)) {
-      if (language !== "python" ||
-          /:|\breturn\b|\bself\b/.test(source)) return language;
+      // Let the grammar detector check code that only starts like JSON.
     }
   }
 
-  return "text";
+  const detected = hljs.highlightAuto(source);
+  return detected.language && detected.relevance >= 5
+    ? detected.language
+    : "text";
 }
 
-// Color each language with its own keywords, built-ins and token rules.
+// Turn source code into safe, language-aware token markup.
 export function highlightCodeHtml(code: string, language: string): string {
   const normalized = normalizeCodeLanguage(language);
 
-  const languageKeywords: Record<string, string> = {
-    javascript: [
-      "const let var function return if else for while do switch case break",
-      "continue try catch finally throw new class extends implements interface",
-      "type enum import export from as async await default this super yield",
-      "delete typeof instanceof in of true false null undefined",
-    ].join(" "),
-    typescript: [
-      "const let var function return if else for while do switch case break",
-      "continue try catch finally throw new class extends implements interface",
-      "type enum import export from as async await default this super yield",
-      "delete typeof instanceof in of keyof infer declare abstract satisfies",
-      "true false null undefined",
-    ].join(" "),
-    python: [
-      "def class return if elif else for while break continue try except",
-      "finally raise with as import from async await lambda yield pass self",
-      "True False None and or not in is global nonlocal assert del",
-    ].join(" "),
-    sql: [
-      "SELECT FROM WHERE JOIN LEFT RIGHT OUTER INNER FULL CROSS ON AS INSERT",
-      "INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP",
-      "BY HAVING LIMIT DISTINCT PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE",
-      "DEFAULT CHECK INDEX VIEW UNION ALL CASE WHEN THEN ELSE END IS IN",
-      "EXISTS LIKE BETWEEN",
-    ].join(" "),
-    bash: [
-      "if then else elif fi for while do done case esac function select in",
-      "export local readonly declare source return exit break continue",
-    ].join(" "),
-    json: [
-      "true false null",
-    ].join(" "),
-    html: [
-      "doctype html head body title meta link style script main section",
-      "article div span header footer nav form input button img picture",
-      "source video audio table thead tbody tr td th ul ol li p h1 h2 h3 a",
-    ].join(" "),
-    xml: [
-      "xml version encoding",
-    ].join(" "),
-    css: [
-      "important media supports keyframes from to",
-    ].join(" "),
-    yaml: [
-      "true false null yes no on off",
-    ].join(" "),
-    java: [
-      "abstract assert boolean break byte case catch char class const",
-      "continue default do double else enum extends final finally float for",
-      "if implements import instanceof int interface long native new package",
-      "private protected public return short static strictfp super switch",
-      "synchronized this throw throws transient try void volatile while",
-    ].join(" "),
-    go: [
-      "break case chan const continue default defer else fallthrough for func",
-      "go goto if import interface map package range return select struct",
-      "switch type var",
-    ].join(" "),
-    rust: [
-      "as async await break const continue crate dyn else enum extern false",
-      "fn for if impl in let loop match mod move mut pub ref return self Self",
-      "static struct super trait true type unsafe use where while",
-    ].join(" "),
-    c: [
-      "auto break case char const continue default do double else enum extern",
-      "float for goto if inline int long register restrict return short",
-      "signed sizeof static struct switch typedef union unsigned void",
-      "volatile while",
-    ].join(" "),
-    cpp: [
-      "alignas alignof and asm auto bool break case catch char class const",
-      "constexpr continue decltype default delete do double else enum",
-      "explicit export extern false float for friend goto if inline int long",
-      "mutable namespace new noexcept not nullptr operator private protected",
-      "public register return short signed sizeof static static_assert struct",
-      "switch template this thread_local throw true try typedef typeid",
-      "typename union unsigned using virtual void volatile wchar_t while",
-    ].join(" "),
-    csharp: [
-      "abstract as base bool break byte case catch char checked class const",
-      "continue decimal default delegate do double else enum event explicit",
-      "extern false finally fixed float for foreach goto if implicit in int",
-      "interface internal is lock long namespace new null object operator out",
-      "override params private protected public readonly ref return sbyte",
-      "sealed short sizeof stackalloc static string struct switch this throw",
-      "true try typeof uint ulong unchecked unsafe ushort using virtual void",
-      "volatile while",
-    ].join(" "),
-    php: [
-      "abstract and array as break callable case catch class clone const",
-      "continue declare default do echo else elseif empty enddeclare endfor",
-      "endforeach endif endswitch endwhile eval exit extends final finally fn",
-      "for foreach function global if implements include include_once",
-      "instanceof insteadof interface isset list namespace new or print",
-      "private protected public require require_once return static switch",
-      "throw trait try unset use var while xor yield",
-    ].join(" "),
-    ruby: [
-      "alias and begin break case class def defined do else elsif end ensure",
-      "false for if in module next nil not or redo rescue retry return self",
-      "super then true undef unless until when while yield",
-    ].join(" "),
-    swift: [
-      "associatedtype class deinit enum extension fileprivate func import",
-      "init inout internal let open operator private protocol public rethrows",
-      "static struct subscript typealias var break case continue default",
-      "defer do else fallthrough for guard if repeat return switch where",
-      "while as Any catch false is nil super self Self throw throws true try",
-    ].join(" "),
-    kotlin: [
-      "as break class continue do else false for fun if in interface is null",
-      "object package return super this throw true try typealias typeof val",
-      "var when while",
-    ].join(" "),
-    markdown: [
-      "true false",
-    ].join(" "),
-  };
+  if (!code) return "";
+  if (normalized === "text") return escapeHtml(code);
 
-  const languageBuiltins: Record<string, string> = {
-    javascript: [
-      "console window document Math JSON Array Object String Number Boolean",
-      "Promise Date Error Map Set RegExp Intl Symbol BigInt parseInt",
-      "parseFloat isNaN fetch setTimeout setInterval",
-    ].join(" "),
-    typescript: [
-      "console window document Math JSON Array Object String Number Boolean",
-      "Promise Date Error Map Set RegExp Intl Symbol BigInt Partial Required",
-      "Pick Omit Record Readonly Promise",
-    ].join(" "),
-    python: [
-      "print len range enumerate zip map filter sum min max abs round sorted",
-      "reversed str int float bool list dict tuple set frozenset open input",
-      "isinstance issubclass super property staticmethod classmethod",
-    ].join(" "),
-    sql: [
-      "COUNT SUM AVG MIN MAX COALESCE CAST CONVERT NOW CURRENT_DATE",
-      "CURRENT_TIMESTAMP LOWER UPPER TRIM CONCAT SUBSTRING",
-    ].join(" "),
-    bash: [
-      "echo printf pwd cd ls cat grep find sed awk curl wget git npm node",
-      "mkdir rm cp mv chmod",
-    ].join(" "),
-    java: [
-      "System String Integer Boolean Long Double Float Math Objects List Map",
-      "Set ArrayList HashMap Optional",
-    ].join(" "),
-    go: [
-      "append cap close complex copy delete imag len make new panic print",
-      "println real recover",
-    ].join(" "),
-    rust: [
-      "Some None Ok Err Vec String Option Result Box Rc Arc println format",
-      "vec",
-    ].join(" "),
-    c: [
-      "printf scanf malloc calloc realloc free strlen strcpy strcmp",
-    ].join(" "),
-    cpp: [
-      "cout cin cerr endl string vector map unordered_map unique_ptr",
-      "shared_ptr make_unique make_shared",
-    ].join(" "),
-    csharp: [
-      "Console String Int32 Boolean List Dictionary Task DateTime",
-    ].join(" "),
-    php: [
-      "echo print count array_map array_filter json_encode json_decode isset",
-      "empty",
-    ].join(" "),
-    ruby: [
-      "puts print p gets attr_reader attr_writer attr_accessor",
-    ].join(" "),
-    swift: [
-      "print dump fatalError assert precondition",
-    ].join(" "),
-    kotlin: [
-      "println print listOf mutableListOf mapOf setOf",
-    ].join(" "),
-  };
+  if (hljs.getLanguage(normalized)) {
+    return hljs.highlight(code, {
+      language: normalized,
+      ignoreIllegals: true,
+    }).value;
+  }
 
-  const languageTypes: Record<string, string> = {
-    typescript: [
-      "string number boolean any unknown never void object undefined null",
-    ].join(" "),
-    javascript: [
-      "Array Object String Number Boolean Function Promise Date Map Set",
-    ].join(" "),
-    python: [
-      "str int float bool list dict tuple set bytes",
-    ].join(" "),
-    java: [
-      "String Integer Boolean Long Double Float Character Object",
-    ].join(" "),
-    go: [
-      "string int int8 int16 int32 int64 uint byte rune bool float32 float64",
-      "error",
-    ].join(" "),
-    rust: [
-      "bool char str String i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64",
-    ].join(" "),
-    c: [
-      "char int float double void size_t",
-    ].join(" "),
-    cpp: [
-      "bool char int float double void string vector",
-    ].join(" "),
-    csharp: [
-      "bool byte char decimal double float int long object sbyte short string",
-      "uint ulong ushort",
-    ].join(" "),
-    php: [
-      "string int float bool array object callable iterable void mixed",
-    ].join(" "),
-    swift: [
-      "String Int Double Float Bool Character Array Dictionary Set",
-    ].join(" "),
-    kotlin: [
-      "Any Unit Nothing String Int Long Float Double Boolean List Map Set",
-    ].join(" "),
-  };
-
-  const keywords = new Set((languageKeywords[normalized] || "").split(/\s+/));
-  const builtins = new Set((languageBuiltins[normalized] || "").split(/\s+/));
-  const types = new Set((languageTypes[normalized] || "").split(/\s+/));
-
-  const commentPatterns: Record<string, string[]> = {
-    javascript: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    typescript: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    java: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    go: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    rust: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    c: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    cpp: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    csharp: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
-    css: ["\\/\\*[\\s\\S]*?\\*\\/"],
-    sql: ["--[^\\n]*", "\\/\\*[\\s\\S]*?\\*\\/"],
-    python: ["#[^\\n]*"],
-    ruby: ["#[^\\n]*"],
-    bash: ["#[^\\n]*"],
-    yaml: ["#[^\\n]*"],
-    php: ["#(?:[^\\n]*)", "\\/\\/[^\\n]*", "\\/\\*[\\s\\S]*?\\*\\/"],
-  };
-
-  const comments = commentPatterns[normalized] || [];
-  const patterns = [
-    ...comments,
-    "<\\/?[A-Za-z][^>]*>",
-    "\"(?:\\\\.|[^\"\\\\])*\"",
-    "'(?:\\\\.|[^'\\\\])*'",
-    "\\x60(?:\\\\.|[^\\x60\\\\])*\\x60",
-    "\\b\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?\\b",
-    "@[A-Za-z_$][\\w$]*",
-    "[A-Za-z_$][\\w$]*",
-    "===?|!==?|=>|<=|>=|&&|\\|\\||\\?\\?|\\?\\.",
-    "[{}()[\\].,;:+*/%<>=!?&|~-]",
-  ];
-
-  const tokenPattern = new RegExp(patterns.join("|"), "gi");
-
-  return code.replace(tokenPattern, (token, offset: number, source: string) => {
-    let tokenType = "operator";
-
-    if (comments.some((pattern) => new RegExp("^(?:" + pattern + ")$", "i").test(token))) {
-      tokenType = "comment";
-    } else if (/^["'\x60]/.test(token)) {
-      tokenType = "string";
-    } else if (/^<\/?[A-Za-z]/.test(token)) {
-      tokenType = "tag";
-    } else if (/^\d/.test(token)) {
-      tokenType = "number";
-    } else if (/^@[A-Za-z_$]/.test(token)) {
-      tokenType = "builtin";
-    } else if (/^[A-Za-z_$]/.test(token)) {
-      const before = source.slice(0, offset).trimEnd();
-      const after = source.slice(offset + token.length).trimStart();
-      if (keywords.has(token)) {
-        tokenType = "keyword";
-      } else if (types.has(token)) {
-        tokenType = "type";
-      } else if (builtins.has(token)) {
-        tokenType = "builtin";
-      } else if (after.startsWith("(")) {
-        tokenType = "function";
-      } else if (before.endsWith(".")) {
-        tokenType = "property";
-      } else if (normalized === "json") {
-        tokenType = "property";
-      }
-    }
-
-    return '<span class="code-token-' + tokenType + '">' +
-      escapeHtml(token) + "</span>";
-  });
+  // Unknown language labels stay readable instead of receiving false colors.
+  return escapeHtml(code);
 }
 
 // Add a language picker above each code sample, without changing its text.
