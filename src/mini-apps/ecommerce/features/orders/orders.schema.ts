@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CollectionSchema } from "@/DB/validation/types";
+import type { CollectionSchema } from "@/MainApp";
 import { OrderItemSchema, OrderStatusSchema } from "./orders.types";
 
 const orderInsert = z.object({
