@@ -120,9 +120,12 @@ export function ContentManagerView({
               className="flex flex-wrap items-center gap-3 py-4"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">
+                <Link
+                  href={"/content_library/admin/content/" + resource.id}
+                  className="truncate text-sm font-semibold hover:text-color_6"
+                >
                   {resource.title}
-                </p>
+                </Link>
                 <p className="mt-1 text-xs text-color_5">
                   {resource.type} · {resource.categoryName || "Uncategorized"}
                 </p>
