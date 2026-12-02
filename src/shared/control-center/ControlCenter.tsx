@@ -591,7 +591,7 @@ export function ControlCenter() {
         !isManagedDatabase ||
         databaseStatus?.label === 'Offline' ||
         !!databaseSwitchBusy[provider.id] ||
-        active
+        (active && isDatabaseEnabled)
       }
       onAvailabilityChange={() => void toggleDatabaseAvailability(provider)}
       active={kind === 'auth' && active}
