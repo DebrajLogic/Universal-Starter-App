@@ -16,6 +16,35 @@ export const CODE_LANGUAGES = [
   "toml", "text",
 ];
 
+// Show familiar names in the picker while keeping stable grammar IDs in HTML.
+const CODE_LANGUAGE_LABELS: Record<string, string> = {
+  javascript: "JavaScript",
+  typescript: "TypeScript",
+  python: "Python",
+  html: "HTML",
+  css: "CSS",
+  json: "JSON",
+  sql: "SQL",
+  bash: "Bash",
+  markdown: "Markdown",
+  yaml: "YAML",
+  java: "Java",
+  csharp: "C#",
+  cpp: "C++",
+  c: "C",
+  go: "Go",
+  php: "PHP",
+  ruby: "Ruby",
+  rust: "Rust",
+  swift: "Swift",
+  kotlin: "Kotlin",
+  xml: "XML",
+  graphql: "GraphQL",
+  ini: "INI",
+  toml: "TOML",
+  text: "Plain text",
+};
+
 export const MAX_CODE_BLOCK_HIGHLIGHT_LENGTH = 12000;
 
 export type RefreshCodeBlockOptions = {
@@ -38,7 +67,7 @@ export function buildCodeBlockHtml(
   const optionHtml = options.map((option) =>
     '<option value="' + escapeHtml(option) + '"' +
     (option === safeLanguage ? " selected" : "") + ">" +
-    escapeHtml(option === "text" ? "Plain text" : option) +
+    escapeHtml(CODE_LANGUAGE_LABELS[option] || option) +
     "</option>",
   ).join("");
 
