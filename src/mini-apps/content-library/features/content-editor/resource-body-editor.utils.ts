@@ -1,0 +1,659 @@
+// =============================================================================
+// RESOURCE BODY EDITOR HELPERS (Keep text conversion and safety rules reusable)
+// =============================================================================
+export const TEXT_COLORS = [
+  "#111827",
+  "#DC2626",
+  "#EA580C",
+  "#CA8A04",
+  "#16A34A",
+  "#0891B2",
+  "#2563EB",
+  "#9333EA",
+];
+
+export const HIGHLIGHT_COLORS = [
+  "#FEF08A",
+  "#BBF7D0",
+  "#BFDBFE",
+  "#FBCFE8",
+  "#FED7AA",
+  "#E9D5FF",
+  "#E5E7EB",
+  "#FEE2E2",
+  "#FFEDD5",
+  "#CFFAFE",
+];
+
+export const COLOR_PALETTE_STORAGE_KEY = "index-editor-color-palette-v1";
+export const MAX_BODY_LENGTH = 750000;
+export const IMAGE_LIMIT_BYTES = 140000;
+export const EDITOR_PLACEHOLDER =
+  "Start writing… Paste text, code, links, or images. Type / for blocks.";
+export const DEFAULT_EDITOR_MESSAGE =
+  "Paste Markdown, code, links, or images. Drag images to move them.";
+export const ACCEPTED_IMPORT_TYPES = [
+  ".md", ".markdown", ".txt", ".html", ".htm", ".json", ".csv", ".tsv",
+  ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mdx", ".py", ".css",
+  ".sql", ".sh", ".yaml", ".yml", ".xml", ".java", ".go", ".rs", ".php",
+  ".rb", ".swift", ".kt", ".c", ".cpp", ".h", ".cs", ".vue", ".svelte",
+  ".toml", ".ini", ".graphql", "image/*",
+].join(",");
+
+// =============================================================================
+// MARKDOWN HELPERS (Keep saved content portable and easy to reuse)
+// =============================================================================
+
+// Escape pasted text before it becomes part of the editable page.
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Save browser color values as stable hex codes inside the resource Markdown.
+export function normalizeEditorColor(value: string): string {
+  const hex = value.match(/^#[0-9a-f]{6}$/i);
+
+  if (hex) return hex[0].toUpperCase();
+
+  const rgb = value.match(
+    /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i,
+  );
+
+  if (!rgb) return "";
+
+  return (
+    "#" +
+    rgb.slice(1, 4).map((part) =>
+      Math.min(255, Number(part)).toString(16).padStart(2, "0"),
+    ).join("")
+  ).toUpperCase();
+}
+
+// Convert common Markdown marks into HTML the writing page can edit.
+export function inlineMarkdownToHtml(value: string): string {
+  let html = escapeHtml(value);
+
+  html = html.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  // Restore nested color and highlight spans one safe layer at a time.
+  for (let pass = 0; pass < 8; pass += 1) {
+    const restoredHtml = html.replace(
+      /&lt;span style=&quot;(color|background-color):\s*(#[0-9a-f]{6})&quot;&gt;([\s\S]*?)&lt;\/span&gt;/gi,
+      (_match, property: string, color: string, text: string) =>
+        '<span style="' + property + ":" + color + '">' + text + "</span>",
+    );
+
+    if (restoredHtml === html) break;
+    html = restoredHtml;
+  }
+  html = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g,
+    '<a href="$2">$1</a>',
+  );
+
+  return html;
+}
+
+// Turn Markdown into editable blocks when a writer pastes or imports it.
+export function markdownToEditorHtml(markdown: string): string {
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: string[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index];
+
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("```")) {
+      const language = escapeHtml(line.slice(3).trim());
+      const code: string[] = [];
+      index += 1;
+
+      while (index < lines.length && !lines[index].startsWith("```")) {
+        code.push(lines[index]);
+        index += 1;
+      }
+
+      blocks.push(
+        '<pre data-language="' + language + '"><code>' +
+          escapeHtml(code.join("\n")) +
+          "</code></pre>",
+      );
+      index += 1;
+      continue;
+    }
+
+    const image = line.match(
+      /^!\[([^\]]*)\]\(([^)]+)\)(?:\{width=(\d{1,3})%\})?$/,
+    );
+
+    if (image && isSafeImageSource(image[2])) {
+      const width = Math.min(100, Math.max(20, Number(image[3] || 100)));
+      blocks.push(
+        '<figure draggable="true" data-image-block="true" style="width:' +
+          width +
+          '%"><img src="' +
+          escapeHtml(image[2]) +
+          '" alt="' +
+          escapeHtml(image[1]) +
+          '" /><figcaption contenteditable="true">' +
+          escapeHtml(image[1]) +
+          "</figcaption></figure>",
+      );
+      index += 1;
+      continue;
+    }
+
+    if (
+      line.startsWith("|") &&
+      index + 1 < lines.length &&
+      /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])
+    ) {
+      const tableLines = [line];
+      index += 2;
+
+      while (index < lines.length && lines[index].startsWith("|")) {
+        tableLines.push(lines[index]);
+        index += 1;
+      }
+
+      const rows = tableLines.map((row) =>
+        row.split("|").slice(1, -1).map((cell) => cell.trim()),
+      );
+      const header = (rows[0] || []).map(
+        (cell) => "<th>" + inlineMarkdownToHtml(cell) + "</th>",
+      ).join("");
+      const body = rows.slice(1).map((row) =>
+        "<tr>" + row.map(
+          (cell) => "<td>" + inlineMarkdownToHtml(cell) + "</td>",
+        ).join("") + "</tr>",
+      ).join("");
+
+      blocks.push(
+        "<table><thead><tr>" + header +
+          "</tr></thead><tbody>" + body + "</tbody></table>",
+      );
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+
+    if (heading) {
+      const level = heading[1].length;
+      blocks.push(
+        "<h" + level + ">" +
+          inlineMarkdownToHtml(heading[2]) +
+          "</h" + level + ">",
+      );
+      index += 1;
+      continue;
+    }
+
+    if (/^\s*([-*_])\1\1+\s*$/.test(line)) {
+      blocks.push("<hr />");
+      index += 1;
+      continue;
+    }
+
+    if (line.startsWith("> ")) {
+      const quoteLines: string[] = [];
+
+      while (index < lines.length && lines[index].startsWith("> ")) {
+        quoteLines.push(
+          "<p>" + inlineMarkdownToHtml(lines[index].slice(2)) + "</p>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<blockquote>" + quoteLines.join("") + "</blockquote>");
+      continue;
+    }
+
+    if (/^\s*[-*+]\s+/.test(line)) {
+      const items: string[] = [];
+
+      while (index < lines.length && /^\s*[-*+]\s+/.test(lines[index])) {
+        items.push(
+          "<li>" +
+            inlineMarkdownToHtml(lines[index].replace(/^\s*[-*+]\s+/, "")) +
+            "</li>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<ul>" + items.join("") + "</ul>");
+      continue;
+    }
+
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+
+      while (index < lines.length && /^\s*\d+\.\s+/.test(lines[index])) {
+        items.push(
+          "<li>" +
+            inlineMarkdownToHtml(lines[index].replace(/^\s*\d+\.\s+/, "")) +
+            "</li>",
+        );
+        index += 1;
+      }
+
+      blocks.push("<ol>" + items.join("") + "</ol>");
+      continue;
+    }
+
+    const paragraph: string[] = [inlineMarkdownToHtml(line)];
+    index += 1;
+
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !/^(#{1,3})\s+/.test(lines[index]) &&
+      !lines[index].startsWith("> ") &&
+      !lines[index].startsWith("```") &&
+      !/^\s*[-*+]\s+/.test(lines[index]) &&
+      !/^\s*\d+\.\s+/.test(lines[index])
+    ) {
+      paragraph.push(inlineMarkdownToHtml(lines[index]));
+      index += 1;
+    }
+
+    blocks.push("<p>" + paragraph.join("<br />") + "</p>");
+  }
+
+  return blocks.join("") || "<p></p>";
+}
+
+// Turn edited HTML back into Markdown so older resources stay compatible.
+export function htmlToMarkdown(html: string): string {
+  const root = document.createElement("div");
+  root.innerHTML = html;
+
+  function inline(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) return node.textContent || "";
+    if (!(node instanceof HTMLElement)) return "";
+
+    const content = Array.from(node.childNodes).map(inline).join("");
+
+    if (node.tagName === "STRONG" || node.tagName === "B") {
+      return "**" + content + "**";
+    }
+    if (node.tagName === "EM" || node.tagName === "I") {
+      return "*" + content + "*";
+    }
+    if (node.tagName === "IMG") {
+      const image = node as HTMLImageElement;
+      return "![" + (image.alt || "") + "](" + image.src + ")";
+    }
+    if (node.tagName === "U") return "<u>" + content + "</u>";
+    if (node.tagName === "SPAN") {
+      const color = normalizeEditorColor(node.style.color);
+      const highlight = normalizeEditorColor(node.style.backgroundColor);
+      let styledContent = content;
+
+      if (/^#[0-9a-f]{6}$/i.test(color)) {
+        styledContent =
+          '<span style="color:' + color.toUpperCase() + '">' +
+          styledContent + "</span>";
+      }
+
+      if (/^#[0-9a-f]{6}$/i.test(highlight)) {
+        styledContent =
+          '<span style="background-color:' + highlight.toUpperCase() + '">' +
+          styledContent + "</span>";
+      }
+
+      return styledContent;
+    }
+    if (node.tagName === "FONT") {
+      const color = normalizeEditorColor(node.getAttribute("color") || "");
+      return color
+        ? '<span style="color:' + color + '">' + content + "</span>"
+        : content;
+    }
+    if (node.tagName === "CODE") return "`" + content + "`";
+    if (node.tagName === "BR") return "\n";
+
+    if (node.tagName === "A") {
+      const href = node.getAttribute("href") || "";
+      return /^https?:\/\//i.test(href)
+        ? "[" + content + "](" + href + ")"
+        : content;
+    }
+
+    return content;
+  }
+
+  function block(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent || "").trim();
+    }
+    if (!(node instanceof HTMLElement)) return "";
+
+    const tag = node.tagName.toLowerCase();
+
+    if (tag === "figure" || tag === "img") {
+      const image = tag === "img"
+        ? node as HTMLImageElement
+        : node.querySelector("img");
+
+      if (!image) return "";
+
+      const source = image.getAttribute("src") || "";
+      const alt = image.getAttribute("alt") || "";
+      const figure = tag === "figure" ? node : image.parentElement;
+      const parentWidth =
+        figure?.parentElement?.getBoundingClientRect().width || 0;
+      const pixelWidth =
+        figure instanceof HTMLElement ? figure.offsetWidth : 0;
+      const widthStyle =
+        figure instanceof HTMLElement ? figure.style.width : "";
+      const width = widthStyle.endsWith("%")
+        ? Math.round(Number.parseFloat(widthStyle))
+        : parentWidth && pixelWidth
+          ? Math.round((pixelWidth / parentWidth) * 100)
+          : 100;
+      const safeWidth = Math.min(100, Math.max(20, width));
+      const caption = tag === "figure"
+        ? node.querySelector("figcaption")?.textContent?.trim()
+        : "";
+
+      return (
+        "![" + (caption || alt) + "](" + source + ")" +
+        (safeWidth < 100 ? "{width=" + safeWidth + "%}" : "")
+      );
+    }
+
+    if (tag === "pre") {
+      const code = node.querySelector("code");
+      const languageClass = code?.className.match(
+        /language-([a-z0-9_+-]+)/i,
+      )?.[1];
+      const language =
+        node.getAttribute("data-language") ||
+        code?.getAttribute("data-language") ||
+        languageClass ||
+        "";
+      const content = (code?.textContent || node.textContent || "")
+        .replace(/\n+$/, "");
+      const fence = String.fromCharCode(96).repeat(3);
+
+      return fence + language + "\n" + content + "\n" + fence;
+    }
+
+    if (/^h[1-3]$/.test(tag)) {
+      return "#".repeat(Number(tag.slice(1))) + " " + inline(node);
+    }
+
+    if (tag === "blockquote") {
+      return Array.from(node.children)
+        .map((child) => inline(child))
+        .join("\n")
+        .split("\n")
+        .map((line) => "> " + line)
+        .join("\n");
+    }
+
+    if (tag === "ul" || tag === "ol") {
+      return Array.from(node.children)
+        .filter((child) => child.tagName === "LI")
+        .map((child, index) => {
+          const marker = tag === "ol" ? index + 1 + ". " : "- ";
+          return marker + inline(child);
+        })
+        .join("\n");
+    }
+
+    if (tag === "hr") return "---";
+
+    if (tag === "table") {
+      const rows = Array.from(node.querySelectorAll("tr")).map((row) =>
+        Array.from(row.children).map((cell) => cell.textContent || ""),
+      );
+
+      if (!rows.length) return "";
+
+      const header = "| " + rows[0].join(" | ") + " |";
+      const divider = "| " + rows[0].map(() => "---").join(" | ") + " |";
+      const body = rows.slice(1).map(
+        (row) => "| " + row.join(" | ") + " |",
+      );
+
+      return [header, divider, ...body].join("\n");
+    }
+
+    if (tag === "p") return inline(node);
+    if (tag === "div") {
+      return Array.from(node.childNodes).map(block).filter(Boolean).join("\n");
+    }
+
+    return inline(node);
+  }
+
+  return Array.from(root.childNodes)
+    .map(block)
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
+}
+
+// Recognize Markdown so pasted content becomes real headings and lists.
+export function looksLikeMarkdown(value: string): boolean {
+  const hasMarkdownBlock =
+    /(^#{1,3}\s|^>\s|^[-*+]\s|^\d+\.\s|\x60{3}|^---$|!\[)/m.test(value);
+  const hasTableRow = /^\s*\|.+\|\s*$/m.test(value);
+
+  return hasMarkdownBlock || hasTableRow;
+}
+
+// Recognize direct image links, including common Google image hosts.
+export function looksLikeImageUrl(value: string): boolean {
+  return (
+    /^https?:\/\//i.test(value) &&
+    (
+      /\.(png|jpe?g|gif|webp|avif|svg)(\?.*)?$/i.test(value) ||
+      /\.(googleusercontent|gstatic)\.com\//i.test(value)
+    )
+  );
+}
+
+// Accept safe web images and compressed images saved inside a resource.
+export function isSafeImageSource(value: string): boolean {
+  const isWebImage = /^https?:\/\//i.test(value);
+  const isSmallEmbeddedImage =
+    value.length <= IMAGE_LIMIT_BYTES * 2 &&
+    /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(value);
+
+  return isWebImage || isSmallEmbeddedImage;
+}
+
+// Keep copied formatting while stripping scripts and unsafe pasted attributes.
+export function sanitizePastedHtml(value: string): string {
+  const parsed = new DOMParser().parseFromString(value, "text/html");
+  const allowedTags = new Set([
+    "a", "b", "blockquote", "br", "code", "div", "em", "figcaption",
+    "figure", "h1", "h2", "h3", "hr", "i", "img", "li", "ol", "p",
+    "pre", "strong", "table", "tbody", "td", "th", "thead", "tr",
+    "span", "u", "ul",
+  ]);
+  const blockedTags = new Set([
+    "iframe", "object", "embed", "script", "style", "svg", "math",
+    "template",
+  ]);
+
+  function cleanNode(node: Node): Node[] {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return [parsed.createTextNode(node.textContent || "")];
+    }
+
+    if (!(node instanceof HTMLElement)) return [];
+
+    const tag = node.tagName.toLowerCase();
+
+    if (blockedTags.has(tag)) return [];
+
+    if (!allowedTags.has(tag)) {
+      return Array.from(node.childNodes).flatMap(cleanNode);
+    }
+
+    const clean = parsed.createElement(tag);
+
+    if (tag === "a") {
+      const href = node.getAttribute("href") || "";
+
+      if (/^https?:\/\//i.test(href)) clean.setAttribute("href", href);
+    }
+
+    if (tag === "span") {
+      const color = normalizeEditorColor(node.style.color);
+      const highlight = normalizeEditorColor(node.style.backgroundColor);
+
+      if (color) clean.style.color = color;
+      if (highlight) clean.style.backgroundColor = highlight;
+    }
+
+    if (tag === "img") {
+      const source = node.getAttribute("src") || "";
+
+      if (!isSafeImageSource(source)) return [];
+
+      clean.setAttribute("src", source);
+      clean.setAttribute("alt", node.getAttribute("alt") || "");
+
+      // Give copied images the same resize and move controls as added images.
+      if (node.parentElement?.tagName.toLowerCase() !== "figure") {
+        const figure = parsed.createElement("figure");
+        figure.setAttribute("draggable", "true");
+        figure.setAttribute("data-image-block", "true");
+        figure.style.width = "100%";
+        figure.appendChild(clean);
+
+        const alt = node.getAttribute("alt") || "";
+
+        if (alt) {
+          const caption = parsed.createElement("figcaption");
+          caption.setAttribute("contenteditable", "true");
+          caption.textContent = alt;
+          figure.appendChild(caption);
+        }
+
+        return [figure];
+      }
+    }
+
+    if (tag === "figure") {
+      clean.setAttribute("draggable", "true");
+      clean.setAttribute("data-image-block", "true");
+      const width = node.style.width.match(/^(\d{1,3})%$/);
+
+      if (width) {
+        clean.style.width = Math.min(
+          100,
+          Math.max(20, Number(width[1])),
+        ) + "%";
+      }
+    }
+
+    if (tag === "figcaption") {
+      clean.setAttribute("contenteditable", "true");
+    }
+
+    if (tag === "pre") {
+      const code = node.querySelector("code");
+      const language = (
+        node.getAttribute("data-language") ||
+        code?.className.match(/language-([a-z0-9_+-]+)/i)?.[1] ||
+        ""
+      ).trim();
+
+      if (/^[a-z0-9_+-]{1,30}$/i.test(language)) {
+        clean.setAttribute("data-language", language);
+      }
+    }
+
+    if (tag === "code") {
+      const language = node.className.match(
+        /language-([a-z0-9_+-]+)/i,
+      )?.[1];
+
+      if (language) clean.className = "language-" + language;
+    }
+
+    Array.from(node.childNodes).forEach((child) => {
+      cleanNode(child).forEach((safeChild) => clean.appendChild(safeChild));
+    });
+
+    return [clean];
+  }
+
+  return Array.from(parsed.body.childNodes)
+    .flatMap(cleanNode)
+    .map((node) => {
+      if (node instanceof HTMLElement) return node.outerHTML;
+      const wrapper = parsed.createElement("div");
+      wrapper.appendChild(node);
+      return wrapper.innerHTML;
+    })
+    .join("");
+}
+
+// Recognize source code when the clipboard has no code-block markup.
+export function looksLikeCode(value: string): boolean {
+  const lines = value.split("\n").filter((line) => line.trim());
+  const codeStarts = [
+    /(^|\n)\s*(import |export |const |let |var )/i,
+    /(^|\n)\s*(function |return |class |def |async |await )/i,
+    /(^|\n)\s*(interface |type |enum |namespace |package |using )/i,
+    /(^|\n)\s*(SELECT |CREATE TABLE|#include|fn |func )/i,
+    /(^|\n)\s*(public |private |protected |from |print\()/i,
+  ];
+  const hasCodeStart = codeStarts.some((pattern) => pattern.test(value));
+
+  return lines.length >= 2 && hasCodeStart && /[{};()]|=>/.test(value);
+}
+
+// Compress dropped images so they fit inside a resource record.
+export async function prepareImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 1600 / bitmap.width, 1200 / bitmap.height);
+
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This image could not be prepared.");
+
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let quality = 0.82;
+  let blob: Blob | null = null;
+
+  while (quality >= 0.42) {
+    blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", quality),
+    );
+    if (blob && blob.size <= IMAGE_LIMIT_BYTES) break;
+    quality -= 0.1;
+  }
+
+  if (!blob || blob.size > IMAGE_LIMIT_BYTES) {
+    throw new Error("This image is too large. Try a smaller image.");
+  }
+
+  return await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("This image could not be read."));
+    reader.readAsDataURL(blob as Blob);
+  });
+}
