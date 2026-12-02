@@ -50,13 +50,26 @@ export function getResourceHeadings(body: string): ResourceHeading[] {
 // Render safe inline Markdown without allowing pasted HTML to run.
 function renderInlineText(value: string): ReactNode[] {
   const parts = value.split(
-    /(\x60[^\x60]+\x60|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
+    /(!\[[^\]]*\]\([^)]+\)|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g,
   );
 
   return parts.map((part, index) => {
+    const image = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+
+    if (image) {
+      return (
+        <img
+          key={index}
+          src={image[2]}
+          alt={image[1]}
+          className="mx-1 inline-block max-h-80 max-w-full rounded-lg align-middle"
+        />
+      );
+    }
+
     const link = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
 
-    const image = part.match(/^!\\[([^\\]]*)\\]\\(([^)]+)\\)$/);\n\n    if (image) {\n      return (\n        <img\n          key={index}\n          src={image[2]}\n          alt={image[1]}\n          className="mx-1 inline-block max-h-80 max-w-full rounded-lg align-middle"\n        />\n      );\n    }\n\n    if (link) {
+    if (link) {
       const safeUrl = /^https?:\/\//i.test(link[2]);
 
       return safeUrl ? (
@@ -74,7 +87,7 @@ function renderInlineText(value: string): ReactNode[] {
       );
     }
 
-    if (part.startsWith("`") && part.endsWith("`")) {
+    if (part.startsWith("\x60") && part.endsWith("\x60")) {
       return (
         <code
           key={index}
