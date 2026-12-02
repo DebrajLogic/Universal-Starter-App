@@ -605,6 +605,7 @@ export function ResourceBodyEditor({
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(range);
+    savedRangeRef.current = range.cloneRange();
   }
 
   // Handle image files and image links dropped into the writing page.
