@@ -53,6 +53,28 @@ export function escapeHtml(value: string): string {
     .replace(/"/g, "&quot;");
 }
 
+// Choose black or white text based on the highlight's strongest contrast.
+export function getReadableTextColor(background: string): string {
+  const match = background.match(/^#([0-9a-f]{6})$/i);
+  if (!match) return "#111827";
+
+  const channels = [0, 2, 4].map((index) =>
+    Number.parseInt(match[1].slice(index, index + 2), 16) / 255,
+  );
+  const linear = channels.map((channel) =>
+    channel <= 0.04045
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  const luminance =
+    0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+
+  const whiteContrast = 1.05 / (luminance + 0.05);
+  const blackContrast = (luminance + 0.05) / 0.05;
+
+  return blackContrast >= whiteContrast ? "#111827" : "#FFFFFF";
+}
+
 // Save browser color values as stable hex codes inside the resource Markdown.
 export function normalizeEditorColor(value: string): string {
   const hex = value.match(/^#[0-9a-f]{6}$/i);
