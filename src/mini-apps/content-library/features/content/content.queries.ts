@@ -4,7 +4,10 @@ import "server-only";
 // CONTENT QUERIES (Load clean resource data for each page)
 // =============================================================================
 import { db } from "@/MainApp/server";
-import { ResourceSchema, type LibraryResource } from "../../shared/types/content.types";
+import {
+  ResourceSchema,
+  type LibraryResource,
+} from "../../shared/types/content.types";
 
 // Skip old or damaged rows instead of letting one bad record break the library.
 function normalizeResources(rows: unknown[]): LibraryResource[] {
