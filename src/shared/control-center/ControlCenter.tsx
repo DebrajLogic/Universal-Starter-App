@@ -548,10 +548,13 @@ export function ControlCenter() {
     const isEnabled = availableDatabases.includes(provider.id);
     const connectionPassed = statuses['db:' + provider.id]?.state === 'connected';
 
-    if (!isManaged) return { label: 'Offline', tone: 'muted' as const, rank: 2 };
-    if (isEnabled) return { label: 'Online', tone: 'success' as const, rank: 0 };
-    if (connectionPassed) return { label: 'Available', tone: 'info' as const, rank: 1 };
-    return { label: 'Offline', tone: 'muted' as const, rank: 2 };
+    if (!isManaged || !connectionPassed) {
+      return { label: 'Offline', tone: 'muted' as const, rank: 2 };
+    }
+    if (isEnabled) {
+      return { label: 'Online', tone: 'success' as const, rank: 0 };
+    }
+    return { label: 'Available', tone: 'info' as const, rank: 1 };
   };
 
   const renderProviders = (kind: 'db' | 'auth', providers: ProviderDefinition[]) => {
