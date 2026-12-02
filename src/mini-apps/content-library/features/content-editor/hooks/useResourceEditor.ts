@@ -99,7 +99,7 @@ export function useResourceEditor({
     setValues((current) => ({ ...current, [key]: value }));
   }
 
-  // Prepare the cover before placing it in the local form state.
+  // Prepare the small card thumbnail without changing the full-width cover.
   async function uploadThumbnail(file?: File) {
     if (!file) return;
 

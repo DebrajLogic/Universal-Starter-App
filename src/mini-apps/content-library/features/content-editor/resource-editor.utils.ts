@@ -63,7 +63,7 @@ export function restoreEditorValues(savedDraft: string): EditorValues | null {
   };
 }
 
-// Compress uploaded artwork so a cover looks sharp without slowing down cards.
+// Compress uploaded artwork before it enters either editor image field.
 export async function prepareResourceThumbnail(file: File): Promise<string> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Choose an image file for the resource thumbnail.");

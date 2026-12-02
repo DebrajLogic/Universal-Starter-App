@@ -217,9 +217,9 @@ export function ResourceDetailView({
       {/* ========================================================================= */}
       <article className="mt-6 overflow-hidden rounded-3xl border border-color_3 bg-color_2">
         <div className="relative flex min-h-52 items-end overflow-hidden bg-gradient-to-br from-indigo-500/25 via-violet-500/10 to-color_3 p-7 sm:min-h-72 sm:p-10">
-          {(resource.coverImage || resource.thumbnail) && (
+          {resource.coverImage && (
             <img
-              src={resource.coverImage || resource.thumbnail}
+              src={resource.coverImage}
               alt=""
               className="absolute inset-0 h-full w-full object-cover"
             />
