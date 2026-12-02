@@ -7,10 +7,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Check, Eye, Save, Send, Settings2 } from "lucide-react";
-import type { LibraryResource, ResourceType } from "../../../../features/content/content.types";
-import { createResource, updateResource } from "../../../../features/content/content.actions";
+import type { LibraryResource, ResourceType } from "../../content/content.types";
+import { createResource, updateResource } from "../../content/content.actions";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
-import { ResourceMarkdown } from "../../../../shared/components/ResourceMarkdown";
+import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
 
 type CategoryOption = { id: string; name: string };
 type ResourceRevision = {
@@ -54,15 +54,17 @@ const emptyValues: EditorValues = {
 // EDITOR VIEW (Put writing first and keep publishing details out of the way)
 // =============================================================================
 
+export type ResourceEditorProps = {
+  resource?: LibraryResource;
+  categories: CategoryOption[];
+  revisions?: ResourceRevision[];
+};
+
 export function ResourceEditor({
   resource,
   categories,
   revisions = [],
-}: {
-  resource?: LibraryResource;
-  categories: CategoryOption[];
-  revisions?: ResourceRevision[];
-}) {
+}: ResourceEditorProps) {
   const router = useRouter();
 
   // Load the selected resource or start with a clean writing page.
@@ -185,7 +187,7 @@ export function ResourceEditor({
 
   return (
     <div
-      data-inspector-name="INDEX-ADMIN-CONTINUOUS-RESOURCE-STUDIO"
+      data-inspector-name="INDEX-FEATURE-RESOURCE-EDITOR"
       data-component="ResourceEditor"
       className="mx-auto max-w-5xl"
     >

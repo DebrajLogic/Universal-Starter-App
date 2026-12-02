@@ -12,7 +12,7 @@ import { MyLibraryView } from "./views/user/my-library/MyLibraryView";
 import { CollectionsView } from "./views/user/collections/CollectionsView";
 import { AdminDashboardView } from "./views/admin/overview/AdminDashboardView";
 import { ContentManagerView } from "./views/admin/resources/ContentManagerView";
-import { ResourceEditor } from "./views/admin/resources/editor/ResourceEditor";
+import { ResourceEditorView } from "./views/admin/resources/editor/ResourceEditorView";
 import { CategoryManagerView } from "./views/admin/categories/CategoryManagerView";
 import { ReviewManagerView } from "./views/admin/reviews/ReviewManagerView";
 import {
@@ -258,7 +258,7 @@ export default async function ContentLibraryApp({
             categoryCount={categories.length}
           />
         ) : route === "admin/content/new" || isEditRoute ? (
-          <ResourceEditor
+          <ResourceEditorView
             resource={isEditRoute
               ? resources.find((item) => item.id === slug[2])
               : undefined}

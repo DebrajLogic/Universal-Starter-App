@@ -1004,7 +1004,7 @@ export function ResourceBodyEditor({
 
   return (
     <section
-      data-inspector-name="INDEX-ADMIN-CONTINUOUS-WRITING-CANVAS"
+      data-inspector-name="INDEX-FEATURE-RESOURCE-BODY-EDITOR"
       data-component="ResourceBodyEditor"
       className="overflow-hidden rounded-2xl border border-color_3 bg-color_1"
     >
