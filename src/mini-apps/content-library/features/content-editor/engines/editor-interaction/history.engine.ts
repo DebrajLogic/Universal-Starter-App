@@ -17,7 +17,9 @@ export function createEditorHistorySnapshot(
   if (!editor) return { html: "", anchor: null, focus: null };
 
   const isCodeMirrorSelection = (node: Node | null | undefined) => {
-    const element = node instanceof Element ? node : node?.parentElement;
+    const element = typeof Element !== "undefined" && node instanceof Element
+      ? node
+      : node?.parentElement;
 
     return Boolean(element?.closest(".cm-editor"));
   };
