@@ -1,73 +1,65 @@
 // ============================================================================
 // WB-ASCII-TREE
-// Turns real connections and container membership into one readable tree.
-// Root branches and folder parents combine into one readable project tree.
+// Shows each block once, using folder ownership rather than connection wires.
+// A wire describes a relationship; it does not create another folder parent.
 // ============================================================================
-import type { Edge } from "@xyflow/react";
+
 import type {
   WhiteboardFlowNode,
   WhiteboardNodeData,
-  WhiteboardSpineData,
 } from "../../../node-system/node.types";
 
-function getNodeTitle(node: WhiteboardFlowNode): string {
-  if (node.type === "spine") {
-    return (node.data as WhiteboardSpineData).title;
-  }
-
-  return (node.data as WhiteboardNodeData).title;
+function getNodeData(node: WhiteboardFlowNode): WhiteboardNodeData | null {
+  return node.type === "whiteboard" ? node.data : null;
 }
 
-export function buildAsciiTree(
-  nodes: WhiteboardFlowNode[],
-  edges: Edge[],
-): string {
-  const visibleNodes = nodes.filter((node) => node.type !== "spine");
-  if (visibleNodes.length === 0) return "BOARD\n└── (empty)";
+function getNodeTitle(node: WhiteboardFlowNode): string {
+  return getNodeData(node)?.title ?? "";
+}
 
-  const nodesById = new Map<string, WhiteboardFlowNode>(
-    visibleNodes.map((node) => [node.id, node] as const),
-  );
-  const outgoing = new Map<string, Array<{ node: WhiteboardFlowNode; label: string }>>();
-  const incoming = new Set<string>();
+function getParentId(node: WhiteboardFlowNode): string | undefined {
+  const data = getNodeData(node);
+  return node.parentId ?? data?.treeParentId;
+}
 
-  const addChild = (parentId: string, childId: string, label = "") => {
-    const parentExists = nodesById.has(parentId);
-    const child = nodesById.get(childId);
-    if (!parentExists || !child) return;
+function sortByCanvasPosition(
+  first: WhiteboardFlowNode,
+  second: WhiteboardFlowNode,
+): number {
+  return first.position.y - second.position.y
+    || first.position.x - second.position.x
+    || getNodeTitle(first).localeCompare(getNodeTitle(second));
+}
 
-    const current = outgoing.get(parentId) ?? [];
-    if (!current.some((item) => item.node.id === childId)) {
-      current.push({ node: child, label });
-      outgoing.set(parentId, current);
-    }
-    incoming.add(childId);
-  };
+/** SA-WB-STRUCTURE-TREE — prints the real folder tree without repeating wired nodes. */
+export function buildAsciiTree(nodes: WhiteboardFlowNode[]): string {
+  const visibleNodes = nodes.filter((node) => {
+    const data = getNodeData(node);
+    return node.type !== "spine" && data?.kind !== "ring";
+  });
 
-  // Root-line branches appear under the application root; custom wires keep their own links.
-  edges.forEach((edge) => {
-    const isRootBranch = (edge.data as { starterAttachment?: boolean } | undefined)
-      ?.starterAttachment;
-    if (isRootBranch) {
-      const child = nodesById.get(edge.target);
-      const childData = child?.type === "whiteboard" ? child.data : undefined;
-      if (!childData?.treeParentId || childData.treeParentId === "application-root") {
-        addChild("application-root", edge.target);
-      }
+  if (visibleNodes.length === 0) return "BOARD\\n└── (empty)";
+
+  const nodesById = new Map(visibleNodes.map((node) => [node.id, node]));
+  const childrenByParent = new Map<string, WhiteboardFlowNode[]>();
+  const topLevel: WhiteboardFlowNode[] = [];
+
+  visibleNodes.forEach((node) => {
+    const parentId = getParentId(node);
+    if (!parentId || parentId === node.id || !nodesById.has(parentId)) {
+      topLevel.push(node);
       return;
     }
 
-    addChild(edge.source, edge.target,
-      typeof edge.label === "string" ? edge.label : "");
+    const children = childrenByParent.get(parentId) ?? [];
+    children.push(node);
+    childrenByParent.set(parentId, children);
   });
 
-  // Containers and starter blocks create tree structure without adding visible wires.
-  visibleNodes.forEach((node) => {
-    const data = node.data as WhiteboardNodeData;
-    const parentId = node.parentId ?? data.treeParentId;
-    if (parentId) addChild(parentId, node.id);
-  });
+  childrenByParent.forEach((children) => children.sort(sortByCanvasPosition));
+  topLevel.sort(sortByCanvasPosition);
 
+  const root = topLevel.find((node) => getNodeData(node)?.kind === "root");
   const visited = new Set<string>();
   const lines = ["BOARD"];
 
@@ -75,40 +67,46 @@ export function buildAsciiTree(
     node: WhiteboardFlowNode,
     prefix: string,
     isLast: boolean,
-    wireLabel = "",
   ) => {
-    const connector = isLast ? "└── " : "├── ";
-    const label = wireLabel ? " [" + wireLabel + "]" : "";
-    lines.push(prefix + connector + getNodeTitle(node) + label);
+    if (visited.has(node.id)) return;
+
+    lines.push(prefix + (isLast ? "└── " : "├── ") + getNodeTitle(node));
     visited.add(node.id);
 
-    const children = outgoing.get(node.id) ?? [];
+    const children = childrenByParent.get(node.id) ?? [];
     children.forEach((child, index) => {
-      const isChildLast = index === children.length - 1;
       const childPrefix = prefix + (isLast ? "    " : "│   ");
-
-      if (visited.has(child.node.id)) {
-        const branch = isChildLast ? "└── " : "├── ";
-        lines.push(childPrefix + branch + "↳ " + getNodeTitle(child.node));
-        return;
-      }
-
-      visit(child.node, childPrefix, isChildLast, child.label);
+      visit(child, childPrefix, index === children.length - 1);
     });
   };
 
-  const roots = visibleNodes.filter((node) => !incoming.has(node.id));
-  roots.forEach((root, index) => {
-    visit(root, "", index === roots.length - 1);
-  });
+  if (root) {
+    visit(root, "", true);
 
-  const unlinked = visibleNodes.filter((node) => !visited.has(node.id));
-  if (unlinked.length > 0) {
-    lines.push("UNLINKED");
-    unlinked.forEach((node, index) => {
-      if (!visited.has(node.id)) visit(node, "", index === unlinked.length - 1);
+    const unlinked = topLevel.filter((node) => node.id !== root.id);
+    if (unlinked.length > 0) {
+      lines.push("UNLINKED");
+      unlinked.forEach((node, index) => {
+        visit(node, "", index === unlinked.length - 1);
+      });
+    }
+  } else {
+    topLevel.forEach((node, index) => {
+      visit(node, "", index === topLevel.length - 1);
     });
   }
 
-  return lines.join("\n");
+  // A broken parent link or a saved cycle must not hide a block from the preview.
+  const hiddenNodes = visibleNodes
+    .filter((node) => !visited.has(node.id))
+    .sort(sortByCanvasPosition);
+
+  if (hiddenNodes.length > 0) {
+    lines.push("UNLINKED");
+    hiddenNodes.forEach((node, index) => {
+      visit(node, "", index === hiddenNodes.length - 1);
+    });
+  }
+
+  return lines.join("\\n");
 }
