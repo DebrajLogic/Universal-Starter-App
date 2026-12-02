@@ -61,6 +61,17 @@ import type {
   ToolbarPosition,
 } from "../resource-body-editor.types";
 
+type EditorSelectionPoint = {
+  path: number[];
+  offset: number;
+};
+
+type EditorHistorySnapshot = {
+  html: string;
+  anchor: EditorSelectionPoint | null;
+  focus: EditorSelectionPoint | null;
+};
+
 // =============================================================================
 // EDITOR UI (Keep writing, formatting, and importing on one page)
 // =============================================================================
@@ -141,8 +152,8 @@ export function ResourceBodyEditor({
   const savedRangeRef = useRef<Range | null>(null);
 
   // Keep a private undo trail so keyboard shortcuts never trigger browser actions.
-  const undoHistoryRef = useRef<string[]>([]);
-  const redoHistoryRef = useRef<string[]>([]);
+  const undoHistoryRef = useRef<EditorHistorySnapshot[]>([]);
+  const redoHistoryRef = useRef<EditorHistorySnapshot[]>([]);
   const lastHistoryInputAtRef = useRef(0);
 
   // Track an image while the writer moves it to another place.
@@ -178,7 +189,7 @@ export function ResourceBodyEditor({
       hasInitializedRef.current = true;
 
       // Start a fresh undo trail only when saved content enters from outside.
-      undoHistoryRef.current = [editor.innerHTML];
+      undoHistoryRef.current = [captureHistorySnapshot()];
       redoHistoryRef.current = [];
     }
   }, [value]);
@@ -283,53 +294,142 @@ export function ResourceBodyEditor({
     selection?.addRange(range);
   }
 
+  // Remember the exact DOM point, not just the text, under the cursor.
+  function captureSelectionPoint(
+    root: HTMLElement,
+    node: Node,
+    offset: number,
+  ): EditorSelectionPoint | null {
+    const path: number[] = [];
+    let current: Node | null = node;
+
+    while (current && current !== root) {
+      const parent: Node | null = current.parentNode;
+      if (!parent) return null;
+      path.unshift(Array.prototype.indexOf.call(parent.childNodes, current));
+      current = parent;
+    }
+
+    return current === root ? { path, offset } : null;
+  }
+
+  // Save the content and both ends of a selection as one undo step.
+  function captureHistorySnapshot(): EditorHistorySnapshot {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor) return { html: "", anchor: null, focus: null };
+
+    const hasEditorSelection = Boolean(
+      selection?.anchorNode &&
+      selection.focusNode &&
+      editor.contains(selection.anchorNode) &&
+      editor.contains(selection.focusNode),
+    );
+
+    return {
+      html: editor.innerHTML,
+      anchor: hasEditorSelection
+        ? captureSelectionPoint(editor, selection!.anchorNode!, selection!.anchorOffset)
+        : null,
+      focus: hasEditorSelection
+        ? captureSelectionPoint(editor, selection!.focusNode!, selection!.focusOffset)
+        : null,
+    };
+  }
+
+  // Find the saved cursor node after the editor restores its previous HTML.
+  function findNodeAtPath(root: HTMLElement, path: number[]): Node | null {
+    return path.reduce<Node | null>(
+      (current, index) => current?.childNodes[index] || null,
+      root,
+    );
+  }
+
+  // Restore the saved cursor or highlighted range after Undo and Redo.
+  function restoreHistorySelection(snapshot: EditorHistorySnapshot) {
+    const editor = editorRef.current;
+    if (!editor || !snapshot.anchor || !snapshot.focus) {
+      savedRangeRef.current = null;
+      return;
+    }
+
+    const anchorNode = findNodeAtPath(editor, snapshot.anchor.path);
+    const focusNode = findNodeAtPath(editor, snapshot.focus.path);
+    if (!anchorNode || !focusNode) {
+      savedRangeRef.current = null;
+      return;
+    }
+
+    const safeOffset = (node: Node, offset: number) =>
+      Math.min(
+        offset,
+        node.nodeType === Node.TEXT_NODE
+          ? node.textContent?.length || 0
+          : node.childNodes.length,
+      );
+
+    const selection = window.getSelection();
+    if (!selection) return;
+
+    selection.removeAllRanges();
+    const anchorOffset = safeOffset(anchorNode, snapshot.anchor.offset);
+    const focusOffset = safeOffset(focusNode, snapshot.focus.offset);
+
+    if (selection.setBaseAndExtent) {
+      selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
+    } else {
+      const range = document.createRange();
+      range.setStart(anchorNode, anchorOffset);
+      range.setEnd(focusNode, focusOffset);
+      selection.addRange(range);
+    }
+
+    savedRangeRef.current = selection.rangeCount
+      ? selection.getRangeAt(0).cloneRange()
+      : null;
+  }
+
   // Save the current page as Markdown after each meaningful edit.
   function syncValue(shouldRecordHistory = true) {
     const editor = editorRef.current;
     if (!editor) return;
 
-    // Keep a real editing history so Cmd+Z and Cmd+Shift+Z stay inside this page.
-    if (shouldRecordHistory) {
-      const currentHtml = editor.innerHTML;
-      const history = undoHistoryRef.current;
-
-      if (history[history.length - 1] !== currentHtml) {
-        const now = Date.now();
-        const isSameTypingBurst =
-          history.length > 1 && now - lastHistoryInputAtRef.current < 750;
-
-        // Group fast keystrokes so one undo removes a word or short phrase.
-        undoHistoryRef.current = isSameTypingBurst
-          ? [...history.slice(0, -1), currentHtml]
-          : [...history, currentHtml].slice(-150);
-
-        redoHistoryRef.current = [];
-        lastHistoryInputAtRef.current = now;
-      }
-    }
-
     // Save each image at its real displayed width, not its old inline width.
     editor.querySelectorAll<HTMLElement>(
       'figure[data-image-block="true"]',
     ).forEach((figure) => {
-      const parentWidth =
-        figure.parentElement?.getBoundingClientRect().width || 0;
+      const parentWidth = figure.parentElement?.getBoundingClientRect().width || 0;
       const displayedWidth = figure.getBoundingClientRect().width;
 
       if (parentWidth > 0 && displayedWidth > 0) {
-        const width = Math.min(
-          100,
-          Math.max(20, Math.round((displayedWidth / parentWidth) * 100)),
-        );
+        const width = Math.min(100, Math.max(20, Math.round((displayedWidth / parentWidth) * 100)));
         figure.style.width = width + "%";
       }
     });
 
     const nextValue = htmlToMarkdown(editor.innerHTML);
-
     if (nextValue.length > MAX_BODY_LENGTH) {
       setMessage("This resource is too large. Remove a large image or file.");
       return;
+    }
+
+    // Save the final content and cursor together so Undo returns to this spot.
+    if (shouldRecordHistory) {
+      const snapshot = captureHistorySnapshot();
+      const history = undoHistoryRef.current;
+
+      if (history[history.length - 1]?.html !== snapshot.html) {
+        const now = Date.now();
+        const isSameTypingBurst =
+          history.length > 1 && now - lastHistoryInputAtRef.current < 750;
+
+        undoHistoryRef.current = isSameTypingBurst
+          ? [...history.slice(0, -1), snapshot]
+          : [...history, snapshot].slice(-150);
+
+        redoHistoryRef.current = [];
+        lastHistoryInputAtRef.current = now;
+      }
     }
 
     lastValueRef.current = nextValue;
@@ -396,23 +496,14 @@ export function ResourceBodyEditor({
     }
   }
 
-  // Restore one saved editing step without asking the browser to undo the page.
-  function restoreHistorySnapshot(html: string) {
+  // Restore the saved page and put the cursor back in its old position.
+  function restoreHistorySnapshot(snapshot: EditorHistorySnapshot) {
     const editor = editorRef.current;
     if (!editor) return;
 
-    editor.innerHTML = html;
-    savedRangeRef.current = null;
+    editor.innerHTML = snapshot.html;
     syncValue(false);
-
-    const range = document.createRange();
-    range.selectNodeContents(editor);
-    range.collapse(false);
-
-    const selection = window.getSelection();
-    selection?.removeAllRanges();
-    selection?.addRange(range);
-    savedRangeRef.current = range.cloneRange();
+    restoreHistorySelection(snapshot);
   }
 
   // Undo the last edit inside the writing page, not in the browser.
@@ -421,17 +512,17 @@ export function ResourceBodyEditor({
     if (history.length <= 1) return;
 
     const current = history.pop();
-    if (current !== undefined) redoHistoryRef.current.push(current);
+    if (current) redoHistoryRef.current.push(current);
 
     const previous = history[history.length - 1];
     lastHistoryInputAtRef.current = 0;
-    if (previous !== undefined) restoreHistorySnapshot(previous);
+    if (previous) restoreHistorySnapshot(previous);
   }
 
   // Redo the last step the writer chose to undo.
   function redoEditor() {
     const next = redoHistoryRef.current.pop();
-    if (next === undefined) return;
+    if (!next) return;
 
     undoHistoryRef.current.push(next);
     lastHistoryInputAtRef.current = 0;
@@ -448,7 +539,28 @@ export function ResourceBodyEditor({
     updateToolbarPosition();
   }
 
-  // Wrap highlighted words in inline code, or start an empty code span.
+  // Wrap the selected DOM, not plain text, so bold, links and colors survive.
+  function wrapSelectionInCode(wrapper: HTMLElement) {
+    const editor = editorRef.current;
+    const range = savedRangeRef.current;
+
+    if (!editor || !range || range.collapsed ||
+        !editor.contains(range.commonAncestorContainer)) return false;
+
+    wrapper.appendChild(range.extractContents());
+    range.insertNode(wrapper);
+
+    const nextRange = document.createRange();
+    nextRange.selectNodeContents(wrapper);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+    savedRangeRef.current = nextRange.cloneRange();
+    syncValue();
+    return true;
+  }
+
+  // Keep selected formatting when turning words into inline code.
   function applyInlineCode() {
     restoreSavedSelection();
     const selectedText = savedRangeRef.current?.toString() || "";
@@ -456,20 +568,115 @@ export function ResourceBodyEditor({
     if (!selectedText) {
       insertHtmlAtCursor("<code></code>");
     } else {
-      insertHtmlAtCursor("<code>" + escapeHtml(selectedText) + "</code>");
+      wrapSelectionInCode(document.createElement("code"));
     }
 
     setActiveMenu(null);
     updateToolbarPosition();
   }
 
-  // Turn highlighted text into a code block without throwing the text away.
+  // Turn selected text into a code block without flattening its formatting.
   function applyCodeBlock() {
     restoreSavedSelection();
-    const selectedText = savedRangeRef.current?.toString() || "";
 
+    const editor = editorRef.current;
+    const range = savedRangeRef.current;
+    if (!editor || !range || range.collapsed) {
+      setMessage("Select the code you want to turn into a block first.");
+      return;
+    }
+
+    const selectedContent = document.createElement("div");
+    selectedContent.appendChild(range.extractContents());
+
+    // Keep paragraph breaks while moving selected rich text into the code area.
+    selectedContent.querySelectorAll("p, div, h1, h2, h3, li, blockquote").forEach((block) => {
+      if (block.nextSibling) {
+        block.parentNode?.insertBefore(document.createElement("br"), block.nextSibling);
+      }
+      block.replaceWith(...Array.from(block.childNodes));
+    });
+
+    const selectedText = (
+      selectedContent.innerText || selectedContent.textContent || ""
+    ).replace(/\n+$/, "");
+    const hasRichFormatting = Boolean(
+      selectedContent.querySelector("strong, b, em, i, u, a, span[style]"),
+    );
     const language = detectCodeLanguage(selectedText);
-    insertHtmlAtCursor(buildCodeBlockHtml(selectedText, language));
+    const blockHtml = buildCodeBlockHtml(
+      selectedText,
+      language,
+      hasRichFormatting ? selectedContent.innerHTML : undefined,
+    );
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = blockHtml;
+    const codeBlock = wrapper.firstElementChild;
+    if (!codeBlock) return;
+
+    range.insertNode(codeBlock);
+    const nextRange = document.createRange();
+    nextRange.setStartAfter(codeBlock);
+    nextRange.collapse(true);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(nextRange);
+    savedRangeRef.current = nextRange.cloneRange();
+
+    syncValue();
+    setActiveMenu(null);
+    updateToolbarPosition();
+  }
+
+  // Restore normal text while keeping the words and any original rich styling.
+  function removeCodeFormatting() {
+    restoreSavedSelection();
+
+    const range = savedRangeRef.current;
+    const node = range?.startContainer;
+    const element = node instanceof Element ? node : node?.parentElement;
+    const codeBlock = element?.closest("pre");
+    const inlineCode = element?.closest("code");
+
+    if (codeBlock) {
+      const code = codeBlock.querySelector("code");
+      const paragraph = document.createElement("p");
+
+      if (code) {
+        code.querySelectorAll<HTMLElement>('span[class^="code-token-"]').forEach(
+          (token) => token.replaceWith(...Array.from(token.childNodes)),
+        );
+        paragraph.append(...Array.from(code.childNodes));
+      } else {
+        paragraph.textContent = codeBlock.textContent || "";
+      }
+
+      codeBlock.replaceWith(paragraph);
+      const nextRange = document.createRange();
+      nextRange.selectNodeContents(paragraph);
+      nextRange.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(nextRange);
+      savedRangeRef.current = nextRange.cloneRange();
+      syncValue();
+    } else if (inlineCode) {
+      const parent = inlineCode.parentNode;
+      if (!parent) return;
+
+      inlineCode.replaceWith(...Array.from(inlineCode.childNodes));
+      const nextRange = document.createRange();
+      nextRange.selectNodeContents(parent);
+      nextRange.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(nextRange);
+      savedRangeRef.current = nextRange.cloneRange();
+      syncValue();
+    } else {
+      setMessage("Place the cursor inside code to remove its formatting.");
+      return;
+    }
 
     setActiveMenu(null);
     updateToolbarPosition();
@@ -490,7 +697,9 @@ export function ResourceBodyEditor({
     const language = target.value;
     block.dataset.language = language;
     code.className = "language-" + language;
-    code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+    if (!code.querySelector("strong, b, em, i, u, a, span[style]")) {
+      code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+    }
     syncValue();
   }
 
@@ -506,7 +715,9 @@ export function ResourceBodyEditor({
         detectCodeLanguage(code.textContent || "");
       block.dataset.language = language;
       code.className = "language-" + language;
-      code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+      if (!code.querySelector("strong, b, em, i, u, a, span[style]")) {
+        code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+      }
     });
     syncValue(false);
   }
@@ -1081,6 +1292,15 @@ export function ResourceBodyEditor({
     };
   }, [activeMenu]);
 
+  const selectedNode = savedRangeRef.current?.startContainer;
+  const selectedElement = selectedNode instanceof Element
+    ? selectedNode
+    : selectedNode?.parentElement;
+  const isInsideCodeBlock = Boolean(selectedElement?.closest("pre"));
+  const isInsideInlineCode = Boolean(
+    selectedElement?.closest("code") && !isInsideCodeBlock,
+  );
+
   return (
     <section
       data-inspector-name="INDEX-FEATURE-RESOURCE-BODY-EDITOR"
@@ -1476,6 +1696,22 @@ export function ResourceBodyEditor({
                       <Code2 size={16} />
                       <span><strong>Code block</strong><small className="block text-xs text-color_5">For a full code sample</small></span>
                     </button>
+                    {(isInsideCodeBlock || isInsideInlineCode) && (
+                      <button
+                        type="button"
+                        onPointerDown={(event) => event.preventDefault()}
+                        onClick={removeCodeFormatting}
+                        className="mt-1 flex w-full items-center gap-3 rounded-lg border-t border-color_3 px-3 py-3 text-left text-sm hover:bg-color_3"
+                      >
+                        <X size={16} />
+                        <span>
+                          <strong>Turn back into normal text</strong>
+                          <small className="block text-xs text-color_5">
+                            Keep the text and its formatting
+                          </small>
+                        </span>
+                      </button>
+                    )}
                   </>
                 )}
 
