@@ -246,7 +246,9 @@ export function syncNextJsSpine(
       && node.data.kind !== "ring",
   );
 
-  const lowestPoint = projectNodes.reduce((lowest, node) => {
+  const lowestPoint = positionedNodes.reduce((lowest, node) => {
+    if (node.type !== "whiteboard" || node.id === NEXTJS_ROOT_ID) return lowest;
+
     const absoluteY = getAbsoluteY(node, nodesById);
     return Math.max(lowest, absoluteY + getNodeHeight(node));
   }, NEXTJS_SPINE_Y + DEFAULT_SPINE_HEIGHT - 120);
