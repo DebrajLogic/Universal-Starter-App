@@ -6,6 +6,7 @@
 // This keeps the board usable on touch screens and for first-time users.
 // ============================================================================
 
+import { useEffect, useState } from "react";
 import {
   Component,
   Database,
@@ -34,6 +35,19 @@ export function BlockPalette({
   onAddKind,
   onCreateContainer,
 }: BlockPaletteProps) {
+  const [canDragBlocks, setCanDragBlocks] = useState(false);
+
+  // Touch users tap to add; desktop users can also drag blocks onto the canvas.
+  useEffect(() => {
+    const media = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const updateDragSupport = () => setCanDragBlocks(media.matches);
+
+    updateDragSupport();
+    media.addEventListener("change", updateDragSupport);
+
+    return () => media.removeEventListener("change", updateDragSupport);
+  }, []);
+
   return (
     <aside
       data-component-id="SA-WB-BLOCK-PALETTE"
@@ -58,7 +72,7 @@ export function BlockPalette({
             <button
               key={block.kind}
               type="button"
-              draggable
+              draggable={canDragBlocks}
               onClick={() => onAddKind(block.kind)}
               onDragStart={(event) => {
                 event.dataTransfer.setData(
