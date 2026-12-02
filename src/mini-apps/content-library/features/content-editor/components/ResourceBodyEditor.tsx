@@ -83,6 +83,7 @@ import type {
 export function ResourceBodyEditor({
   value,
   onChange,
+  editable = true,
 }: ResourceBodyEditorProps) {
   // Keep the editable page mounted so the cursor never jumps while typing.
   const editorRef = useRef<HTMLDivElement>(null);
@@ -1400,7 +1401,11 @@ export function ResourceBodyEditor({
     <section
       data-inspector-name="INDEX-FEATURE-RESOURCE-BODY-EDITOR"
       data-component="ResourceBodyEditor"
-      className="overflow-hidden rounded-2xl border border-color_3 bg-color_1"
+      data-editable={editable}
+      className={[
+        "overflow-hidden rounded-2xl border border-color_3 bg-color_1",
+        editable ? "" : "resource-content-readonly",
+      ].join(" ")}
     >
       {/* ================================================================== */}
       {/* FLOATING WRITING TOOLS (Keep every common action beside the text)   */}
@@ -1438,7 +1443,7 @@ export function ResourceBodyEditor({
       {/* CONTINUOUS PAGE (Write and arrange content)                         */}
       {/* ================================================================== */}
       <div className="relative">
-        {isToolbarVisible && (
+        {editable && isToolbarVisible && (
           <div
             ref={toolbarRef}
             data-inspector-name="INDEX-CONTENT-EDITOR-FLOATING-TOOLBAR"
@@ -1903,7 +1908,7 @@ export function ResourceBodyEditor({
           </div>
         )}
 
-        {linkDialogOpen && (
+        {editable && linkDialogOpen && (
           <div
             data-inspector-name="INDEX-CONTENT-EDITOR-LINK-POPOVER"
             className="fixed inset-0 z-[100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm"
@@ -1974,17 +1979,17 @@ export function ResourceBodyEditor({
 
         <div
           ref={editorRef}
-          onPointerDown={handleImageResizeStart}
-          onPointerMove={handleImageResizeMove}
-          onPointerUp={handleImageResizeEnd}
-          onPointerCancel={handleImageResizeEnd}
-          contentEditable
+          onPointerDown={editable ? handleImageResizeStart : undefined}
+          onPointerMove={editable ? handleImageResizeMove : undefined}
+          onPointerUp={editable ? handleImageResizeEnd : undefined}
+          onPointerCancel={editable ? handleImageResizeEnd : undefined}
+          contentEditable={editable}
           suppressContentEditableWarning
           role="textbox"
           aria-label="Write your resource"
           aria-multiline="true"
           spellCheck
-          onInput={handleEditorInput}
+          onInput={editable ? handleEditorInput : undefined}
           onBlur={(event) => {
             // Keep nested code tools alive while focus stays inside the canvas.
             const nextFocus = event.relatedTarget;
@@ -1995,11 +2000,11 @@ export function ResourceBodyEditor({
 
             syncValue(false);
           }}
-          onPaste={handlePaste}
-          onDrop={handleDrop}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-          onMouseUp={(event) => {
+          onPaste={editable ? handlePaste : undefined}
+          onDrop={editable ? handleDrop : undefined}
+          onDragStart={editable ? handleDragStart : undefined}
+          onDragEnd={editable ? handleDragEnd : undefined}
+          onMouseUp={editable ? (event) => {
             if (
               event.target instanceof Element &&
               event.target.closest(".cm-editor")
@@ -2010,8 +2015,8 @@ export function ResourceBodyEditor({
             updateToolbarPosition();
             scheduleToolbarHide();
             syncValue();
-          }}
-          onTouchEnd={(event) => {
+          } : undefined}
+          onTouchEnd={editable ? (event) => {
             if (
               event.target instanceof Element &&
               event.target.closest(".cm-editor")
@@ -2022,8 +2027,8 @@ export function ResourceBodyEditor({
             updateToolbarPosition();
             scheduleToolbarHide();
             syncValue();
-          }}
-          onDragOver={(event) => {
+          } : undefined}
+          onDragOver={editable ? (event) => {
             if (
               event.target instanceof Element &&
               event.target.closest(".cm-editor")
@@ -2040,9 +2045,9 @@ export function ResourceBodyEditor({
             ) {
               event.preventDefault();
             }
-          }}
-          onKeyDown={handleKeyDown}
-          onKeyUp={(event) => {
+          } : undefined}
+          onKeyDown={editable ? handleKeyDown : undefined}
+          onKeyUp={editable ? (event) => {
             if (
               event.target instanceof Element &&
               event.target.closest(".cm-editor")
@@ -2059,8 +2064,8 @@ export function ResourceBodyEditor({
             updateToolbarPosition();
             scheduleToolbarHide();
             if (window.getSelection()?.toString()) setActiveMenu(null);
-          }}
-          onClick={(event) => {
+          } : undefined}
+          onClick={editable ? (event) => {
             if (
               event.target instanceof Element &&
               event.target.closest(".cm-editor")
@@ -2071,7 +2076,7 @@ export function ResourceBodyEditor({
             updateToolbarPosition();
             scheduleToolbarHide();
             setActiveMenu(null);
-          }}
+          } : undefined}
           className={[
             "index-writing-canvas min-h-[520px] px-5 py-7 text-base",
             "leading-8 text-color_4 outline-none sm:px-10 sm:py-10",
@@ -2081,13 +2086,14 @@ export function ResourceBodyEditor({
         <CodeMirrorCodeBlockManager
           editorRef={editorRef}
           onCodeChange={() => syncValue(false)}
+          readOnly={!editable}
         />
       </div>
 
       {/* ================================================================== */}
       {/* QUIET STATUS (Show feedback without interrupting writing)          */}
       {/* ================================================================== */}
-      <div
+      {editable && <div
         className={[
           "flex flex-wrap items-center justify-between gap-2 border-t",
           "border-color_3 px-4 py-2 text-xs text-color_5",
@@ -2095,9 +2101,19 @@ export function ResourceBodyEditor({
       >
         <span>{message || DEFAULT_EDITOR_MESSAGE}</span>
         <span>{value.length.toLocaleString()} characters</span>
-      </div>
+      </div>}
 
       <style jsx>{`
+        .resource-content-readonly :global(.index-code-toolbar) {
+          display: none;
+        }
+        .resource-content-readonly .index-writing-canvas {
+          min-height: 0;
+          cursor: default;
+        }
+        .resource-content-readonly .index-writing-canvas :global(figure::after) {
+          display: none;
+        }
         .editor-tool {
           display: inline-flex;
           min-width: 36px;
