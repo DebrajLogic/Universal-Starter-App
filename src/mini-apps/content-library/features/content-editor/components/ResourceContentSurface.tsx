@@ -17,6 +17,8 @@ type EditableContentProps = {
   onChange: (body: string) => void;
 };
 
+const ignoreBodyChange = () => {};
+
 export type ResourceContentSurfaceProps =
   | ReadOnlyContentProps
   | EditableContentProps;
@@ -25,8 +27,6 @@ export type ResourceContentSurfaceProps =
 export function ResourceContentSurface(
   props: ResourceContentSurfaceProps,
 ) {
-  const isEditable = props.editable === true;
-
   return (
     <div
       data-inspector-name="INDEX-FEATURE-RESOURCE-CONTENT-SURFACE"
@@ -35,8 +35,8 @@ export function ResourceContentSurface(
     >
       <ResourceBodyEditor
         value={props.body}
-        onChange={isEditable ? props.onChange : () => {}}
-        editable={isEditable}
+        onChange={props.editable ? props.onChange : ignoreBodyChange}
+        editable={props.editable === true}
       />
     </div>
   );
