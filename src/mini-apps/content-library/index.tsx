@@ -100,6 +100,7 @@ export default async function ContentLibraryApp({
   if (!requiredRole) notFound();
 
   const user: AuthUser | null = await auth.getCurrentUser();
+  const canEditResources = auth.hasAccess(user?.role, "admin");
 
   // Send signed-out readers to sign in before opening private workspaces.
   if (requiredRole !== "public" && !auth.hasAccess(user?.role, requiredRole)) {
@@ -130,6 +131,7 @@ export default async function ContentLibraryApp({
       <LibraryShell user={user}>
         <ExploreView
           user={user}
+          canEditResources={canEditResources}
           resources={resources}
           reviews={reviews}
           categories={categories}
@@ -168,6 +170,7 @@ export default async function ContentLibraryApp({
         <ResourceDetailView
           resource={resource}
           user={user}
+          canEditResources={canEditResources}
           bookmarkStatus={
             bookmarks.find((item) => item.contentId === resource.id)?.status || null
           }
