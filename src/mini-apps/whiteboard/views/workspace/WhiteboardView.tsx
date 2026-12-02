@@ -143,6 +143,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         ...savedBoards,
         nextjs: upgradeSavedNextJsBoard(savedBoards.nextjs),
       });
+      // Save the safe migration so the old starter map is not rebuilt next time.
+      saveWhiteboardBoards(useWhiteboardStore.getState().boards);
     }
     clearBoardHistory();
     setIsReady(true);
@@ -226,7 +228,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     [connectNodes, mode],
   );
 
-  // A normal drop stays free; only overlapping siblings move out of the way.
+  // After release, set the folder parent and depth without shifting neighbors.
   const onNodeDragStop = useCallback((node: FlowNode) => {
     if (mode === "nextjs") finishNextJsNodeDrag(node.id);
   }, [finishNextJsNodeDrag, mode]);
@@ -268,8 +270,14 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     const bounds = canvas?.getBoundingClientRect();
     const screenX = bounds ? bounds.left + bounds.width / 2 : window.innerWidth / 2;
     const screenY = bounds ? bounds.top + bounds.height / 2 : window.innerHeight / 2;
-    placeBlock(kind, screenX, screenY);
-  }, [placeBlock]);
+    const blockCount = board.nodes.filter(
+      (node) =>
+        node.type === "whiteboard"
+        && node.data.kind !== "root"
+        && node.data.kind !== "ring",
+    ).length;
+    placeBlock(kind, screenX, screenY + (blockCount % 6) * 52);
+  }, [board.nodes, placeBlock]);
 
   const onCanvasDragOver = useCallback((event: DragEvent) => {
     event.preventDefault();
