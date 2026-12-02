@@ -112,6 +112,38 @@ function markdownToEditorHtml(markdown: string): string {
       continue;
     }
 
+    if (
+      line.startsWith("|") &&
+      index + 1 < lines.length &&
+      /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])
+    ) {
+      const tableLines = [line];
+      index += 2;
+
+      while (index < lines.length && lines[index].startsWith("|")) {
+        tableLines.push(lines[index]);
+        index += 1;
+      }
+
+      const rows = tableLines.map((row) =>
+        row.split("|").slice(1, -1).map((cell) => cell.trim()),
+      );
+      const header = (rows[0] || []).map(
+        (cell) => "<th>" + inlineMarkdownToHtml(cell) + "</th>",
+      ).join("");
+      const body = rows.slice(1).map((row) =>
+        "<tr>" + row.map(
+          (cell) => "<td>" + inlineMarkdownToHtml(cell) + "</td>",
+        ).join("") + "</tr>",
+      ).join("");
+
+      blocks.push(
+        "<table><thead><tr>" + header +
+          "</tr></thead><tbody>" + body + "</tbody></table>",
+      );
+      continue;
+    }
+
     const heading = line.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
