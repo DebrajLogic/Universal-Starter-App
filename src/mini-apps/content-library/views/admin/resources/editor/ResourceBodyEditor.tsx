@@ -308,14 +308,19 @@ function htmlToMarkdown(html: string): string {
 
     if (tag === "pre") {
       const code = node.querySelector("code");
+      const languageClass = code?.className.match(
+        /language-([a-z0-9_+-]+)/i,
+      )?.[1];
       const language =
         node.getAttribute("data-language") ||
         code?.getAttribute("data-language") ||
+        languageClass ||
         "";
       const content = (code?.textContent || node.textContent || "")
         .replace(/\n+$/, "");
+      const fence = String.fromCharCode(96).repeat(3);
 
-      return "```" + language + "\n" + content + "\n```";
+      return fence + language + "\n" + content + "\n" + fence;
     }
 
     if (/^h[1-3]$/.test(tag)) {
@@ -776,7 +781,12 @@ export function ResourceBodyEditor({
           onMouseUp={syncValue}
           onTouchEnd={syncValue}
           onDragOver={(event) => {
-            if (\n              event.dataTransfer.files.length ||\n              event.dataTransfer.types.includes("text/plain")\n            ) {\n              event.preventDefault();\n            }
+            if (
+              event.dataTransfer.files.length ||
+              event.dataTransfer.types.includes("text/plain")
+            ) {
+              event.preventDefault();
+            }
           }}
           onKeyDown={handleKeyDown}
           onKeyUp={() => {
