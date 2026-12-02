@@ -38,7 +38,7 @@ export function buildAsciiTree(nodes: WhiteboardFlowNode[]): string {
     return node.type !== "spine" && data?.kind !== "ring";
   });
 
-  if (visibleNodes.length === 0) return "BOARD\\n└── (empty)";
+  if (visibleNodes.length === 0) return "BOARD\n└── (empty)";
 
   const nodesById = new Map(visibleNodes.map((node) => [node.id, node]));
   const childrenByParent = new Map<string, WhiteboardFlowNode[]>();
@@ -108,5 +108,5 @@ export function buildAsciiTree(nodes: WhiteboardFlowNode[]): string {
     });
   }
 
-  return lines.join("\\n");
+  return lines.join("\n");
 }
