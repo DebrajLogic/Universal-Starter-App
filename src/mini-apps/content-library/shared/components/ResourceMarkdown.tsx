@@ -182,6 +182,20 @@ function renderInlineText(value: string): ReactNode[] {
   });
 }
 
+const RESOURCE_CODE_BASIC_SETUP = {
+  lineNumbers: false,
+  foldGutter: false,
+  dropCursor: false,
+  allowMultipleSelections: false,
+  indentOnInput: false,
+  bracketMatching: false,
+  closeBrackets: false,
+  autocompletion: false,
+  highlightActiveLine: false,
+  highlightActiveLineGutter: false,
+  highlightSelectionMatches: false,
+};
+
 // Give code samples a copy action without changing the article text.
 function ResourceCodeBlock({
   code,
@@ -249,19 +263,7 @@ function ResourceCodeBlock({
           editable={false}
           height="auto"
           className="resource-code-mirror"
-          basicSetup={{
-            lineNumbers: false,
-            foldGutter: false,
-            dropCursor: false,
-            allowMultipleSelections: false,
-            indentOnInput: false,
-            bracketMatching: false,
-            closeBrackets: false,
-            autocompletion: false,
-            highlightActiveLine: false,
-            highlightActiveLineGutter: false,
-            highlightSelectionMatches: false,
-          }}
+          basicSetup={RESOURCE_CODE_BASIC_SETUP}
         />
       </div>
       <style jsx global>{`
