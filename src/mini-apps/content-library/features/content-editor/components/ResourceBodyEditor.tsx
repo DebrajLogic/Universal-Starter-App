@@ -246,6 +246,15 @@ export function ResourceBodyEditor({
     }
   }, [value]);
 
+  // Keep image captions locked for readers while preserving writer access.
+  useEffect(() => {
+    editorRef.current?.querySelectorAll<HTMLElement>("figcaption").forEach(
+      (caption) => {
+        caption.contentEditable = editable ? "true" : "false";
+      },
+    );
+  }, [editable, value]);
+
   // Remember the cursor so toolbar actions keep the right insertion point.
   function rememberSelection() {
     const editor = editorRef.current;
@@ -1985,12 +1994,14 @@ export function ResourceBodyEditor({
           onPointerCancel={editable ? handleImageResizeEnd : undefined}
           contentEditable={editable}
           suppressContentEditableWarning
-          role="textbox"
-          aria-label="Write your resource"
-          aria-multiline="true"
+          role={editable ? "textbox" : "article"}
+          aria-label={editable ? "Write your resource" : "Resource content"}
+          aria-multiline={editable ? "true" : undefined}
           spellCheck
           onInput={editable ? handleEditorInput : undefined}
           onBlur={(event) => {
+            if (!editable) return;
+
             // Keep nested code tools alive while focus stays inside the canvas.
             const nextFocus = event.relatedTarget;
             if (
