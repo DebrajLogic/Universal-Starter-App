@@ -1168,7 +1168,7 @@ export function ResourceBodyEditor({
       </div>
 
       {/* ================================================================== */}
-      {/* CONTINUOUS PAGE (Write and arrange content here)                    */}
+      {/* CONTINUOUS PAGE (Write and arrange content)                          */}
       {/* ================================================================== */}
       <div className="relative">
         {showInsertMenu && (
