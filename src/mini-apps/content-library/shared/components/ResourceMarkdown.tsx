@@ -208,11 +208,12 @@ function ResourceCodeBlock({
   }
 
   return (
-    <div
+    <>
+      <div
       data-inspector-name="INDEX-SHARED-RESOURCE-CODE-BLOCK"
       data-component="ResourceCodeBlock"
       className={[
-        "my-6 overflow-hidden rounded-2xl border border-color_3",
+        "resource-code-block my-6 overflow-hidden rounded-2xl border border-color_3",
         "bg-color_1",
       ].join(" ")}
     >
@@ -245,8 +246,8 @@ function ResourceCodeBlock({
           dangerouslySetInnerHTML={{ __html: highlightedCode }}
         />
       </pre>
-    </div>
-    <style jsx global>{`
+      </div>
+      <style jsx global>{`
       .resource-code-block .hljs-keyword,
       .resource-code-block .hljs-selector-tag,
       .resource-code-block .hljs-literal { color: #C084FC; }
@@ -273,7 +274,8 @@ function ResourceCodeBlock({
       .resource-code-block .hljs-meta,
       .resource-code-block .hljs-variable,
       .resource-code-block .hljs-params { color: #FDBA74; }
-    `}</style>
+      `}</style>
+    </>
   );
 }
 
