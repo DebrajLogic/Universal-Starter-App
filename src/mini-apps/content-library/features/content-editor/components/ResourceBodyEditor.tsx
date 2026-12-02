@@ -17,7 +17,6 @@ import {
   Download,
   FileUp,
   Heading,
-  Heading3,
   ImagePlus,
   Italic,
   Link2,
@@ -656,7 +655,6 @@ export function ResourceBodyEditor({
 
   // Keep quiet feedback beside the writing tools.
   const [message, setMessage] = useState("");
-  const [showInsertMenu, setShowInsertMenu] = useState(false);
 
   // Load saved content once, then replace only for an outside change.
   useEffect(() => {
@@ -904,7 +902,7 @@ export function ResourceBodyEditor({
   // Open a small group of related tools without crowding the main toolbar.
   function toggleToolbarMenu(menu: Exclude<ToolbarMenu, null>) {
     setActiveMenu((current) => current === menu ? null : menu);
-    updateToolbarPosition();
+    window.requestAnimationFrame(updateToolbarPosition);
   }
 
   // Turn a direct image link or Markdown paste into real content blocks.
@@ -1265,11 +1263,13 @@ export function ResourceBodyEditor({
     if (!isToolbarVisible) return;
 
     const repositionToolbar = () => updateToolbarPosition();
+    const frame = window.requestAnimationFrame(repositionToolbar);
 
     window.addEventListener("scroll", repositionToolbar, true);
     window.addEventListener("resize", repositionToolbar);
 
     return () => {
+      window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", repositionToolbar, true);
       window.removeEventListener("resize", repositionToolbar);
     };
