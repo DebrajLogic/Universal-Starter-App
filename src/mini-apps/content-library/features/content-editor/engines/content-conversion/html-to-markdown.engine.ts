@@ -122,7 +122,7 @@ export function htmlToMarkdown(html: string): string {
       const content = (code?.textContent || node.textContent || "")
         .replace(/\n+$/, "");
       const fence = String.fromCharCode(96).repeat(3);
-      // Save source text only, so the language can repaint every token.
+      // Save source text and its language; CodeMirror restores the parser later.
       return fence + language + "\n" + content + "\n" + fence;
     }
 
