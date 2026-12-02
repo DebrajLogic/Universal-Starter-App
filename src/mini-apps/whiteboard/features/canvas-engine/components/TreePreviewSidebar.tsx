@@ -31,6 +31,9 @@ export function TreePreviewSidebar({
     [edges, nodes],
   );
   const blockCount = nodes.filter((node) => node.type !== "spine").length;
+  const userWireCount = edges.filter((edge) =>
+    !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment,
+  ).length;
 
   const copyTree = async () => {
     try {
@@ -91,7 +94,7 @@ export function TreePreviewSidebar({
 
       <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
         <span className="text-[9px] text-slate-500">
-          {blockCount} blocks · {edges.length} wires
+          {blockCount} blocks · {userWireCount} custom links
         </span>
         <button
           type="button"

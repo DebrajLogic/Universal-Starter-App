@@ -75,6 +75,12 @@ function CanvasPreview({ type }: { type: "blank" | "spine" }) {
       </div>
       <div className="absolute left-1/2 top-12 h-24 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400/80" />
       {[0, 1, 2].map((item) => (
+        <div key={"left-wire-" + item} className="absolute h-px w-[10%] bg-cyan-400/60" style={{ top: 65 + item * 25, left: "40%" }} />
+      ))}
+      {[0, 1, 2].map((item) => (
+        <div key={"right-wire-" + item} className="absolute h-px w-[10%] bg-cyan-400/60" style={{ top: 65 + item * 25, left: "50%" }} />
+      ))}
+      {[0, 1, 2].map((item) => (
         <div key={item} className="absolute h-5 w-16 rounded border border-slate-500/60 bg-slate-800/90" style={{ top: 55 + item * 25, left: "24%" }} />
       ))}
       {[0, 1, 2].map((item) => (

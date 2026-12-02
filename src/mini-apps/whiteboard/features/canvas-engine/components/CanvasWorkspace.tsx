@@ -320,6 +320,20 @@ function WhiteboardSpineNode({ data }: NodeProps) {
       className="relative h-full w-full"
     >
       <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
+      {spineData.handles.map((handle) => (
+        <Handle
+          key={handle.id}
+          type="source"
+          position={handle.side === "left" ? Position.Left : Position.Right}
+          id={handle.id}
+          style={{
+            top: handle.top + "%",
+            left: handle.side === "left" ? 0 : undefined,
+            right: handle.side === "right" ? 0 : undefined,
+          }}
+          className="!h-2 !w-2 !border-2 !border-cyan-100 !bg-cyan-400"
+        />
+      ))}
     </div>
   );
 }

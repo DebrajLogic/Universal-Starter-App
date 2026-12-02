@@ -45,8 +45,10 @@ export function buildAsciiTree(
   };
 
   // User-made wires are the only relationships shown as explicit connections.
-  edges.forEach((edge) => addChild(edge.source, edge.target,
-    typeof edge.label === "string" ? edge.label : ""));
+  edges
+    .filter((edge) => !(edge.data as { starterAttachment?: boolean } | undefined)?.starterAttachment)
+    .forEach((edge) => addChild(edge.source, edge.target,
+      typeof edge.label === "string" ? edge.label : ""));
 
   // Containers and starter blocks create tree structure without adding visible wires.
   visibleNodes.forEach((node) => {

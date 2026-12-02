@@ -1,8 +1,9 @@
 // ============================================================================
 // SA-NEXTJS-WHITEBOARD-STARTER-TEMPLATE
 // Gives people a useful Next.js starting map instead of a blank canvas.
-// Starter files sit beside one quiet spine; only user-made links draw wires.
+// Starter files branch from one quiet spine; user-made links add the rest.
 // ============================================================================
+import type { Edge } from "@xyflow/react";
 import type { WhiteboardFlowNode, WhiteboardBoardSnapshot, WhiteboardNodeData } from "./node.types";
 
 interface StarterBlock {
@@ -75,16 +76,31 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
       data: {
         title: "Next.js project spine",
         hasRootTarget: false,
-        handles: [],
+        handles: STARTER_BLOCKS.map((block) => ({
+          id: "starter-" + block.id,
+          side: block.side,
+          top: ((230 + block.row * 142 + 24 - 160) / 1010) * 100,
+        })),
       },
       draggable: false,
       selectable: false,
-      connectable: false,
+      connectable: true,
       deletable: false,
     },
     ...STARTER_BLOCKS.map(createStarterCard),
   ];
 
-  // No starter edges are created. The preview uses treeParentId for the first level.
-  return { nodes, edges: [], templateVersion: 2 };
+  // These quiet branch wires attach each starter block to the spine, not to each other.
+  const edges: Edge[] = STARTER_BLOCKS.map((block) => ({
+    id: "starter-attachment-" + block.id,
+    source: "application-spine",
+    sourceHandle: "starter-" + block.id,
+    target: block.id,
+    targetHandle: block.side === "left" ? "target-right" : "target-left",
+    type: "smoothstep",
+    data: { starterAttachment: true },
+    style: { stroke: "#38bdf8", strokeWidth: 1.5, opacity: 0.55 },
+  }));
+
+  return { nodes, edges, templateVersion: 2 };
 }
