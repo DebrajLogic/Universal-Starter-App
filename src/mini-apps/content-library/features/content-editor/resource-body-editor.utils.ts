@@ -127,45 +127,110 @@ export function detectCodeLanguage(code: string): string {
   return "text";
 }
 
-// Color code tokens without changing the source saved in the resource.
+// Color each language with its own keywords, built-ins and token rules.
 export function highlightCodeHtml(code: string, language: string): string {
   const normalized = normalizeCodeLanguage(language);
-  const keywords = new Set((
-    "const let var function return if else for while do switch case break " +
-    "continue try catch finally throw new class extends implements interface " +
-    "type enum import export from as async await default public private " +
-    "protected static readonly void int string boolean number null true false " +
-    "def self lambda with pass yield in is not and or None True False " +
-    "SELECT FROM WHERE JOIN LEFT RIGHT INNER ON AS INSERT INTO VALUES UPDATE " +
-    "SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP HAVING LIMIT DISTINCT " +
-    "PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE BEGIN END fn mut pub use " +
-    "mod struct impl match loop move crate package func go defer chan range"
-  ).split(/\s+/));
-  const builtins = new Set((
-    "console window document Math JSON Array Object String Number Boolean " +
-    "Promise Date Error Map Set print len range enumerate"
-  ).split(/\s+/));
-  const tokenPattern = new RegExp(
-    [
-      "\\/\\*[\\s\\S]*?\\*\\/",
-      "\\/\\/[^\\n]*",
-      "#[^\\n]*",
-      "<\\/?[A-Za-z][^>]*>",
-      "\"(?:\\\\.|[^\"\\\\])*\"",
-      "'(?:\\\\.|[^'\\\\])*'",
-      "\\x60(?:\\\\.|[^\\x60\\\\])*\\x60",
-      "\\b\\d+(?:\\.\\d+)?\\b",
-      "[A-Za-z_$][\\w$]*",
-      "=>|===?|!==?|<=|>=|&&|\\|\\|",
-      "[{}()[\\].,;:+*/%<>=!?-]",
-    ].join("|"),
-    "g",
-  );
 
-  return code.replace(tokenPattern, (token) => {
-    let tokenType = "";
-    if (token.startsWith("//") || token.startsWith("/*") ||
-        (token.startsWith("#") && ["python", "bash", "yaml"].includes(normalized))) {
+  const languageKeywords: Record<string, string> = {
+    javascript: "const let var function return if else for while do switch case break continue try catch finally throw new class extends implements interface type enum import export from as async await default this super yield delete typeof instanceof in of",
+    typescript: "const let var function return if else for while do switch case break continue try catch finally throw new class extends implements interface type enum import export from as async await default this super yield delete typeof instanceof in of keyof infer declare abstract satisfies",
+    python: "def class return if elif else for while break continue try except finally raise with as import from async await lambda yield pass self True False None and or not in is global nonlocal assert del",
+    sql: "SELECT FROM WHERE JOIN LEFT RIGHT RIGHT OUTER INNER FULL CROSS ON AS INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE ALTER DROP ORDER BY GROUP BY HAVING LIMIT DISTINCT PRIMARY KEY FOREIGN REFERENCES NOT NULL UNIQUE DEFAULT CHECK INDEX VIEW UNION ALL CASE WHEN THEN ELSE END IS IN EXISTS LIKE BETWEEN",
+    bash: "if then else elif fi for while do done case esac function select in export local readonly declare source return exit break continue",
+    json: "true false null",
+    html: "doctype html head body title meta link style script main section article div span header footer nav form input button img picture source video audio table thead tbody tr td th ul ol li p h1 h2 h3 a",
+    xml: "xml version encoding",
+    css: "important media supports keyframes from to",
+    yaml: "true false null yes no on off",
+    java: "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while",
+    go: "break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var",
+    rust: "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while",
+    c: "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while",
+    cpp: "alignas alignof and asm auto bool break case catch char class const constexpr continue decltype default delete do double else enum explicit export extern false float for friend goto if inline int long mutable namespace new noexcept not nullptr operator private protected public register return short signed sizeof static static_assert struct switch template this thread_local throw true try typedef typeid typename union unsigned using virtual void volatile wchar_t while",
+    csharp: "abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while",
+    php: "abstract and array as break callable case catch class clone const continue declare default do echo else elseif empty enddeclare endfor endforeach endif endswitch endwhile eval exit extends final finally fn for foreach function global if implements include include_once instanceof insteadof interface isset list namespace new or print private protected public require require_once return static switch throw trait try unset use var while xor yield",
+    ruby: "alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield",
+    swift: "associatedtype class deinit enum extension fileprivate func import init inout internal let open operator private protocol public rethrows static struct subscript typealias var break case continue default defer do else fallthrough for guard if repeat return switch where while as Any catch false is nil super self Self throw throws true try",
+    kotlin: "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while",
+    yaml: "true false null yes no on off",
+    markdown: "true false",
+  };
+
+  const languageBuiltins: Record<string, string> = {
+    javascript: "console window document Math JSON Array Object String Number Boolean Promise Date Error Map Set RegExp Intl Symbol BigInt parseInt parseFloat isNaN fetch setTimeout setInterval",
+    typescript: "console window document Math JSON Array Object String Number Boolean Promise Date Error Map Set RegExp Intl Symbol BigInt Partial Required Pick Omit Record Readonly Promise",
+    python: "print len range enumerate zip map filter sum min max abs round sorted reversed str int float bool list dict tuple set frozenset open input isinstance issubclass super property staticmethod classmethod",
+    sql: "COUNT SUM AVG MIN MAX COALESCE CAST CONVERT NOW CURRENT_DATE CURRENT_TIMESTAMP LOWER UPPER TRIM CONCAT SUBSTRING",
+    bash: "echo printf pwd cd ls cat grep find sed awk curl wget git npm node mkdir rm cp mv chmod",
+    java: "System String Integer Boolean Long Double Float Math Objects List Map Set ArrayList HashMap Optional",
+    go: "append cap close complex copy delete imag len make new panic print println real recover",
+    rust: "Some None Ok Err Vec String Option Result Box Rc Arc println format vec",
+    c: "printf scanf malloc calloc realloc free strlen strcpy strcmp",
+    cpp: "cout cin cerr endl string vector map unordered_map unique_ptr shared_ptr make_unique make_shared",
+    csharp: "Console String Int32 Boolean List Dictionary Task DateTime",
+    php: "echo print count array_map array_filter json_encode json_decode isset empty",
+    ruby: "puts print p gets attr_reader attr_writer attr_accessor",
+    swift: "print dump fatalError assert precondition",
+    kotlin: "println print listOf mutableListOf mapOf setOf",
+  };
+
+  const languageTypes: Record<string, string> = {
+    typescript: "string number boolean any unknown never void object undefined null",
+    javascript: "Array Object String Number Boolean Function Promise Date Map Set",
+    python: "str int float bool list dict tuple set bytes",
+    java: "String Integer Boolean Long Double Float Character Object",
+    go: "string int int8 int16 int32 int64 uint byte rune bool float32 float64 error",
+    rust: "bool char str String i8 i16 i32 i64 u8 u16 u32 u64 usize f32 f64",
+    c: "char int float double void size_t",
+    cpp: "bool char int float double void string vector",
+    csharp: "bool byte char decimal double float int long object sbyte short string uint ulong ushort",
+    php: "string int float bool array object callable iterable void mixed",
+    swift: "String Int Double Float Bool Character Array Dictionary Set",
+    kotlin: "Any Unit Nothing String Int Long Float Double Boolean List Map Set",
+  };
+
+  const keywords = new Set((languageKeywords[normalized] || "").split(/\s+/));
+  const builtins = new Set((languageBuiltins[normalized] || "").split(/\s+/));
+  const types = new Set((languageTypes[normalized] || "").split(/\s+/));
+
+  const commentPatterns: Record<string, string[]> = {
+    javascript: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    typescript: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    java: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    go: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    rust: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    c: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    cpp: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    csharp: ["\\/\\*[\\s\\S]*?\\*\\/", "\\/\\/[^\\n]*"],
+    css: ["\\/\\*[\\s\\S]*?\\*\\/"],
+    sql: ["--[^\\n]*", "\\/\\*[\\s\\S]*?\\*\\/"],
+    python: ["#[^\\n]*"],
+    ruby: ["#[^\\n]*"],
+    bash: ["#[^\\n]*"],
+    yaml: ["#[^\\n]*"],
+    php: ["#(?:[^\\n]*)", "\\/\\/[^\\n]*", "\\/\\*[\\s\\S]*?\\*\\/"],
+  };
+
+  const comments = commentPatterns[normalized] || [];
+  const patterns = [
+    ...comments,
+    "<\\/?[A-Za-z][^>]*>",
+    "\"(?:\\\\.|[^\"\\\\])*\"",
+    "'(?:\\\\.|[^'\\\\])*'",
+    "\\x60(?:\\\\.|[^\\x60\\\\])*\\x60",
+    "\\b\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?\\b",
+    "@[A-Za-z_$][\\w$]*",
+    "[A-Za-z_$][\\w$]*",
+    "===?|!==?|=>|<=|>=|&&|\\|\\||\\?\\?|\\?\\.",
+    "[{}()[\\].,;:+*/%<>=!?&|~-]",
+  ];
+
+  const tokenPattern = new RegExp(patterns.join("|"), "gi");
+
+  return code.replace(tokenPattern, (token, offset: number, source: string) => {
+    let tokenType = "operator";
+
+    if (comments.some((pattern) => new RegExp("^(?:" + pattern + ")$", "i").test(token))) {
       tokenType = "comment";
     } else if (/^["'\x60]/.test(token)) {
       tokenType = "string";
@@ -173,12 +238,24 @@ export function highlightCodeHtml(code: string, language: string): string {
       tokenType = "tag";
     } else if (/^\d/.test(token)) {
       tokenType = "number";
+    } else if (/^@[A-Za-z_$]/.test(token)) {
+      tokenType = "builtin";
     } else if (/^[A-Za-z_$]/.test(token)) {
-      tokenType = keywords.has(token) ? "keyword"
-        : builtins.has(token) ? "builtin"
-        : "identifier";
-    } else {
-      tokenType = "operator";
+      const before = source.slice(0, offset).trimEnd();
+      const after = source.slice(offset + token.length).trimStart();
+      if (keywords.has(token)) {
+        tokenType = "keyword";
+      } else if (types.has(token)) {
+        tokenType = "type";
+      } else if (builtins.has(token)) {
+        tokenType = "builtin";
+      } else if (after.startsWith("(")) {
+        tokenType = "function";
+      } else if (before.endsWith(".")) {
+        tokenType = "property";
+      } else if (normalized === "json") {
+        tokenType = "property";
+      }
     }
 
     return '<span class="code-token-' + tokenType + '">' +
