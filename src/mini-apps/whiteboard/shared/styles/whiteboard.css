@@ -9,12 +9,20 @@
   touch-action: none;
 }
 
-.whiteboard-flow .react-flow__pane {
+.whiteboard-flow--select .react-flow__pane {
+  cursor: default;
+}
+
+.whiteboard-flow--pan .react-flow__pane {
   cursor: grab;
 }
 
-.whiteboard-flow .react-flow__pane:active {
+.whiteboard-flow--pan .react-flow__pane:active {
   cursor: grabbing;
+}
+
+.whiteboard-flow--connect .react-flow__pane {
+  cursor: crosshair;
 }
 
 .whiteboard-flow .react-flow__controls {

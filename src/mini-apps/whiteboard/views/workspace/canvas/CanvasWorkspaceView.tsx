@@ -5,7 +5,8 @@
 // Brings the library, canvas, toolbar, and inspector into one responsive desk.
 // Both modes use the same interaction tools but keep separate board data.
 // ============================================================================
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { DragEvent, MouseEvent } from "react";
 import {
   Background, Controls, MiniMap, Panel, ReactFlow, ReactFlowProvider,
   useReactFlow,
@@ -190,7 +191,7 @@ function CanvasWorkspaceContent({ mode }: CanvasWorkspaceViewProps) {
             onlyRenderVisibleElements
             defaultEdgeOptions={{ type: "smoothstep", style: { stroke: "#64748b", strokeWidth: 1.8 } }}
             connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
-            className="whiteboard-flow"
+            className={`whiteboard-flow whiteboard-flow--${activeTool}`}
           >
             <Background color="rgba(148,163,184,.22)" gap={22} size={1} />
             <Controls position="bottom-left" showInteractive={false} />
