@@ -23,11 +23,11 @@ export type BreadcrumbsProps = {
 };
 
 function normalizePath(path: string): string {
-  const cleanPath = path.replace(/\\/+$/, "");
-  return cleanPath || "/";
+  const cleanPath = path.split("/").filter(Boolean).join("/");
+  return cleanPath ? "/" + cleanPath : "/";
 }
 
-// Turn route names like "my-library" into labels people can scan.
+//  like "my-library" into labels people can scan.
 function humanizeRoute(segment: string): string {
   return segment
     .split("-")
@@ -64,7 +64,7 @@ export function Breadcrumbs({
 
     const relativePath = pathname === rootHref
       ? ""
-      : pathname.slice(rootHref.length).replace(/^\\//, "");
+      : pathname.slice(rootHref.length + 1);
     const segments = relativePath.split("/").filter(Boolean);
 
     if (hideOnRoot && segments.length === 0) return [];
