@@ -19,6 +19,8 @@ function normalizeResource(value: unknown): unknown {
     body: row.body ?? "",
     type: row.type ?? "article",
     url: row.url ?? "",
+    // Keep the old full-width cover visible while the card thumbnail becomes its own field.
+    coverImage: row.coverImage ?? row.thumbnail ?? row.image ?? "",
     thumbnail: row.thumbnail ?? row.image ?? "",
     thumbnailMode: row.thumbnailMode ??
       ((row.thumbnail ?? row.image) ? "manual" : "automatic"),
@@ -51,6 +53,8 @@ const resourceFields = {
   body: z.string().trim().max(750000).default(""),
   type: ResourceTypeSchema.default("article"),
   url: z.string().trim().max(2048).default(""),
+  // Keep the full-width reader cover separate from the small card thumbnail.
+  coverImage: z.string().trim().max(200000).default(""),
   // Allow a compressed uploaded thumbnail as well as a normal image URL.
   thumbnail: z.string().trim().max(200000).default(""),
   thumbnailMode: z.enum(["manual", "automatic"]).default("automatic"),

@@ -72,6 +72,9 @@ type EditorHistorySnapshot = {
   focus: EditorSelectionPoint | null;
 };
 
+// Large samples stay plain while shorter samples get syntax colors after insertion.
+const MAX_CODE_BLOCK_HIGHLIGHT_LENGTH = 12000;
+
 // =============================================================================
 // EDITOR UI (Keep writing, formatting, and importing on one page)
 // =============================================================================
@@ -631,10 +634,12 @@ export function ResourceBodyEditor({
       selectedContent.querySelector("strong, b, em, i, u, a, span[style]"),
     );
     const language = detectCodeLanguage(selectedText);
+
+    // Insert plain code first so a large syntax pass cannot hold up the writing flow.
     const blockHtml = buildCodeBlockHtml(
       selectedText,
       language,
-      hasRichFormatting ? selectedContent.innerHTML : undefined,
+      hasRichFormatting ? selectedContent.innerHTML : escapeHtml(selectedText),
     );
     const wrapper = document.createElement("div");
     wrapper.innerHTML = blockHtml;
@@ -642,9 +647,14 @@ export function ResourceBodyEditor({
     if (!codeBlock) return;
 
     range.insertNode(codeBlock);
+
+    // Put the caret inside the new code, not after the block where the old selection lived.
+    const codeElement = codeBlock.querySelector("code") || codeBlock;
     const nextRange = document.createRange();
-    nextRange.setStartAfter(codeBlock);
-    nextRange.collapse(true);
+    nextRange.selectNodeContents(codeElement);
+    nextRange.collapse(false);
+
+    editor.focus();
     const selection = window.getSelection();
     selection?.removeAllRanges();
     selection?.addRange(nextRange);
@@ -652,7 +662,32 @@ export function ResourceBodyEditor({
 
     syncValue();
     setActiveMenu(null);
-    updateToolbarPosition();
+    setIsToolbarVisible(false);
+
+    // Color short plain samples after the block is already in place and the selection is gone.
+    if (
+      !hasRichFormatting &&
+      language !== "text" &&
+      selectedText.length <= MAX_CODE_BLOCK_HIGHLIGHT_LENGTH
+    ) {
+      window.requestAnimationFrame(() => {
+        if (!editor.isConnected || !editor.contains(codeBlock)) return;
+
+        const code = codeBlock.querySelector("code");
+        if (!code) return;
+
+        code.innerHTML = highlightCodeHtml(code.textContent || "", language);
+
+        const caret = document.createRange();
+        caret.selectNodeContents(code);
+        caret.collapse(false);
+        const currentSelection = window.getSelection();
+        currentSelection?.removeAllRanges();
+        currentSelection?.addRange(caret);
+        savedRangeRef.current = caret.cloneRange();
+        syncValue(false);
+      });
+    }
   }
 
   // Restore normal text while keeping the words and any original rich styling.

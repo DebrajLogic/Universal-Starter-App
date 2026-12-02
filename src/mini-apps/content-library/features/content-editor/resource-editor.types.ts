@@ -25,6 +25,7 @@ export type EditorValues = {
   body: string;
   type: ResourceType;
   url: string;
+  coverImage: string;
   thumbnail: string;
   thumbnailMode: "manual" | "automatic";
   categoryId: string;
@@ -48,6 +49,7 @@ export const EMPTY_EDITOR_VALUES: EditorValues = {
   body: "",
   type: "article",
   url: "",
+  coverImage: "",
   thumbnail: "",
   thumbnailMode: "automatic",
   categoryId: "",

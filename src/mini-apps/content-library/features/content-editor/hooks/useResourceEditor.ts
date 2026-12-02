@@ -32,6 +32,7 @@ export function useResourceEditor({
 }: UseResourceEditorOptions) {
   const router = useRouter();
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
+  const coverImageInputRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState<EditorValues>(
     () => createEditorValues(resource),
   );
@@ -44,6 +45,8 @@ export function useResourceEditor({
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [thumbnailDialogOpen, setThumbnailDialogOpen] = useState(false);
+  const [thumbnailUrlDraft, setThumbnailUrlDraft] = useState("");
   const [coverDialogOpen, setCoverDialogOpen] = useState(false);
   const [coverUrlDraft, setCoverUrlDraft] = useState("");
   const [tagPanelOpen, setTagPanelOpen] = useState(false);
@@ -110,6 +113,22 @@ export function useResourceEditor({
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Could not upload this image.",
+      );
+    }
+  }
+
+  // Prepare the full-width cover without changing the small card thumbnail.
+  async function uploadCoverImage(file?: File) {
+    if (!file) return;
+
+    try {
+      const coverImage = await prepareResourceThumbnail(file);
+      changeField("coverImage", coverImage);
+      setCoverDialogOpen(false);
+      setMessage("Cover image ready. Save or publish to keep it.");
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Could not upload this cover image.",
       );
     }
   }
@@ -208,6 +227,7 @@ export function useResourceEditor({
     changeField,
     setMessage,
     thumbnailInputRef,
+    coverImageInputRef,
     message,
     busy,
     publishedState,
@@ -215,6 +235,10 @@ export function useResourceEditor({
     draftRestored,
     previewOpen,
     setPreviewOpen,
+    thumbnailDialogOpen,
+    setThumbnailDialogOpen,
+    thumbnailUrlDraft,
+    setThumbnailUrlDraft,
     coverDialogOpen,
     setCoverDialogOpen,
     coverUrlDraft,
@@ -230,6 +254,7 @@ export function useResourceEditor({
     editingTagValue,
     setEditingTagValue,
     uploadThumbnail,
+    uploadCoverImage,
     saveResource,
     openTagPanel,
     addDraftTag,

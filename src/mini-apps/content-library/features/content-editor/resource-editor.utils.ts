@@ -21,6 +21,7 @@ export function createEditorValues(
     body: resource.body || "",
     type: resource.type,
     url: resource.url || "",
+    coverImage: resource.coverImage || "",
     thumbnail: resource.thumbnail || "",
     thumbnailMode: resource.thumbnailMode ||
       (resource.thumbnail ? "manual" : "automatic"),
@@ -56,6 +57,8 @@ export function restoreEditorValues(savedDraft: string): EditorValues | null {
   return {
     ...EMPTY_EDITOR_VALUES,
     ...parsed.values,
+    // Older local drafts used the one image field as the full-width cover.
+    coverImage: parsed.values.coverImage ?? parsed.values.thumbnail ?? "",
     tags,
   };
 }
