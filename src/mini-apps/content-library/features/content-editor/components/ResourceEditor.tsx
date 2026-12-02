@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import type { ResourceEditorProps } from "../resource-editor.types";
-import type { ResourceType } from "../../content";
+import type { ResourceType } from "../../../shared/types/content.types";
 import { useResourceEditor } from "../hooks/useResourceEditor";
 import { ResourceBodyEditor } from "./ResourceBodyEditor";
 import { ResourceMarkdown } from "../../../shared/components/ResourceMarkdown";
