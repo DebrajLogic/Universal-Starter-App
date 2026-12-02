@@ -63,23 +63,27 @@ import {
 import {
   htmlToMarkdown,
 } from "../engines/content-conversion/html-to-markdown.engine";
+import {
+  createEditorHistorySnapshot,
+  restoreEditorHistorySelection,
+} from "../engines/editor-interaction/history.engine";
+import {
+  getCodeTextOffset,
+  getCodeTextPoint,
+} from "../engines/editor-interaction/selection.engine";
+import {
+  calculateToolbarMenuPosition,
+  calculateToolbarPosition,
+} from "../engines/editor-interaction/toolbar.engine";
+import type {
+  EditorHistorySnapshot,
+} from "../engines/editor-interaction/editor-interaction.types";
 import type {
   ResourceBodyEditorProps,
   TextStyleProperty,
   ToolbarMenu,
   ToolbarPosition,
 } from "../resource-body-editor.types";
-
-type EditorSelectionPoint = {
-  path: number[];
-  offset: number;
-};
-
-type EditorHistorySnapshot = {
-  html: string;
-  anchor: EditorSelectionPoint | null;
-  focus: EditorSelectionPoint | null;
-};
 
 // =============================================================================
 // EDITOR UI (Keep writing, formatting, and importing on one page)
@@ -272,23 +276,18 @@ export function ResourceBodyEditor({
     const width = toolbarRef.current?.offsetWidth ||
       Math.min(680, window.innerWidth - 16);
     const height = toolbarRef.current?.offsetHeight || 52;
-    const left = Math.max(
-      8,
-      Math.min(
-        window.innerWidth - width - 8,
-        anchor.left - width / 2,
-      ),
+    const nextPosition = calculateToolbarPosition(
+      anchor,
+      width,
+      height,
+      window.innerWidth,
+      window.innerHeight,
     );
-    const top = anchor.top - height - 10 >= 8
-      ? anchor.top - height - 10
-      : Math.min(
-          window.innerHeight - height - 8,
-          anchor.bottom + 10,
-        );
 
     setToolbarPosition((current) =>
-      Math.abs(current.top - top) > 1 || Math.abs(current.left - left) > 1
-        ? { top, left }
+      Math.abs(current.top - nextPosition.top) > 1 ||
+      Math.abs(current.left - nextPosition.left) > 1
+        ? nextPosition
         : current,
     );
     setIsToolbarVisible(true);
@@ -302,20 +301,16 @@ export function ResourceBodyEditor({
     const anchorBounds = anchor.getBoundingClientRect();
     const menuWidth = menuRef.current?.offsetWidth || 240;
     const menuHeight = menuRef.current?.offsetHeight || 220;
-    const left = Math.max(
-      8,
-      Math.min(
-        window.innerWidth - menuWidth - 8,
-        anchorBounds.left + anchorBounds.width / 2 - menuWidth / 2,
-      ),
+    const position = calculateToolbarMenuPosition(
+      anchorBounds,
+      menuWidth,
+      menuHeight,
+      window.innerWidth,
+      window.innerHeight,
     );
-    const belowTop = anchorBounds.bottom + 6;
-    const top = belowTop + menuHeight <= window.innerHeight - 8
-      ? belowTop
-      : Math.max(8, anchorBounds.top - menuHeight - 6);
 
-    setMenuLeft(left);
-    setMenuTop(top);
+    setMenuLeft(position.left);
+    setMenuTop(position.top);
   }
 
   // Restore the saved text range after a toolbar button takes focus.
@@ -335,99 +330,19 @@ export function ResourceBodyEditor({
     selection?.addRange(range);
   }
 
-  // Remember the exact DOM point, not just the text, under the cursor.
-  function captureSelectionPoint(
-    root: HTMLElement,
-    node: Node,
-    offset: number,
-  ): EditorSelectionPoint | null {
-    const path: number[] = [];
-    let current: Node | null = node;
-
-    while (current && current !== root) {
-      const parent: Node | null = current.parentNode;
-      if (!parent) return null;
-      path.unshift(Array.prototype.indexOf.call(parent.childNodes, current));
-      current = parent;
-    }
-
-    return current === root ? { path, offset } : null;
-  }
-
-  // Save the content and both ends of a selection as one undo step.
+  // Save the current text and cursor as one undo step.
   function captureHistorySnapshot(): EditorHistorySnapshot {
-    const editor = editorRef.current;
-    const selection = window.getSelection();
-    if (!editor) return { html: "", anchor: null, focus: null };
-
-    const hasEditorSelection = Boolean(
-      selection?.anchorNode &&
-      selection.focusNode &&
-      editor.contains(selection.anchorNode) &&
-      editor.contains(selection.focusNode),
-    );
-
-    return {
-      html: editor.innerHTML,
-      anchor: hasEditorSelection
-        ? captureSelectionPoint(editor, selection!.anchorNode!, selection!.anchorOffset)
-        : null,
-      focus: hasEditorSelection
-        ? captureSelectionPoint(editor, selection!.focusNode!, selection!.focusOffset)
-        : null,
-    };
-  }
-
-  // Find the saved cursor node after the editor restores its previous HTML.
-  function findNodeAtPath(root: HTMLElement, path: number[]): Node | null {
-    return path.reduce<Node | null>(
-      (current, index) => current?.childNodes[index] || null,
-      root,
+    return createEditorHistorySnapshot(
+      editorRef.current,
+      window.getSelection(),
     );
   }
 
-  // Restore the saved cursor or highlighted range after Undo and Redo.
+  // Restore the cursor after Undo or Redo replaces the editor's HTML.
   function restoreHistorySelection(snapshot: EditorHistorySnapshot) {
     const editor = editorRef.current;
-    if (!editor || !snapshot.anchor || !snapshot.focus) {
-      savedRangeRef.current = null;
-      return;
-    }
-
-    const anchorNode = findNodeAtPath(editor, snapshot.anchor.path);
-    const focusNode = findNodeAtPath(editor, snapshot.focus.path);
-    if (!anchorNode || !focusNode) {
-      savedRangeRef.current = null;
-      return;
-    }
-
-    const safeOffset = (node: Node, offset: number) =>
-      Math.min(
-        offset,
-        node.nodeType === Node.TEXT_NODE
-          ? node.textContent?.length || 0
-          : node.childNodes.length,
-      );
-
-    editor.focus();
-    const selection = window.getSelection();
-    if (!selection) return;
-
-    selection.removeAllRanges();
-    const anchorOffset = safeOffset(anchorNode, snapshot.anchor.offset);
-    const focusOffset = safeOffset(focusNode, snapshot.focus.offset);
-
-    if (selection.setBaseAndExtent) {
-      selection.setBaseAndExtent(anchorNode, anchorOffset, focusNode, focusOffset);
-    } else {
-      const range = document.createRange();
-      range.setStart(anchorNode, anchorOffset);
-      range.setEnd(focusNode, focusOffset);
-      selection.addRange(range);
-    }
-
-    savedRangeRef.current = selection.rangeCount
-      ? selection.getRangeAt(0).cloneRange()
+    savedRangeRef.current = editor
+      ? restoreEditorHistorySelection(editor, snapshot)
       : null;
   }
 
@@ -770,49 +685,6 @@ export function ResourceBodyEditor({
 
     setActiveMenu(null);
     updateToolbarPosition();
-  }
-
-  // Measure a cursor position as plain-text characters inside its code sample.
-  function getCodeTextOffset(
-    code: HTMLElement,
-    node: Node,
-    offset: number,
-  ): number | null {
-    if (!code.contains(node)) return null;
-
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    range.setEnd(node, offset);
-    return range.toString().length;
-  }
-
-  // Find the DOM text point that matches a saved character offset.
-  function getCodeTextPoint(
-    code: HTMLElement,
-    targetOffset: number,
-  ): { node: Node; offset: number } {
-    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-    let remaining = targetOffset;
-    let lastNode: Node = code;
-
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      const length = node.textContent?.length || 0;
-      lastNode = node;
-
-      if (remaining <= length) {
-        return { node, offset: remaining };
-      }
-
-      remaining -= length;
-    }
-
-    return {
-      node: lastNode,
-      offset: lastNode === code
-        ? code.childNodes.length
-        : lastNode.textContent?.length || 0,
-    };
   }
 
   // Repaint the active sample after typing and restore its cursor by text offset.
