@@ -78,7 +78,11 @@ export function RubberBandEdge({
         strokeLinecap="round"
         pointerEvents="stroke"
         onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+        onMouseLeave={(event) => {
+          const related = event.relatedTarget as Element | null;
+          if (related?.closest("[data-component-id='SA-WB-WIRE-CENTER-CONTROL']")) return;
+          setIsHovered(false);
+        }}
         onFocus={() => setIsHovered(true)}
         onBlur={() => setIsHovered(false)}
       />
@@ -110,6 +114,8 @@ export function RubberBandEdge({
             data-component-id="SA-WB-WIRE-CENTER-CONTROL"
             data-inspector-name="Delete the selected wire from its center handle"
             className="nodrag nopan"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
             style={{
               position: "absolute",
               transform: "translate(-50%, -50%) translate(" + labelX + "px, " + labelY + "px)",
