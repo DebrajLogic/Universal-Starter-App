@@ -50,8 +50,8 @@ export interface SpineHandle {
   id: string;
   side: SpineSide;
   top: number;
-  type?: "source" | "target";
-  /** Free handles let people start or finish a connection anywhere along the root line. */
+  type?: "target";
+  /** Each spine handle only receives an incoming wire from a block. */
   kind?: "attachment" | "free";
 }
 
