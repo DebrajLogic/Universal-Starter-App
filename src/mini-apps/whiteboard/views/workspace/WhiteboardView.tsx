@@ -21,7 +21,7 @@ import {
   createNextJsBoard,
   syncNextJsSpine,
 } from "../../features/node-system/nextjs-board.preset";
-import type { WhiteboardActiveTool } from "../../features/engines/interaction-engine";
+import { useWhiteboardToolState } from "../../features/engines/interaction-engine";
 import type {
   WhiteboardBoardSnapshot,
   WhiteboardFlowNode as FlowNode,
@@ -122,8 +122,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
   const [selectedWireType, setSelectedWireType] =
     useState<WhiteboardWireType>(DEFAULT_WHITEBOARD_WIRE_TYPE);
-  const [activeTool, setActiveTool] =
-    useState<WhiteboardActiveTool>("select");
+  const { activeTool, setActiveTool } = useWhiteboardToolState();
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
