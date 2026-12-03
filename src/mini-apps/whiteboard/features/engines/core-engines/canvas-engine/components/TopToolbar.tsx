@@ -12,7 +12,6 @@ import {
   Focus,
   GripHorizontal,
   GripVertical,
-  GripVertical,
   Maximize2,
   Minus,
   Plus,
