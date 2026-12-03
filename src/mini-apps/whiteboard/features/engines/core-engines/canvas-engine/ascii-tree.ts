@@ -119,8 +119,12 @@ export function buildAsciiTree(
   const otherGroups = groups.filter((group) => group !== rootGroup);
   const lines: AsciiTreeLine[] = [];
 
-  if (root) {
-    lines.push({ text: root.data.title || "Next.js Application", isFloating: false });
+  if (mode === "nextjs") {
+    // Keep the App Root visible even if an old or damaged save omits its node.
+    lines.push({
+      text: root?.data.title || "Next.js Application",
+      isFloating: false,
+    });
     lines.push({ text: "|", isFloating: false });
   } else {
     // Freeform boards keep the same vertical tree spine, without an app label.
