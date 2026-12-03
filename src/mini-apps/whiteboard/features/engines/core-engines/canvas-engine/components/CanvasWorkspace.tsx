@@ -31,7 +31,10 @@ import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import { StructureWireEdge } from "../../../../wire-system/components/edges/StructureWireEdge";
 import { FunctionWireEdge } from "../../../../wire-system/components/edges/FunctionWireEdge";
 import { OtherWireEdge } from "../../../../wire-system/components/edges/OtherWireEdge";
-import { getWhiteboardWireStyle } from "../../../../wire-system/wire.config";
+import {
+  getWhiteboardWireStyle,
+  STRUCTURE_WIRE_DROP,
+} from "../../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
 import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
@@ -88,11 +91,12 @@ function getFreeWirePreviewPath(
   wireType: WhiteboardWireType,
 ): string {
   if (wireType === "structure") {
-    // SA-WB-STRUCTURE-WIRE-PREVIEW — preview the same single-drop path used on save.
+    // SA-WB-STRUCTURE-WIRE-PREVIEW — show the short drop and rightward run.
+    const dropY = preview.y1 + STRUCTURE_WIRE_DROP;
     return [
       "M", preview.x1, preview.y1,
-      "L", preview.x1, preview.y2,
-      "L", preview.x2, preview.y2,
+      "L", preview.x1, dropY,
+      "L", preview.x2, dropY,
     ].join(" ");
   }
 
