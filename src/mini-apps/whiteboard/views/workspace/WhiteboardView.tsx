@@ -325,7 +325,9 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
 
     return {
       ...edge,
-      type: getWhiteboardWireEdgeType(wireType),
+      type: edgeData?.starterAttachment
+        ? "rubberBand"
+        : getWhiteboardWireEdgeType(wireType),
       hidden: !edgeData?.starterAttachment
         && roleFilter !== "all"
         && role !== roleFilter,

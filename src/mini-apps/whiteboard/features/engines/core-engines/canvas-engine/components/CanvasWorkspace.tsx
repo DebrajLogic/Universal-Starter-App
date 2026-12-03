@@ -79,7 +79,7 @@ const EDGE_TYPES: EdgeTypes = {
   structureWire: StructureWireEdge,
   functionWire: FunctionWireEdge,
   otherWire: OtherWireEdge,
-  rubberBand: StructureWireEdge,
+  rubberBand: FunctionWireEdge,
 };
 const getNearestEdge = getNearestEdgeAnchor;
 
