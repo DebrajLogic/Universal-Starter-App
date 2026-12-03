@@ -6,6 +6,9 @@
 // It also upgrades old starter saves once, while keeping a user's new edits.
 // ============================================================================
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+// Load the Whiteboard-only layout rules so its floating tools can be seen and moved.
+import "../../features/engines/core-engines/canvas-engine/whiteboard.css";
 import type { DragEvent } from "react";
 import {
   ReactFlowProvider,
