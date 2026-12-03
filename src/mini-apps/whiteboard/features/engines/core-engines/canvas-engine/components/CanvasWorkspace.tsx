@@ -714,7 +714,7 @@ export function CanvasWorkspace({
   }, []);
 
   const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
-    gestureModeRef.current = tryLockWhiteboardGesture(gestureModeRef.current, "drag") ?? "drag";
+    gestureModeRef.current = tryLockWhiteboardGesture(gestureModeRef.current, "drag") ?? gestureModeRef.current;
     lastDragPositionRef.current = { ...node.position };
   };
 
