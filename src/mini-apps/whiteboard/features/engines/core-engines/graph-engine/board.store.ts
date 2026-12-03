@@ -28,6 +28,7 @@ import {
   NEXTJS_ROOT_ID,
   NEXTJS_SPACER_X,
 } from "../../../node-system/nextjs-board.preset";
+import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -317,9 +318,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
                 : node,
             )
           : changedNodes;
-        const nextBoard = mode === "nextjs"
-          ? syncNextJsSpine({ ...board, nodes })
-          : { ...board, nodes };
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, nodes });
 
         set((state) => ({
           boards: {
@@ -332,9 +331,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       updateEdges: (mode, changes) => {
         const board = get().boards[mode];
         const edges = applyEdgeChanges(changes, board.edges);
-        const nextBoard = mode === "nextjs"
-          ? syncNextJsSpine({ ...board, edges })
-          : { ...board, edges };
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
 
         set((state) => ({
           boards: {
@@ -376,9 +373,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             { ...node, selected: true },
           ],
         };
-        const syncedBoard = mode === "nextjs"
-          ? syncNextJsSpine(nextBoard)
-          : nextBoard;
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
 
         set((state) => ({
           boards: {
@@ -454,9 +449,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           },
           board.edges,
         );
-        const nextBoard = mode === "nextjs"
-          ? syncNextJsSpine({ ...board, edges })
-          : { ...board, edges };
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
 
         set((state) => ({
           boards: {
@@ -549,9 +542,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             } as WhiteboardFlowNode;
           }),
         };
-        const syncedBoard = mode === "nextjs"
-          ? syncNextJsSpine(nextBoard)
-          : nextBoard;
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
 
         set((state) => ({
           boards: {
@@ -566,9 +557,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         if (!result) return null;
 
         const nextBoard = { ...get().boards[mode], nodes: result.nodes };
-        const syncedBoard = mode === "nextjs"
-          ? syncNextJsSpine(nextBoard)
-          : nextBoard;
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
 
         set((state) => ({
           boards: {
@@ -586,9 +575,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           nodes: board.nodes.filter((node) => node.id !== id),
           edges: board.edges.filter((edge) => edge.source !== id && edge.target !== id),
         };
-        const syncedBoard = mode === "nextjs"
-          ? syncNextJsSpine(nextBoard)
-          : nextBoard;
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
 
         set((state) => ({
           boards: {
