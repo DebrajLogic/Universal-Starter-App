@@ -45,33 +45,89 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-// A strong pull starts at the edge of the zone and locks in near the screen.
-function pullTowardEdge(
-  position: number,
-  maxPosition: number,
-): { position: number; edge: string | null } {
-  const distanceToStart = position;
-  const distanceToEnd = maxPosition - position;
-  const nearestDistance = Math.min(distanceToStart, distanceToEnd);
+type MagneticEdge = "left" | "right" | "top" | "bottom";
 
-  if (nearestDistance > MAGNETIC_ZONE) {
-    return { position, edge: null };
+interface AllowedMagneticEdges {
+  horizontal: {
+    start: MagneticEdge | null;
+    end: MagneticEdge | null;
+  };
+  vertical: {
+    start: MagneticEdge | null;
+    end: MagneticEdge | null;
+  };
+}
+
+// Each panel only feels the edges that match its home position.
+function getAllowedMagneticEdges(panelId: string): AllowedMagneticEdges {
+  const noHorizontalPull = { start: null, end: null };
+  const noVerticalPull = { start: null, end: null };
+
+  if (panelId === "toolbar") {
+    return {
+      horizontal: noHorizontalPull,
+      vertical: { start: "top", end: "bottom" },
+    };
   }
 
-  const progress = 1 - nearestDistance / MAGNETIC_ZONE;
-  const strength = progress * progress * MAGNETIC_STRENGTH;
-
-  if (distanceToStart <= distanceToEnd) {
+  if (panelId === "palette") {
     return {
-      position: position * (1 - strength),
-      edge: "left",
+      horizontal: { start: null, end: "right" },
+      vertical: noVerticalPull,
+    };
+  }
+
+  if (panelId === "tree" || panelId === "engine-activity") {
+    return {
+      horizontal: { start: "left", end: null },
+      vertical: noVerticalPull,
     };
   }
 
   return {
-    position: maxPosition - (maxPosition - position) * (1 - strength),
-    edge: "right",
+    horizontal: noHorizontalPull,
+    vertical: noVerticalPull,
   };
+}
+
+// Pull only toward an allowed edge; a forbidden edge has no magnetic force.
+function pullTowardEdge(
+  position: number,
+  maxPosition: number,
+  allowedStart: MagneticEdge | null,
+  allowedEnd: MagneticEdge | null,
+): { position: number; edge: MagneticEdge | null; distance: number } {
+  const distanceToStart = allowedStart ? position : Number.POSITIVE_INFINITY;
+  const distanceToEnd = allowedEnd
+    ? maxPosition - position
+    : Number.POSITIVE_INFINITY;
+  const useStart = distanceToStart <= distanceToEnd;
+  const distance = Math.min(distanceToStart, distanceToEnd);
+
+  if (distance > MAGNETIC_ZONE) {
+    return { position, edge: null, distance };
+  }
+
+  const progress = 1 - distance / MAGNETIC_ZONE;
+  const strength = progress * progress * MAGNETIC_STRENGTH;
+
+  if (useStart && allowedStart) {
+    return {
+      position: position * (1 - strength),
+      edge: allowedStart,
+      distance,
+    };
+  }
+
+  if (allowedEnd) {
+    return {
+      position: maxPosition - (maxPosition - position) * (1 - strength),
+      edge: allowedEnd,
+      distance,
+    };
+  }
+
+  return { position, edge: null, distance: Number.POSITIVE_INFINITY };
 }
 
 function getMagneticPosition(
@@ -80,29 +136,39 @@ function getMagneticPosition(
   maxLeft: number,
   maxTop: number,
   shouldSnap: boolean,
+  allowedEdges: AllowedMagneticEdges,
 ): PanelPosition {
-  const horizontal = pullTowardEdge(left, maxLeft);
-  const vertical = pullTowardEdge(top, maxTop);
-  const snapEdges = [
-    horizontal.edge,
-    vertical.edge === "left" ? "top" : vertical.edge === "right" ? "bottom" : null,
-  ].filter((edge): edge is string => Boolean(edge));
-  const nearestHorizontal = Math.min(left, maxLeft - left);
-  const nearestVertical = Math.min(top, maxTop - top);
-  const pullProgress = Math.max(
-    0,
-    1 - Math.min(nearestHorizontal, nearestVertical) / MAGNETIC_ZONE,
+  const horizontal = pullTowardEdge(
+    left,
+    maxLeft,
+    allowedEdges.horizontal.start,
+    allowedEdges.horizontal.end,
   );
+  const vertical = pullTowardEdge(
+    top,
+    maxTop,
+    allowedEdges.vertical.start,
+    allowedEdges.vertical.end,
+  );
+  const snapEdges = [horizontal.edge, vertical.edge]
+    .filter((edge): edge is MagneticEdge => Boolean(edge));
+  const nearestAllowedDistance = Math.min(
+    horizontal.distance,
+    vertical.distance,
+  );
+  const pullProgress = Number.isFinite(nearestAllowedDistance)
+    ? Math.max(0, 1 - nearestAllowedDistance / MAGNETIC_ZONE)
+    : 0;
 
   let nextLeft = horizontal.position;
   let nextTop = vertical.position;
 
-  // Releasing inside the magnetic zone locks the panel flush to that edge.
+  // Releasing inside an allowed magnetic zone locks the panel to that edge.
   if (shouldSnap) {
     if (horizontal.edge === "left") nextLeft = 0;
     if (horizontal.edge === "right") nextLeft = maxLeft;
-    if (vertical.edge === "left") nextTop = 0;
-    if (vertical.edge === "right") nextTop = maxTop;
+    if (vertical.edge === "top") nextTop = 0;
+    if (vertical.edge === "bottom") nextTop = maxTop;
   }
 
   return {
@@ -182,6 +248,7 @@ export function DraggablePanel({
       maxLeft,
       maxTop,
       shouldSnap,
+      getAllowedMagneticEdges(panelId),
     );
   };
 
