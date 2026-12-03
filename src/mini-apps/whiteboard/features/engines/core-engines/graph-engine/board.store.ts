@@ -151,7 +151,6 @@ function moveStructureChildToWireLevel(
   const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
   const sourceBottom = getAbsolutePosition(sourceNode, nodesById).y
     + getNodeSize(sourceNode).height;
-  const targetHeight = getNodeSize(targetNode).height;
   const targetTop = getAbsolutePosition(targetNode, nodesById).y;
   const desiredTargetTop = sourceBottom + STRUCTURE_WIRE_DROP
     - targetHeight / 2;
@@ -194,7 +193,6 @@ function moveStructureChildToWireLevel(
 
 /** SA-WB-STRUCTURE-WIRE-POSITION — locks each block wire to bottom-to-left anchors. */
 function prepareStructureWireConnection(
-  mode: WhiteboardMode,
   board: WhiteboardBoardSnapshot,
   connection: Connection,
 ): {
@@ -521,7 +519,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
         const wireStyle = getWhiteboardWireStyle(wireType);
         const prepared = wireType === "structure"
-          ? prepareStructureWireConnection(mode, board, connection)
+          ? prepareStructureWireConnection(board, connection)
           : { connection, nodes: board.nodes };
         const savedAnchors = prepared.anchors ?? anchors;
         const edges = addEdge(
