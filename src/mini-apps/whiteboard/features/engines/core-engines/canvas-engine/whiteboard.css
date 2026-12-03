@@ -391,3 +391,78 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* SA-WB-PANEL-DRAG-FEEDBACK — makes movable panels easy to spot before dragging. */
+.whiteboard-panel-position {
+  position: absolute !important;
+  display: block;
+  z-index: 80;
+  pointer-events: auto;
+  touch-action: auto;
+}
+
+.whiteboard-panel-position--toolbar {
+  z-index: 90;
+}
+
+.whiteboard-panel-position--tree,
+.whiteboard-panel-position--palette {
+  z-index: 80;
+}
+
+.whiteboard-panel-position > .whiteboard-floating-toolbar,
+.whiteboard-panel-position > .whiteboard-tree-sidebar,
+.whiteboard-panel-position > .whiteboard-block-palette {
+  pointer-events: auto;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.whiteboard-panel-position:hover > .whiteboard-floating-toolbar,
+.whiteboard-panel-position:hover > .whiteboard-tree-sidebar,
+.whiteboard-panel-position:hover > .whiteboard-block-palette,
+.whiteboard-panel-position:focus-within > .whiteboard-floating-toolbar,
+.whiteboard-panel-position:focus-within > .whiteboard-tree-sidebar,
+.whiteboard-panel-position:focus-within > .whiteboard-block-palette,
+.whiteboard-panel-position.is-dragging > .whiteboard-floating-toolbar,
+.whiteboard-panel-position.is-dragging > .whiteboard-tree-sidebar,
+.whiteboard-panel-position.is-dragging > .whiteboard-block-palette {
+  border-color: rgba(103, 232, 249, 0.9) !important;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, 0.16),
+    0 0 26px rgba(34, 211, 238, 0.2),
+    0 16px 44px rgba(0, 0, 0, 0.42);
+}
+
+.whiteboard-panel-position [data-panel-drag-handle] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.whiteboard-panel-position [data-panel-drag-handle]:hover {
+  color: #a5f3fc !important;
+}
+
+.whiteboard-panel-position.is-dragging,
+.whiteboard-panel-position.is-dragging [data-panel-drag-handle] {
+  cursor: grabbing;
+}
+
+@media (hover: none) {
+  .whiteboard-panel-position > .whiteboard-floating-toolbar,
+  .whiteboard-panel-position > .whiteboard-tree-sidebar,
+  .whiteboard-panel-position > .whiteboard-block-palette {
+    border-color: rgba(103, 232, 249, 0.38);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whiteboard-panel-position > * {
+    transition: none !important;
+  }
+}
