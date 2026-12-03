@@ -53,6 +53,7 @@ import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from 
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
 import type { WhiteboardGestureMode } from "../../../interaction-engine/gesture-control/gesture.types";
+import { releaseWhiteboardGesture, tryLockWhiteboardGesture } from "../../../interaction-engine/gesture-control/gesture-control.engine";
 
 import type {
   WhiteboardFlowNode,
@@ -571,7 +572,9 @@ export function CanvasWorkspace({
     event: ReactPointerEvent<HTMLElement>,
     sourceElement: HTMLElement = event.currentTarget,
   ) => {
-    if (gestureModeRef.current !== "idle" || event.button !== 0) return;
+    if (event.button !== 0) return;
+    const lockedMode = tryLockWhiteboardGesture(gestureModeRef.current, "wire");
+    if (!lockedMode) return;
     const sourceRect = sourceElement.getBoundingClientRect();
     const isSpineSource = sourceElement.classList.contains("whiteboard-spine-hit-area")
       || Boolean(sourceElement.querySelector(".whiteboard-spine-hit-area"));
@@ -579,7 +582,7 @@ export function CanvasWorkspace({
       ? getNearestSpineAnchor(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE)
       : getNearestEdge(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE);
     if (!sourceAnchor) return;
-    gestureModeRef.current = "wire";
+    gestureModeRef.current = lockedMode;
     event.preventDefault();
     event.stopPropagation();
     const shellRect = canvasShellRef.current?.getBoundingClientRect();
@@ -602,7 +605,7 @@ export function CanvasWorkspace({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
-      gestureModeRef.current = "idle";
+      gestureModeRef.current = releaseWhiteboardGesture();
       setFreeWirePreview(null);
     };
     const finish = (upEvent: PointerEvent) => {
@@ -711,7 +714,7 @@ export function CanvasWorkspace({
   }, []);
 
   const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
-    gestureModeRef.current = "drag";
+    gestureModeRef.current = tryLockWhiteboardGesture(gestureModeRef.current, "drag") ?? "drag";
     lastDragPositionRef.current = { ...node.position };
   };
 
