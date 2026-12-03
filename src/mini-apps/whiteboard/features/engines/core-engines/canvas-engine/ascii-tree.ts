@@ -135,7 +135,17 @@ export function buildAsciiTree(
     if (members.length === 0) return;
 
     const labels = members.map((node) => "[" + getNodeTitle(node) + "]");
-    const separator = members.length === 2 ? " ─── " : " · ";
+    const hasDirectWire = members.length === 2 && edges.some((edge) => {
+      const edgeData = edge.data as
+        | { starterAttachment?: boolean }
+        | undefined;
+      return !edgeData?.starterAttachment
+        && (
+          (edge.source === members[0].id && edge.target === members[1].id)
+          || (edge.source === members[1].id && edge.target === members[0].id)
+        );
+    });
+    const separator = hasDirectWire ? " ─── " : " · ";
     const isFloating = members.length === 1
       && (groups.find((item) => item === group)?.length ?? 0) === 1;
 
