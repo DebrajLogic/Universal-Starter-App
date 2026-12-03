@@ -143,7 +143,7 @@ function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number 
 }
 
 /** SA-WB-STRUCTURE-CHILD-POSITION — aligns the child with the short wire drop. */
-function moveNextJsChildBelowParent(
+function moveStructureChildToWireLevel(
   board: WhiteboardBoardSnapshot,
   sourceNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
   targetNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
@@ -184,7 +184,10 @@ function moveNextJsChildBelowParent(
 
     return {
       ...node,
-      position: { ...node.position, y: node.position.y + moveDownBy },
+      position: {
+        x: node.position.x + horizontalDelta,
+        y: node.position.y + verticalDelta,
+      },
     };
   });
 }
@@ -219,9 +222,7 @@ function prepareStructureWireConnection(
       sourceHandle: "free-bottom",
       targetHandle: "target-free-left",
     },
-    nodes: mode === "nextjs"
-      ? moveNextJsChildBelowParent(board, sourceNode, targetNode)
-      : board.nodes,
+    nodes: moveStructureChildToWireLevel(board, sourceNode, targetNode),
     anchors: {
       source: { side: "bottom", offset: 0 },
       target: { side: "left", offset: 0 },
