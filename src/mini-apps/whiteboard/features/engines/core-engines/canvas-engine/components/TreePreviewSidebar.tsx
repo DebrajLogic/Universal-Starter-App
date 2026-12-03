@@ -89,6 +89,7 @@ export function TreePreviewSidebar({
         <button
           type="button"
           onClick={onToggle}
+          data-panel-drag-ignore
           aria-label="Collapse tree preview"
           title="Collapse"
           className="rounded-md p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
