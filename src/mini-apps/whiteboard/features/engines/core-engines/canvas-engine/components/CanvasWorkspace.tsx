@@ -38,30 +38,30 @@ import {
   STRUCTURE_WIRE_DROP,
 } from "../../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
-import { findNearestNodeRim, getFacingNodeAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
+import {
+  beginWhiteboardConnection,
+  cancelWhiteboardConnection,
+  createWhiteboardInteractionState,
+  findNearestNodeRim,
+  getFacingNodeAnchor,
+  paintConnectSource,
+  paintConnectTarget,
+  releaseWhiteboardGesture,
+  tryLockWhiteboardGesture,
+} from "../../../interaction-engine";
+import type {
+  WhiteboardActiveTool,
+  WhiteboardGestureMode,
+  WhiteboardInteractionState,
+} from "../../../interaction-engine";
 import {
   beginWhiteboardPointerSession,
   cancelWhiteboardPointerSession,
   finishWhiteboardPointerSession,
   moveWhiteboardPointerSession,
 } from "../../../pointer-engine";
-import type { WhiteboardPointerSession } from "../../../pointer-engine/pointer-session.engine";
-import {
-  paintConnectSource,
-  paintConnectTarget,
-} from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
+import type { WhiteboardPointerSession } from "../../../pointer-engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine";
-import type {
-  WhiteboardActiveTool,
-  WhiteboardGestureMode,
-  WhiteboardInteractionState,
-} from "../../../interaction-engine/gesture-control/gesture.types";
-import {
-  beginWhiteboardConnection,
-  cancelWhiteboardConnection,
-  createWhiteboardInteractionState,
-} from "../../../interaction-engine/interaction-controller.engine";
-import { releaseWhiteboardGesture, tryLockWhiteboardGesture } from "../../../interaction-engine/gesture-control/gesture-control.engine";
 
 import type {
   WhiteboardFlowNode,
