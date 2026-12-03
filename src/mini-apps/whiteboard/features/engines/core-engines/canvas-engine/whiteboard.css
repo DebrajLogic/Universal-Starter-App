@@ -836,3 +836,62 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
 .whiteboard-flow .whiteboard-node-card[data-hover-zone="inside"] {
   transform: scale(1.015);
 }
+
+
+/* ============================================================================
+   SA-WB-ROOT-SPINE-VISIBILITY
+   Keeps the vertical receiver visible above the depth-lane backdrop at every zoom.
+   Its shaft stays a visual guide; only blocks can start wires into it.
+   ============================================================================
+*/
+.whiteboard-flow .react-flow__node[data-id="application-spine"] {
+  z-index: 5 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: all !important;
+}
+
+.whiteboard-flow .whiteboard-spine-hit-area {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: all !important;
+}
+
+.whiteboard-flow .whiteboard-spine-visible-line {
+  display: block !important;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 4px !important;
+  min-width: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #22d3ee !important;
+  box-shadow:
+    0 0 5px rgba(103, 232, 249, .9),
+    0 0 16px rgba(34, 211, 238, .65);
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none;
+}
+
+.whiteboard-flow .react-flow__node[data-id="application-spine"] .whiteboard-free-anchor-handle {
+  pointer-events: none !important;
+}
+
+/* SA-WB-RING-RECEIVER — the spacer is a drag handle and incoming-wire target only. */
+.whiteboard-flow [data-component-id="SA-WB-NODE-RING"] {
+  cursor: grab;
+}
+
+.whiteboard-flow .react-flow__node.dragging [data-component-id="SA-WB-NODE-RING"] {
+  cursor: grabbing;
+}
