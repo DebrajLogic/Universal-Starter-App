@@ -11,7 +11,7 @@ import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
 import { buildAsciiTree } from "../ascii-tree";
-import { DraggablePanel } from "./DraggablePanel";\nimport { DraggablePanel } from "./DraggablePanel";
+import { DraggablePanel } from "./DraggablePanel";
 
 interface TreePreviewSidebarProps {
   nodes: WhiteboardFlowNode[];
