@@ -7,7 +7,7 @@
 // ============================================================================
 import { useState } from "react";
 import { motion } from "motion/react";
-import { BaseEdge, EdgeLabelRenderer, Position, useReactFlow } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, Position, useReactFlow, useViewport } from "@xyflow/react";
 import type { EdgeProps } from "@xyflow/react";
 import type { WhiteboardEdgeAnchor } from "../../../../node-system/node.types";
 
@@ -45,6 +45,8 @@ export function RubberBandEdge({
 }: EdgeProps) {
   const [isHovered, setIsHovered] = useState(false);
   const { deleteElements } = useReactFlow();
+  const { zoom } = useViewport();
+  const screenHitWidth = 12 / Math.max(zoom, 0.01);
   const anchors = data?.anchors as { source?: WhiteboardEdgeAnchor; target?: WhiteboardEdgeAnchor } | undefined;
   const source = applyAnchorOffset(sourceX, sourceY, anchors?.source);
   const target = applyAnchorOffset(targetX, targetY, anchors?.target);
@@ -68,13 +70,13 @@ export function RubberBandEdge({
         markerEnd={markerEnd}
         markerStart={markerStart}
         style={{ ...style, opacity: 0 }}
-        interactionWidth={interactionWidth ?? 12}
+        interactionWidth={interactionWidth ?? screenHitWidth}
       />
       <path
         d={path}
         fill="none"
         stroke="transparent"
-        strokeWidth={12}
+        strokeWidth={screenHitWidth}
         strokeLinecap="round"
         pointerEvents="stroke"
         onMouseEnter={() => setIsHovered(true)}
@@ -91,7 +93,7 @@ export function RubberBandEdge({
         initial={false}
         animate={{
           d: path,
-          strokeWidth: isActive ? 5 : 3,
+          strokeWidth: (isActive ? 5 : 3) / Math.max(zoom, 0.01),
           filter: isActive
             ? "drop-shadow(0 0 7px rgba(103,232,249,.95))"
             : "drop-shadow(0 0 2px rgba(103,232,249,.28))",
