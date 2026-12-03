@@ -80,8 +80,8 @@ export function RubberBandEdge({
         pointerEvents="stroke"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={(event) => {
-          const related = event.relatedTarget as Element | null;
-          if (related?.closest("[data-component-id='SA-WB-WIRE-CENTER-CONTROL']")) return;
+          const related = event.relatedTarget;
+          if (related instanceof Element && related.closest("[data-component-id='SA-WB-WIRE-CENTER-CONTROL']")) return;
           setIsHovered(false);
         }}
         onFocus={() => setIsHovered(true)}
