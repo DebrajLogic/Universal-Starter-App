@@ -180,7 +180,10 @@ function createStarterCard(block: StarterBlock): WhiteboardFlowNode {
       x: getDepthColumnX(block.depth),
       y: 230 + block.row * 68,
     },
-    style: { width: NEXTJS_NODE_WIDTH, height: NEXTJS_NODE_HEIGHT },
+    style: {
+      width: NEXTJS_NODE_WIDTH,
+      height: block.kind === "folder" ? 34 : NEXTJS_NODE_HEIGHT,
+    },
     data: {
       title: block.title,
       subtitle: block.subtitle,
@@ -279,14 +282,16 @@ export function syncNextJsSpine(
     if (
       sourceNode?.type === "whiteboard"
       && sourceNode.data.kind === "ring"
-      && targetNode?.id !== NEXTJS_ROOT_ID
+      && targetNode?.type === "whiteboard"
+      && targetNode.id !== NEXTJS_ROOT_ID
     ) {
       ringGroupIds.add(targetNode?.id ?? "");
     }
     if (
       targetNode?.type === "whiteboard"
       && targetNode.data.kind === "ring"
-      && sourceNode?.id !== NEXTJS_ROOT_ID
+      && sourceNode?.type === "whiteboard"
+      && sourceNode.id !== NEXTJS_ROOT_ID
     ) {
       ringGroupIds.add(sourceNode?.id ?? "");
     }
@@ -340,7 +345,11 @@ export function syncNextJsSpine(
 
     return {
       ...node,
-      style: { ...node.style, width: NEXTJS_NODE_WIDTH, height: NEXTJS_NODE_HEIGHT },
+      style: {
+        ...node.style,
+        width: NEXTJS_NODE_WIDTH,
+        height: node.data.kind === "folder" ? 34 : NEXTJS_NODE_HEIGHT,
+      },
       position: {
         x: nextX,
         y: node.parentId ? node.position.y : Math.max(node.position.y, NEXTJS_MIN_NODE_Y),
@@ -399,21 +408,11 @@ export function syncNextJsSpine(
     .filter((edge) => {
       const sourceNode = originalNodesById.get(edge.source);
       const targetNode = originalNodesById.get(edge.target);
-      const isSpacerRootLink = (
-        sourceNode?.type === "whiteboard"
-        && sourceNode.data.kind === "ring"
-        && (targetNode?.id === NEXTJS_ROOT_ID || targetNode?.id === NEXTJS_SPINE_ID)
-      ) || (
-        targetNode?.type === "whiteboard"
-        && targetNode.data.kind === "ring"
-        && (sourceNode?.id === NEXTJS_ROOT_ID || sourceNode?.id === NEXTJS_SPINE_ID)
-      );
       const isStarterAttachment = (
         edge.data as { starterAttachment?: boolean } | undefined
       )?.starterAttachment;
 
       return !isStarterAttachment
-        && !isSpacerRootLink
         && validNodeIds.has(edge.source)
         && validNodeIds.has(edge.target);
     })

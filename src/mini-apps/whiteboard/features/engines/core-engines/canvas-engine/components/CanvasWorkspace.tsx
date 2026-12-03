@@ -250,7 +250,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           (selected ? " ring-2 ring-cyan-300/80" : "")
         }
       >
-        <div className="flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2">
+        <div className="whiteboard-node-drag-area flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2">
           <Layers3 size={14} className="shrink-0 text-cyan-200" />
           {isEditing ? (
             <input
@@ -309,7 +309,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           : isRing
             ? "flex h-[20px] w-[44px] items-center justify-center rounded-full border-2 border-dashed px-0 text-center "
             : isNextJsFolder
-            ? "flex h-[44px] w-[210px] items-center rounded-md px-3 py-1.5 "
+            ? "flex h-[34px] w-[210px] items-center rounded-full px-3 py-1 "
             : isNextJsModule
               ? "flex h-[44px] w-[210px] items-center rounded-full px-3 py-1.5 "
               : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
@@ -324,15 +324,15 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         isRoot || isRing
           ? "flex flex-col items-center gap-1"
           : isNextJsModule
-            ? "flex min-w-0 w-full items-center gap-2"
-            : "flex min-w-0 items-center gap-2"
+            ? "whiteboard-node-drag-area flex min-w-0 w-full items-center gap-2"
+            : "whiteboard-node-drag-area flex min-w-0 items-center gap-2"
       }>
         <span className={
           "flex shrink-0 items-center justify-center " +
           (isRoot
             ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
             : isRing
-              ? "flex h-4 w-8 items-center justify-center rounded-full bg-lime-300/10 text-lime-100"
+              ? "whiteboard-node-drag-area flex h-4 w-8 items-center justify-center rounded-full bg-lime-300/10 text-lime-100"
               : isNextJsModule
                 ? "h-5 w-5 rounded-full bg-black/20 text-current"
                 : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
@@ -402,7 +402,12 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           + Spacer
         </button>
       )}
-      <NodeBorderConnectors />
+      {!isRoot && !isRing && <NodeBorderConnectors />}
+      {isRing && (
+        <Handle id="ring-surface" type="source" position={Position.Left}
+          style={{ top: 0, left: 0, width: "100%", height: "100%", transform: "none" }}
+          className="whiteboard-node-surface-handle" />
+      )}
     </motion.div>
   );
 }
@@ -432,6 +437,9 @@ function WhiteboardSpineNode({ data }: NodeProps) {
           className="whiteboard-spine-attachment-handle"
         />
       ))}
+      <Handle id="spine-surface" type="source" position={Position.Left}
+        style={{ top: 0, left: -3, width: 18, height: "100%", transform: "none" }}
+        className="whiteboard-spine-surface-handle" />
     </div>
   );
 }
@@ -627,6 +635,7 @@ export function CanvasWorkspace({
           zoomOnPinch
           zoomOnDoubleClick={false}
           nodesDraggable
+          nodeDragHandle=".whiteboard-node-drag-area"
           autoPanOnNodeDrag
           autoPanOnConnect
           autoPanOnSelection

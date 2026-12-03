@@ -147,6 +147,19 @@
   pointer-events: none !important;
 }
 
+/* SA-WB-FULL-SURFACE-CONNECTORS — the line and ring accept wires without visible dots. */
+.whiteboard-flow .whiteboard-spine-surface-handle,
+.whiteboard-flow .whiteboard-node-surface-handle {
+  position: absolute !important;
+  border: 0 !important;
+  background: transparent !important;
+  opacity: 0 !important;
+  pointer-events: all !important;
+  z-index: 1 !important;
+}
+.whiteboard-flow .whiteboard-node-surface-handle { border-radius: 999px !important; }
+.whiteboard-flow .whiteboard-node-drag-area { position: relative; z-index: 2; }
+
 .whiteboard-flow .react-flow__node.selected {
   z-index: 20 !important;
   filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.38));
@@ -699,7 +712,7 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
 
 /* SA-WB-TREE-ISOLATED-FLOAT — makes truly unlinked blocks easy to spot. */
 .whiteboard-tree-line--floating {
-  animation: wb-tree-float 3.8s ease-in-out infinite;
+  animation: wb-tree-float 3.4s ease-in-out infinite;
   transform-origin: left center;
 }
 
@@ -710,6 +723,6 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   }
 
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-5.5px);
   }
 }
