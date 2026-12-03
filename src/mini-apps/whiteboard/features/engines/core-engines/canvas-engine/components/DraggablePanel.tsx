@@ -35,6 +35,7 @@ export function DraggablePanel({
   } | null>(null);
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
   const [isReady, setIsReady] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Restore this panel's last position without changing the board's saved data.
   useEffect(() => {
@@ -65,10 +66,11 @@ export function DraggablePanel({
     const target = event.target as HTMLElement;
     if (!target.closest("[data-panel-drag-handle]")) return;
     if (target.closest("[data-panel-drag-ignore]")) return;
-    if (event.button !== 0) return;
+    if (event.button !== 0 || !event.isPrimary) return;
 
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
     dragStart.current = {
       x: event.clientX,
       y: event.clientY,
@@ -95,6 +97,7 @@ export function DraggablePanel({
 
   const stopDragging = () => {
     dragStart.current = null;
+    setIsDragging(false);
   };
 
   return (
@@ -102,7 +105,8 @@ export function DraggablePanel({
       ref={panelRef}
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
       data-inspector-name={"Movable Whiteboard " + panelId}
-      className={className}
+      className={className + (isDragging ? " is-dragging" : "")}
+      data-dragging={isDragging}
       style={{
         transform: `translate3d(${offset.x}px, ${offset.y}px, 0) ${panelId === "toolbar" ? "translateX(-50%)" : ""}`,
       }}
