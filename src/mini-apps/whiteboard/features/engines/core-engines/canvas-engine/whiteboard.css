@@ -959,14 +959,12 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   left: 16px;
   display: flex;
   width: 286px;
-  max-height: calc(100% - 24px);
   align-items: flex-start;
   flex-direction: column;
   gap: 8px;
-  overflow: auto;
-  overscroll-behavior: contain;
+  /* Let panels travel across the workspace without their dock cutting off the handle. */
+  overflow: visible;
   transform: translateY(-50%);
-  scrollbar-width: thin;
 }
 
 .whiteboard-panel-position--stacked {
@@ -977,6 +975,11 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   left: auto !important;
   flex-shrink: 0;
   translate: none !important;
+}
+
+/* Keep the panel under the pointer above its dock sibling while it moves. */
+.whiteboard-panel-position--stacked.is-dragging {
+  z-index: 130 !important;
 }
 
 .whiteboard-engine-activity-sidebar {
