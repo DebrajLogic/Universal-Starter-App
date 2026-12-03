@@ -23,3 +23,11 @@ This folder is split by the job each engine performs. Start here when a behavior
 - Undo or saved board breaks? Check `state-history/` or `local-storage/`.
 
 Keep hover effects out of Zustand. Only completed moves and connections should update saved graph state.
+
+## Root spine and spacer rules
+
+- The vertical spine is a receive-only target. Many blocks can connect into it.
+- A block that gets a real spine wire replaces its automatic starter attachment.
+- The spacer (ring) is also receive-only. It has target handles but no source handles.
+- Dragging the spacer moves it up or down the spine and carries its connected group.
+- Neither the spine nor the spacer can start a wire or fan out a connection.
