@@ -45,6 +45,7 @@ import { BlockPalette } from "../../features/engines/core-engines/canvas-engine/
 import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
 import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 import { TreePreviewSidebar } from "../../features/engines/core-engines/canvas-engine/components/TreePreviewSidebar";
+import { snapWhiteboardDrop } from "../../features/engines/drop-engine/drop-snap.engine";
 
 interface WhiteboardViewProps {
   mode: WhiteboardMode;
@@ -264,7 +265,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     screenY: number,
   ) => {
     const position = screenToFlowPosition({ x: screenX, y: screenY });
-    addNode(mode, kind, position);
+    addNode(mode, kind, mode === "nextjs" ? position : snapWhiteboardDrop(position));
   }, [addNode, mode, screenToFlowPosition]);
 
   // A palette click places the new block in the middle of the visible canvas.
