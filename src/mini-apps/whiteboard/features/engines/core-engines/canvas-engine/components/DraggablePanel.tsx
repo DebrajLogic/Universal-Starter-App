@@ -26,17 +26,19 @@ interface DragStart {
   offset: PanelOffset;
   bounds: DOMRect;
   workspace: DOMRect;
+  workspaceElement: HTMLElement;
 }
 
 interface PanelPosition {
   left: number;
   top: number;
   snapEdges: string[];
+  pullProgress: number;
 }
 
 const STORAGE_PREFIX = "whiteboard-panel-position:";
-const MAGNETIC_ZONE = 120;
-const MAGNETIC_STRENGTH = 0.62;
+const MAGNETIC_ZONE = 160;
+const MAGNETIC_STRENGTH = 0.9;
 const SNAP_LANDING_DURATION = 520;
 
 function clamp(value: number, min: number, max: number) {
@@ -85,6 +87,12 @@ function getMagneticPosition(
     horizontal.edge,
     vertical.edge === "left" ? "top" : vertical.edge === "right" ? "bottom" : null,
   ].filter((edge): edge is string => Boolean(edge));
+  const nearestHorizontal = Math.min(left, maxLeft - left);
+  const nearestVertical = Math.min(top, maxTop - top);
+  const pullProgress = Math.max(
+    0,
+    1 - Math.min(nearestHorizontal, nearestVertical) / MAGNETIC_ZONE,
+  );
 
   let nextLeft = horizontal.position;
   let nextTop = vertical.position;
@@ -101,6 +109,7 @@ function getMagneticPosition(
     left: clamp(nextLeft, 0, maxLeft),
     top: clamp(nextTop, 0, maxTop),
     snapEdges,
+    pullProgress,
   };
 }
 
@@ -114,7 +123,6 @@ export function DraggablePanel({
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
   const [isReady, setIsReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [snapEdges, setSnapEdges] = useState<string[]>([]);
   const [isSnapLanded, setIsSnapLanded] = useState(false);
 
   // Restore this panel's last position without changing the board's saved data.
@@ -185,7 +193,11 @@ export function DraggablePanel({
       y: start.offset.y + position.top
         - (start.bounds.top - start.workspace.top),
     });
-    setSnapEdges(position.snapEdges);
+    start.workspaceElement.dataset.magneticEdges = position.snapEdges.join(" ");
+    start.workspaceElement.style.setProperty(
+      "--wb-magnetic-intensity",
+      String(position.pullProgress),
+    );
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -202,7 +214,9 @@ export function DraggablePanel({
 
     if (landingTimer.current) clearTimeout(landingTimer.current);
     setIsSnapLanded(false);
-    setSnapEdges([]);
+    workspace.dataset.magneticEdges = "";
+    workspace.dataset.magneticLanded = "false";
+    workspace.style.setProperty("--wb-magnetic-intensity", "0");
     setIsDragging(true);
 
     dragStart.current = {
@@ -211,6 +225,7 @@ export function DraggablePanel({
       offset,
       bounds: event.currentTarget.getBoundingClientRect(),
       workspace: workspace.getBoundingClientRect(),
+      workspaceElement: workspace,
     };
   };
 
@@ -232,12 +247,17 @@ export function DraggablePanel({
 
     if (finalPosition.snapEdges.length > 0) {
       setIsSnapLanded(true);
+      start.workspaceElement.dataset.magneticLanded = "true";
       landingTimer.current = setTimeout(() => {
         setIsSnapLanded(false);
-        setSnapEdges([]);
+        start.workspaceElement.dataset.magneticLanded = "false";
+        start.workspaceElement.dataset.magneticEdges = "";
+        start.workspaceElement.style.setProperty("--wb-magnetic-intensity", "0");
       }, SNAP_LANDING_DURATION);
     } else {
-      setSnapEdges([]);
+      start.workspaceElement.dataset.magneticLanded = "false";
+      start.workspaceElement.dataset.magneticEdges = "";
+      start.workspaceElement.style.setProperty("--wb-magnetic-intensity", "0");
     }
   };
 
@@ -245,9 +265,6 @@ export function DraggablePanel({
     <div
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
       data-inspector-name={"Magnetic movable Whiteboard " + panelId}
-      data-snap-zone={snapEdges.length > 0}
-      data-snap-edge={snapEdges.join(" ")}
-      data-snap-landed={isSnapLanded}
       className={className + (isDragging ? " is-dragging" : "")}
       data-dragging={isDragging}
       style={{
