@@ -219,6 +219,7 @@ export function CanvasWorkspace({
     nodes,
     edges,
     activeTool,
+    selectedWireType,
     zoom: viewport.zoom,
     onConnect,
     onPreviewChange: setFreeWirePreview,
