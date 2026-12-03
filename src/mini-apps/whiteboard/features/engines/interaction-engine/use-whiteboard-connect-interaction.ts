@@ -275,9 +275,15 @@ export function useWhiteboardConnectInteraction({
 
     const hoveredNode = targetFromEvent(event);
     const hoveredId = hoveredNode?.dataset.id;
-    paintConnectTarget(shell, hoveredId && hoveredId !== sourceId ? hoveredId : null);
+    // SA-WB-VALID-RECEIVER-HOVER — only a receiver allowed by the shared gatekeeper gets the glow.
+    const readyTargetId = hoveredId
+      && hoveredId !== sourceId
+      && canCreateWhiteboardWire(sourceId, hoveredId, edges, nodes)
+      ? hoveredId
+      : null;
+    paintConnectTarget(shell, readyTargetId);
     return true;
-  }, [activeTool, findNodeElement, nodes, onPreviewChange, selectedWireType, shellRef, zoom]);
+  }, [activeTool, edges, findNodeElement, nodes, onPreviewChange, selectedWireType, shellRef, zoom]);
 
   const onPointerLeave = useCallback(() => {
     onPreviewChange(null);
