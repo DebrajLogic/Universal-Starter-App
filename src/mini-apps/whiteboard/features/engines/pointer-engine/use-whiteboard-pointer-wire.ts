@@ -115,8 +115,8 @@ export function useWhiteboardPointerWire({
     if (shell) {
       const bounds = shell.getBoundingClientRect();
       onPreviewChange({
-        x1: hit.anchorX - bounds.left,
-        y1: hit.anchorY - bounds.top,
+        x1: sourceClientX - bounds.left,
+        y1: sourceClientY - bounds.top,
         x2: event.clientX - bounds.left,
         y2: event.clientY - bounds.top,
       });
