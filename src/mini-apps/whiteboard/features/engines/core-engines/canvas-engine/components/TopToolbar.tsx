@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Focus,
   GripHorizontal,
+  GripVertical,
   Maximize2,
   Minus,
   Plus,
