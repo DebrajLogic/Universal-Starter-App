@@ -332,7 +332,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           (isRoot
             ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
             : isRing
-              ? "whiteboard-node-drag-area flex h-4 w-8 items-center justify-center rounded-full bg-lime-300/10 text-lime-100"
+              ? "whiteboard-node-drag-area absolute -left-4 top-1/2 z-20 flex h-4 w-4 -translate-y-1/2 cursor-grab items-center justify-center rounded-l-md border border-lime-300/40 bg-slate-950 text-lime-100"
               : isNextJsModule
                 ? "h-5 w-5 rounded-full bg-black/20 text-current"
                 : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
