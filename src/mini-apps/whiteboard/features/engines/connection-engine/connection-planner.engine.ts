@@ -10,7 +10,7 @@ import type {
   WhiteboardEdgeAnchors,
   WhiteboardFlowNode,
 } from "../../node-system/node.types";
-import { getWhiteboardAbsolutePosition, getWhiteboardNodeSize } from "../object-engine/object-operations.engine";
+import { getWhiteboardAbsolutePosition, getWhiteboardNodeSize } from "../object-engine";
 import { STRUCTURE_WIRE_DROP } from "../../wire-system/wire.config";
 
 /** SA-WB-STRUCTURE-CHILD-ALIGNMENT — lines the child up with the wire's right-angle run. */
