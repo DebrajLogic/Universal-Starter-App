@@ -84,7 +84,7 @@ export function WhiteboardWorkspaceShell({
         className="absolute left-3 top-3 z-[100] flex h-11 w-11 items-center justify-center rounded-full border border-cyan-300/35 bg-slate-900/95 text-slate-100 shadow-[0_0_24px_rgba(34,211,238,.22)] backdrop-blur-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
       >
         {isHeaderCollapsed ? <Maximize2 size={17} /> : <Minimize2 size={17} />}
-      </motion.button>}
+      </motion.button>
 
       <main className="relative flex min-h-0 flex-1 flex-col">
         <WhiteboardView mode={mode} />
