@@ -15,7 +15,8 @@ export function paintRimHover(hit: WhiteboardRimHit | null): void {
 
   if (!hit) return;
   hit.element.dataset.rimHover = "true";
-  hit.surface.dataset.hoverZone = "edge";
+  const surface = hit.element.querySelector<HTMLElement>(".whiteboard-node-card, .whiteboard-spine-hit-area");
+  if (surface) surface.dataset.hoverZone = "edge";
 }
 
 export function moveMagneticAnchor(

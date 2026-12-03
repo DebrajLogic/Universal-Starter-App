@@ -5,13 +5,9 @@
 // ============================================================================
 export type WhiteboardEdgeSide = "left" | "right" | "top" | "bottom";
 
-// A screen-space grab zone that stays easy to hit at every canvas zoom.
-export const WHITEBOARD_EDGE_HIT_SIZE = 14;
-
 export interface WhiteboardRimHit {
   id: string;
   element: HTMLElement;
-  surface: HTMLElement;
   side: WhiteboardEdgeSide;
   offset: number;
   anchorX: number;
@@ -26,10 +22,15 @@ export function getNearestEdgeAnchor(
   clientX: number,
   clientY: number,
   zoom = 1,
-  hitSize = WHITEBOARD_EDGE_HIT_SIZE,
+  hitSize = 10,
 ): { side: WhiteboardEdgeSide; offset: number } | null {
-  // The grab zone straddles the visible border. The inner card stays a drag
-  // surface, while this narrow rim works from either side of the frame.
+  // The inside belongs to dragging. Wires only start in the outside margin.
+  // This keeps every pixel of node content and padding safe for moving blocks.
+  const isInsideNode = clientX >= rect.left
+    && clientX <= rect.right
+    && clientY >= rect.top
+    && clientY <= rect.bottom;
+  if (isInsideNode) return null;
 
   // Measure distance to each finite edge segment, not an infinite line.
   // This keeps the wire zone tight around the real perimeter and stops a
@@ -88,7 +89,7 @@ export function getNearestSpineAnchor(
   clientX: number,
   clientY: number,
   zoom = 1,
-  hitSize = WHITEBOARD_EDGE_HIT_SIZE,
+  hitSize = 10,
 ): { side: "left" | "right"; offset: number } | null {
   const centerX = rect.left + rect.width / 2;
   const horizontalDistance = Math.abs(clientX - centerX);
@@ -113,7 +114,7 @@ export function findNearestNodeRim(
   elements: Iterable<HTMLElement>,
   clientX: number,
   clientY: number,
-  hitSize = WHITEBOARD_EDGE_HIT_SIZE,
+  hitSize = 10,
   zoom = 1,
 ): WhiteboardRimHit | null {
   let best: WhiteboardRimHit | null = null;
@@ -122,15 +123,9 @@ export function findNearestNodeRim(
     const id = element.dataset.id;
     if (!id) continue;
 
-    // Measure the visible card itself so hit zones follow its zoom-aware size.
-    const surface = element.querySelector<HTMLElement>(
-      ".whiteboard-node-card, .whiteboard-spine-hit-area",
-    ) ?? element;
-    const rect = surface.getBoundingClientRect();
-    const isSpine = surface.classList.contains("whiteboard-spine-hit-area")
-      || Boolean(surface.querySelector(".whiteboard-spine-hit-area"));
-    const isRing = surface.matches("[data-component-id='SA-WB-NODE-RING']")
-      || Boolean(surface.querySelector("[data-component-id='SA-WB-NODE-RING']"));
+    const rect = element.getBoundingClientRect();
+    const isSpine = Boolean(element.querySelector(".whiteboard-spine-hit-area"));
+    const isRing = Boolean(element.querySelector("[data-component-id='SA-WB-NODE-RING']"));
     const anchor = isSpine
       ? getNearestSpineAnchor(rect, clientX, clientY, zoom, hitSize)
       : getNearestEdgeAnchor(rect, clientX, clientY, zoom, hitSize);
@@ -153,7 +148,7 @@ export function findNearestNodeRim(
       : Math.hypot(clientX - anchorX, clientY - anchorY);
 
     if (!best || distance < best.distance) {
-      best = { id, element, surface, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine, isRing };
+      best = { id, element, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine, isRing };
     }
   }
 

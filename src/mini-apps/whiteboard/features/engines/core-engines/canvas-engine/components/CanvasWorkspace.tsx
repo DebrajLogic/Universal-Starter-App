@@ -36,12 +36,7 @@ import {
   STRUCTURE_WIRE_DROP,
 } from "../../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
-import {
-  findNearestNodeRim,
-  getNearestEdgeAnchor,
-  getNearestSpineAnchor,
-  WHITEBOARD_EDGE_HIT_SIZE,
-} from "../../../interaction-engine/hit-test/hit-test.engine";
+import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
 import type { WhiteboardGestureMode } from "../../../interaction-engine/gesture-control/gesture.types";
@@ -82,6 +77,7 @@ interface CanvasWorkspaceProps {
   onReconnect: (oldEdge: Edge, connection: Connection) => void;
 }
 
+const EDGE_HIT_SIZE = 10;
 const EDGE_TYPES: EdgeTypes = {
   structureWire: StructureWireEdge,
   functionWire: FunctionWireEdge,
@@ -227,8 +223,8 @@ export function CanvasWorkspace({
     const isSpineSource = sourceElement.classList.contains("whiteboard-spine-hit-area")
       || Boolean(sourceElement.querySelector(".whiteboard-spine-hit-area"));
     const sourceAnchor = isSpineSource
-      ? getNearestSpineAnchor(sourceRect, event.clientX, event.clientY, viewport.zoom, WHITEBOARD_EDGE_HIT_SIZE)
-      : getNearestEdge(sourceRect, event.clientX, event.clientY, viewport.zoom, WHITEBOARD_EDGE_HIT_SIZE);
+      ? getNearestSpineAnchor(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE)
+      : getNearestEdge(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE);
     if (!sourceAnchor) return;
     gestureModeRef.current = lockedMode;
     event.preventDefault();
@@ -267,7 +263,7 @@ export function CanvasWorkspace({
         canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
         upEvent.clientX,
         upEvent.clientY,
-        WHITEBOARD_EDGE_HIT_SIZE,
+        EDGE_HIT_SIZE,
         viewport.zoom,
       );
       if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges, nodes)) {
@@ -293,7 +289,7 @@ export function CanvasWorkspace({
     window.addEventListener("pointercancel", cancel);
   };
 
-  // SA-WB-POINTER-HIT-TEST — checks the visible border's 14px inner and outer grab zone.
+  // SA-WB-POINTER-HIT-TEST — checks the full canvas rim, including the 10px outside zone.
   const handleCanvasPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     const target = event.target as HTMLElement;
@@ -303,7 +299,7 @@ export function CanvasWorkspace({
       canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
       event.clientX,
       event.clientY,
-      WHITEBOARD_EDGE_HIT_SIZE,
+      EDGE_HIT_SIZE,
       viewport.zoom,
     );
     const hitNode = hit ? nodes.find((node) => node.id === hit.id) : undefined;
@@ -311,7 +307,7 @@ export function CanvasWorkspace({
 
     event.preventDefault();
     event.stopPropagation();
-    handleStartFreeWire(hit.id, event, hit.surface);
+    handleStartFreeWire(hit.id, event, hit.element);
   };
 
   const handleCanvasPointerMoveCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -321,7 +317,7 @@ export function CanvasWorkspace({
       shell.querySelectorAll<HTMLElement>(".react-flow__node[data-id]"),
       event.clientX,
       event.clientY,
-      WHITEBOARD_EDGE_HIT_SIZE,
+      EDGE_HIT_SIZE,
       viewport.zoom,
     );
     paintRimHover(hit);
