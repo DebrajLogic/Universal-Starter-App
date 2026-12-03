@@ -27,7 +27,12 @@ export function DraggablePanel({
   children,
 }: DraggablePanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const dragStart = useRef<{ x: number; y: number; offset: PanelOffset } | null>(null);
+  const dragStart = useRef<{
+    x: number;
+    y: number;
+    offset: PanelOffset;
+    bounds: DOMRect;
+  } | null>(null);
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
   const [isReady, setIsReady] = useState(false);
 
@@ -59,6 +64,7 @@ export function DraggablePanel({
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
     if (!target.closest("[data-panel-drag-handle]")) return;
+    if (target.closest("[data-panel-drag-ignore]")) return;
     if (event.button !== 0) return;
 
     event.preventDefault();
@@ -67,21 +73,23 @@ export function DraggablePanel({
       x: event.clientX,
       y: event.clientY,
       offset,
+      bounds: event.currentTarget.getBoundingClientRect(),
     };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragStart.current) return;
-    const bounds = panelRef.current?.getBoundingClientRect();
-    const deltaX = event.clientX - dragStart.current.x;
-    const deltaY = event.clientY - dragStart.current.y;
-    const minX = bounds ? 8 - bounds.left : -window.innerWidth;
-    const maxX = bounds ? window.innerWidth - 48 - bounds.right : window.innerWidth;
-    const minY = bounds ? 8 - bounds.top : -window.innerHeight;
-    const maxY = bounds ? window.innerHeight - 48 - bounds.bottom : window.innerHeight;
+    const start = dragStart.current;
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    const maxLeft = Math.max(8, window.innerWidth - 48 - start.bounds.width);
+    const maxTop = Math.max(8, window.innerHeight - 48 - start.bounds.height);
+    const nextLeft = Math.min(maxLeft, Math.max(8, start.bounds.left + deltaX));
+    const nextTop = Math.min(maxTop, Math.max(8, start.bounds.top + deltaY));
+
     setOffset({
-      x: dragStart.current.offset.x + Math.min(maxX, Math.max(minX, deltaX)),
-      y: dragStart.current.offset.y + Math.min(maxY, Math.max(minY, deltaY)),
+      x: start.offset.x + nextLeft - start.bounds.left,
+      y: start.offset.y + nextTop - start.bounds.top,
     });
   };
 
