@@ -30,15 +30,51 @@ const ENGINE_ROWS: {
   name: string;
   description: string;
 }[] = [
-  { id: "pointer", name: "Pointer", description: "Reads mouse, touch, and drag input" },
-  { id: "interaction", name: "Interaction", description: "Chooses the active tool and gesture" },
-  { id: "connection", name: "Connection", description: "Checks and builds links between blocks" },
-  { id: "object", name: "Object", description: "Creates and updates board blocks" },
-  { id: "rendering", name: "Rendering", description: "Prepares wires for the canvas" },
-  { id: "viewport", name: "Viewport", description: "Moves, zooms, and fits the board" },
-  { id: "selection", name: "Selection", description: "Tracks selected blocks and groups" },
-  { id: "history", name: "History", description: "Handles undo and redo" },
-  { id: "persistence", name: "Persistence", description: "Saves board changes to this browser" },
+  {
+    id: "pointer",
+    name: "Pointer",
+    description: "Reads mouse, touch, and drag input",
+  },
+  {
+    id: "interaction",
+    name: "Interaction",
+    description: "Chooses the active tool and gesture",
+  },
+  {
+    id: "connection",
+    name: "Connection",
+    description: "Checks and builds links between blocks",
+  },
+  {
+    id: "object",
+    name: "Object",
+    description: "Creates and updates board blocks",
+  },
+  {
+    id: "rendering",
+    name: "Rendering",
+    description: "Prepares wires for the canvas",
+  },
+  {
+    id: "viewport",
+    name: "Viewport",
+    description: "Moves, zooms, and fits the board",
+  },
+  {
+    id: "selection",
+    name: "Selection",
+    description: "Tracks selected blocks and groups",
+  },
+  {
+    id: "history",
+    name: "History",
+    description: "Handles undo and redo",
+  },
+  {
+    id: "persistence",
+    name: "Persistence",
+    description: "Saves board changes to this browser",
+  },
 ];
 
 export function EngineActivityPanel({
@@ -132,23 +168,35 @@ export function EngineActivityPanel({
             return (
               <motion.div
                 key={engine.id}
-                data-component-id={"SA-WB-ENGINE-ACTIVITY-" + engine.id.toUpperCase()}
-                data-inspector-name={engine.name + " engine activity status"}
+                data-component-id={
+                  "SA-WB-ENGINE-ACTIVITY-" + engine.id.toUpperCase()
+                }
+                data-inspector-name={
+                  engine.name + " engine activity status"
+                }
                 className="whiteboard-engine-activity-row"
                 initial={false}
                 animate={{
-                  borderColor: isActive ? "rgba(103, 232, 249, 0.82)" : "rgba(148, 163, 184, 0.12)",
-                  backgroundColor: isActive ? "rgba(8, 145, 178, 0.18)" : "rgba(15, 23, 42, 0.24)",
+                  borderColor: isActive
+                    ? "rgba(103, 232, 249, 0.82)"
+                    : "rgba(148, 163, 184, 0.12)",
+                  backgroundColor: isActive
+                    ? "rgba(8, 145, 178, 0.18)"
+                    : "rgba(15, 23, 42, 0.24)",
                   boxShadow: isActive
                     ? "0 0 0 1px rgba(34, 211, 238, 0.12), 0 0 18px rgba(34, 211, 238, 0.24)"
                     : "0 0 0 0 rgba(34, 211, 238, 0)",
                 }}
                 transition={{ duration: 0.42, ease: "easeInOut" }}
               >
-                <span className="whiteboard-engine-activity-index">{index + 1}</span>
+                <span className="whiteboard-engine-activity-index">
+                  {index + 1}
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-semibold text-slate-100">{engine.name}</span>
+                    <span className="text-[10px] font-semibold text-slate-100">
+                      {engine.name}
+                    </span>
                     <span className={
                       "text-[8px] font-bold uppercase tracking-[0.12em] "
                       + (isActive ? "text-cyan-200" : "text-slate-600")

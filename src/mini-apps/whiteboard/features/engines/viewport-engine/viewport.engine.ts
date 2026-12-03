@@ -30,18 +30,27 @@ export function useWhiteboardViewport() {
     [fitView],
   );
 
-  const screenToCanvasPosition = useCallback((position: Parameters<typeof screenToFlowPosition>[0]) => {
-    reportWhiteboardEngineActivity("viewport");
-    return screenToFlowPosition(position);
-  }, [screenToFlowPosition]);
-  const zoomInWithActivity = useCallback((...args: Parameters<typeof zoomIn>) => {
-    reportWhiteboardEngineActivity("viewport");
-    return zoomIn(...args);
-  }, [zoomIn]);
-  const zoomOutWithActivity = useCallback((...args: Parameters<typeof zoomOut>) => {
-    reportWhiteboardEngineActivity("viewport");
-    return zoomOut(...args);
-  }, [zoomOut]);
+  const screenToCanvasPosition = useCallback(
+    (position: Parameters<typeof screenToFlowPosition>[0]) => {
+      reportWhiteboardEngineActivity("viewport");
+      return screenToFlowPosition(position);
+    },
+    [screenToFlowPosition],
+  );
+  const zoomInWithActivity = useCallback(
+    (...args: Parameters<typeof zoomIn>) => {
+      reportWhiteboardEngineActivity("viewport");
+      return zoomIn(...args);
+    },
+    [zoomIn],
+  );
+  const zoomOutWithActivity = useCallback(
+    (...args: Parameters<typeof zoomOut>) => {
+      reportWhiteboardEngineActivity("viewport");
+      return zoomOut(...args);
+    },
+    [zoomOut],
+  );
 
   return {
     fitBoard,
