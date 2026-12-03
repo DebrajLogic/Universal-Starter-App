@@ -15,7 +15,7 @@ import {
   Layers3,
 } from "lucide-react";
 
-import type { WhiteboardNodeKind } from "../../../../node-system/node.types";
+import type { WhiteboardNodeKind } from "../../../../node-system/node.types";\nimport { DraggablePanel } from "./DraggablePanel";
 
 interface BlockPaletteProps {
   selectedCount: number;
@@ -55,7 +55,7 @@ export function BlockPalette({
       aria-label="Block palette"
       className="whiteboard-block-palette"
     >
-      <div className="border-b border-white/10 px-3 py-3">
+      <div data-panel-drag-handle title="Drag to move block palette" className="cursor-grab touch-none border-b border-white/10 px-3 py-3 active:cursor-grabbing">
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200">
           Add to board
         </p>
