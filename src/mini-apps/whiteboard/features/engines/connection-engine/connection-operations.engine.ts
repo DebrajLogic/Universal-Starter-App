@@ -52,7 +52,7 @@ export function createWhiteboardWireEdge(
   connection: Connection,
   anchors: WhiteboardEdgeAnchors | undefined,
   wireType: WhiteboardWireType = DEFAULT_WHITEBOARD_WIRE_TYPE,
-): Omit<Edge, "id"> {
+): Connection & Omit<Edge, "id"> {
   const style = getWhiteboardWireStyle(wireType);
   return {
     ...connection,
