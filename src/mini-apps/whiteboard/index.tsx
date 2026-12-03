@@ -1,12 +1,13 @@
 // ============================================================================
-// WB-MAIN-APP
-// Keeps the home screen and sends each board route to the same four-part view.
+// SA-WB-MAIN-APP
+// Keeps the home page familiar and gives workspace routes their own controls.
+// Only the Whiteboard workspace gets the collapsible header.
 // ============================================================================
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/MainApp";
 
 import { WhiteboardHomeView } from "./views/home/WhiteboardHomeView";
-import { WhiteboardView } from "./views/workspace/WhiteboardView";
+import { WhiteboardWorkspaceShell } from "./views/workspace/WhiteboardWorkspaceShell";
 import type { WhiteboardMode } from "./features/node-system/node.types";
 
 interface WhiteboardAppProps {
@@ -24,35 +25,25 @@ export default function WhiteboardApp({ slug = [] }: WhiteboardAppProps) {
     notFound();
   }
 
-  const isWorkspace = !isHome;
+  if (!isHome) {
+    return <WhiteboardWorkspaceShell mode={mode!} />;
+  }
 
   return (
     <div
-      data-component-id="WB-MAIN-APP"
-      data-inspector-name="Whiteboard app shell and route switch"
-      className={isWorkspace
-        ? "flex h-dvh min-h-0 flex-col overflow-hidden bg-color_1 text-color_4"
-        : "flex min-h-screen flex-col bg-color_1 text-color_4"}
+      data-component-id="SA-WB-HOME-SHELL"
+      data-inspector-name="Whiteboard home page shell"
+      className="flex min-h-screen flex-col bg-color_1 text-color_4"
     >
       <Header
         brandName="Whiteboards"
         brandHref="/whiteboard"
-        navItems={[
-          { label: "All Apps", href: "/" },
-          ...(isWorkspace ? [{ label: "Whiteboard Home", href: "/whiteboard" }] : []),
-        ]}
+        navItems={[{ label: "All Apps", href: "/" }]}
       />
-
-      <main className={isWorkspace
-        ? "flex min-h-0 flex-1 flex-col"
-        : "mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12"}
-      >
-        {isHome
-          ? <WhiteboardHomeView />
-          : <WhiteboardView mode={mode!} />}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <WhiteboardHomeView />
       </main>
-
-      {isHome && <Footer appName="Universal Whiteboard" />}
+      <Footer appName="Universal Whiteboard" />
     </div>
   );
 }
