@@ -19,3 +19,4 @@ export type {
   WhiteboardInteractionState,
   WhiteboardInteractionPhase,
 } from "./gesture-control/gesture.types";
+export { useWhiteboardConnectInteraction } from "./use-whiteboard-connect-interaction";
