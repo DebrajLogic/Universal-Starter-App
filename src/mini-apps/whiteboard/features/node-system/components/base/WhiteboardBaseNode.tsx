@@ -186,6 +186,8 @@ export function WhiteboardBaseNode({
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={"SA-WB-NODE-" + componentKind.toUpperCase()}
+      data-node-layout={appearance.layout}
+      data-nextjs-module={isNextJsModule ? "true" : undefined}
       data-inspector-name={"Whiteboard " + componentKind + " component"}
       style={readableStyle}
       onPointerDown={canStartWire ? (event) => actions?.onStartFreeWire(id, event) : undefined}
