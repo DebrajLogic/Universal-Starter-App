@@ -74,7 +74,12 @@ function upgradeSavedNextJsBoard(
   const freshBoard = createNextJsBoard();
   const oldRoot = savedBoard.nodes.find((node) => node.id === "application-root");
   const freshNodes = freshBoard.nodes.map((node) => {
-    if (node.id !== "application-root" || oldRoot?.type !== "whiteboard") return node;
+    if (
+      node.id !== "application-root"
+      || node.type !== "whiteboard"
+      || oldRoot?.type !== "whiteboard"
+    ) return node;
+
     return { ...node, data: { ...node.data, title: oldRoot.data.title } };
   });
   const customNodes = savedBoard.nodes.filter((node) => {

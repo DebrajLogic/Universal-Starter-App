@@ -70,6 +70,7 @@ interface CanvasWorkspaceProps {
 }
 
 const EDGE_HIT_SIZE = 10;
+const EDGE_TYPES: EdgeTypes = { rubberBand: RubberBandEdge };
 const getNearestEdge = getNearestEdgeAnchor;
 
 const DEPTH_LANE_LABELS = [
@@ -387,7 +388,6 @@ export function CanvasWorkspace({
           maxZoom={2}
           panOnDrag={isSpacePressed ? [0, 1] : [1]}
           panOnScroll
-          panOnScrollMode="free"
           panOnScrollSpeed={0.8}
           zoomOnScroll={false}
           zoomOnPinch

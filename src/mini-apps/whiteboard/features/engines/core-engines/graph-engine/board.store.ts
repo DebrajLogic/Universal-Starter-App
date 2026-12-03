@@ -541,7 +541,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             return {
               ...node,
               data: { ...node.data, ...patch },
-            } as WhiteboardFlowNode;
+            };
           }),
         };
         const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
