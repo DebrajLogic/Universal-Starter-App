@@ -52,6 +52,7 @@ import { RubberBandEdge } from "./RubberBandEdge";
 import { findNearestNodeRim, getNearestEdgeAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
+import type { WhiteboardGestureMode } from "../../../interaction-engine/gesture-control/gesture.types";
 
 import type {
   WhiteboardFlowNode,
@@ -561,6 +562,7 @@ export function CanvasWorkspace({
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
   const magneticAnchorRef = useRef<HTMLDivElement | null>(null);
+  const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
 
   // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
@@ -578,6 +580,7 @@ export function CanvasWorkspace({
       EDGE_HIT_SIZE,
     );
     if (!sourceAnchor) return;
+    gestureModeRef.current = "wire";
     event.preventDefault();
     event.stopPropagation();
     const shellRect = canvasShellRef.current?.getBoundingClientRect();
@@ -600,6 +603,7 @@ export function CanvasWorkspace({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
+      gestureModeRef.current = "idle";
       setFreeWirePreview(null);
     };
     const finish = (upEvent: PointerEvent) => {
@@ -607,6 +611,7 @@ export function CanvasWorkspace({
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
+      gestureModeRef.current = "drop";
       setFreeWirePreview(null);
       const targetHit = findNearestNodeRim(
         canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
@@ -615,7 +620,10 @@ export function CanvasWorkspace({
         EDGE_HIT_SIZE,
         viewport.zoom,
       );
-      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges)) return;
+      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges)) {
+        gestureModeRef.current = "idle";
+        return;
+      }
       const targetAnchor = { side: targetHit.side, offset: targetHit.offset };
       onConnect(
         {
@@ -626,6 +634,7 @@ export function CanvasWorkspace({
         },
         { source: sourceAnchor, target: targetAnchor },
       );
+      gestureModeRef.current = "idle";
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
@@ -703,6 +712,7 @@ export function CanvasWorkspace({
   }, []);
 
   const handleNodeDragStart = (_event: unknown, node: WhiteboardFlowNode) => {
+    gestureModeRef.current = "drag";
     lastDragPositionRef.current = { ...node.position };
   };
 
@@ -728,6 +738,7 @@ export function CanvasWorkspace({
   };
 
   const handleNodeDragStop = (_event: unknown, node: WhiteboardFlowNode) => {
+    gestureModeRef.current = "idle";
     onNodeDragStop(node);
     lastDragPositionRef.current = null;
   };
