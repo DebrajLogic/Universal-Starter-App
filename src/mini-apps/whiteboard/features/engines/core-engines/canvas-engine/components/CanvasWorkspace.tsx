@@ -441,7 +441,7 @@ function WhiteboardSpineNode({ id, data }: NodeProps) {
       onPointerMove={updateNodeHoverZone}
       onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
     >
-      <div className="whiteboard-spine-visible-line absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
+      <div className="whiteboard-spine-visible-line absolute inset-y-0 left-1/2 w-[4px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
       {spineData.handles.map((handle) => (
         <Handle
           key={handle.id}
@@ -571,7 +571,7 @@ export function CanvasWorkspace({
     event: ReactPointerEvent<HTMLElement>,
     sourceElement: HTMLElement = event.currentTarget,
   ) => {
-    if (event.button !== 0) return;
+    if (gestureModeRef.current !== "idle" || event.button !== 0) return;
     const sourceAnchor = getNearestEdge(
       sourceElement.getBoundingClientRect(),
       event.clientX,
