@@ -141,7 +141,56 @@ function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number 
   return { width, height };
 }
 
-/** SA-WB-STRUCTURE-WIRE-POSITION — keeps a connected child below its parent. */
+const STRUCTURE_CHILD_VERTICAL_GAP = 24;
+
+/** SA-WB-STRUCTURE-CHILD-POSITION — drops a connected child below its parent. */
+function moveNextJsChildBelowParent(
+  board: WhiteboardBoardSnapshot,
+  sourceNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
+  targetNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
+): WhiteboardFlowNode[] {
+  const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+  const sourceBottom = getAbsolutePosition(sourceNode, nodesById).y
+    + getNodeSize(sourceNode).height;
+  const targetTop = getAbsolutePosition(targetNode, nodesById).y;
+  const moveDownBy = Math.max(
+    0,
+    sourceBottom + STRUCTURE_CHILD_VERTICAL_GAP - targetTop,
+  );
+  if (moveDownBy === 0) return board.nodes;
+
+  // Move the full folder subtree together so its children keep their spacing.
+  const movingIds = new Set<string>([targetNode.id]);
+  const pending = [targetNode.id];
+
+  while (pending.length > 0) {
+    const parentId = pending.pop();
+    if (!parentId) continue;
+
+    board.nodes.forEach((node) => {
+      if (
+        node.type === "whiteboard"
+        && node.data.treeParentId === parentId
+        && !movingIds.has(node.id)
+      ) {
+        movingIds.add(node.id);
+        pending.push(node.id);
+      }
+    });
+  }
+
+  return board.nodes.map((node) => {
+    if (!movingIds.has(node.id)) return node;
+    if (node.parentId && movingIds.has(node.parentId)) return node;
+
+    return {
+      ...node,
+      position: { ...node.position, y: node.position.y + moveDownBy },
+    };
+  });
+}
+
+/** SA-WB-STRUCTURE-WIRE-POSITION — locks each block wire to bottom-to-left anchors. */
 function prepareStructureWireConnection(
   mode: WhiteboardMode,
   board: WhiteboardBoardSnapshot,
@@ -165,61 +214,15 @@ function prepareStructureWireConnection(
     return { connection, nodes: board.nodes };
   }
 
-  let nodes = board.nodes;
-
-  if (mode === "nextjs") {
-    const sourcePosition = getAbsolutePosition(
-      sourceNode,
-      new Map(board.nodes.map((node) => [node.id, node])),
-    );
-    const targetPosition = getAbsolutePosition(
-      targetNode,
-      new Map(board.nodes.map((node) => [node.id, node])),
-    );
-    const sourceBottom = sourcePosition.y + getNodeSize(sourceNode).height;
-    const minimumChildTop = sourceBottom + 24;
-    const moveDownBy = Math.max(0, minimumChildTop - targetPosition.y);
-
-    // Move an existing folder subtree as one piece so its children keep their spacing.
-    if (moveDownBy > 0) {
-      const movingIds = new Set<string>([targetNode.id]);
-      const pending = [targetNode.id];
-
-      while (pending.length > 0) {
-        const parentId = pending.pop();
-        if (!parentId) continue;
-
-        board.nodes.forEach((node) => {
-          if (
-            node.type === "whiteboard"
-            && node.data.treeParentId === parentId
-            && !movingIds.has(node.id)
-          ) {
-            movingIds.add(node.id);
-            pending.push(node.id);
-          }
-        });
-      }
-
-      nodes = board.nodes.map((node) => {
-        if (!movingIds.has(node.id)) return node;
-        if (node.parentId && movingIds.has(node.parentId)) return node;
-
-        return {
-          ...node,
-          position: { ...node.position, y: node.position.y + moveDownBy },
-        };
-      });
-    }
-  }
-
   return {
     connection: {
       ...connection,
       sourceHandle: "free-bottom",
       targetHandle: "target-free-left",
     },
-    nodes,
+    nodes: mode === "nextjs"
+      ? moveNextJsChildBelowParent(board, sourceNode, targetNode)
+      : board.nodes,
     anchors: {
       source: { side: "bottom", offset: 0 },
       target: { side: "left", offset: 0 },
@@ -227,7 +230,7 @@ function prepareStructureWireConnection(
   };
 }
 
-function sortParentsBeforeChildren(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
+/**(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const getDepth = (node: WhiteboardFlowNode) => {
     let depth = 0;
