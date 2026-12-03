@@ -10,7 +10,8 @@ import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
 import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
-import { buildAsciiTree } from "../ascii-tree";\nimport { DraggablePanel } from "./DraggablePanel";
+import { buildAsciiTree } from "../ascii-tree";
+import { DraggablePanel } from "./DraggablePanel";\nimport { DraggablePanel } from "./DraggablePanel";
 
 interface TreePreviewSidebarProps {
   nodes: WhiteboardFlowNode[];
@@ -46,6 +47,7 @@ export function TreePreviewSidebar({
 
   if (!isOpen) {
     return (
+      <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree">
       <aside
         data-component-id="SA-WB-TREE-PREVIEW-COLLAPSED"
         data-inspector-name="Collapsed tree preview control"
@@ -63,10 +65,12 @@ export function TreePreviewSidebar({
           <ChevronLeft size={14} />
         </button>
       </aside>
+      </DraggablePanel>
     );
   }
 
   return (
+    <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree">
     <aside
       data-component-id="SA-WB-TREE-PREVIEW"
       data-inspector-name="Live ASCII tree and copy control on the left"
@@ -110,5 +114,6 @@ export function TreePreviewSidebar({
         {treeText}
       </pre>
     </aside>
+    </DraggablePanel>
   );
 }
