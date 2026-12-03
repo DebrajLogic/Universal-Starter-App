@@ -28,7 +28,7 @@ import {
   NEXTJS_SPACER_X,
 } from "../../../node-system/nextjs-board.preset";
 import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
-import { canCreateWhiteboardWire } from "../../connection-engine/wire-gatekeeper.engine";
+import { canCreateWhiteboardWire } from "../../connection-engine";
 import { prepareWhiteboardStructureConnection } from "../../connection-engine";
 import {
   getWhiteboardAbsolutePosition,
