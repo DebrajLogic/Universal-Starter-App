@@ -5,7 +5,6 @@
 // Gives every node type the same safe access to rename, spacer, and wire actions.
 // ============================================================================
 import { createContext } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import type { WhiteboardMode } from "../node.types";
 
 export interface WhiteboardNodeActions {
@@ -15,7 +14,6 @@ export interface WhiteboardNodeActions {
   onCommitRename: (id: string, title: string) => void;
   onCancelRename: () => void;
   onAddRing: () => void;
-  onStartFreeWire: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
 }
 
 export const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);

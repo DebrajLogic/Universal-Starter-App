@@ -22,6 +22,7 @@ import type {
   EdgeTypes,
 } from "@xyflow/react";
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -36,10 +37,22 @@ import {
   STRUCTURE_WIRE_DROP,
 } from "../../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
-import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
-import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
+import { getFacingNodeAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
+import {
+  paintConnectSource,
+  paintConnectTarget,
+} from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
-import type { WhiteboardGestureMode } from "../../../interaction-engine/gesture-control/gesture.types";
+import type {
+  WhiteboardActiveTool,
+  WhiteboardGestureMode,
+  WhiteboardInteractionState,
+} from "../../../interaction-engine/gesture-control/gesture.types";
+import {
+  beginWhiteboardConnection,
+  cancelWhiteboardConnection,
+  createWhiteboardInteractionState,
+} from "../../../interaction-engine/interaction-controller.engine";
 import { releaseWhiteboardGesture, tryLockWhiteboardGesture } from "../../../interaction-engine/gesture-control/gesture-control.engine";
 
 import type {
@@ -58,6 +71,7 @@ import {
 
 interface CanvasWorkspaceProps {
   mode: WhiteboardMode;
+  activeTool: WhiteboardActiveTool;
   nodes: WhiteboardFlowNode[];
   edges: Edge[];
   selectedWireType: WhiteboardWireType;
@@ -181,6 +195,7 @@ function DepthSwimlanes({ nodes }: { nodes: WhiteboardFlowNode[] }) {
 
 export function CanvasWorkspace({
   mode,
+  activeTool,
   nodes,
   edges,
   selectedWireType,
@@ -203,130 +218,218 @@ export function CanvasWorkspace({
   const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
-  const magneticAnchorRef = useRef<HTMLDivElement | null>(null);
+  const [interaction, setInteraction] = useState<WhiteboardInteractionState>(
+    createWhiteboardInteractionState,
+  );
+  const interactionRef = useRef(interaction);
+  const [connectMessage, setConnectMessage] = useState("");
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
   const selectedWireStyle = getWhiteboardWireStyle(selectedWireType);
 
-  // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
-  const handleStartFreeWire = (
-    sourceId: string,
-    event: ReactPointerEvent<HTMLElement>,
-    sourceElement: HTMLElement = event.currentTarget,
+  // SA-WB-INTERACTION-CONTROLLER — one place decides what each pointer press means.
+  const clearConnection = useCallback(() => {
+    const next = cancelWhiteboardConnection();
+    interactionRef.current = next;
+    setInteraction(next);
+    setFreeWirePreview(null);
+    paintConnectSource(canvasShellRef.current, null);
+    paintConnectTarget(canvasShellRef.current, null);
+  }, []);
+
+  const findNodeElement = (nodeId: string): HTMLElement | null => {
+    const elements = canvasShellRef.current?.querySelectorAll<HTMLElement>(
+      ".react-flow__node[data-id]",
+    );
+    return Array.from(elements ?? []).find(
+      (element) => element.dataset.id === nodeId,
+    ) ?? null;
+  };
+
+  useEffect(() => {
+    clearConnection();
+    setConnectMessage(activeTool === "connect"
+      ? "Click a source block, then a target. Press Esc to cancel."
+      : "");
+  }, [activeTool, clearConnection]);
+
+  // Escape gives users a clean way out of a half-finished connection.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key !== "Escape"
+        || activeTool !== "connect"
+        || !interactionRef.current.sourceNodeId
+      ) return;
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.isContentEditable
+        || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if (isTyping) return;
+      event.preventDefault();
+      clearConnection();
+      setConnectMessage("Connection cancelled.");
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTool, clearConnection]);
+
+  const handleCanvasPointerDownCapture = (
+    event: ReactPointerEvent<HTMLDivElement>,
   ) => {
-    if (event.button !== 0) return;
-    const sourceNode = nodes.find((node) => node.id === sourceId);
-    if (!getWhiteboardNodeCapabilities(sourceNode)?.canStartWire) return;
-    const lockedMode = tryLockWhiteboardGesture(gestureModeRef.current, "wire");
-    if (!lockedMode) return;
-    const sourceRect = sourceElement.getBoundingClientRect();
-    const isSpineSource = sourceElement.classList.contains("whiteboard-spine-hit-area")
-      || Boolean(sourceElement.querySelector(".whiteboard-spine-hit-area"));
-    const sourceAnchor = isSpineSource
-      ? getNearestSpineAnchor(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE)
-      : getNearestEdge(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE);
-    if (!sourceAnchor) return;
-    gestureModeRef.current = lockedMode;
+    if (event.button !== 0 || activeTool !== "connect") return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
+      return;
+    }
+
+    const targetElement = target.closest<HTMLElement>(".react-flow__node[data-id]");
+    if (!targetElement) {
+      if (interactionRef.current.sourceNodeId) {
+        clearConnection();
+        setConnectMessage("Connection cancelled. Choose a source block to start again.");
+      }
+      return;
+    }
+
+    const targetId = targetElement.dataset.id;
+    if (!targetId) return;
+
+    // Connect mode owns this press, so React Flow cannot also drag or select.
     event.preventDefault();
     event.stopPropagation();
-    const shellRect = canvasShellRef.current?.getBoundingClientRect();
-    const originX = shellRect ? event.clientX - shellRect.left : event.clientX;
-    const originY = shellRect ? event.clientY - shellRect.top : event.clientY;
-    setFreeWirePreview({ x1: originX, y1: originY, x2: originX, y2: originY });
 
-    const move = (moveEvent: PointerEvent) => {
-      if (moveEvent.pointerId !== event.pointerId) return;
-      const rect = canvasShellRef.current?.getBoundingClientRect();
-      setFreeWirePreview({
-        x1: originX,
-        y1: originY,
-        x2: rect ? moveEvent.clientX - rect.left : moveEvent.clientX,
-        y2: rect ? moveEvent.clientY - rect.top : moveEvent.clientY,
-      });
-    };
-    const cancel = (cancelEvent: PointerEvent) => {
-      if (cancelEvent.pointerId !== event.pointerId) return;
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", cancel);
-      gestureModeRef.current = releaseWhiteboardGesture();
-      setFreeWirePreview(null);
-    };
-    const finish = (upEvent: PointerEvent) => {
-      if (upEvent.pointerId !== event.pointerId) return;
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", cancel);
-      gestureModeRef.current = "drop";
-      setFreeWirePreview(null);
-      const targetHit = findNearestNodeRim(
-        canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
-        upEvent.clientX,
-        upEvent.clientY,
-        EDGE_HIT_SIZE,
-        viewport.zoom,
-      );
-      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges, nodes)) {
-        gestureModeRef.current = "idle";
+    const current = interactionRef.current;
+    if (current.phase === "idle" || !current.sourceNodeId) {
+      const sourceNode = nodes.find((node) => node.id === targetId);
+      if (!getWhiteboardNodeCapabilities(sourceNode)?.canStartWire) {
+        setConnectMessage("This block can receive a wire, but it cannot start one.");
         return;
       }
-      const targetAnchor = { side: targetHit.side, offset: targetHit.offset };
-      onConnect(
-        {
-          source: sourceId,
-          sourceHandle: "free-" + sourceAnchor.side,
-          target: targetHit.id,
-          targetHandle: targetHit.isSpine
-            ? "spine-target-" + targetAnchor.side
-            : "target-free-" + targetAnchor.side,
-        },
-        { source: sourceAnchor, target: targetAnchor },
-      );
-      gestureModeRef.current = "idle";
+      const next = beginWhiteboardConnection(current, targetId);
+      interactionRef.current = next;
+      setInteraction(next);
+      paintConnectSource(canvasShellRef.current, targetId);
+      setConnectMessage("Source selected. Now click the block you want to connect to.");
+      return;
+    }
+
+    const sourceId = current.sourceNodeId;
+    if (sourceId === targetId) {
+      clearConnection();
+      setConnectMessage("Connection cancelled.");
+      return;
+    }
+    if (!canCreateWhiteboardWire(sourceId, targetId, edges, nodes)) {
+      setConnectMessage("These blocks cannot be connected. Choose another target.");
+      return;
+    }
+
+    const sourceElement = findNodeElement(sourceId);
+    if (!sourceElement) {
+      clearConnection();
+      setConnectMessage("The source block is no longer on the board. Start again.");
+      return;
+    }
+
+    const sourceNode = nodes.find((node) => node.id === sourceId);
+    const targetNode = nodes.find((node) => node.id === targetId);
+    const sourceRect = sourceElement.getBoundingClientRect();
+    const targetRect = targetElement.getBoundingClientRect();
+    const isSpineTarget = Boolean(
+      targetElement.querySelector(".whiteboard-spine-hit-area"),
+    );
+    const useStructureDefaults = selectedWireType === "structure"
+      && sourceNode?.type === "whiteboard"
+      && targetNode?.type === "whiteboard"
+      && targetNode.data.kind !== "root"
+      && targetNode.data.kind !== "ring";
+
+    const sourceScreenAnchor = useStructureDefaults
+      ? {
+          side: "bottom" as const,
+          offset: 0,
+          clientX: sourceRect.left + sourceRect.width / 2,
+          clientY: sourceRect.bottom,
+        }
+      : getFacingNodeAnchor(sourceRect, targetRect, viewport.zoom);
+    const targetScreenAnchor = getFacingNodeAnchor(
+      targetRect,
+      sourceRect,
+      viewport.zoom,
+      isSpineTarget,
+    );
+    const sourceAnchor = {
+      side: sourceScreenAnchor.side,
+      offset: sourceScreenAnchor.offset,
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", cancel);
-  };
+    const targetAnchor = {
+      side: targetScreenAnchor.side,
+      offset: targetScreenAnchor.offset,
+    };
 
-  // SA-WB-POINTER-HIT-TEST — checks the full canvas rim, including the 10px outside zone.
-  const handleCanvasPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    const target = event.target as HTMLElement;
-    if (target.closest("button, input, textarea, select, [contenteditable='true']")) return;
-
-    const hit = findNearestNodeRim(
-      canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
-      event.clientX,
-      event.clientY,
-      EDGE_HIT_SIZE,
-      viewport.zoom,
+    onConnect(
+      {
+        source: sourceId,
+        sourceHandle: "free-" + sourceAnchor.side,
+        target: targetId,
+        targetHandle: isSpineTarget
+          ? "spine-target-" + targetAnchor.side
+          : "target-free-" + targetAnchor.side,
+      },
+      { source: sourceAnchor, target: targetAnchor },
     );
-    const hitNode = hit ? nodes.find((node) => node.id === hit.id) : undefined;
-    if (!hit || !getWhiteboardNodeCapabilities(hitNode)?.canStartWire) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    handleStartFreeWire(hit.id, event, hit.element);
+    clearConnection();
+    setConnectMessage("Connection added.");
   };
 
-  const handleCanvasPointerMoveCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+  const handleCanvasPointerMoveCapture = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
     const shell = canvasShellRef.current;
-    if (!shell) return;
-    const hit = findNearestNodeRim(
-      shell.querySelectorAll<HTMLElement>(".react-flow__node[data-id]"),
-      event.clientX,
-      event.clientY,
-      EDGE_HIT_SIZE,
-      viewport.zoom,
+    const sourceId = interactionRef.current.sourceNodeId;
+    if (activeTool !== "connect" || !sourceId || !shell) {
+      paintConnectTarget(shell, null);
+      return;
+    }
+
+    const sourceElement = findNodeElement(sourceId);
+    if (!sourceElement) return;
+    const sourceRect = sourceElement.getBoundingClientRect();
+    const pointerRect = {
+      left: event.clientX,
+      right: event.clientX,
+      top: event.clientY,
+      bottom: event.clientY,
+      width: 0,
+      height: 0,
+    } as DOMRect;
+    const sourceNode = nodes.find((node) => node.id === sourceId);
+    const isStructureWire = selectedWireType === "structure"
+      && sourceNode?.type === "whiteboard";
+    const anchor = isStructureWire
+      ? {
+          clientX: sourceRect.left + sourceRect.width / 2,
+          clientY: sourceRect.bottom,
+        }
+      : getFacingNodeAnchor(sourceRect, pointerRect, viewport.zoom);
+    const shellRect = shell.getBoundingClientRect();
+    setFreeWirePreview({
+      x1: anchor.clientX - shellRect.left,
+      y1: anchor.clientY - shellRect.top,
+      x2: event.clientX - shellRect.left,
+      y2: event.clientY - shellRect.top,
+    });
+
+    const hoveredNode = (event.target as HTMLElement).closest<HTMLElement>(
+      ".react-flow__node[data-id]",
     );
-    paintRimHover(hit);
-    moveMagneticAnchor(magneticAnchorRef.current, hit, shell.getBoundingClientRect());
+    const hoveredId = hoveredNode?.dataset.id;
+    paintConnectTarget(shell, hoveredId && hoveredId !== sourceId ? hoveredId : null);
   };
 
   const handleCanvasPointerLeave = () => {
-    paintRimHover(null);
-    if (magneticAnchorRef.current) magneticAnchorRef.current.style.opacity = "0";
+    setFreeWirePreview(null);
+    paintConnectTarget(canvasShellRef.current, null);
   };
 
   // Space temporarily turns an empty-canvas drag into a hand tool.
@@ -387,7 +490,7 @@ export function CanvasWorkspace({
   };
 
   const handleNodeDragStop = (_event: unknown, node: WhiteboardFlowNode) => {
-    gestureModeRef.current = "idle";
+    gestureModeRef.current = releaseWhiteboardGesture();
     onNodeDragStop(node);
     lastDragPositionRef.current = null;
   };
@@ -404,15 +507,8 @@ export function CanvasWorkspace({
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
-      <div
-        ref={magneticAnchorRef}
-        data-component-id="SA-WB-MAGNETIC-ANCHOR-DOT"
-        data-inspector-name="Magnetic connection point follows the nearest block rim"
-        aria-hidden="true"
-        className="whiteboard-magnetic-anchor-dot"
-      />
       <WhiteboardNodeActionsContext.Provider
-        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing, onStartFreeWire: handleStartFreeWire }}
+        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing }}
       >
         {/* SA-WB-DIRECT-CANVAS-PAN — two-finger scroll pans; pinch changes zoom. */}
         <ReactFlow<WhiteboardFlowNode, Edge>
@@ -436,18 +532,19 @@ export function CanvasWorkspace({
           zoomOnScroll={false}
           zoomOnPinch
           zoomOnDoubleClick={false}
-          nodesDraggable
+          nodesDraggable={activeTool === "select"}
+          nodeDragThreshold={5}
           nodeDragHandle=".whiteboard-node-drag-area"
           autoPanOnNodeDrag
           autoPanOnConnect
           autoPanOnSelection
           autoPanSpeed={12}
-          connectOnClick
-          nodesConnectable
-          edgesReconnectable
-          elementsSelectable
-          edgesFocusable
-          selectionOnDrag
+          connectOnClick={false}
+          nodesConnectable={false}
+          edgesReconnectable={activeTool === "select"}
+          elementsSelectable={activeTool === "select"}
+          edgesFocusable={activeTool === "select"}
+          selectionOnDrag={activeTool === "select"}
           selectionMode={SelectionMode.Partial}
           multiSelectionKeyCode="Shift"
           selectionKeyCode="Shift"
@@ -468,7 +565,11 @@ export function CanvasWorkspace({
             stroke: selectedWireStyle.color,
             strokeWidth: selectedWireStyle.strokeWidth,
           }}
-          className={isSpacePressed ? "whiteboard-flow whiteboard-flow--space-pan" : "whiteboard-flow"}
+          className={[
+            "whiteboard-flow",
+            isSpacePressed ? "whiteboard-flow--space-pan" : "",
+            activeTool === "connect" ? "whiteboard-flow--connect" : "",
+          ].filter(Boolean).join(" ")}
         >
           {mode === "nextjs" && <DepthSwimlanes nodes={nodes} />}
           <Background color="rgba(148,163,184,.16)" gap={24} size={1} />
@@ -500,12 +601,13 @@ export function CanvasWorkspace({
             </Panel>
           )}
           <Panel position="bottom-center" className="pointer-events-none !mb-3">
-            <div className="rounded-full border border-white/[0.08] bg-slate-950/75 px-3 py-1.5 text-center text-[9px] text-slate-500 shadow-lg backdrop-blur-sm">
-              Drag blocks to move <span className="mx-1 text-slate-700">·</span>
-              Drag empty space to select <span className="mx-1 text-slate-700">·</span>
-              Space + drag to pan <span className="mx-1 text-slate-700">·</span>
-              Scroll to pan <span className="mx-1 text-slate-700">·</span>
-              Pinch to zoom
+            <div
+              aria-live="polite"
+              className="rounded-full border border-white/[0.08] bg-slate-950/80 px-3 py-1.5 text-center text-[9px] text-slate-300 shadow-lg backdrop-blur-sm"
+            >
+              {activeTool === "connect"
+                ? connectMessage || "Click a source block, then click its target. Press Esc to cancel."
+                : "Click to select · Drag a block to move · Drag empty space to select · Space + drag to pan"}
             </div>
           </Panel>
           {mode === "nextjs" && (

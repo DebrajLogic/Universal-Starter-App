@@ -34,3 +34,28 @@ export function moveMagneticAnchor(
   element.style.left = hit.anchorX - shellRect.left + "px";
   element.style.top = hit.anchorY - shellRect.top + "px";
 }
+
+
+/** SA-WB-CONNECTION-SOURCE-FEEDBACK — keeps the chosen start block in view. */
+export function paintConnectSource(shell: HTMLElement | null, nodeId: string | null): void {
+  if (!shell) return;
+  shell.querySelectorAll<HTMLElement>("[data-connect-source='true']")
+    .forEach((node) => delete node.dataset.connectSource);
+  if (!nodeId) return;
+  const node = Array.from(
+    shell.querySelectorAll<HTMLElement>(".react-flow__node[data-id]"),
+  ).find((item) => item.dataset.id === nodeId);
+  if (node) node.dataset.connectSource = "true";
+}
+
+/** SA-WB-CONNECTION-TARGET-FEEDBACK — shows which block will receive the wire. */
+export function paintConnectTarget(shell: HTMLElement | null, nodeId: string | null): void {
+  if (!shell) return;
+  shell.querySelectorAll<HTMLElement>("[data-connect-target='true']")
+    .forEach((node) => delete node.dataset.connectTarget);
+  if (!nodeId) return;
+  const node = Array.from(
+    shell.querySelectorAll<HTMLElement>(".react-flow__node[data-id]"),
+  ).find((item) => item.dataset.id === nodeId);
+  if (node) node.dataset.connectTarget = "true";
+}

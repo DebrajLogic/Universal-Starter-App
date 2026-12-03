@@ -928,3 +928,20 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
     max-height: 30vh;
   }
 }
+
+
+/* SA-WB-EXPLICIT-CONNECT-TOOL — makes connection mode visible before a click. */
+.whiteboard-flow--connect .react-flow__node {
+  cursor: crosshair;
+}
+
+.whiteboard-flow .react-flow__node[data-connect-source="true"] .whiteboard-node-card {
+  border-color: rgba(167, 139, 250, 1) !important;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, .28), 0 0 26px rgba(139, 92, 246, .32);
+  filter: brightness(1.12);
+}
+
+.whiteboard-flow .react-flow__node[data-connect-target="true"] .whiteboard-node-card {
+  border-color: rgba(196, 181, 253, .95) !important;
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, .22), 0 0 18px rgba(139, 92, 246, .24);
+}

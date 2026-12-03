@@ -13,6 +13,8 @@ import {
   GripHorizontal,
   GripVertical,
   Maximize2,
+  MousePointer2,
+  GitBranch,
   Minus,
   Plus,
   Redo2,
@@ -26,12 +28,15 @@ import type {
   WhiteboardMode,
   WhiteboardRoleFilter,
 } from "../../../../node-system/node.types";
+import type { WhiteboardActiveTool } from "../../../interaction-engine/gesture-control/gesture.types";
 
 interface TopToolbarProps {
   mode: WhiteboardMode;
   saveState: "ready" | "saving" | "saved" | "error";
   roleFilter: WhiteboardRoleFilter;
+  activeTool: WhiteboardActiveTool;
   selectedCount: number;
+  onActiveToolChange: (tool: WhiteboardActiveTool) => void;
   onAddSpacer: () => void;
   onRoleFilterChange: (role: WhiteboardRoleFilter) => void;
   onUndo: () => void;
@@ -46,7 +51,9 @@ export function TopToolbar({
   mode,
   saveState,
   roleFilter,
+  activeTool,
   selectedCount,
+  onActiveToolChange,
   onAddSpacer,
   onRoleFilterChange,
   onUndo,
@@ -97,6 +104,37 @@ export function TopToolbar({
             {mode === "universal" ? "Freeform board" : "Architecture board"}
           </p>
         </div>
+      </div>
+
+      <span className="h-8 w-px bg-white/10" />
+
+      <div role="group" aria-label="Whiteboard tools" className="flex items-center gap-1 rounded-xl border border-white/10 bg-black/20 p-1">
+        <button
+          type="button"
+          onClick={() => onActiveToolChange("select")}
+          aria-pressed={activeTool === "select"}
+          aria-label="Select tool"
+          title="Select, move, and resize blocks"
+          className={activeTool === "select"
+            ? "inline-flex h-8 items-center gap-1.5 rounded-lg bg-cyan-300/15 px-2.5 text-[10px] font-semibold text-cyan-100"
+            : "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-semibold text-slate-400 hover:bg-white/10 hover:text-white"}
+        >
+          <MousePointer2 size={14} />
+          Select
+        </button>
+        <button
+          type="button"
+          onClick={() => onActiveToolChange("connect")}
+          aria-pressed={activeTool === "connect"}
+          aria-label="Connect tool"
+          title="Click a source block, then click its target"
+          className={activeTool === "connect"
+            ? "inline-flex h-8 items-center gap-1.5 rounded-lg bg-violet-300/15 px-2.5 text-[10px] font-semibold text-violet-100"
+            : "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-semibold text-slate-400 hover:bg-white/10 hover:text-white"}
+        >
+          <GitBranch size={14} />
+          Connect
+        </button>
       </div>
 
       <span className="h-8 w-px bg-white/10" />

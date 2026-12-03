@@ -24,6 +24,7 @@ import {
   createNextJsBoard,
   syncNextJsSpine,
 } from "../../features/node-system/nextjs-board.preset";
+import type { WhiteboardActiveTool } from "../../features/engines/interaction-engine/gesture-control/gesture.types";
 import type {
   WhiteboardBoardSnapshot,
   WhiteboardFlowNode as FlowNode,
@@ -118,6 +119,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
   const [selectedWireType, setSelectedWireType] =
     useState<WhiteboardWireType>(DEFAULT_WHITEBOARD_WIRE_TYPE);
+  const [activeTool, setActiveTool] =
+    useState<WhiteboardActiveTool>("select");
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
@@ -370,6 +373,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
       </div>
       <CanvasWorkspace
         mode={mode}
+        activeTool={activeTool}
         nodes={board.nodes}
         edges={visibleEdges}
         selectedWireType={selectedWireType}
@@ -393,6 +397,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         mode={mode}
         saveState={saveState}
         roleFilter={roleFilter}
+        activeTool={activeTool}
+        onActiveToolChange={setActiveTool}
         onAddSpacer={onAddSpacer}
         onRoleFilterChange={setRoleFilter}
         onUndo={undoBoardChange}

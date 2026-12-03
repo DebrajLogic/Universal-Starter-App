@@ -154,3 +154,54 @@ export function findNearestNodeRim(
 
   return best;
 }
+
+
+/** SA-WB-FACING-CONNECTION-ANCHOR — points each wire toward the block it joins. */
+export function getFacingNodeAnchor(
+  rect: DOMRect,
+  otherRect: DOMRect,
+  zoom = 1,
+  isSpine = false,
+): {
+  side: WhiteboardEdgeSide;
+  offset: number;
+  clientX: number;
+  clientY: number;
+} {
+  const safeZoom = Math.max(zoom, 0.01);
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const otherCenterX = otherRect.left + otherRect.width / 2;
+  const otherCenterY = otherRect.top + otherRect.height / 2;
+
+  if (isSpine) {
+    const anchorY = Math.max(rect.top, Math.min(rect.bottom, otherCenterY));
+    return {
+      side: otherCenterX < centerX ? "left" : "right",
+      offset: (anchorY - centerY) / safeZoom,
+      clientX: centerX,
+      clientY: anchorY,
+    };
+  }
+
+  const deltaX = otherCenterX - centerX;
+  const deltaY = otherCenterY - centerY;
+  const horizontalPull = Math.abs(deltaX) / Math.max(rect.width, 1);
+  const verticalPull = Math.abs(deltaY) / Math.max(rect.height, 1);
+
+  if (horizontalPull >= verticalPull) {
+    return {
+      side: deltaX >= 0 ? "right" : "left",
+      offset: 0,
+      clientX: deltaX >= 0 ? rect.right : rect.left,
+      clientY: centerY,
+    };
+  }
+
+  return {
+    side: deltaY >= 0 ? "bottom" : "top",
+    offset: 0,
+    clientX: centerX,
+    clientY: deltaY >= 0 ? rect.bottom : rect.top,
+  };
+}

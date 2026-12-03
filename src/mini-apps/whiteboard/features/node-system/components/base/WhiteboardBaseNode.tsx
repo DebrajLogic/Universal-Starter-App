@@ -9,12 +9,11 @@ import { motion } from "motion/react";
 import { Handle, Position } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import { useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
+import type { ReactNode } from "react";
 
 
 import type { WhiteboardNodeData, WhiteboardNodeKind } from "../../node.types";
 import type { WhiteboardNodeAppearance } from "./node-appearance";
-import { getNearestEdgeAnchor } from "../../../engines/interaction-engine/hit-test/hit-test.engine";
 import { WhiteboardNodeActionsContext } from "../node-context";
 
 function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
@@ -43,19 +42,6 @@ function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
       ))}
     </div>
   );
-}
-
-const EDGE_HIT_SIZE = 10;
-const getNearestEdge = getNearestEdgeAnchor;
-
-function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
-  event.currentTarget.dataset.hoverZone = getNearestEdge(
-    event.currentTarget.getBoundingClientRect(),
-    event.clientX,
-    event.clientY,
-    1,
-    EDGE_HIT_SIZE,
-  ) ? "edge" : "inside";
 }
 
 /** SA-WB-FLOW-NODE — lets people rename, move, connect, and group each block. */
@@ -113,9 +99,6 @@ export function WhiteboardBaseNode({
         animate={{ opacity: 1, scale: 1 }}
         data-component-id="SA-WB-NODE-CONTAINER"
         data-inspector-name="Container node built on shared whiteboard behaviour"
-        onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
-        onPointerMove={updateNodeHoverZone}
-        onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
         className={
           "whiteboard-node-card whiteboard-node-drag-area relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
           appearance.tone +
@@ -175,9 +158,6 @@ export function WhiteboardBaseNode({
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={"SA-WB-NODE-" + componentKind.toUpperCase()}
       data-inspector-name={"Whiteboard " + componentKind + " component"}
-      onPointerDown={canStartWire ? (event) => actions?.onStartFreeWire(id, event) : undefined}
-      onPointerMove={updateNodeHoverZone}
-      onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
       className={
         "whiteboard-node-card whiteboard-node-drag-area relative border shadow-lg transition-all " +
         (isRoot
