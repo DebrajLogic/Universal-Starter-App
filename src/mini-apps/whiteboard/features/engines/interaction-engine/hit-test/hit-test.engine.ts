@@ -14,6 +14,7 @@ export interface WhiteboardRimHit {
   anchorY: number;
   distance: number;
   isSpine: boolean;
+  isRing: boolean;
 }
 
 export function getNearestEdgeAnchor(
@@ -85,6 +86,7 @@ export function findNearestNodeRim(
 
     const rect = element.getBoundingClientRect();
     const isSpine = Boolean(element.querySelector(".whiteboard-spine-hit-area"));
+    const isRing = Boolean(element.querySelector("[data-component-id='SA-WB-NODE-RING']"));
     const anchor = isSpine
       ? getNearestSpineAnchor(rect, clientX, clientY, zoom, hitSize)
       : getNearestEdgeAnchor(rect, clientX, clientY, zoom, hitSize);
@@ -109,7 +111,7 @@ export function findNearestNodeRim(
         );
 
     if (!best || distance < best.distance) {
-      best = { id, element, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine };
+      best = { id, element, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine, isRing };
     }
   }
 
