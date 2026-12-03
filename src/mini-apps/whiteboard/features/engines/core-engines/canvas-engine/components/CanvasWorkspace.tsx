@@ -201,7 +201,7 @@ function NodeFreeEdgeAnchors() {
   );
 }
 
-const EDGE_HIT_SIZE = 16;
+const EDGE_HIT_SIZE = 8;
 
 /** SA-WB-EDGE-HIT-TEST — turns any nearby border pixel into a precise wire anchor. */
 function getNearestEdge(rect: DOMRect, clientX: number, clientY: number, zoom = 1, hitSize = EDGE_HIT_SIZE): { side: "left" | "right" | "top" | "bottom"; offset: number } | null {
@@ -572,7 +572,8 @@ export function CanvasWorkspace({
   // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
   const handleStartFreeWire = (sourceId: string, event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
-    const sourceAnchor = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, viewport.zoom, 18);
+    const sourceHitSize = event.currentTarget.classList.contains("whiteboard-spine-hit-area") ? 18 : 8;
+    const sourceAnchor = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, viewport.zoom, sourceHitSize);
     if (!sourceAnchor) return;
     event.preventDefault();
     event.stopPropagation();
@@ -608,7 +609,8 @@ export function CanvasWorkspace({
       const targetNodeElement = hit?.closest<HTMLElement>(".react-flow__node[data-id]");
       const targetId = targetNodeElement?.dataset.id;
       if (!targetNodeElement || !targetId || targetId === sourceId) return;
-      const targetAnchor = getNearestEdge(targetNodeElement.getBoundingClientRect(), upEvent.clientX, upEvent.clientY, viewport.zoom, 20);
+      const targetIsSpine = Boolean(targetNodeElement.querySelector(".whiteboard-spine-hit-area"));
+      const targetAnchor = getNearestEdge(targetNodeElement.getBoundingClientRect(), upEvent.clientX, upEvent.clientY, viewport.zoom, targetIsSpine ? 18 : 10);
       if (!targetAnchor) return;
       onConnect(
         {
