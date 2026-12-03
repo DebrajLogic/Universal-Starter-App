@@ -3,7 +3,7 @@
 // ============================================================================
 // WB-CANVAS-WORKSPACE
 // Keeps the board feeling like paper: move blocks, select groups, and connect
-// from their borders without switching tools. The view owns all saved state.
+// from their borders. Engines own gestures; the graph store owns saved state.
 // ============================================================================
 import {
   Background,
