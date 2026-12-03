@@ -87,13 +87,19 @@
   padding: calc(8px * var(--wb-readable-scale)) !important;
 }
 
-.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-FOLDER"] {
+.whiteboard-flow .whiteboard-node-card[data-nextjs-module="true"] {
   width: calc(210px * var(--wb-readable-scale)) !important;
-  height: calc(34px * var(--wb-readable-scale)) !important;
-  padding: calc(4px * var(--wb-readable-scale)) calc(12px * var(--wb-readable-scale)) !important;
+  height: calc(44px * var(--wb-readable-scale)) !important;
+  padding: calc(6px * var(--wb-readable-scale)) calc(12px * var(--wb-readable-scale)) !important;
 }
 
-.whiteboard-flow .whiteboard-node-card[data-component-id^="SA-WB-NODE-"]:not([data-component-id="SA-WB-NODE-ROOT"]):not([data-component-id="SA-WB-NODE-FOLDER"]):not([data-component-id="SA-WB-NODE-RING"]) {
+.whiteboard-flow .whiteboard-node-card[data-nextjs-module="true"][data-node-layout="folder"] {
+  height: calc(34px * var(--wb-readable-scale)) !important;
+  padding-top: calc(4px * var(--wb-readable-scale)) !important;
+  padding-bottom: calc(4px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id^="SA-WB-NODE-"]:not([data-component-id="SA-WB-NODE-ROOT"]):not([data-component-id="SA-WB-NODE-RING"]):not([data-nextjs-module="true"]) {
   min-width: calc(150px * var(--wb-readable-scale)) !important;
   max-width: calc(170px * var(--wb-readable-scale)) !important;
   padding: calc(6px * var(--wb-readable-scale)) calc(8px * var(--wb-readable-scale)) !important;
@@ -108,7 +114,12 @@
   height: calc(28px * var(--wb-readable-scale));
 }
 
-.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-FOLDER"] > div:first-child > span {
+.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-ROOT"] > div:first-child > span {
+  width: calc(32px * var(--wb-readable-scale));
+  height: calc(32px * var(--wb-readable-scale));
+}
+
+.whiteboard-flow .whiteboard-node-card[data-nextjs-module="true"] > div:first-child > span {
   width: calc(20px * var(--wb-readable-scale));
   height: calc(20px * var(--wb-readable-scale));
 }
