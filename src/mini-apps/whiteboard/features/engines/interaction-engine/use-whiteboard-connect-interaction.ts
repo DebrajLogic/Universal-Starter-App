@@ -277,7 +277,6 @@ export function useWhiteboardConnectInteraction({
   }, [activeTool, findNodeElement, nodes, onPreviewChange, selectedWireType, shellRef, zoom]);
 
   const onPointerLeave = useCallback(() => {
-    if (interactionRef.current.sourceNodeId) return;
     onPreviewChange(null);
     paintConnectTarget(shellRef.current, null);
   }, [onPreviewChange, shellRef]);
