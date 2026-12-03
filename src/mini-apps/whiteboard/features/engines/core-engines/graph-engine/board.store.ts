@@ -41,6 +41,7 @@ import type {
 import {
   DEFAULT_WHITEBOARD_WIRE_TYPE,
   getWhiteboardWireStyle,
+  STRUCTURE_WIRE_DROP,
 } from "../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../wire-system/wire.types";
 
@@ -141,9 +142,7 @@ function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number 
   return { width, height };
 }
 
-const STRUCTURE_CHILD_VERTICAL_GAP = 24;
-
-/** SA-WB-STRUCTURE-CHILD-POSITION — drops a connected child below its parent. */
+/** SA-WB-STRUCTURE-CHILD-POSITION — aligns the child with the short wire drop. */
 function moveNextJsChildBelowParent(
   board: WhiteboardBoardSnapshot,
   sourceNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
@@ -152,11 +151,11 @@ function moveNextJsChildBelowParent(
   const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
   const sourceBottom = getAbsolutePosition(sourceNode, nodesById).y
     + getNodeSize(sourceNode).height;
+  const targetHeight = getNodeSize(targetNode).height;
   const targetTop = getAbsolutePosition(targetNode, nodesById).y;
-  const moveDownBy = Math.max(
-    0,
-    sourceBottom + STRUCTURE_CHILD_VERTICAL_GAP - targetTop,
-  );
+  const desiredTargetTop = sourceBottom + STRUCTURE_WIRE_DROP
+    - targetHeight / 2;
+  const moveDownBy = Math.max(0, desiredTargetTop - targetTop);
   if (moveDownBy === 0) return board.nodes;
 
   // Move the full folder subtree together so its children keep their spacing.
