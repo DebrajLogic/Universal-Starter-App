@@ -7,7 +7,8 @@
 // ============================================================================
 import type { NodeProps } from "@xyflow/react";
 import { WhiteboardBaseNode } from "../../base/WhiteboardBaseNode";
+import { RING_NODE_CAPABILITIES } from "./ring.behavior";
 
 export function RingNode(props: NodeProps) {
-  return <WhiteboardBaseNode {...props} componentKind="ring" canStartWire={false} />;
+  return <WhiteboardBaseNode {...props} componentKind="ring" canStartWire={RING_NODE_CAPABILITIES.canStartWire} />;
 }
