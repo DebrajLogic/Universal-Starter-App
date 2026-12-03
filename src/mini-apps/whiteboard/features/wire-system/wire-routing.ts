@@ -48,25 +48,18 @@ export function getWhiteboardWireGeometry(
   const distance = Math.hypot(targetX - sourceX, targetY - sourceY);
 
   if (routing === "orthogonal") {
-    const sourceDirection = getDirection(sourcePosition);
-    const targetDirection = getDirection(targetPosition);
-    const verticalDirection = sourceDirection.y
-      || (targetY >= sourceY ? 1 : -1);
-    const firstBendY = sourceY + verticalDirection * 48;
-    const approachX = targetX + targetDirection.x * 42;
-    const approachY = targetY + targetDirection.y * 42;
+    // SA-WB-STRUCTURE-WIRE-HANG — one drop and one rightward run make children
+    // feel attached to the parent instead of weaving through nearby blocks.
     const path = [
       "M", sourceX, sourceY,
-      "L", sourceX, firstBendY,
-      "L", approachX, firstBendY,
-      "L", approachX, approachY,
+      "L", sourceX, targetY,
       "L", targetX, targetY,
     ].join(" ");
 
     return {
       path,
-      labelX: (sourceX + approachX) / 2,
-      labelY: firstBendY,
+      labelX: (sourceX + targetX) / 2,
+      labelY: targetY,
     };
   }
 

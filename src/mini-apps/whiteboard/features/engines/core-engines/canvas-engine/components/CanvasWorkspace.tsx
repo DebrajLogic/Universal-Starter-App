@@ -88,11 +88,10 @@ function getFreeWirePreviewPath(
   wireType: WhiteboardWireType,
 ): string {
   if (wireType === "structure") {
-    const bendY = preview.y1 + 44;
+    // SA-WB-STRUCTURE-WIRE-PREVIEW — preview the same single-drop path used on save.
     return [
       "M", preview.x1, preview.y1,
-      "L", preview.x1, bendY,
-      "L", preview.x2, bendY,
+      "L", preview.x1, preview.y2,
       "L", preview.x2, preview.y2,
     ].join(" ");
   }

@@ -141,6 +141,92 @@ function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number 
   return { width, height };
 }
 
+/** SA-WB-STRUCTURE-WIRE-POSITION — keeps a connected child below its parent. */
+function prepareStructureWireConnection(
+  mode: WhiteboardMode,
+  board: WhiteboardBoardSnapshot,
+  connection: Connection,
+): {
+  connection: Connection;
+  nodes: WhiteboardFlowNode[];
+  anchors?: WhiteboardEdgeAnchors;
+} {
+  const sourceNode = board.nodes.find((node) => node.id === connection.source);
+  const targetNode = board.nodes.find((node) => node.id === connection.target);
+
+  // Spines and spacers are receivers, not child blocks in the hanging layout.
+  if (
+    sourceNode?.type !== "whiteboard"
+    || targetNode?.type !== "whiteboard"
+    || sourceNode.data.kind === "ring"
+    || targetNode.data.kind === "root"
+    || targetNode.data.kind === "ring"
+  ) {
+    return { connection, nodes: board.nodes };
+  }
+
+  let nodes = board.nodes;
+
+  if (mode === "nextjs") {
+    const sourcePosition = getAbsolutePosition(
+      sourceNode,
+      new Map(board.nodes.map((node) => [node.id, node])),
+    );
+    const targetPosition = getAbsolutePosition(
+      targetNode,
+      new Map(board.nodes.map((node) => [node.id, node])),
+    );
+    const sourceBottom = sourcePosition.y + getNodeSize(sourceNode).height;
+    const minimumChildTop = sourceBottom + 24;
+    const moveDownBy = Math.max(0, minimumChildTop - targetPosition.y);
+
+    // Move an existing folder subtree as one piece so its children keep their spacing.
+    if (moveDownBy > 0) {
+      const movingIds = new Set<string>([targetNode.id]);
+      const pending = [targetNode.id];
+
+      while (pending.length > 0) {
+        const parentId = pending.pop();
+        if (!parentId) continue;
+
+        board.nodes.forEach((node) => {
+          if (
+            node.type === "whiteboard"
+            && node.data.treeParentId === parentId
+            && !movingIds.has(node.id)
+          ) {
+            movingIds.add(node.id);
+            pending.push(node.id);
+          }
+        });
+      }
+
+      nodes = board.nodes.map((node) => {
+        if (!movingIds.has(node.id)) return node;
+        if (node.parentId && movingIds.has(node.parentId)) return node;
+
+        return {
+          ...node,
+          position: { ...node.position, y: node.position.y + moveDownBy },
+        };
+      });
+    }
+  }
+
+  return {
+    connection: {
+      ...connection,
+      sourceHandle: "free-bottom",
+      targetHandle: "target-free-left",
+    },
+    nodes,
+    anchors: {
+      source: { side: "bottom", offset: 0 },
+      target: { side: "left", offset: 0 },
+    },
+  };
+}
+
 function sortParentsBeforeChildren(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const getDepth = (node: WhiteboardFlowNode) => {
@@ -431,9 +517,13 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges, board.nodes)) return;
 
         const wireStyle = getWhiteboardWireStyle(wireType);
+        const prepared = wireType === "structure"
+          ? prepareStructureWireConnection(mode, board, connection)
+          : { connection, nodes: board.nodes };
+        const savedAnchors = prepared.anchors ?? anchors;
         const edges = addEdge(
           {
-            ...connection,
+            ...prepared.connection,
             type: wireStyle.edgeType,
             animated: false,
             selectable: true,
@@ -443,7 +533,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
               role: "public",
               wireType,
               stroke: wireStyle.color,
-              ...(anchors ? { anchors } : {}),
+              ...(savedAnchors ? { anchors: savedAnchors } : {}),
             },
             style: {
               stroke: wireStyle.color,
@@ -453,7 +543,11 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           },
           board.edges,
         );
-        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
+        const nextBoard = syncWhiteboardGraph(mode, {
+          ...board,
+          nodes: prepared.nodes,
+          edges,
+        });
 
         set((state) => ({
           boards: {
@@ -466,14 +560,35 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       // SA-WB-WIRE-RECONNECT — keeps the selected wire while its endpoint changes.
       reconnectWire: (mode, oldEdge, connection) => {
         const board = get().boards[mode];
+        const edgeData = oldEdge.data as {
+          wireType?: WhiteboardWireType;
+          starterAttachment?: boolean;
+        } | undefined;
+        const isStructureWire = !edgeData?.starterAttachment
+          && (!edgeData?.wireType || edgeData.wireType === "structure");
+        const prepared = isStructureWire
+          ? prepareStructureWireConnection(mode, board, connection)
+          : { connection, nodes: board.nodes };
         const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
-        if (!canCreateWhiteboardWire(connection.source, connection.target, remainingEdges, board.nodes)) return;
-        const edges = reconnectFlowEdge(oldEdge, connection, board.edges)
+        if (!canCreateWhiteboardWire(
+          prepared.connection.source,
+          prepared.connection.target,
+          remainingEdges,
+          board.nodes,
+        )) return;
+        const edges = reconnectFlowEdge(oldEdge, prepared.connection, board.edges)
           .map((edge) => ({
             ...edge,
             type: edge.type ?? oldEdge.type ?? "rubberBand",
+            ...(prepared.anchors
+              ? { data: { ...edge.data, anchors: prepared.anchors } }
+              : {}),
           }));
-        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
+        const nextBoard = syncWhiteboardGraph(mode, {
+          ...board,
+          nodes: prepared.nodes,
+          edges,
+        });
 
         set((state) => ({
           boards: { ...state.boards, [mode]: nextBoard },
