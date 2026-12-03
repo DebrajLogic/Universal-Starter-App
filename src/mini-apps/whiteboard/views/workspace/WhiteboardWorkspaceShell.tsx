@@ -59,16 +59,18 @@ export function WhiteboardWorkspaceShell({
             { label: "All Apps", href: "/" },
             { label: "Whiteboard Home", href: "/whiteboard" },
           ]}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setIsHeaderCollapsed(true)}
+              aria-label="Collapse Whiteboard header"
+              title="Make more room for the board"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            >
+              <Minimize2 size={15} />
+            </button>
+          }
         />
-        <button
-          type="button"
-          onClick={() => setIsHeaderCollapsed(true)}
-          aria-label="Collapse Whiteboard header"
-          title="Make more room for the board"
-          className="absolute right-3 top-1/2 z-[60] -translate-y-1/2 rounded-full border border-color_3 bg-color_2/90 p-2 text-color_4 shadow-lg transition hover:bg-color_3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-        >
-          <Minimize2 size={15} />
-        </button>
       </motion.div>
 
       {isHeaderCollapsed && (
