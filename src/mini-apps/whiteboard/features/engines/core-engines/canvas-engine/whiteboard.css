@@ -69,19 +69,7 @@
     filter 130ms ease;
 }
 
-.whiteboard-flow .react-flow__node:hover .whiteboard-node-card {
-  border-color: rgba(103, 232, 249, 0.95) !important;
-  box-shadow:
-    0 0 0 2px rgba(34, 211, 238, 0.18),
-    0 0 22px rgba(34, 211, 238, 0.22);
-  filter: brightness(1.12);
-}
-
-.whiteboard-flow .react-flow__node.connecting .whiteboard-node-card,
-.whiteboard-flow .react-flow__node.valid .whiteboard-node-card {
-  border-color: rgba(163, 230, 53, 0.98) !important;
-  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.2), 0 0 24px rgba(163, 230, 53, 0.28);
-}
+/* Edge glow appears only when the pointer reaches the border; the inside stays a drag surface. */
 
 .whiteboard-flow .react-flow__node.dragging .whiteboard-node-card {
   border-color: rgba(103, 232, 249, 1) !important;
