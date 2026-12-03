@@ -28,7 +28,14 @@ export function prepareWhiteboardConnection(
   connection: Connection;
   nodes: WhiteboardFlowNode[];
   anchors?: WhiteboardEdgeAnchors;
-} {
+} | null {
+  if (!canCreateWhiteboardWire(
+    connection.source,
+    connection.target,
+    board.edges,
+    board.nodes,
+  )) return null;
+
   if (wireType !== "structure") {
     return { connection, nodes: board.nodes, anchors };
   }
@@ -81,9 +88,13 @@ export function reconnectWhiteboardWire(
   const isStructureWire = !edgeData?.starterAttachment
     && (!edgeData?.wireType || edgeData.wireType === "structure");
   const wireType = edgeData?.wireType ?? DEFAULT_WHITEBOARD_WIRE_TYPE;
-  const prepared = isStructureWire
+  const prepared: {
+    connection: Connection;
+    nodes: WhiteboardFlowNode[];
+    anchors?: WhiteboardEdgeAnchors;
+  } = isStructureWire
     ? prepareWhiteboardStructureConnection(board, connection)
-    : { connection, nodes: board.nodes };
+    : { connection, nodes: board.nodes, anchors: undefined };
   const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
 
   if (!canCreateWhiteboardWire(
