@@ -654,7 +654,7 @@ html:not(.dark) .whiteboard-flow .react-flow__minimap {
   background: rgba(255, 255, 255, 0.94) !important;
 }
 
-html:not(.dark) .whiteboard-flow .react-flow__panel > div {
+html:not(.dark) .whiteboard-flow .react-flow__panel > div[class*="rounded"] {
   color: #475569 !important;
   border-color: rgba(100, 116, 139, 0.25) !important;
   background: rgba(255, 255, 255, 0.9) !important;
