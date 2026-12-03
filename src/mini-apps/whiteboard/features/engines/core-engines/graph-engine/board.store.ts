@@ -230,7 +230,7 @@ function prepareStructureWireConnection(
   };
 }
 
-/**(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
+function sortParentsBeforeChildren(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const getDepth = (node: WhiteboardFlowNode) => {
     let depth = 0;
