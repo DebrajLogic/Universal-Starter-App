@@ -429,7 +429,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           + Spacer
         </button>
       )}
-      <NodeFreeEdgeAnchors />
+      <NodeFreeEdgeAnchors targetOnly={isRing} />
     </motion.div>
   );
 }
