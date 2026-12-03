@@ -35,6 +35,7 @@ import type {
   WhiteboardMode,
   WhiteboardNodeData,
   WhiteboardNodeKind,
+  WhiteboardEdgeAnchors,
 } from "../../../node-system/node.types";
 
 function createEmptyBoard(): WhiteboardBoardSnapshot {
@@ -60,7 +61,7 @@ interface WhiteboardStore {
     kind: WhiteboardNodeKind,
     position: { x: number; y: number },
   ) => string;
-  connectNodes: (mode: WhiteboardMode, connection: Connection) => void;
+  connectNodes: (mode: WhiteboardMode, connection: Connection, anchors?: WhiteboardEdgeAnchors) => void;
   reconnectWire: (mode: WhiteboardMode, oldEdge: Edge, connection: Connection) => void;
   addRing: (mode: WhiteboardMode) => void;
   moveRingConnectedNodes: (mode: WhiteboardMode, id: string, delta: { x: number; y: number }) => void;
@@ -433,7 +434,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         }));
       },
 
-      connectNodes: (mode, connection) => {
+      connectNodes: (mode, connection, anchors) => {
         const board = get().boards[mode];
         const source = board.nodes.find((node) => node.id === connection.source);
         const sourceKind = source?.type === "whiteboard"
@@ -448,7 +449,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             selectable: true,
             focusable: true,
             interactionWidth: 24,
-            data: { role: "public", stroke },
+            data: { role: "public", stroke, ...(anchors ? { anchors } : {}) },
             style: { stroke, strokeWidth: 3, strokeOpacity: 0.96 },
           },
           board.edges,

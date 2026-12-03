@@ -33,7 +33,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { DragEvent } from "react";
+import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 import {
   Braces,
   GripHorizontal,
@@ -55,6 +55,7 @@ import type {
   WhiteboardMode,
   WhiteboardNodeData,
   WhiteboardSpineData,
+  WhiteboardEdgeAnchors,
 } from "../../../../node-system/node.types";
 import {
   NEXTJS_DEPTH_LANE_BASE_X,
@@ -72,7 +73,7 @@ interface CanvasWorkspaceProps {
   onCancelRename: () => void;
   onNodesChange: (changes: NodeChange<WhiteboardFlowNode>[]) => void;
   onEdgesChange: (changes: EdgeChange[]) => void;
-  onConnect: (connection: Connection) => void;
+  onConnect: (connection: Connection, anchors?: WhiteboardEdgeAnchors) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
   onNodeDragStop: (node: WhiteboardFlowNode) => void;
@@ -172,36 +173,55 @@ interface WhiteboardNodeActions {
   onCommitRename: (id: string, title: string) => void;
   onCancelRename: () => void;
   onAddRing: () => void;
+  onStartFreeWire: (id: string, event: ReactPointerEvent<HTMLElement>) => void;
 }
 
 const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
 
-/** SA-WB-NODE-BORDER-CONNECTORS — reveals four clear connection points on hover. */
-function NodeBorderConnectors() {
-  const handles = [
+/** SA-WB-CONTINUOUS-EDGE-ANCHORS — invisible anchors keep wires attached while the pointer chooses the exact point. */
+function NodeFreeEdgeAnchors() {
+  const anchors = [
+    { id: "free-left", position: Position.Left },
+    { id: "free-right", position: Position.Right },
+    { id: "free-top", position: Position.Top },
+    { id: "free-bottom", position: Position.Bottom },
+  ];
+  const legacyAnchors = [
     { id: "target-left-50", type: "target" as const, position: Position.Left },
     { id: "source-right-50", type: "source" as const, position: Position.Right },
     { id: "target-top-50", type: "target" as const, position: Position.Top },
     { id: "source-bottom-50", type: "source" as const, position: Position.Bottom },
+    { id: "ring-surface", type: "source" as const, position: Position.Left },
   ];
-
   return (
-    <div
-      data-component-id="SA-WB-NODE-CONNECTION-POINTS"
-      data-inspector-name="Four quiet connection points revealed when needed"
-      className="contents"
-    >
-      {handles.map((handle) => (
-        <Handle
-          key={handle.id}
-          id={handle.id}
-          type={handle.type}
-          position={handle.position}
-          className="whiteboard-node-handle"
-        />
-      ))}
+    <div data-component-id="SA-WB-FREE-EDGE-ANCHORS" data-inspector-name="Invisible edge geometry anchors" className="contents">
+      {anchors.map((anchor) => <Handle key={anchor.id} id={anchor.id} type="source" position={anchor.position} className="whiteboard-free-anchor-handle" />)}
+      {legacyAnchors.map((anchor) => <Handle key={anchor.id} id={anchor.id} type={anchor.type} position={anchor.position} className="whiteboard-free-anchor-handle" />)}
     </div>
   );
+}
+
+const EDGE_HIT_SIZE = 16;
+
+/** SA-WB-EDGE-HIT-TEST — turns any nearby border pixel into a precise wire anchor. */
+function getNearestEdge(rect: DOMRect, clientX: number, clientY: number, zoom = 1, hitSize = EDGE_HIT_SIZE): { side: "left" | "right" | "top" | "bottom"; offset: number } | null {
+  const nearest = [
+    { side: "left" as const, distance: Math.abs(clientX - rect.left) },
+    { side: "right" as const, distance: Math.abs(rect.right - clientX) },
+    { side: "top" as const, distance: Math.abs(clientY - rect.top) },
+    { side: "bottom" as const, distance: Math.abs(rect.bottom - clientY) },
+  ].sort((a, b) => a.distance - b.distance)[0];
+  if (!nearest || nearest.distance > hitSize) return null;
+  const offset = nearest.side === "left" || nearest.side === "right"
+    ? (clientY - (rect.top + rect.height / 2)) / Math.max(zoom, 0.01)
+    : (clientX - (rect.left + rect.width / 2)) / Math.max(zoom, 0.01);
+  return { side: nearest.side, offset };
+}
+
+function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
+  event.currentTarget.dataset.hoverZone = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, 1)
+    ? "edge"
+    : "inside";
 }
 
 /** SA-WB-FLOW-NODE — lets people rename, move, connect, and group each block. */
@@ -244,8 +264,11 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
         animate={{ opacity: 1, scale: 1 }}
         data-component-id="SA-WB-GROUP-CONTAINER"
         data-inspector-name="Movable container holding selected blocks"
+        onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
+        onPointerMove={updateNodeHoverZone}
+        onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
         className={
-          "whiteboard-node-card relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
+          "whiteboard-node-card whiteboard-node-drag-area relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
           NODE_TONES.container +
           (selected ? " ring-2 ring-cyan-300/80" : "")
         }
@@ -289,7 +312,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
             {nodeData.subtitle}
           </span>
         </div>
-        <NodeBorderConnectors />
+        <NodeFreeEdgeAnchors />
       </motion.div>
     );
   }
@@ -302,8 +325,11 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={"SA-WB-NODE-" + nodeData.kind.toUpperCase()}
       data-inspector-name={"Whiteboard " + nodeData.kind + " block"}
+      onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
+      onPointerMove={updateNodeHoverZone}
+      onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
       className={
-        "whiteboard-node-card relative border shadow-lg transition-all " +
+        "whiteboard-node-card whiteboard-node-drag-area relative border shadow-lg transition-all " +
         (isRoot
           ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
           : isRing
@@ -332,7 +358,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           (isRoot
             ? "h-8 w-8 rounded-full bg-black/25 text-cyan-100"
             : isRing
-              ? "whiteboard-node-drag-area absolute -left-4 top-1/2 z-20 flex h-4 w-4 -translate-y-1/2 cursor-grab items-center justify-center rounded-l-md border border-lime-300/40 bg-slate-950 text-lime-100"
+              ? "flex h-4 w-4 items-center justify-center text-lime-100"
               : isNextJsModule
                 ? "h-5 w-5 rounded-full bg-black/20 text-current"
                 : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
@@ -402,27 +428,26 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
           + Spacer
         </button>
       )}
-      {!isRoot && !isRing && <NodeBorderConnectors />}
-      {isRing && (
-        <Handle id="ring-surface" type="source" position={Position.Left}
-          style={{ top: 0, left: 0, width: "100%", height: "100%", transform: "none" }}
-          className="whiteboard-node-surface-handle" />
-      )}
+      <NodeFreeEdgeAnchors />
     </motion.div>
   );
 }
 
 /** SA-WB-ARCHITECTURE-SPINE — keeps the root directory visible and connectable at every level. */
-function WhiteboardSpineNode({ data }: NodeProps) {
+function WhiteboardSpineNode({ id, data }: NodeProps) {
   const spineData = data as WhiteboardSpineData;
+  const actions = useContext(WhiteboardNodeActionsContext);
 
   return (
     <div
       data-component-id="SA-WB-ARCHITECTURE-SPINE"
       data-inspector-name={spineData.title}
-      className="relative h-full w-full"
+      className="relative h-full w-full whiteboard-spine-hit-area"
+      onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
+      onPointerMove={updateNodeHoverZone}
+      onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
     >
-      <div className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
+      <div className="whiteboard-spine-visible-line absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
       {spineData.handles.map((handle) => (
         <Handle
           key={handle.id}
@@ -437,9 +462,11 @@ function WhiteboardSpineNode({ data }: NodeProps) {
           className="whiteboard-spine-attachment-handle"
         />
       ))}
-      <Handle id="spine-surface" type="source" position={Position.Left}
-        style={{ top: 0, left: -3, width: 18, height: "100%", transform: "none" }}
-        className="whiteboard-spine-surface-handle" />
+      <Handle id="free-left" type="source" position={Position.Left} className="whiteboard-free-anchor-handle" />
+      <Handle id="free-right" type="source" position={Position.Right} className="whiteboard-free-anchor-handle" />
+      <Handle id="free-top" type="source" position={Position.Top} className="whiteboard-free-anchor-handle" />
+      <Handle id="free-bottom" type="source" position={Position.Bottom} className="whiteboard-free-anchor-handle" />
+      <Handle id="spine-surface" type="source" position={Position.Left} className="whiteboard-free-anchor-handle" />
     </div>
   );
 }
@@ -537,7 +564,66 @@ export function CanvasWorkspace({
   onReconnect,
 }: CanvasWorkspaceProps) {
   const lastDragPositionRef = useRef<{ x: number; y: number } | null>(null);
+  const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const viewport = useViewport();
+
+  // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
+  const handleStartFreeWire = (sourceId: string, event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    const sourceAnchor = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, viewport.zoom, 18);
+    if (!sourceAnchor) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const shellRect = canvasShellRef.current?.getBoundingClientRect();
+    const originX = shellRect ? event.clientX - shellRect.left : event.clientX;
+    const originY = shellRect ? event.clientY - shellRect.top : event.clientY;
+    setFreeWirePreview({ x1: originX, y1: originY, x2: originX, y2: originY });
+
+    const move = (moveEvent: PointerEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return;
+      const rect = canvasShellRef.current?.getBoundingClientRect();
+      setFreeWirePreview({
+        x1: originX,
+        y1: originY,
+        x2: rect ? moveEvent.clientX - rect.left : moveEvent.clientX,
+        y2: rect ? moveEvent.clientY - rect.top : moveEvent.clientY,
+      });
+    };
+    const cancel = (cancelEvent: PointerEvent) => {
+      if (cancelEvent.pointerId !== event.pointerId) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      setFreeWirePreview(null);
+    };
+    const finish = (upEvent: PointerEvent) => {
+      if (upEvent.pointerId !== event.pointerId) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      setFreeWirePreview(null);
+      const hit = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
+      const targetNodeElement = hit?.closest<HTMLElement>(".react-flow__node[data-id]");
+      const targetId = targetNodeElement?.dataset.id;
+      if (!targetNodeElement || !targetId || targetId === sourceId) return;
+      const targetAnchor = getNearestEdge(targetNodeElement.getBoundingClientRect(), upEvent.clientX, upEvent.clientY, viewport.zoom, 20);
+      if (!targetAnchor) return;
+      onConnect(
+        {
+          source: sourceId,
+          sourceHandle: "free-" + sourceAnchor.side,
+          target: targetId,
+          targetHandle: "free-" + targetAnchor.side,
+        },
+        { source: sourceAnchor, target: targetAnchor },
+      );
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+  };
 
   // Space temporarily turns an empty-canvas drag into a hand tool.
   useEffect(() => {
@@ -604,12 +690,13 @@ export function CanvasWorkspace({
     <div
       data-component-id="SA-WB-CANVAS-WORKSPACE"
       data-inspector-name="Infinite whiteboard with direct border connections"
+      ref={canvasShellRef}
       className="whiteboard-flow-shell"
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
       <WhiteboardNodeActionsContext.Provider
-        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing }}
+        value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing, onStartFreeWire: handleStartFreeWire }}
       >
         {/* SA-WB-DIRECT-CANVAS-PAN — two-finger scroll pans; pinch changes zoom. */}
         <ReactFlow<WhiteboardFlowNode, Edge>
@@ -708,6 +795,21 @@ export function CanvasWorkspace({
             </Panel>
           )}
         </ReactFlow>
+        {freeWirePreview && (
+          <svg className="whiteboard-free-wire-preview" aria-hidden="true">
+            <path
+              d={(() => {
+                const distance = Math.hypot(freeWirePreview.x2 - freeWirePreview.x1, freeWirePreview.y2 - freeWirePreview.y1);
+                const pull = Math.max(32, Math.min(150, distance * 0.38));
+                const direction = freeWirePreview.x2 >= freeWirePreview.x1 ? 1 : -1;
+                return "M " + freeWirePreview.x1 + " " + freeWirePreview.y1
+                  + " C " + (freeWirePreview.x1 + pull * direction) + " " + freeWirePreview.y1
+                  + " " + (freeWirePreview.x2 - pull * direction) + " " + freeWirePreview.y2
+                  + " " + freeWirePreview.x2 + " " + freeWirePreview.y2;
+              })()}
+            />
+          </svg>
+        )}
       </WhiteboardNodeActionsContext.Provider>
     </div>
   );

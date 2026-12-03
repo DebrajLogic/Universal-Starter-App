@@ -66,6 +66,17 @@ export type WhiteboardCardNode = Node<WhiteboardNodeData, "whiteboard">;
 export type WhiteboardSpineNode = Node<WhiteboardSpineData, "spine">;
 export type WhiteboardFlowNode = WhiteboardCardNode | WhiteboardSpineNode;
 
+export interface WhiteboardEdgeAnchor {
+  side: "left" | "right" | "top" | "bottom";
+  /** Offset from the side midpoint, stored in canvas units so it follows node movement. */
+  offset: number;
+}
+
+export interface WhiteboardEdgeAnchors {
+  source: WhiteboardEdgeAnchor;
+  target: WhiteboardEdgeAnchor;
+}
+
 export interface WhiteboardBoardSnapshot {
   nodes: WhiteboardFlowNode[];
   edges: Edge[];

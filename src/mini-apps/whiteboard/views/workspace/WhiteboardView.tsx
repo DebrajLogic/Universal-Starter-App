@@ -30,6 +30,7 @@ import type {
   WhiteboardMode,
   WhiteboardNodeKind,
   WhiteboardRoleFilter,
+  WhiteboardEdgeAnchors,
 } from "../../features/node-system/node.types";
 import {
   loadWhiteboardBoards,
@@ -226,7 +227,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   );
 
   const onConnect = useCallback(
-    (connection: Connection) => connectNodes(mode, connection),
+    (connection: Connection, anchors?: WhiteboardEdgeAnchors) => connectNodes(mode, connection, anchors),
     [connectNodes, mode],
   );
 
