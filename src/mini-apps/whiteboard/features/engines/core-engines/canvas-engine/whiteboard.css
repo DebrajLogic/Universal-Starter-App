@@ -895,3 +895,21 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
 .whiteboard-flow .react-flow__node.dragging [data-component-id="SA-WB-NODE-RING"] {
   cursor: grabbing;
 }
+
+/* SA-WB-POINTER-CURSOR-PRIORITY — text labels stay part of the drag surface.
+   Only an active edit field keeps the text cursor; edge mode always wins. */
+.whiteboard-flow .whiteboard-node-card .cursor-text {
+  cursor: grab !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"] .cursor-text {
+  cursor: crosshair !important;
+}
+
+.whiteboard-flow .react-flow__node.dragging .whiteboard-node-card .cursor-text {
+  cursor: grabbing !important;
+}
+
+.whiteboard-flow .whiteboard-node-card input {
+  cursor: text !important;
+}

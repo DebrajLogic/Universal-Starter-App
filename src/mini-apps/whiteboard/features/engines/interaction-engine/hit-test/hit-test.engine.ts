@@ -24,21 +24,52 @@ export function getNearestEdgeAnchor(
   zoom = 1,
   hitSize = 10,
 ): { side: WhiteboardEdgeSide; offset: number } | null {
+  // Measure distance to each finite edge segment, not an infinite line.
+  // This keeps the wire zone tight around the real perimeter and stops a
+  // pointer far beyond a corner from lighting up an unrelated side.
   const candidates = [
-    { side: "left" as const, distance: Math.abs(clientX - rect.left) },
-    { side: "right" as const, distance: Math.abs(rect.right - clientX) },
-    { side: "top" as const, distance: Math.abs(clientY - rect.top) },
-    { side: "bottom" as const, distance: Math.abs(rect.bottom - clientY) },
-  ].sort((a, b) => a.distance - b.distance);
+    {
+      side: "left" as const,
+      anchorX: rect.left,
+      anchorY: Math.max(rect.top, Math.min(rect.bottom, clientY)),
+    },
+    {
+      side: "right" as const,
+      anchorX: rect.right,
+      anchorY: Math.max(rect.top, Math.min(rect.bottom, clientY)),
+    },
+    {
+      side: "top" as const,
+      anchorX: Math.max(rect.left, Math.min(rect.right, clientX)),
+      anchorY: rect.top,
+    },
+    {
+      side: "bottom" as const,
+      anchorX: Math.max(rect.left, Math.min(rect.right, clientX)),
+      anchorY: rect.bottom,
+    },
+  ].map((candidate) => ({
+    ...candidate,
+    distance: Math.hypot(
+      clientX - candidate.anchorX,
+      clientY - candidate.anchorY,
+    ),
+  })).sort((a, b) => a.distance - b.distance);
 
   const nearest = candidates[0];
   if (!nearest || nearest.distance > hitSize) return null;
 
-  const rawOffset = nearest.side === "left" || nearest.side === "right"
-    ? (clientY - (rect.top + rect.height / 2)) / Math.max(zoom, 0.01)
-    : (clientX - (rect.left + rect.width / 2)) / Math.max(zoom, 0.01);
-  const halfLength = (nearest.side === "left" || nearest.side === "right" ? rect.height : rect.width)
-    / (2 * Math.max(zoom, 0.01));
+  const safeZoom = Math.max(zoom, 0.01);
+  const alongEdge = nearest.side === "left" || nearest.side === "right"
+    ? nearest.anchorY
+    : nearest.anchorX;
+  const edgeCenter = nearest.side === "left" || nearest.side === "right"
+    ? rect.top + rect.height / 2
+    : rect.left + rect.width / 2;
+  const halfLength = (
+    nearest.side === "left" || nearest.side === "right" ? rect.height : rect.width
+  ) / (2 * safeZoom);
+  const rawOffset = (alongEdge - edgeCenter) / safeZoom;
   const offset = Math.max(-halfLength, Math.min(halfLength, rawOffset));
 
   return { side: nearest.side, offset };
@@ -102,13 +133,11 @@ export function findNearestNodeRim(
       : anchor.side === "bottom" ? rect.bottom
         : Math.max(rect.top, Math.min(rect.bottom, clientY));
     const distance = isSpine
-      ? Math.hypot(Math.abs(clientX - centerX), clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0)
-      : Math.min(
-          Math.abs(clientX - rect.left),
-          Math.abs(clientX - rect.right),
-          Math.abs(clientY - rect.top),
-          Math.abs(clientY - rect.bottom),
-        );
+      ? Math.hypot(
+          Math.abs(clientX - centerX),
+          clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0,
+        )
+      : Math.hypot(clientX - anchorX, clientY - anchorY);
 
     if (!best || distance < best.distance) {
       best = { id, element, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine, isRing };
