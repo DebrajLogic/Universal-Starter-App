@@ -268,7 +268,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const nextBoard = syncWhiteboardGraph(mode, {
           ...board,
           nodes: prepared.nodes,
-          edges: prepared.edges,
+          edges,
         });
 
         set((state) => ({
@@ -291,7 +291,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const nextBoard = syncWhiteboardGraph(mode, {
           ...board,
           nodes: prepared.nodes,
-          edges,
+          edges: prepared.edges,
         });
 
         set((state) => ({
