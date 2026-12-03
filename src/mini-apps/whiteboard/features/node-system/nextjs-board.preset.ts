@@ -9,6 +9,7 @@ import type {
   WhiteboardBoardSnapshot,
   WhiteboardNodeData,
   WhiteboardSpineData,
+  WhiteboardEdgeAnchor,
 } from "./node.types";
 
 export const NEXTJS_SPINE_ID = "application-spine";
@@ -386,7 +387,7 @@ export function syncNextJsSpine(
       id: "node-" + node.id,
       side: "right" as const,
       top: Math.max(1, Math.min(99, ((centerY - NEXTJS_SPINE_Y) / spineHeight) * 100)),
-      type: "source" as const,
+      type: "target" as const,
       kind: "attachment" as const,
     };
   });
@@ -396,6 +397,7 @@ export function syncNextJsSpine(
     return {
       ...node,
       style: { ...node.style, width: 12, height: spineHeight },
+      zIndex: 5,
       data: {
         ...node.data,
         handles: attachmentHandles,
@@ -406,31 +408,63 @@ export function syncNextJsSpine(
   const validNodeIds = new Set(nextNodes.map((node) => node.id));
   const userEdges = snapshot.edges
     .filter((edge) => {
-      const sourceNode = originalNodesById.get(edge.source);
-      const targetNode = originalNodesById.get(edge.target);
       const isStarterAttachment = (
         edge.data as { starterAttachment?: boolean } | undefined
       )?.starterAttachment;
-
       return !isStarterAttachment
         && validNodeIds.has(edge.source)
         && validNodeIds.has(edge.target);
     })
-    .map((edge) => ({
-      ...edge,
-      type: "rubberBand",
-      style: {
-        ...edge.style,
-        stroke: (edge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
-        strokeWidth: 3,
-      },
-    }));
+    .map((edge) => {
+      const originalSource = originalNodesById.get(edge.source);
+      const originalTarget = originalNodesById.get(edge.target);
+      const originalData = edge.data as {
+        stroke?: string;
+        anchors?: { source?: WhiteboardEdgeAnchor; target?: WhiteboardEdgeAnchor };
+      } | undefined;
+      const sourceIsReceiver = originalSource?.type === "spine"
+        || (originalSource?.type === "whiteboard" && originalSource.data.kind === "ring");
+
+      // Old boards may store receiver-first wires. Flip them so receivers only accept.
+      const normalizedEdge = sourceIsReceiver && originalTarget?.type === "whiteboard"
+        ? {
+            ...edge,
+            source: edge.target,
+            sourceHandle: edge.targetHandle ?? "free-left",
+            target: edge.source,
+            targetHandle: originalSource.type === "spine"
+              ? "spine-target-" + (originalData?.anchors?.source?.side ?? "right")
+              : "target-free-" + (originalData?.anchors?.source?.side ?? "right"),
+            data: {
+              ...originalData,
+              ...(originalData?.anchors
+                ? {
+                    anchors: {
+                      source: originalData.anchors.target,
+                      target: originalData.anchors.source,
+                    },
+                  }
+                : {}),
+            },
+          }
+        : edge;
+
+      return {
+        ...normalizedEdge,
+        type: "rubberBand",
+        style: {
+          ...normalizedEdge.style,
+          stroke: (normalizedEdge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
+          strokeWidth: 3,
+        },
+      };
+    });
   const attachmentEdges: Edge[] = projectNodes.map((node) => ({
     id: "starter-attachment-" + node.id,
-    source: NEXTJS_SPINE_ID,
-    sourceHandle: "node-" + node.id,
-    target: node.id,
-    targetHandle: "target-left-50",
+    source: node.id,
+    sourceHandle: "free-left",
+    target: NEXTJS_SPINE_ID,
+    targetHandle: "node-" + node.id,
     type: "rubberBand",
     selectable: false,
     focusable: false,
@@ -468,6 +502,7 @@ export function createNextJsBoard(): WhiteboardBoardSnapshot {
       type: "spine",
       position: { x: NEXTJS_SPINE_X, y: NEXTJS_SPINE_Y },
       style: { width: 12, height: DEFAULT_SPINE_HEIGHT },
+      zIndex: 5,
       data: {
         title: "Next.js project root directory",
         hasRootTarget: false,
