@@ -60,7 +60,7 @@ export function TreePreviewSidebar({
           title="Open tree preview"
           className="flex h-full w-full flex-col items-center gap-2 py-4 text-slate-300 hover:text-white"
         >
-          <span data-panel-drag-handle title="Drag to move tree preview" className="cursor-grab touch-none active:cursor-grabbing"><GripVertical size={13} /></span>
+          <span data-panel-drag-handle title="Drag to move tree preview" aria-label="Drag tree panel" className="cursor-grab touch-none active:cursor-grabbing"><GripVertical size={13} /></span>
           <FolderTree size={17} />
           <span className="text-[9px] [writing-mode:vertical-rl]">Tree Preview</span>
           <ChevronLeft size={14} />
@@ -80,6 +80,7 @@ export function TreePreviewSidebar({
     >
       <div data-panel-drag-handle title="Drag to move tree preview" className="flex cursor-grab touch-none items-center justify-between border-b border-white/10 px-3 py-3 active:cursor-grabbing">
         <div className="flex items-center gap-2">
+          <GripVertical size={14} className="shrink-0 text-slate-500" />
           <FolderTree size={15} className="text-cyan-300" />
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-100">Tree Preview</p>
