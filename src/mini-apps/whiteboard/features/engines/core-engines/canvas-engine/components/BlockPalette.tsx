@@ -12,6 +12,7 @@ import {
   Database,
   FileCode2,
   Folder,
+  GripVertical,
   Layers3,
 } from "lucide-react";
 
@@ -59,7 +60,10 @@ export function BlockPalette({
     >
       <div data-panel-drag-handle title="Drag to move block palette" className="cursor-grab touch-none border-b border-white/10 px-3 py-3 active:cursor-grabbing">
         <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200">
-          Add to board
+          <span className="flex items-center gap-2">
+            <GripVertical size={14} className="text-slate-500" />
+            Add to board
+          </span>
         </p>
         <p className="mt-1 text-[9px] text-slate-500">
           Click to add · drag to place
