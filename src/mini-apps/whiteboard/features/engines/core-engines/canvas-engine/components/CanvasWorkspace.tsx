@@ -49,6 +49,9 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { RubberBandEdge } from "./RubberBandEdge";
+import { findNearestNodeRim, getNearestEdgeAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
+import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
+import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
 
 import type {
   WhiteboardFlowNode,
@@ -201,27 +204,17 @@ function NodeFreeEdgeAnchors() {
   );
 }
 
-const EDGE_HIT_SIZE = 8;
-
-/** SA-WB-EDGE-HIT-TEST — turns any nearby border pixel into a precise wire anchor. */
-function getNearestEdge(rect: DOMRect, clientX: number, clientY: number, zoom = 1, hitSize = EDGE_HIT_SIZE): { side: "left" | "right" | "top" | "bottom"; offset: number } | null {
-  const nearest = [
-    { side: "left" as const, distance: Math.abs(clientX - rect.left) },
-    { side: "right" as const, distance: Math.abs(rect.right - clientX) },
-    { side: "top" as const, distance: Math.abs(clientY - rect.top) },
-    { side: "bottom" as const, distance: Math.abs(rect.bottom - clientY) },
-  ].sort((a, b) => a.distance - b.distance)[0];
-  if (!nearest || nearest.distance > hitSize) return null;
-  const offset = nearest.side === "left" || nearest.side === "right"
-    ? (clientY - (rect.top + rect.height / 2)) / Math.max(zoom, 0.01)
-    : (clientX - (rect.left + rect.width / 2)) / Math.max(zoom, 0.01);
-  return { side: nearest.side, offset };
-}
+const EDGE_HIT_SIZE = 10;
+const getNearestEdge = getNearestEdgeAnchor;
 
 function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
-  event.currentTarget.dataset.hoverZone = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, 1)
-    ? "edge"
-    : "inside";
+  event.currentTarget.dataset.hoverZone = getNearestEdge(
+    event.currentTarget.getBoundingClientRect(),
+    event.clientX,
+    event.clientY,
+    1,
+    EDGE_HIT_SIZE,
+  ) ? "edge" : "inside";
 }
 
 /** SA-WB-FLOW-NODE — lets people rename, move, connect, and group each block. */
@@ -567,13 +560,23 @@ export function CanvasWorkspace({
   const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const magneticAnchorRef = useRef<HTMLDivElement | null>(null);
   const viewport = useViewport();
 
   // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
-  const handleStartFreeWire = (sourceId: string, event: ReactPointerEvent<HTMLElement>) => {
+  const handleStartFreeWire = (
+    sourceId: string,
+    event: ReactPointerEvent<HTMLElement>,
+    sourceElement: HTMLElement = event.currentTarget,
+  ) => {
     if (event.button !== 0) return;
-    const sourceHitSize = event.currentTarget.classList.contains("whiteboard-spine-hit-area") ? 18 : 8;
-    const sourceAnchor = getNearestEdge(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY, viewport.zoom, sourceHitSize);
+    const sourceAnchor = getNearestEdge(
+      sourceElement.getBoundingClientRect(),
+      event.clientX,
+      event.clientY,
+      viewport.zoom,
+      EDGE_HIT_SIZE,
+    );
     if (!sourceAnchor) return;
     event.preventDefault();
     event.stopPropagation();
@@ -605,18 +608,20 @@ export function CanvasWorkspace({
       window.removeEventListener("pointerup", finish);
       window.removeEventListener("pointercancel", cancel);
       setFreeWirePreview(null);
-      const hit = document.elementFromPoint(upEvent.clientX, upEvent.clientY);
-      const targetNodeElement = hit?.closest<HTMLElement>(".react-flow__node[data-id]");
-      const targetId = targetNodeElement?.dataset.id;
-      if (!targetNodeElement || !targetId || targetId === sourceId) return;
-      const targetIsSpine = Boolean(targetNodeElement.querySelector(".whiteboard-spine-hit-area"));
-      const targetAnchor = getNearestEdge(targetNodeElement.getBoundingClientRect(), upEvent.clientX, upEvent.clientY, viewport.zoom, targetIsSpine ? 18 : 10);
-      if (!targetAnchor) return;
+      const targetHit = findNearestNodeRim(
+        canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
+        upEvent.clientX,
+        upEvent.clientY,
+        EDGE_HIT_SIZE,
+        viewport.zoom,
+      );
+      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges)) return;
+      const targetAnchor = { side: targetHit.side, offset: targetHit.offset };
       onConnect(
         {
           source: sourceId,
           sourceHandle: "free-" + sourceAnchor.side,
-          target: targetId,
+          target: targetHit.id,
           targetHandle: "free-" + targetAnchor.side,
         },
         { source: sourceAnchor, target: targetAnchor },
@@ -625,6 +630,45 @@ export function CanvasWorkspace({
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel);
+  };
+
+  // SA-WB-POINTER-HIT-TEST — checks the full canvas rim, including the 10px outside zone.
+  const handleCanvasPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, input, textarea, select, [contenteditable='true']")) return;
+
+    const hit = findNearestNodeRim(
+      canvasShellRef.current?.querySelectorAll<HTMLElement>(".react-flow__node[data-id]") ?? [],
+      event.clientX,
+      event.clientY,
+      EDGE_HIT_SIZE,
+      viewport.zoom,
+    );
+    if (!hit) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    handleStartFreeWire(hit.id, event, hit.element);
+  };
+
+  const handleCanvasPointerMoveCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const shell = canvasShellRef.current;
+    if (!shell) return;
+    const hit = findNearestNodeRim(
+      shell.querySelectorAll<HTMLElement>(".react-flow__node[data-id]"),
+      event.clientX,
+      event.clientY,
+      EDGE_HIT_SIZE,
+      viewport.zoom,
+    );
+    paintRimHover(hit);
+    moveMagneticAnchor(magneticAnchorRef.current, hit, shell.getBoundingClientRect());
+  };
+
+  const handleCanvasPointerLeave = () => {
+    paintRimHover(null);
+    if (magneticAnchorRef.current) magneticAnchorRef.current.style.opacity = "0";
   };
 
   // Space temporarily turns an empty-canvas drag into a hand tool.
@@ -694,9 +738,19 @@ export function CanvasWorkspace({
       data-inspector-name="Infinite whiteboard with direct border connections"
       ref={canvasShellRef}
       className="whiteboard-flow-shell"
+      onPointerDownCapture={handleCanvasPointerDownCapture}
+      onPointerMoveCapture={handleCanvasPointerMoveCapture}
+      onPointerLeave={handleCanvasPointerLeave}
       onDragOver={onDragOver}
       onDrop={onDrop}
     >
+      <div
+        ref={magneticAnchorRef}
+        data-component-id="SA-WB-MAGNETIC-ANCHOR-DOT"
+        data-inspector-name="Magnetic connection point follows the nearest block rim"
+        aria-hidden="true"
+        className="whiteboard-magnetic-anchor-dot"
+      />
       <WhiteboardNodeActionsContext.Provider
         value={{ mode, editingNodeId, onStartRename, onCommitRename, onCancelRename, onAddRing, onStartFreeWire: handleStartFreeWire }}
       >
