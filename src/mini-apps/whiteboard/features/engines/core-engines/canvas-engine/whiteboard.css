@@ -821,3 +821,18 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
     transition: none !important;
   }
 }
+
+
+/* SA-WB-BODY-DRAG-READY — the inner surface lifts slightly so move mode feels clear. */
+.whiteboard-flow .whiteboard-node-card {
+  transition:
+    transform 130ms ease,
+    border-color 130ms ease,
+    box-shadow 130ms ease,
+    filter 130ms ease,
+    background-color 130ms ease;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-hover-zone="inside"] {
+  transform: scale(1.015);
+}
