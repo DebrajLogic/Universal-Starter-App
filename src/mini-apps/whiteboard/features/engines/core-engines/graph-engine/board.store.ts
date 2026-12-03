@@ -444,7 +444,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             animated: false,
             selectable: true,
             focusable: true,
-            interactionWidth: 24,
+            interactionWidth: 12,
             data: { role: "public", stroke, ...(anchors ? { anchors } : {}) },
             style: { stroke, strokeWidth: 3, strokeOpacity: 0.96 },
           },
