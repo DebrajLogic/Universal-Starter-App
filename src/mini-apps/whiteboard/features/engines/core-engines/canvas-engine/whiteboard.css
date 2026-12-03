@@ -913,3 +913,18 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
 .whiteboard-flow .whiteboard-node-card input {
   cursor: text !important;
 }
+
+/* SA-WB-PALETTE-SCROLL — keeps both palette tabs usable on short screens. */
+.whiteboard-palette-content {
+  max-height: min(58vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.32) transparent;
+}
+
+@media (max-width: 720px) {
+  .whiteboard-palette-content {
+    max-height: 30vh;
+  }
+}

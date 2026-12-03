@@ -38,6 +38,11 @@ import type {
   WhiteboardNodeKind,
   WhiteboardEdgeAnchors,
 } from "../../../node-system/node.types";
+import {
+  DEFAULT_WHITEBOARD_WIRE_TYPE,
+  getWhiteboardWireStyle,
+} from "../../../wire-system/wire.config";
+import type { WhiteboardWireType } from "../../../wire-system/wire.types";
 
 function createEmptyBoard(): WhiteboardBoardSnapshot {
   return { nodes: [], edges: [] };
@@ -62,7 +67,12 @@ interface WhiteboardStore {
     kind: WhiteboardNodeKind,
     position: { x: number; y: number },
   ) => string;
-  connectNodes: (mode: WhiteboardMode, connection: Connection, anchors?: WhiteboardEdgeAnchors) => void;
+  connectNodes: (
+    mode: WhiteboardMode,
+    connection: Connection,
+    anchors?: WhiteboardEdgeAnchors,
+    wireType?: WhiteboardWireType,
+  ) => void;
   reconnectWire: (mode: WhiteboardMode, oldEdge: Edge, connection: Connection) => void;
   addRing: (mode: WhiteboardMode) => void;
   moveRingConnectedNodes: (mode: WhiteboardMode, id: string, delta: { x: number; y: number }) => void;
@@ -80,24 +90,6 @@ interface WhiteboardStore {
   /** Moves every folder child with its parent while the parent is being dragged. */
   moveNextJsTreeChildren: (id: string, delta: { x: number; y: number }) => void;
 }
-
-const WIRE_COLORS: Record<WhiteboardNodeKind, string> = {
-  root: "#67e8f9",
-  section: "#a5b4fc",
-  note: "#fbbf24",
-  folder: "#38bdf8",
-  page: "#c4b5fd",
-  component: "#f0abfc",
-  api: "#34d399",
-  database: "#fb923c",
-  route: "#22d3ee",
-  view: "#a78bfa",
-  feature: "#e879f9",
-  engine: "#4ade80",
-  shared: "#facc15",
-  container: "#67e8f9",
-  ring: "#bef264",
-};
 
 function createNodeTitle(kind: WhiteboardNodeKind): string {
   const titles: Record<WhiteboardNodeKind, string> = {
@@ -429,24 +421,35 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         }));
       },
 
-      connectNodes: (mode, connection, anchors) => {
+      connectNodes: (
+        mode,
+        connection,
+        anchors,
+        wireType = DEFAULT_WHITEBOARD_WIRE_TYPE,
+      ) => {
         const board = get().boards[mode];
         if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges, board.nodes)) return;
-        const source = board.nodes.find((node) => node.id === connection.source);
-        const sourceKind = source?.type === "whiteboard"
-          ? source.data.kind
-          : "root";
-        const stroke = WIRE_COLORS[sourceKind] ?? "#67e8f9";
+
+        const wireStyle = getWhiteboardWireStyle(wireType);
         const edges = addEdge(
           {
             ...connection,
-            type: "rubberBand",
+            type: wireStyle.edgeType,
             animated: false,
             selectable: true,
             focusable: true,
             interactionWidth: 12,
-            data: { role: "public", stroke, ...(anchors ? { anchors } : {}) },
-            style: { stroke, strokeWidth: 3, strokeOpacity: 0.96 },
+            data: {
+              role: "public",
+              wireType,
+              stroke: wireStyle.color,
+              ...(anchors ? { anchors } : {}),
+            },
+            style: {
+              stroke: wireStyle.color,
+              strokeWidth: wireStyle.strokeWidth,
+              strokeOpacity: 0.96,
+            },
           },
           board.edges,
         );
@@ -466,11 +469,11 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
         if (!canCreateWhiteboardWire(connection.source, connection.target, remainingEdges, board.nodes)) return;
         const edges = reconnectFlowEdge(oldEdge, connection, board.edges)
-          .map((edge) => ({ ...edge, type: "rubberBand" }));
-        const nextBoard = syncWhiteboardGraph(mode, {
-          ...board,
-          edges: edges.map((edge) => ({ ...edge, type: "rubberBand" })),
-        });
+          .map((edge) => ({
+            ...edge,
+            type: edge.type ?? oldEdge.type ?? "rubberBand",
+          }));
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
 
         set((state) => ({
           boards: { ...state.boards, [mode]: nextBoard },

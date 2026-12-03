@@ -451,11 +451,14 @@ export function syncNextJsSpine(
 
       return {
         ...normalizedEdge,
-        type: "rubberBand",
+        type: normalizedEdge.type ?? "rubberBand",
         style: {
           ...normalizedEdge.style,
-          stroke: (normalizedEdge.data as { stroke?: string } | undefined)?.stroke ?? "#67e8f9",
-          strokeWidth: 3,
+          stroke: (normalizedEdge.data as { stroke?: string } | undefined)?.stroke
+            ?? (typeof normalizedEdge.style?.stroke === "string"
+              ? normalizedEdge.style.stroke
+              : "#67e8f9"),
+          strokeWidth: normalizedEdge.style?.strokeWidth ?? 3,
         },
       };
     });

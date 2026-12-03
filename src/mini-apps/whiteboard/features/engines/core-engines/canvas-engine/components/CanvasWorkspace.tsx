@@ -28,7 +28,11 @@ import {
 } from "react";
 import type { DragEvent, PointerEvent as ReactPointerEvent } from "react";
 
-import { RubberBandEdge } from "./RubberBandEdge";
+import { StructureWireEdge } from "../../../../wire-system/components/edges/StructureWireEdge";
+import { FunctionWireEdge } from "../../../../wire-system/components/edges/FunctionWireEdge";
+import { OtherWireEdge } from "../../../../wire-system/components/edges/OtherWireEdge";
+import { getWhiteboardWireStyle } from "../../../../wire-system/wire.config";
+import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
 import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
@@ -53,6 +57,7 @@ interface CanvasWorkspaceProps {
   mode: WhiteboardMode;
   nodes: WhiteboardFlowNode[];
   edges: Edge[];
+  selectedWireType: WhiteboardWireType;
   editingNodeId: string | null;
   onStartRename: (id: string) => void;
   onCommitRename: (id: string, title: string) => void;
@@ -70,8 +75,42 @@ interface CanvasWorkspaceProps {
 }
 
 const EDGE_HIT_SIZE = 10;
-const EDGE_TYPES: EdgeTypes = { rubberBand: RubberBandEdge };
+const EDGE_TYPES: EdgeTypes = {
+  structureWire: StructureWireEdge,
+  functionWire: FunctionWireEdge,
+  otherWire: OtherWireEdge,
+  rubberBand: StructureWireEdge,
+};
 const getNearestEdge = getNearestEdgeAnchor;
+
+function getFreeWirePreviewPath(
+  preview: { x1: number; y1: number; x2: number; y2: number },
+  wireType: WhiteboardWireType,
+): string {
+  if (wireType === "structure") {
+    const bendY = preview.y1 + 44;
+    return [
+      "M", preview.x1, preview.y1,
+      "L", preview.x1, bendY,
+      "L", preview.x2, bendY,
+      "L", preview.x2, preview.y2,
+    ].join(" ");
+  }
+
+  const distance = Math.hypot(
+    preview.x2 - preview.x1,
+    preview.y2 - preview.y1,
+  );
+  const pull = Math.max(32, Math.min(150, distance * 0.38));
+  const direction = preview.x2 >= preview.x1 ? 1 : -1;
+
+  return [
+    "M", preview.x1, preview.y1,
+    "C", preview.x1 + pull * direction, preview.y1,
+    preview.x2 - pull * direction, preview.y2,
+    preview.x2, preview.y2,
+  ].join(" ");
+}
 
 const DEPTH_LANE_LABELS = [
   "Root",
@@ -141,6 +180,7 @@ export function CanvasWorkspace({
   mode,
   nodes,
   edges,
+  selectedWireType,
   editingNodeId,
   onStartRename,
   onCommitRename,
@@ -163,6 +203,7 @@ export function CanvasWorkspace({
   const magneticAnchorRef = useRef<HTMLDivElement | null>(null);
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
+  const selectedWireStyle = getWhiteboardWireStyle(selectedWireType);
 
   // SA-WB-FREE-WIRE-GESTURE — separates border wiring from interior dragging.
   const handleStartFreeWire = (
@@ -410,13 +451,20 @@ export function CanvasWorkspace({
           connectionMode={ConnectionMode.Loose}
           deleteKeyCode={["Backspace", "Delete"]}
           defaultEdgeOptions={{
-            type: "rubberBand",
+            type: selectedWireStyle.edgeType,
             selectable: true,
             focusable: true,
             interactionWidth: 12,
-            style: { stroke: "#38bdf8", strokeWidth: 3, strokeOpacity: 0.95 },
+            style: {
+              stroke: selectedWireStyle.color,
+              strokeWidth: selectedWireStyle.strokeWidth,
+              strokeOpacity: 0.95,
+            },
           }}
-          connectionLineStyle={{ stroke: "#67e8f9", strokeWidth: 3 }}
+          connectionLineStyle={{
+            stroke: selectedWireStyle.color,
+            strokeWidth: selectedWireStyle.strokeWidth,
+          }}
           className={isSpacePressed ? "whiteboard-flow whiteboard-flow--space-pan" : "whiteboard-flow"}
         >
           {mode === "nextjs" && <DepthSwimlanes nodes={nodes} />}
@@ -469,15 +517,11 @@ export function CanvasWorkspace({
         {freeWirePreview && (
           <svg className="whiteboard-free-wire-preview" aria-hidden="true">
             <path
-              d={(() => {
-                const distance = Math.hypot(freeWirePreview.x2 - freeWirePreview.x1, freeWirePreview.y2 - freeWirePreview.y1);
-                const pull = Math.max(32, Math.min(150, distance * 0.38));
-                const direction = freeWirePreview.x2 >= freeWirePreview.x1 ? 1 : -1;
-                return "M " + freeWirePreview.x1 + " " + freeWirePreview.y1
-                  + " C " + (freeWirePreview.x1 + pull * direction) + " " + freeWirePreview.y1
-                  + " " + (freeWirePreview.x2 - pull * direction) + " " + freeWirePreview.y2
-                  + " " + freeWirePreview.x2 + " " + freeWirePreview.y2;
-              })()}
+              d={getFreeWirePreviewPath(freeWirePreview, selectedWireType)}
+              style={{
+                stroke: selectedWireStyle.color,
+                strokeWidth: selectedWireStyle.strokeWidth,
+              }}
             />
           </svg>
         )}

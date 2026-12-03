@@ -41,7 +41,13 @@ import {
   redoBoardChange,
   undoBoardChange,
 } from "../../features/engines/state-history/board-history.engine";
-import { BlockPalette } from "../../features/engines/core-engines/canvas-engine/components/BlockPalette";
+import { BlockPalette } from "./palette/BlockPalette";
+import {
+  DEFAULT_WHITEBOARD_WIRE_TYPE,
+  getWhiteboardWireEdgeType,
+  isWhiteboardWireType,
+} from "../../features/wire-system/wire.config";
+import type { WhiteboardWireType } from "../../features/wire-system/wire.types";
 import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
 import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 import { TreePreviewSidebar } from "../../features/engines/core-engines/canvas-engine/components/TreePreviewSidebar";
@@ -110,6 +116,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
   const [isTreeOpen, setIsTreeOpen] = useState(true);
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
+  const [selectedWireType, setSelectedWireType] =
+    useState<WhiteboardWireType>(DEFAULT_WHITEBOARD_WIRE_TYPE);
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
@@ -233,8 +241,9 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   );
 
   const onConnect = useCallback(
-    (connection: Connection, anchors?: WhiteboardEdgeAnchors) => connectNodes(mode, connection, anchors),
-    [connectNodes, mode],
+    (connection: Connection, anchors?: WhiteboardEdgeAnchors) =>
+      connectNodes(mode, connection, anchors, selectedWireType),
+    [connectNodes, mode, selectedWireType],
   );
 
   // After release, set the folder parent and depth without shifting neighbors.
@@ -304,11 +313,19 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   }, [placeBlock]);
 
   const visibleEdges = useMemo(() => board.edges.map((edge) => {
-    const edgeData = edge.data as { role?: string; starterAttachment?: boolean } | undefined;
+    const edgeData = edge.data as {
+      role?: string;
+      starterAttachment?: boolean;
+      wireType?: unknown;
+    } | undefined;
     const role = edgeData?.role ?? "public";
+    const wireType = isWhiteboardWireType(edgeData?.wireType)
+      ? edgeData.wireType
+      : DEFAULT_WHITEBOARD_WIRE_TYPE;
+
     return {
       ...edge,
-      type: "rubberBand",
+      type: getWhiteboardWireEdgeType(wireType),
       hidden: !edgeData?.starterAttachment
         && roleFilter !== "all"
         && role !== roleFilter,
@@ -353,6 +370,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         mode={mode}
         nodes={board.nodes}
         edges={visibleEdges}
+        selectedWireType={selectedWireType}
         editingNodeId={editingNodeId}
         onStartRename={onStartRename}
         onCommitRename={onCommitRename}
@@ -402,7 +420,10 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
       <BlockPalette
         selectedCount={selectedNodeIds.length}
         onAddKind={onAddKind}
+        onAddRing={onAddSpacer}
         onCreateContainer={onCreateContainer}
+        selectedWireType={selectedWireType}
+        onSelectWireType={setSelectedWireType}
         isOpen={isPaletteOpen}
         onToggle={() => setIsPaletteOpen((current) => !current)}
       />
