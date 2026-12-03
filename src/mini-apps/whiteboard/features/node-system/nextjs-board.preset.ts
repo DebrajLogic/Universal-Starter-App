@@ -426,13 +426,13 @@ export function syncNextJsSpine(
         || (originalSource?.type === "whiteboard" && originalSource.data.kind === "ring");
 
       // Old boards may store receiver-first wires. Flip them so receivers only accept.
-      const normalizedEdge = sourceIsReceiver && originalTarget?.type === "whiteboard"
+      const normalizedEdge = sourceIsReceiver && originalTarget?.type === "whiteboard" && originalTarget.data.kind !== "ring"
         ? {
             ...edge,
             source: edge.target,
             sourceHandle: edge.targetHandle ?? "free-left",
             target: edge.source,
-            targetHandle: originalSource.type === "spine"
+            targetHandle: originalSource?.type === "spine"
               ? "spine-target-" + (originalData?.anchors?.source?.side ?? "right")
               : "target-free-" + (originalData?.anchors?.source?.side ?? "right"),
             data: {
