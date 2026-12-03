@@ -982,6 +982,11 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   z-index: 130 !important;
 }
 
+/* Keep the tree readable without making the shared dock taller than the screen. */
+.whiteboard-panel-position--stacked > .whiteboard-tree-sidebar {
+  max-height: min(38vh, calc(100vh - 116px));
+}
+
 .whiteboard-engine-activity-sidebar {
   display: flex;
   width: 286px;
