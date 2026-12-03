@@ -102,6 +102,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
   const [isTreeOpen, setIsTreeOpen] = useState(true);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(true);
 
   const board = useWhiteboardStore((state) => state.boards[mode]);
   const updateNodes = useWhiteboardStore((state) => state.updateNodes);
@@ -383,6 +384,8 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         selectedCount={selectedNodeIds.length}
         onAddKind={onAddKind}
         onCreateContainer={onCreateContainer}
+        isOpen={isPaletteOpen}
+        onToggle={() => setIsPaletteOpen((current) => !current)}
       />
     </div>
   );
