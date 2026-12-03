@@ -72,9 +72,16 @@ export function DraggablePanel({
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!dragStart.current) return;
+    const bounds = panelRef.current?.getBoundingClientRect();
+    const deltaX = event.clientX - dragStart.current.x;
+    const deltaY = event.clientY - dragStart.current.y;
+    const minX = bounds ? 8 - bounds.left : -window.innerWidth;
+    const maxX = bounds ? window.innerWidth - 48 - bounds.right : window.innerWidth;
+    const minY = bounds ? 8 - bounds.top : -window.innerHeight;
+    const maxY = bounds ? window.innerHeight - 48 - bounds.bottom : window.innerHeight;
     setOffset({
-      x: dragStart.current.offset.x + event.clientX - dragStart.current.x,
-      y: dragStart.current.offset.y + event.clientY - dragStart.current.y,
+      x: dragStart.current.offset.x + Math.min(maxX, Math.max(minX, deltaX)),
+      y: dragStart.current.offset.y + Math.min(maxY, Math.max(minY, deltaY)),
     });
   };
 
@@ -88,7 +95,9 @@ export function DraggablePanel({
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
       data-inspector-name={"Movable Whiteboard " + panelId}
       className={className}
-      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) ${panelId === "toolbar" ? "translateX(-50%)" : ""}` }}
+      style={{
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0) ${panelId === "toolbar" ? "translateX(-50%)" : ""}`,
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={stopDragging}
