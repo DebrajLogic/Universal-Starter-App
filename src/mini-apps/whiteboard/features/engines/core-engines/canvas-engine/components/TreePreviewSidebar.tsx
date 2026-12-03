@@ -53,14 +53,21 @@ export function TreePreviewSidebar({
         data-inspector-name="Collapsed tree preview control"
         className="whiteboard-tree-sidebar whiteboard-tree-sidebar--closed"
       >
+        <div
+          data-panel-drag-handle
+          title="Drag to move tree preview"
+          aria-label="Drag tree panel"
+          className="flex h-7 cursor-grab touch-none items-center justify-center text-slate-500 active:cursor-grabbing"
+        >
+          <GripVertical size={13} />
+        </div>
         <button
           type="button"
           onClick={onToggle}
           aria-label="Open tree preview"
           title="Open tree preview"
-          className="flex h-full w-full flex-col items-center gap-2 py-4 text-slate-300 hover:text-white"
+          className="flex w-full flex-col items-center gap-2 pb-4 text-slate-300 hover:text-white"
         >
-          <span data-panel-drag-handle title="Drag to move tree preview" aria-label="Drag tree panel" className="cursor-grab touch-none active:cursor-grabbing"><GripVertical size={13} /></span>
           <FolderTree size={17} />
           <span className="text-[9px] [writing-mode:vertical-rl]">Tree Preview</span>
           <ChevronLeft size={14} />
