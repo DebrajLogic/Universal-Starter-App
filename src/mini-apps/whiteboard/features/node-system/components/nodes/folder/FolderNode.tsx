@@ -58,7 +58,7 @@ const FOLDER_TONES: Record<string, string> = {
 
 function getFolderTone(data: WhiteboardNodeData): string {
   if (data.folderTone && FOLDER_TONES[data.folderTone]) return FOLDER_TONES[data.folderTone];
-  const folderName = data.title.trim().replace(/\\/+$/, "").split("/").pop()?.toLowerCase() ?? "";
+  const folderName = data.title.trim().split("/").filter(Boolean).pop()?.toLowerCase() ?? "";
   return FOLDER_TONES[folderName] ?? "border-slate-300/80 bg-slate-700/90 text-slate-50";
 }
 

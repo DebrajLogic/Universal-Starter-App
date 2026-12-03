@@ -5,7 +5,7 @@
 // Owns the root look and type-specific additions; the base supplies shared behaviour.
 // ============================================================================
 import type { NodeProps } from "@xyflow/react";
-import { Braces } from "lucide-react";
+import { Braces, GripHorizontal } from "lucide-react";
 import type { WhiteboardNodeAppearance } from "../../base/node-appearance";
 import { WhiteboardBaseNode } from "../../base/WhiteboardBaseNode";
 import { useContext } from "react";
