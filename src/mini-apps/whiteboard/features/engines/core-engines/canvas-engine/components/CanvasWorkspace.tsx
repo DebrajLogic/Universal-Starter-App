@@ -184,24 +184,30 @@ interface WhiteboardNodeActions {
 const WhiteboardNodeActionsContext = createContext<WhiteboardNodeActions | null>(null);
 
 /** SA-WB-CONTINUOUS-EDGE-ANCHORS — invisible anchors keep wires attached while the pointer chooses the exact point. */
-function NodeFreeEdgeAnchors() {
-  const anchors = [
-    { id: "free-left", position: Position.Left },
-    { id: "free-right", position: Position.Right },
-    { id: "free-top", position: Position.Top },
-    { id: "free-bottom", position: Position.Bottom },
-  ];
+function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
+  const sides = [
+    { side: "left", position: Position.Left },
+    { side: "right", position: Position.Right },
+    { side: "top", position: Position.Top },
+    { side: "bottom", position: Position.Bottom },
+  ] as const;
   const legacyAnchors = [
     { id: "target-left-50", type: "target" as const, position: Position.Left },
     { id: "source-right-50", type: "source" as const, position: Position.Right },
     { id: "target-top-50", type: "target" as const, position: Position.Top },
     { id: "source-bottom-50", type: "source" as const, position: Position.Bottom },
-    { id: "ring-surface", type: "source" as const, position: Position.Left },
   ];
   return (
-    <div data-component-id="SA-WB-FREE-EDGE-ANCHORS" data-inspector-name="Invisible edge geometry anchors" className="contents">
-      {anchors.map((anchor) => <Handle key={anchor.id} id={anchor.id} type="source" position={anchor.position} className="whiteboard-free-anchor-handle" />)}
-      {legacyAnchors.map((anchor) => <Handle key={anchor.id} id={anchor.id} type={anchor.type} position={anchor.position} className="whiteboard-free-anchor-handle" />)}
+    <div data-component-id="SA-WB-FREE-EDGE-ANCHORS" data-inspector-name="Hidden source and target anchors for block connections" className="contents">
+      {!targetOnly && sides.map((item) => (
+        <Handle key={"free-" + item.side} id={"free-" + item.side} type="source" position={item.position} className="whiteboard-free-anchor-handle" />
+      ))}
+      {sides.map((item) => (
+        <Handle key={"target-free-" + item.side} id={"target-free-" + item.side} type="target" position={item.position} className="whiteboard-free-anchor-handle" />
+      ))}
+      {!targetOnly && legacyAnchors.map((anchor) => (
+        <Handle key={anchor.id} id={anchor.id} type={anchor.type} position={anchor.position} className="whiteboard-free-anchor-handle" />
+      ))}
     </div>
   );
 }
@@ -307,7 +313,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
             {nodeData.subtitle}
           </span>
         </div>
-        <NodeFreeEdgeAnchors />
+        <NodeFreeEdgeAnchors targetOnly={isRing} />
       </motion.div>
     );
   }
@@ -438,7 +444,7 @@ function WhiteboardSpineNode({ id, data }: NodeProps) {
       data-component-id="SA-WB-ARCHITECTURE-SPINE"
       data-inspector-name={spineData.title}
       className="relative h-full w-full whiteboard-spine-hit-area"
-      onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
+      onPointerDown={isRing ? undefined : (event) => actions?.onStartFreeWire(id, event)}
       onPointerMove={updateNodeHoverZone}
       onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
     >
@@ -457,11 +463,8 @@ function WhiteboardSpineNode({ id, data }: NodeProps) {
           className="whiteboard-spine-attachment-handle"
         />
       ))}
-      <Handle id="free-left" type="source" position={Position.Left} style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }} className="whiteboard-free-anchor-handle" />
-      <Handle id="free-right" type="source" position={Position.Right} style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }} className="whiteboard-free-anchor-handle" />
-      <Handle id="free-top" type="source" position={Position.Top} className="whiteboard-free-anchor-handle" />
-      <Handle id="free-bottom" type="source" position={Position.Bottom} className="whiteboard-free-anchor-handle" />
-      <Handle id="spine-surface" type="source" position={Position.Left} style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }} className="whiteboard-free-anchor-handle" />
+      <Handle id="spine-target-left" type="target" position={Position.Left} style={{ left: "0", top: "50%" }} className="whiteboard-free-anchor-handle" />
+      <Handle id="spine-target-right" type="target" position={Position.Right} style={{ right: "0", top: "50%" }} className="whiteboard-free-anchor-handle" />
     </div>
   );
 }
@@ -573,6 +576,11 @@ export function CanvasWorkspace({
     sourceElement: HTMLElement = event.currentTarget,
   ) => {
     if (event.button !== 0) return;
+    const sourceNode = nodes.find((node) => node.id === sourceId);
+    if (
+      sourceNode?.type === "spine"
+      || (sourceNode?.type === "whiteboard" && sourceNode.data.kind === "ring")
+    ) return;
     const lockedMode = tryLockWhiteboardGesture(gestureModeRef.current, "wire");
     if (!lockedMode) return;
     const sourceRect = sourceElement.getBoundingClientRect();
@@ -622,7 +630,7 @@ export function CanvasWorkspace({
         EDGE_HIT_SIZE,
         viewport.zoom,
       );
-      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges)) {
+      if (!targetHit || !canCreateWhiteboardWire(sourceId, targetHit.id, edges, nodes)) {
         gestureModeRef.current = "idle";
         return;
       }
@@ -632,7 +640,9 @@ export function CanvasWorkspace({
           source: sourceId,
           sourceHandle: "free-" + sourceAnchor.side,
           target: targetHit.id,
-          targetHandle: "free-" + targetAnchor.side,
+          targetHandle: targetHit.isSpine
+            ? "spine-target-" + targetAnchor.side
+            : "target-free-" + targetAnchor.side,
         },
         { source: sourceAnchor, target: targetAnchor },
       );
@@ -656,7 +666,7 @@ export function CanvasWorkspace({
       EDGE_HIT_SIZE,
       viewport.zoom,
     );
-    if (!hit) return;
+    if (!hit || hit.isSpine || hit.isRing) return;
 
     event.preventDefault();
     event.stopPropagation();
