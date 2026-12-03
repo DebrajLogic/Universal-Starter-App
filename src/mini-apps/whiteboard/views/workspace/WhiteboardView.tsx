@@ -5,13 +5,10 @@
 // Brings the canvas, toolbox, toolbar, and tree around one shared board state.
 // It also upgrades old starter saves once, while keeping a user's new edits.
 // ============================================================================
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import type { DragEvent } from "react";
-import {
-  ReactFlowProvider,
-  useReactFlow,
-} from "@xyflow/react";
+import { ReactFlowProvider } from "@xyflow/react";
 import type {
   Connection,
   Edge,
@@ -36,18 +33,18 @@ import type {
 import {
   loadWhiteboardBoards,
   saveWhiteboardBoards,
-} from "../../features/engines/local-storage/board-storage.engine";
+  scheduleWhiteboardSave,
+} from "../../features/engines/persistence-engine";
 import {
   clearBoardHistory,
   redoBoardChange,
   undoBoardChange,
-} from "../../features/engines/state-history/board-history.engine";
+} from "../../features/engines/history-engine";
+import { useWhiteboardViewport } from "../../features/engines/viewport-engine";
+import { getWhiteboardTopLevelSelection } from "../../features/engines/selection-engine";
+import { getWhiteboardRenderableEdges } from "../../features/engines/rendering-engine";
 import { BlockPalette } from "./palette/BlockPalette";
-import {
-  DEFAULT_WHITEBOARD_WIRE_TYPE,
-  getWhiteboardWireEdgeType,
-  isWhiteboardWireType,
-} from "../../features/wire-system/wire.config";
+import { DEFAULT_WHITEBOARD_WIRE_TYPE } from "../../features/wire-system/wire.config";
 import type { WhiteboardWireType } from "../../features/wire-system/wire.types";
 import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
 import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
@@ -110,7 +107,13 @@ function upgradeSavedNextJsBoard(
 }
 
 function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
-  const { fitView, screenToFlowPosition, zoomIn, zoomOut } = useReactFlow();
+  const {
+    fitBoard,
+    fitSelection,
+    screenToCanvasPosition,
+    zoomIn,
+    zoomOut,
+  } = useWhiteboardViewport();
   const [isReady, setIsReady] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("ready");
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
@@ -136,24 +139,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const reconnectWire = useWhiteboardStore((state) => state.reconnectWire);
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
-  const selectedNodeIds = useMemo(() => {
-    const selectedNodes = board.nodes.filter((node) =>
-      node.type === "whiteboard" && node.selected && node.data.kind !== "root" && node.data.kind !== "ring",
-    );
-    const selectedIds = new Set(selectedNodes.map((node) => node.id));
-    const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
-
-    return selectedNodes
-      .filter((node) => {
-        let parentId = node.parentId;
-        while (parentId) {
-          if (selectedIds.has(parentId)) return false;
-          parentId = nodesById.get(parentId)?.parentId;
-        }
-        return true;
-      })
-      .map((node) => node.id);
-  }, [board.nodes]);
+  const selectedNodeIds = getWhiteboardTopLevelSelection(board.nodes);
 
   // Load both saved boards once. Old Next.js presets receive the new starter map.
   useEffect(() => {
@@ -185,32 +171,27 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     if (!isReady) return;
 
     const frame = window.requestAnimationFrame(() => {
-      void fitView({ padding: 0.25, duration: 240 });
+      void fitBoard();
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [fitView, isReady]);
+  }, [fitBoard, isReady]);
 
-  // Save after a short pause so dragging does not write on every pixel.
+  // SA-WB-PERSISTENCE-SUBSCRIPTION — save graph changes without writing each drag pixel.
   useEffect(() => {
     if (!isReady) return;
 
-    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    let cancelPendingSave: (() => void) | null = null;
     const unsubscribe = useWhiteboardStore.subscribe((state, previous) => {
       if (state.boards === previous.boards) return;
 
-      setSaveState("saving");
-      if (saveTimer) clearTimeout(saveTimer);
-
-      saveTimer = setTimeout(() => {
-        const didSave = saveWhiteboardBoards(state.boards);
-        setSaveState(didSave ? "saved" : "error");
-      }, 350);
+      cancelPendingSave?.();
+      cancelPendingSave = scheduleWhiteboardSave(state.boards, setSaveState);
     });
 
     return () => {
       unsubscribe();
-      if (saveTimer) clearTimeout(saveTimer);
+      cancelPendingSave?.();
     };
   }, [isReady]);
 
@@ -281,9 +262,9 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     screenX: number,
     screenY: number,
   ) => {
-    const position = screenToFlowPosition({ x: screenX, y: screenY });
+    const position = screenToCanvasPosition({ x: screenX, y: screenY });
     addNode(mode, kind, mode === "nextjs" ? position : snapWhiteboardDrop(position));
-  }, [addNode, mode, screenToFlowPosition]);
+  }, [addNode, mode, screenToCanvasPosition]);
 
   // A palette click places the new block in the middle of the visible canvas.
   const onAddKind = useCallback((kind: WhiteboardNodeKind) => {
@@ -315,27 +296,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
     if (kind) placeBlock(kind, event.clientX, event.clientY);
   }, [placeBlock]);
 
-  const visibleEdges = useMemo(() => board.edges.map((edge) => {
-    const edgeData = edge.data as {
-      role?: string;
-      starterAttachment?: boolean;
-      wireType?: unknown;
-    } | undefined;
-    const role = edgeData?.role ?? "public";
-    const wireType = isWhiteboardWireType(edgeData?.wireType)
-      ? edgeData.wireType
-      : DEFAULT_WHITEBOARD_WIRE_TYPE;
-
-    return {
-      ...edge,
-      type: edgeData?.starterAttachment
-        ? "rubberBand"
-        : getWhiteboardWireEdgeType(wireType),
-      hidden: !edgeData?.starterAttachment
-        && roleFilter !== "all"
-        && role !== roleFilter,
-    };
-  }), [board.edges, roleFilter]);
+  const visibleEdges = getWhiteboardRenderableEdges(board.edges, roleFilter);
 
   const onStartRename = useCallback((id: string) => {
     setEditingNodeId(id);
@@ -403,16 +364,9 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         onRoleFilterChange={setRoleFilter}
         onUndo={undoBoardChange}
         onRedo={redoBoardChange}
-        onFit={() => void fitView({ padding: 0.25, duration: 240 })}
+        onFit={() => void fitBoard()}
         selectedCount={selectedNodeIds.length}
-        onFitSelection={() => {
-          if (selectedNodeIds.length === 0) return;
-          void fitView({
-            nodes: selectedNodeIds.map((id) => ({ id })),
-            padding: 0.32,
-            duration: 240,
-          });
-        }}
+        onFitSelection={() => void fitSelection(selectedNodeIds)}
         onZoomIn={() => void zoomIn({ duration: 160 })}
         onZoomOut={() => void zoomOut({ duration: 160 })}
       />
