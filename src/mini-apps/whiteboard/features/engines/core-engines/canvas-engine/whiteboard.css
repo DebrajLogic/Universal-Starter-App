@@ -10,7 +10,7 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #0b0e14;
+  background: var(--color-color_1, #0b0e14);
 }
 
 .whiteboard-flow-shell {
@@ -30,7 +30,7 @@
   height: 100% !important;
   min-width: 0;
   min-height: 0;
-  background: #0b0e14;
+  background: var(--color-color_1, #0b0e14);
   touch-action: none;
 }
 
@@ -480,61 +480,216 @@
 }
 
 
-/* SA-WB-MAGNETIC-SNAP-FEEDBACK — makes the 120px pull zone feel alive and clear. */
-.whiteboard-panel-position[data-snap-zone="true"] > .whiteboard-floating-toolbar,
-.whiteboard-panel-position[data-snap-zone="true"] > .whiteboard-tree-sidebar,
-.whiteboard-panel-position[data-snap-zone="true"] > .whiteboard-block-palette {
-  position: relative;
-  z-index: 1;
-  border-color: rgba(103, 232, 249, 1) !important;
-  animation: wb-magnetic-attract 720ms ease-in-out infinite;
+/* ============================================================================
+   SA-WB-MAGNETIC-EDGE-FEEDBACK
+   The screen edge becomes the magnet: a moving cyan ripple guides each panel
+   into place, then flashes once when the panel docks.
+   ============================================================================ */
+.whiteboard-magnetic-edge-layer {
+  position: absolute;
+  z-index: 65;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.whiteboard-panel-position[data-snap-landed="true"] > .whiteboard-floating-toolbar,
-.whiteboard-panel-position[data-snap-landed="true"] > .whiteboard-tree-sidebar,
-.whiteboard-panel-position[data-snap-landed="true"] > .whiteboard-block-palette {
-  animation: wb-magnetic-land 520ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+.whiteboard-magnetic-edge {
+  position: absolute;
+  display: block;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(34, 211, 238, 0.18) 18%,
+    rgba(103, 232, 249, 0.95) 50%,
+    rgba(34, 211, 238, 0.18) 82%,
+    transparent 100%
+  );
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.8));
 }
 
-@keyframes wb-magnetic-attract {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow:
-      0 0 0 2px rgba(34, 211, 238, 0.2),
-      0 0 18px rgba(34, 211, 238, 0.28),
-      0 16px 44px rgba(0, 0, 0, 0.42);
-  }
-
-  50% {
-    transform: scale(1.012);
-    box-shadow:
-      0 0 0 4px rgba(34, 211, 238, 0.3),
-      0 0 34px rgba(34, 211, 238, 0.48),
-      0 16px 44px rgba(0, 0, 0, 0.42);
-  }
+.whiteboard-magnetic-edge--top,
+.whiteboard-magnetic-edge--bottom {
+  right: 0;
+  left: 0;
+  height: 5px;
+  background-size: 220% 100%;
+  animation: wb-edge-ripple-horizontal 850ms linear infinite;
 }
 
-@keyframes wb-magnetic-land {
-  0% {
-    transform: scale(1.035);
-    box-shadow:
-      0 0 0 5px rgba(34, 211, 238, 0.42),
-      0 0 38px rgba(34, 211, 238, 0.56);
-  }
+.whiteboard-magnetic-edge--top { top: 0; }
+.whiteboard-magnetic-edge--bottom { bottom: 0; }
 
-  100% {
-    transform: scale(1);
-    box-shadow:
-      0 0 0 2px rgba(34, 211, 238, 0.16),
-      0 0 22px rgba(34, 211, 238, 0.24),
-      0 16px 44px rgba(0, 0, 0, 0.38);
-  }
+.whiteboard-magnetic-edge--left,
+.whiteboard-magnetic-edge--right {
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background-size: 100% 220%;
+  animation: wb-edge-ripple-vertical 850ms linear infinite;
+}
+
+.whiteboard-magnetic-edge--left { left: 0; }
+.whiteboard-magnetic-edge--right { right: 0; }
+
+.whiteboard-workspace[data-magnetic-edges~="top"] .whiteboard-magnetic-edge--top,
+.whiteboard-workspace[data-magnetic-edges~="right"] .whiteboard-magnetic-edge--right,
+.whiteboard-workspace[data-magnetic-edges~="bottom"] .whiteboard-magnetic-edge--bottom,
+.whiteboard-workspace[data-magnetic-edges~="left"] .whiteboard-magnetic-edge--left {
+  opacity: var(--wb-magnetic-intensity, 0.35);
+}
+
+.whiteboard-workspace[data-magnetic-landed="true"] .whiteboard-magnetic-edge {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 13px rgba(34, 211, 238, 1));
+  animation-duration: 280ms;
+}
+
+@keyframes wb-edge-ripple-horizontal {
+  from { background-position: 100% 50%; }
+  to { background-position: -120% 50%; }
+}
+
+@keyframes wb-edge-ripple-vertical {
+  from { background-position: 50% 100%; }
+  to { background-position: 50% -120%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .whiteboard-panel-position[data-snap-zone="true"] > *,
-  .whiteboard-panel-position[data-snap-landed="true"] > * {
-    animation: none !important;
-  }
+  .whiteboard-magnetic-edge { animation: none !important; }
+}
+
+/* ============================================================================
+   SA-WB-LIGHT-THEME
+   Recolors every Whiteboard surface when the main app switches to light mode.
+   The canvas stays calm and bright while node colors and cyan connectors remain
+   easy to spot.
+   ============================================================================ */
+html:not(.dark) .whiteboard-workspace,
+html:not(.dark) .whiteboard-flow {
+  background: #f8fafc;
+}
+
+html:not(.dark) .whiteboard-panel-position > .whiteboard-floating-toolbar,
+html:not(.dark) .whiteboard-panel-position > .whiteboard-tree-sidebar,
+html:not(.dark) .whiteboard-panel-position > .whiteboard-block-palette {
+  color: #1e293b;
+  border-color: rgba(100, 116, 139, 0.28) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.12),
+    0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .whiteboard-panel-position [class*="text-slate-"] {
+  color: #475569 !important;
+}
+
+html:not(.dark) .whiteboard-panel-position [class*="text-slate-100"],
+html:not(.dark) .whiteboard-panel-position [class*="text-white"] {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .whiteboard-panel-position [class*="border-white/"] {
+  border-color: rgba(100, 116, 139, 0.2) !important;
+}
+
+html:not(.dark) .whiteboard-panel-position [class*="bg-white/"] {
+  background-color: rgba(15, 23, 42, 0.035) !important;
+}
+
+html:not(.dark) .whiteboard-panel-position select {
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+  background: #f8fafc !important;
+}
+
+html:not(.dark) .whiteboard-block-palette button[draggable],
+html:not(.dark) .whiteboard-block-palette button:not([data-panel-drag-ignore]) {
+  color: #1e293b;
+  border-color: #dbe3ed;
+  background: #f8fafc;
+}
+
+html:not(.dark) .whiteboard-block-palette button[draggable] [class*="bg-slate-800"],
+html:not(.dark) .whiteboard-block-palette button [class*="bg-cyan-950"] {
+  background: #e0f2fe !important;
+}
+
+html:not(.dark) .whiteboard-block-palette button [class*="text-cyan-"] {
+  color: #0e7490 !important;
+}
+
+html:not(.dark) .whiteboard-flow .whiteboard-node-card {
+  color: #1e293b !important;
+  border-color: #cbd5e1 !important;
+  background: #ffffff !important;
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.12);
+}
+
+html:not(.dark) .whiteboard-flow .whiteboard-node-card p,
+html:not(.dark) .whiteboard-flow .whiteboard-node-card span {
+  color: #334155 !important;
+}
+
+html:not(.dark) .whiteboard-flow .whiteboard-node-card input {
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+  background: #ffffff !important;
+}
+
+html:not(.dark) .whiteboard-flow .whiteboard-node-handle {
+  border-color: #0891b2 !important;
+  background: #ffffff !important;
+}
+
+html:not(.dark) .whiteboard-flow .react-flow__attribution {
+  background: rgba(255, 255, 255, 0.88);
+  color: #64748b;
+}
+
+html:not(.dark) .whiteboard-flow .react-flow__minimap {
+  border-color: rgba(100, 116, 139, 0.25) !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+}
+
+html:not(.dark) .whiteboard-flow .react-flow__panel > div {
+  color: #475569 !important;
+  border-color: rgba(100, 116, 139, 0.25) !important;
+  background: rgba(255, 255, 255, 0.9) !important;
+}
+
+html:not(.dark) [data-component-id^="SA-WB-DEPTH-LANE-"] {
+  border-color: rgba(71, 85, 105, 0.1) !important;
+  background: rgba(15, 23, 42, 0.018) !important;
+}
+
+html:not(.dark) [data-component-id^="SA-WB-DEPTH-LANE-"] > div {
+  color: #64748b !important;
+  border-color: rgba(100, 116, 139, 0.18) !important;
+  background: rgba(255, 255, 255, 0.82) !important;
+}
+
+html:not(.dark) [data-component-id^="SA-WB-DEPTH-LANE-"] > div span {
+  color: #334155 !important;
+}
+
+html:not(.dark) .whiteboard-flow .react-flow__edgeupdater {
+  stroke: #ffffff;
+}
+
+html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"],
+html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-SPINE"] {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > div,
+html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-SPINE"] > div[class*="bg-slate-800"] {
+  border-color: #cbd5e1 !important;
+  background: #e2e8f0 !important;
+}
+
+html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > div {
+  color: #475569 !important;
 }
