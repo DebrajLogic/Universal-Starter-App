@@ -20,11 +20,13 @@ import {
   beginWhiteboardConnection,
   cancelWhiteboardConnection,
   createWhiteboardInteractionState,
-  getFacingNodeAnchor,
+} from "./interaction-controller.engine";
+import { getFacingNodeAnchor } from "./hit-test/hit-test.engine";
+import {
   paintConnectSource,
   paintConnectTarget,
-} from "./index";
-import type { WhiteboardInteractionState } from "./index";
+} from "./visual-feedback/interaction-feedback.engine";
+import type { WhiteboardInteractionState } from "./gesture-control/gesture.types";
 
 interface WhiteboardConnectInteractionOptions {
   shellRef: RefObject<HTMLDivElement | null>;
