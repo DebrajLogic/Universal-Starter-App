@@ -65,14 +65,14 @@ export function BlockPalette({
         aria-label="Block palette"
         className={"whiteboard-block-palette" + (isOpen ? "" : " whiteboard-block-palette--closed")}
       >
-        <div className="flex items-center justify-between border-b border-white/10 px-3 py-3">
+        <div className={"flex items-center border-b border-white/10 " + (isOpen ? "justify-between px-3 py-3" : "justify-center px-1 py-2")}>
           <div
             data-panel-drag-handle
             title="Drag to move block palette"
-            className="min-w-0 flex-1 cursor-grab touch-none active:cursor-grabbing"
+            className={"cursor-grab touch-none active:cursor-grabbing " + (isOpen ? "min-w-0 flex-1" : "w-full")}
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-200">
-              <span className="flex items-center gap-2">
+              <span className="flex items-center justify-center gap-2">
                 <GripVertical size={14} className="shrink-0 text-slate-500" />
                 {isOpen && "Add to board"}
               </span>
@@ -83,16 +83,18 @@ export function BlockPalette({
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onToggle}
-            data-panel-drag-ignore
-            aria-label={isOpen ? "Collapse block palette" : "Expand block palette"}
-            title={isOpen ? "Collapse palette" : "Expand palette"}
-            className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
-          >
-            {isOpen ? <ChevronDown size={15} /> : <ChevronLeft size={15} />}
-          </button>
+          {isOpen && (
+            <button
+              type="button"
+              onClick={onToggle}
+              data-panel-drag-ignore
+              aria-label="Collapse block palette"
+              title="Collapse palette"
+              className="rounded-md p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            >
+              <ChevronDown size={15} />
+            </button>
+          )}
         </div>
 
         {isOpen ? (
