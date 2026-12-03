@@ -44,13 +44,13 @@ import {
   cancelWhiteboardPointerSession,
   finishWhiteboardPointerSession,
   moveWhiteboardPointerSession,
-} from "../../../pointer-engine/pointer-session.engine";
+} from "../../../pointer-engine";
 import type { WhiteboardPointerSession } from "../../../pointer-engine/pointer-session.engine";
 import {
   paintConnectSource,
   paintConnectTarget,
 } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
-import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
+import { canCreateWhiteboardWire } from "../../../connection-engine";
 import type {
   WhiteboardActiveTool,
   WhiteboardGestureMode,
@@ -226,10 +226,9 @@ export function CanvasWorkspace({
   const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
-  const [interaction, setInteraction] = useState<WhiteboardInteractionState>(
-    createWhiteboardInteractionState,
+  const interactionRef = useRef<WhiteboardInteractionState>(
+    createWhiteboardInteractionState(),
   );
-  const interactionRef = useRef(interaction);
   const [connectMessage, setConnectMessage] = useState("");
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
@@ -249,7 +248,6 @@ export function CanvasWorkspace({
   const clearConnection = useCallback(() => {
     const next = cancelWhiteboardConnection();
     interactionRef.current = next;
-    setInteraction(next);
     setFreeWirePreview(null);
     paintConnectSource(canvasShellRef.current, null);
     paintConnectTarget(canvasShellRef.current, null);
@@ -507,7 +505,6 @@ export function CanvasWorkspace({
         return;
       }
       interactionRef.current = next;
-      setInteraction(next);
       paintConnectSource(canvasShellRef.current, targetId);
       setConnectMessage("Source selected. Now click the block you want to connect to.");
       return;
