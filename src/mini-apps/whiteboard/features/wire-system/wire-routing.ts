@@ -5,6 +5,7 @@
 import { Position } from "@xyflow/react";
 import type { WhiteboardEdgeAnchor } from "../node-system/node.types";
 import type { WhiteboardWireRouting } from "./wire.types";
+import { STRUCTURE_WIRE_DROP } from "./wire.config";
 
 export interface WhiteboardWireGeometry {
   path: string;
@@ -48,18 +49,19 @@ export function getWhiteboardWireGeometry(
   const distance = Math.hypot(targetX - sourceX, targetY - sourceY);
 
   if (routing === "orthogonal") {
-    // SA-WB-STRUCTURE-WIRE-HANG — one drop and one rightward run make children
-    // feel attached to the parent instead of weaving through nearby blocks.
+    // SA-WB-STRUCTURE-WIRE-HANG — drop a short, fixed distance, then travel
+    // straight right. The connected child is aligned to this same level.
+    const dropY = sourceY + STRUCTURE_WIRE_DROP;
     const path = [
       "M", sourceX, sourceY,
-      "L", sourceX, targetY,
-      "L", targetX, targetY,
+      "L", sourceX, dropY,
+      "L", targetX, dropY,
     ].join(" ");
 
     return {
       path,
       labelX: (sourceX + targetX) / 2,
-      labelY: targetY,
+      labelY: dropY,
     };
   }
 
