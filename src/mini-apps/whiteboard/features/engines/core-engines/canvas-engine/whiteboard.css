@@ -724,3 +724,100 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
     transform: translateY(-5.5px);
   }
 }
+
+
+/* ============================================================================
+   SA-WB-CONTINUOUS-INTERACTION-FEEDBACK
+   The 10px rim stays ready beyond the card edge. The moving anchor shows the
+   exact place where a new wire will attach, without changing saved board state.
+   ============================================================================
+*/
+.whiteboard-flow-shell {
+  --wb-rim-hit-size: 10px;
+}
+
+.whiteboard-magnetic-anchor-dot {
+  position: absolute;
+  z-index: 120;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #ecfeff;
+  border-radius: 999px;
+  background: #22d3ee;
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, .2), 0 0 16px rgba(34, 211, 238, .95);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: opacity 90ms ease;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"] {
+  border-color: #a5f3fc !important;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, .38),
+    0 0 22px rgba(34, 211, 238, .48),
+    0 8px 26px rgba(0, 0, 0, .28) !important;
+  filter: brightness(1.14);
+  cursor: crosshair !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-hover-zone="inside"] {
+  filter: brightness(1.1);
+  cursor: grab;
+}
+
+.whiteboard-flow .react-flow__node.dragging .whiteboard-node-card,
+.whiteboard-flow .react-flow__node.dragging {
+  cursor: grabbing !important;
+}
+
+.whiteboard-flow .whiteboard-spine-hit-area[data-hover-zone="edge"] .whiteboard-spine-visible-line {
+  background: #cffafe !important;
+  filter: drop-shadow(0 0 5px #67e8f9) drop-shadow(0 0 12px #22d3ee);
+  box-shadow: 0 0 18px rgba(34, 211, 238, .95);
+}
+
+.whiteboard-flow .react-flow__edgeupdater {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.whiteboard-wire-center-control {
+  min-height: 25px;
+  border: 1px solid rgba(103, 232, 249, .75);
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: rgba(8, 47, 73, .96);
+  color: #cffafe;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(34, 211, 238, .28), 0 5px 16px rgba(0, 0, 0, .3);
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.whiteboard-wire-center-control:hover {
+  transform: scale(1.06);
+  background: #164e63;
+  box-shadow: 0 0 18px rgba(34, 211, 238, .5);
+}
+
+@media (max-width: 720px) {
+  .whiteboard-magnetic-anchor-dot {
+    width: 12px;
+    height: 12px;
+  }
+
+  .whiteboard-wire-center-control {
+    min-height: 30px;
+    padding: 5px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whiteboard-magnetic-anchor-dot,
+  .whiteboard-wire-center-control {
+    transition: none !important;
+  }
+}
