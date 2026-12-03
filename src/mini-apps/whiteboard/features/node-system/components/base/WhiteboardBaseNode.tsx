@@ -122,8 +122,8 @@ export function WhiteboardBaseNode({
           (selected ? " ring-2 ring-cyan-300/80" : "")
         }
       >
-        <div className="whiteboard-node-drag-area flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2">
-          <Icon size={14} className="shrink-0 text-cyan-200" />
+        <div className="whiteboard-node-drag-area flex items-center gap-2 border-b border-cyan-300/15 px-2.5 py-1.5">
+          <Icon size={16} className="shrink-0 text-cyan-200" />
           {isEditing ? (
             <input
               autoFocus
@@ -143,7 +143,7 @@ export function WhiteboardBaseNode({
                 }
               }}
               onBlur={commitRename}
-              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-xs text-white outline-none"
+              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-sm text-white outline-none"
             />
           ) : (
             <p
@@ -152,12 +152,12 @@ export function WhiteboardBaseNode({
                 event.stopPropagation();
                 actions?.onStartRename(id);
               }}
-              className="cursor-text truncate text-xs font-semibold text-cyan-50"
+              className="cursor-text truncate text-sm font-semibold text-cyan-50"
             >
               {nodeData.title}
             </p>
           )}
-          <span className="ml-auto whitespace-nowrap text-[9px] text-cyan-100/50">
+          <span className="ml-auto whitespace-nowrap text-[10px] text-cyan-100/50">
             {nodeData.subtitle}
           </span>
         </div>
@@ -181,14 +181,14 @@ export function WhiteboardBaseNode({
       className={
         "whiteboard-node-card whiteboard-node-drag-area relative border shadow-lg transition-all " +
         (isRoot
-          ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-3 text-center "
+          ? "flex h-[132px] w-[132px] flex-col items-center justify-center rounded-full px-2 text-center "
           : isRing
             ? "flex h-[20px] w-[44px] items-center justify-center rounded-full border-2 border-dashed px-0 text-center "
             : isNextJsFolder
             ? "flex h-[34px] w-[210px] items-center rounded-full px-3 py-1 "
             : isNextJsModule
               ? "flex h-[44px] w-[210px] items-center rounded-full px-3 py-1.5 "
-              : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
+              : "min-w-[150px] max-w-[170px] rounded-lg px-2 py-1.5 ") +
         appearance.tone +
         (isNextJsModule ? " opacity-100 hover:brightness-110 " : "") +
         (selected
@@ -213,7 +213,7 @@ export function WhiteboardBaseNode({
                 ? "h-5 w-5 rounded-full bg-black/20 text-current"
                 : "h-7 w-7 rounded-md bg-black/25 text-cyan-100")
         }>
-          <Icon size={isRoot ? 17 : isRing ? 12 : 14} />
+          <Icon size={isRoot ? 17 : isRing ? 12 : 16} />
         </span>
         <div className={isRoot ? "w-full min-w-0" : isRing ? "hidden" : "min-w-0 flex-1"}>
           {isEditing ? (
@@ -235,7 +235,7 @@ export function WhiteboardBaseNode({
                 }
               }}
               onBlur={commitRename}
-              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-xs text-white outline-none"
+              className="nodrag w-full rounded border border-cyan-300/70 bg-slate-950 px-1.5 py-1 text-sm text-white outline-none"
             />
           ) : (
             <p
@@ -247,15 +247,15 @@ export function WhiteboardBaseNode({
               className={
                 "cursor-text truncate " +
                 (isNextJsModule
-                  ? "text-[13px] font-semibold leading-5 text-current"
-                  : "text-sm font-semibold leading-5 text-slate-50")
+                  ? "text-[15px] font-semibold leading-5 text-current"
+                  : "text-base font-semibold leading-5 text-slate-50")
               }
             >
               {nodeData.title}
             </p>
           )}
           {!isNextJsModule && !isRing && nodeData.subtitle && (
-            <p className="mt-0.5 truncate text-[11px] leading-4 text-slate-200/90">
+            <p className="mt-0.5 truncate text-xs leading-4 text-slate-200/90">
               {nodeData.subtitle}
             </p>
           )}
