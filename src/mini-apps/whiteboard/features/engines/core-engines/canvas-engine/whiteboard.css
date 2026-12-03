@@ -966,9 +966,27 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   filter: brightness(1.12);
 }
 
+/* SA-WB-SHARED-WIRE-READY-GLOW — the same bright rim marks every valid receiver,
+   whether a wire is dragged directly or placed with the Connect tool. */
 .whiteboard-flow .react-flow__node[data-connect-target="true"] .whiteboard-node-card {
-  border-color: rgba(196, 181, 253, .95) !important;
-  box-shadow: 0 0 0 2px rgba(167, 139, 250, .22), 0 0 18px rgba(139, 92, 246, .24);
+  border-color: #cffafe !important;
+  outline: 1px solid rgba(103, 232, 249, .78);
+  outline-offset: 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(207, 250, 254, .72),
+    0 0 0 2px rgba(34, 211, 238, .42),
+    0 0 18px rgba(34, 211, 238, .62),
+    0 0 34px rgba(34, 211, 238, .34),
+    0 8px 26px rgba(0, 0, 0, .28) !important;
+  animation: wb-node-rim-ready 1.15s ease-in-out infinite alternate;
+  filter: brightness(1.16);
+}
+
+/* SA-WB-SPINE-READY-RECEIVER — the shared target signal also lights receive-only spines. */
+.whiteboard-flow .react-flow__node[data-connect-target="true"] .whiteboard-spine-visible-line {
+  background: #cffafe !important;
+  filter: drop-shadow(0 0 5px #67e8f9) drop-shadow(0 0 12px #22d3ee);
+  box-shadow: 0 0 18px rgba(34, 211, 238, .95);
 }
 
 
@@ -1106,7 +1124,8 @@ html:not(.dark) .whiteboard-engine-activity-sidebar {
 
 /* SA-WB-WRITE-READY-REDUCED-MOTION — keep the border glow clear without pulsing for reduced-motion users. */
 @media (prefers-reduced-motion: reduce) {
-  .whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"] {
+  .whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"],
+  .whiteboard-flow .react-flow__node[data-connect-target="true"] .whiteboard-node-card {
     animation: none !important;
   }
 }
