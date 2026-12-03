@@ -15,7 +15,8 @@ import {
   Layers3,
 } from "lucide-react";
 
-import type { WhiteboardNodeKind } from "../../../../node-system/node.types";\nimport { DraggablePanel } from "./DraggablePanel";
+import type { WhiteboardNodeKind } from "../../../../node-system/node.types";
+import { DraggablePanel } from "./DraggablePanel";\nimport { DraggablePanel } from "./DraggablePanel";
 
 interface BlockPaletteProps {
   selectedCount: number;
@@ -49,6 +50,7 @@ export function BlockPalette({
   }, []);
 
   return (
+    <DraggablePanel panelId="palette" className="whiteboard-panel-position whiteboard-panel-position--palette">
     <aside
       data-component-id="SA-WB-BLOCK-PALETTE"
       data-inspector-name="One-click block creator and group action"
@@ -129,5 +131,6 @@ export function BlockPalette({
         </div>
       </div>
     </aside>
+    </DraggablePanel>
   );
 }
