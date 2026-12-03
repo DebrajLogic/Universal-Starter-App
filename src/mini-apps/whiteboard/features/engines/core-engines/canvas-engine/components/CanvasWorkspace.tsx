@@ -459,8 +459,8 @@ function WhiteboardSpineNode({ data }: NodeProps) {
           className="whiteboard-spine-attachment-handle"
         />
       ))}
-      <Handle id="spine-target-left" type="target" position={Position.Left} style={{ left: "0", top: "50%" }} className="whiteboard-free-anchor-handle" />
-      <Handle id="spine-target-right" type="target" position={Position.Right} style={{ right: "0", top: "50%" }} className="whiteboard-free-anchor-handle" />
+      <Handle id="spine-target-left" type="target" position={Position.Left} style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }} className="whiteboard-free-anchor-handle" />
+      <Handle id="spine-target-right" type="target" position={Position.Right} style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }} className="whiteboard-free-anchor-handle" />
     </div>
   );
 }
