@@ -24,6 +24,14 @@ export function getNearestEdgeAnchor(
   zoom = 1,
   hitSize = 10,
 ): { side: WhiteboardEdgeSide; offset: number } | null {
+  // The inside belongs to dragging. Wires only start in the outside margin.
+  // This keeps every pixel of node content and padding safe for moving blocks.
+  const isInsideNode = clientX >= rect.left
+    && clientX <= rect.right
+    && clientY >= rect.top
+    && clientY <= rect.bottom;
+  if (isInsideNode) return null;
+
   // Measure distance to each finite edge segment, not an infinite line.
   // This keeps the wire zone tight around the real perimeter and stops a
   // pointer far beyond a corner from lighting up an unrelated side.
