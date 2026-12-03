@@ -123,7 +123,6 @@ export function DraggablePanel({
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
   const [isReady, setIsReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isSnapLanded, setIsSnapLanded] = useState(false);
 
   // Restore this panel's last position without changing the board's saved data.
   useEffect(() => {
@@ -213,7 +212,6 @@ export function DraggablePanel({
     event.currentTarget.setPointerCapture(event.pointerId);
 
     if (landingTimer.current) clearTimeout(landingTimer.current);
-    setIsSnapLanded(false);
     workspace.dataset.magneticEdges = "";
     workspace.dataset.magneticLanded = "false";
     workspace.style.setProperty("--wb-magnetic-intensity", "0");
@@ -246,10 +244,8 @@ export function DraggablePanel({
     setIsDragging(false);
 
     if (finalPosition.snapEdges.length > 0) {
-      setIsSnapLanded(true);
       start.workspaceElement.dataset.magneticLanded = "true";
       landingTimer.current = setTimeout(() => {
-        setIsSnapLanded(false);
         start.workspaceElement.dataset.magneticLanded = "false";
         start.workspaceElement.dataset.magneticEdges = "";
         start.workspaceElement.style.setProperty("--wb-magnetic-intensity", "0");
