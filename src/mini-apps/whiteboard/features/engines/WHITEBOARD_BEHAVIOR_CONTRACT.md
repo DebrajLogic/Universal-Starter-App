@@ -218,3 +218,27 @@ engines/
   appearance.
 - All new engine exports have one-way dependencies and no circular imports.
 - Mini-app imports outside its own folder continue to use `@/MainApp` only.
+
+
+## 10. Engine migration status
+
+The first implementation pass now has active owners for all nine engine areas:
+
+- Pointer Engine owns direct border-wire pointer sessions and capture events.
+- Interaction Engine owns the two-click Connect flow and Escape cancellation.
+- Connection Engine owns validation, route preparation, wire creation, and reconnect.
+- Object Engine owns block creation, grouping, data updates, deletion, and geometry.
+- Selection Engine returns top-level selected blocks for group actions.
+- Rendering Engine builds display edges without changing saved edge data.
+- Viewport Engine owns fit, zoom, and screen-to-canvas helpers.
+- History Engine is the public undo/redo boundary.
+- Persistence Engine owns storage access and batched save timing.
+
+The Zustand graph store remains the single saved-state boundary. The canvas
+forwards pointer events and renders the result. The saved node and edge shapes
+remain unchanged.
+
+**Verification limit:** the repository has no test script or test-runner
+dependency in `package.json`. This pass documents the regression checks but
+does not claim automated test coverage. Run the project's TypeScript check and
+the manual acceptance checks after pulling the branch.
