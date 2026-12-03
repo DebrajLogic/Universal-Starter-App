@@ -7,7 +7,6 @@ import {
   addEdge,
   applyEdgeChanges,
   applyNodeChanges,
-  reconnectEdge as reconnectFlowEdge,
 } from "@xyflow/react";
 import type {
   Connection,
@@ -28,8 +27,11 @@ import {
   NEXTJS_SPACER_X,
 } from "../../../node-system/nextjs-board.preset";
 import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
-import { canCreateWhiteboardWire } from "../../connection-engine";
-import { prepareWhiteboardStructureConnection } from "../../connection-engine";
+import {
+  createWhiteboardWireEdge,
+  prepareWhiteboardConnection,
+  reconnectWhiteboardWire,
+} from "../../connection-engine";
 import {
   createWhiteboardContainerForSelection,
   createWhiteboardNode,
@@ -49,7 +51,6 @@ import type {
 } from "../../../node-system/node.types";
 import {
   DEFAULT_WHITEBOARD_WIRE_TYPE,
-  getWhiteboardWireStyle,
 } from "../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../wire-system/wire.types";
 
@@ -248,39 +249,26 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         wireType = DEFAULT_WHITEBOARD_WIRE_TYPE,
       ) => {
         const board = get().boards[mode];
-        if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges, board.nodes)) return;
+        const prepared = prepareWhiteboardConnection(
+          board,
+          connection,
+          anchors,
+          wireType,
+        );
+        if (!prepared) return;
 
-        const wireStyle = getWhiteboardWireStyle(wireType);
-        const prepared = wireType === "structure"
-          ? prepareWhiteboardStructureConnection(board, connection)
-          : { connection, nodes: board.nodes };
-        const savedAnchors = prepared.anchors ?? anchors;
         const edges = addEdge(
-          {
-            ...prepared.connection,
-            type: wireStyle.edgeType,
-            animated: false,
-            selectable: true,
-            focusable: true,
-            interactionWidth: 12,
-            data: {
-              role: "public",
-              wireType,
-              stroke: wireStyle.color,
-              ...(savedAnchors ? { anchors: savedAnchors } : {}),
-            },
-            style: {
-              stroke: wireStyle.color,
-              strokeWidth: wireStyle.strokeWidth,
-              strokeOpacity: 0.96,
-            },
-          },
+          createWhiteboardWireEdge(
+            prepared.connection,
+            prepared.anchors,
+            wireType,
+          ),
           board.edges,
         );
         const nextBoard = syncWhiteboardGraph(mode, {
           ...board,
           nodes: prepared.nodes,
-          edges,
+          edges: prepared.edges,
         });
 
         set((state) => ({
@@ -294,30 +282,12 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       // SA-WB-WIRE-RECONNECT — keeps the selected wire while its endpoint changes.
       reconnectWire: (mode, oldEdge, connection) => {
         const board = get().boards[mode];
-        const edgeData = oldEdge.data as {
-          wireType?: WhiteboardWireType;
-          starterAttachment?: boolean;
-        } | undefined;
-        const isStructureWire = !edgeData?.starterAttachment
-          && (!edgeData?.wireType || edgeData.wireType === "structure");
-        const prepared = isStructureWire
-          ? prepareWhiteboardStructureConnection(board, connection)
-          : { connection, nodes: board.nodes };
-        const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
-        if (!canCreateWhiteboardWire(
-          prepared.connection.source,
-          prepared.connection.target,
-          remainingEdges,
-          board.nodes,
-        )) return;
-        const edges = reconnectFlowEdge(oldEdge, prepared.connection, board.edges)
-          .map((edge) => ({
-            ...edge,
-            type: edge.type ?? oldEdge.type ?? "rubberBand",
-            ...(prepared.anchors
-              ? { data: { ...edge.data, anchors: prepared.anchors } }
-              : {}),
-          }));
+        const prepared = reconnectWhiteboardWire(
+          board,
+          oldEdge,
+          connection,
+        );
+        if (!prepared) return;
         const nextBoard = syncWhiteboardGraph(mode, {
           ...board,
           nodes: prepared.nodes,
