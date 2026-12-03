@@ -10,6 +10,7 @@
 import { useCallback, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { Edge, Connection } from "@xyflow/react";
+import type { WhiteboardWireType } from "../../wire-system/wire.types";
 import type {
   WhiteboardEdgeAnchors,
   WhiteboardFlowNode,
@@ -35,6 +36,7 @@ interface WhiteboardPointerWireOptions {
   nodes: WhiteboardFlowNode[];
   edges: Edge[];
   activeTool: "select" | "connect";
+  selectedWireType: WhiteboardWireType;
   zoom: number;
   onConnect: (connection: Connection, anchors?: WhiteboardEdgeAnchors) => void;
   onPreviewChange: (
@@ -49,6 +51,7 @@ export function useWhiteboardPointerWire({
   nodes,
   edges,
   activeTool,
+  selectedWireType,
   zoom,
   onConnect,
   onPreviewChange,
@@ -85,15 +88,26 @@ export function useWhiteboardPointerWire({
     const sourceNode = nodes.find((node) => node.id === hit.id);
     if (!getWhiteboardNodeCapabilities(sourceNode)?.canStartWire) return false;
 
+    // Structure wires always leave the bottom, matching the saved right-angle route.
+    const sourceRect = hit.element.getBoundingClientRect();
+    const usesStructureAnchor = selectedWireType === "structure"
+      && sourceNode?.type === "whiteboard";
+    const sourceSide = usesStructureAnchor ? "bottom" : hit.side;
+    const sourceOffset = usesStructureAnchor ? 0 : hit.offset;
+    const sourceClientX = usesStructureAnchor
+      ? sourceRect.left + sourceRect.width / 2
+      : hit.anchorX;
+    const sourceClientY = usesStructureAnchor ? sourceRect.bottom : hit.anchorY;
+
     event.preventDefault();
     event.stopPropagation();
     sessionRef.current = beginWhiteboardPointerSession({
       pointerId: event.pointerId,
       sourceNodeId: hit.id,
-      sourceSide: hit.side,
-      sourceOffset: hit.offset,
-      sourceClientX: hit.anchorX,
-      sourceClientY: hit.anchorY,
+      sourceSide,
+      sourceOffset,
+      sourceClientX,
+      sourceClientY,
     });
     event.currentTarget.setPointerCapture(event.pointerId);
 
@@ -108,7 +122,7 @@ export function useWhiteboardPointerWire({
       });
     }
     return true;
-  }, [activeTool, getNodeElements, nodes, onPreviewChange, shellRef, zoom]);
+  }, [activeTool, getNodeElements, nodes, onPreviewChange, selectedWireType, shellRef, zoom]);
 
   // SA-WB-POINTER-MOVE — update only the preview; saved graph data stays untouched.
   const onPointerMove = useCallback((
