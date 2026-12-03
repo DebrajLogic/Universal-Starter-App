@@ -29,6 +29,12 @@ import {
 } from "../../../node-system/nextjs-board.preset";
 import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
 import { canCreateWhiteboardWire } from "../../connection-engine/wire-gatekeeper.engine";
+import { prepareWhiteboardStructureConnection } from "../../connection-engine/connection-planner.engine";
+import {
+  getWhiteboardAbsolutePosition,
+  getWhiteboardNodeSize,
+  getWhiteboardNodeTitle,
+} from "../../object-engine/object-operations.engine";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -92,152 +98,6 @@ interface WhiteboardStore {
   moveNextJsTreeChildren: (id: string, delta: { x: number; y: number }) => void;
 }
 
-function createNodeTitle(kind: WhiteboardNodeKind): string {
-  const titles: Record<WhiteboardNodeKind, string> = {
-    root: "New application",
-    section: "New section",
-    note: "New note",
-    folder: "New folder",
-    page: "page.tsx",
-    component: "New component",
-    api: "New API route",
-    database: "Server / DB",
-    route: "New route",
-    view: "New view",
-    feature: "New feature",
-    engine: "New engine",
-    shared: "New shared module",
-    container: "New container",
-    ring: "Parked group",
-  };
-
-  return titles[kind];
-}
-
-function getAbsolutePosition(
-  node: WhiteboardFlowNode,
-  nodesById: Map<string, WhiteboardFlowNode>,
-): { x: number; y: number } {
-  let x = node.position.x;
-  let y = node.position.y;
-  let parentId = node.parentId;
-  const visited = new Set<string>();
-
-  while (parentId && !visited.has(parentId)) {
-    visited.add(parentId);
-    const parent = nodesById.get(parentId);
-    if (!parent) break;
-    x += parent.position.x;
-    y += parent.position.y;
-    parentId = parent.parentId;
-  }
-
-  return { x, y };
-}
-
-function getNodeSize(node: WhiteboardFlowNode): { width: number; height: number } {
-  const style = node.style ?? {};
-  const width = node.width ?? (Number(style.width) || 160);
-  const height = node.height ?? (Number(style.height) || 72);
-  return { width, height };
-}
-
-/** SA-WB-STRUCTURE-CHILD-POSITION — aligns the child with the short wire drop. */
-function moveStructureChildToWireLevel(
-  board: WhiteboardBoardSnapshot,
-  sourceNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
-  targetNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
-): WhiteboardFlowNode[] {
-  const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
-  const sourcePosition = getAbsolutePosition(sourceNode, nodesById);
-  const sourceSize = getNodeSize(sourceNode);
-  const targetPosition = getAbsolutePosition(targetNode, nodesById);
-  const targetSize = getNodeSize(targetNode);
-
-  // Put the child's left-side center at the end of the parent's short drop.
-  const desiredTargetTop = sourcePosition.y + sourceSize.height
-    + STRUCTURE_WIRE_DROP - targetSize.height / 2;
-  const verticalDelta = desiredTargetTop - targetPosition.y;
-  const desiredTargetLeft = sourcePosition.x + sourceSize.width + 48;
-  const horizontalDelta = Math.max(
-    0,
-    desiredTargetLeft - targetPosition.x,
-  );
-  if (Math.abs(verticalDelta) < 0.1 && horizontalDelta === 0) {
-    return board.nodes;
-  }
-
-  // Move the full folder subtree together so its children keep their spacing.
-  const movingIds = new Set<string>([targetNode.id]);
-  const pending = [targetNode.id];
-
-  while (pending.length > 0) {
-    const parentId = pending.pop();
-    if (!parentId) continue;
-
-    board.nodes.forEach((node) => {
-      if (
-        node.type === "whiteboard"
-        && node.data.treeParentId === parentId
-        && !movingIds.has(node.id)
-      ) {
-        movingIds.add(node.id);
-        pending.push(node.id);
-      }
-    });
-  }
-
-  return board.nodes.map((node) => {
-    if (!movingIds.has(node.id)) return node;
-    if (node.parentId && movingIds.has(node.parentId)) return node;
-
-    return {
-      ...node,
-      position: {
-        x: node.position.x + horizontalDelta,
-        y: node.position.y + verticalDelta,
-      },
-    };
-  });
-}
-
-/** SA-WB-STRUCTURE-WIRE-POSITION — locks each block wire to bottom-to-left anchors. */
-function prepareStructureWireConnection(
-  board: WhiteboardBoardSnapshot,
-  connection: Connection,
-): {
-  connection: Connection;
-  nodes: WhiteboardFlowNode[];
-  anchors?: WhiteboardEdgeAnchors;
-} {
-  const sourceNode = board.nodes.find((node) => node.id === connection.source);
-  const targetNode = board.nodes.find((node) => node.id === connection.target);
-
-  // Spines and spacers are receivers, not child blocks in the hanging layout.
-  if (
-    sourceNode?.type !== "whiteboard"
-    || targetNode?.type !== "whiteboard"
-    || sourceNode.data.kind === "ring"
-    || targetNode.data.kind === "root"
-    || targetNode.data.kind === "ring"
-  ) {
-    return { connection, nodes: board.nodes };
-  }
-
-  return {
-    connection: {
-      ...connection,
-      sourceHandle: "free-bottom",
-      targetHandle: "target-free-left",
-    },
-    nodes: moveStructureChildToWireLevel(board, sourceNode, targetNode),
-    anchors: {
-      source: { side: "bottom", offset: 0 },
-      target: { side: "left", offset: 0 },
-    },
-  };
-}
-
 function sortParentsBeforeChildren(nodes: WhiteboardFlowNode[]): WhiteboardFlowNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const getDepth = (node: WhiteboardFlowNode) => {
@@ -291,8 +151,8 @@ function createContainerForSelection(
 
   const absolutePositions = topLevelNodes.map((node) => ({
     node,
-    position: getAbsolutePosition(node, nodesById),
-    size: getNodeSize(node),
+    position: getWhiteboardAbsolutePosition(node, nodesById),
+    size: getWhiteboardNodeSize(node),
   }));
   const minX = Math.min(...absolutePositions.map((item) => item.position.x));
   const minY = Math.min(...absolutePositions.map((item) => item.position.y));
@@ -317,7 +177,7 @@ function createContainerForSelection(
     : undefined;
   const sharedParent = sharedParentId ? nodesById.get(sharedParentId) : undefined;
   const sharedParentAbsolute = sharedParent
-    ? getAbsolutePosition(sharedParent, nodesById)
+    ? getWhiteboardAbsolutePosition(sharedParent, nodesById)
     : { x: 0, y: 0 };
   const id = globalThis.crypto.randomUUID();
 
@@ -378,11 +238,11 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
           const removedParent = nodesById.get(node.parentId);
           if (!removedParent) return node;
 
-          const absolute = getAbsolutePosition(node, nodesById);
+          const absolute = getWhiteboardAbsolutePosition(node, nodesById);
           const nextParentId = removedParent.parentId;
           const nextParent = nextParentId ? nodesById.get(nextParentId) : undefined;
           const nextParentAbsolute = nextParent
-            ? getAbsolutePosition(nextParent, nodesById)
+            ? getWhiteboardAbsolutePosition(nextParent, nodesById)
             : { x: 0, y: 0 };
 
           return {
@@ -444,7 +304,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             : position,
           ...(mode === "nextjs" ? { style: { width: 210, height: 44 } } : {}),
           data: {
-            title: createNodeTitle(kind),
+            title: getWhiteboardNodeTitle(kind),
             subtitle: "",
             description: "",
             kind,
@@ -529,7 +389,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
         const wireStyle = getWhiteboardWireStyle(wireType);
         const prepared = wireType === "structure"
-          ? prepareStructureWireConnection(board, connection)
+          ? prepareWhiteboardStructureConnection(board, connection)
           : { connection, nodes: board.nodes };
         const savedAnchors = prepared.anchors ?? anchors;
         const edges = addEdge(
@@ -578,7 +438,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const isStructureWire = !edgeData?.starterAttachment
           && (!edgeData?.wireType || edgeData.wireType === "structure");
         const prepared = isStructureWire
-          ? prepareStructureWireConnection(board, connection)
+          ? prepareWhiteboardStructureConnection(board, connection)
           : { connection, nodes: board.nodes };
         const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
         if (!canCreateWhiteboardWire(
@@ -816,8 +676,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         ) return;
 
         const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
-        const draggedPosition = getAbsolutePosition(dragged, nodesById);
-        const draggedSize = getNodeSize(dragged);
+        const draggedPosition = getWhiteboardAbsolutePosition(dragged, nodesById);
+        const draggedSize = getWhiteboardNodeSize(dragged);
         const draggedCenterY = draggedPosition.y + draggedSize.height / 2;
         const folderCandidates = board.nodes.filter((candidate) => {
           if (
@@ -837,8 +697,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
               : undefined;
           }
 
-          const folderPosition = getAbsolutePosition(candidate, nodesById);
-          const folderSize = getNodeSize(candidate);
+          const folderPosition = getWhiteboardAbsolutePosition(candidate, nodesById);
+          const folderSize = getWhiteboardNodeSize(candidate);
           const verticalHit = Math.abs(
             draggedCenterY - (folderPosition.y + folderSize.height / 2),
           ) <= folderSize.height / 2 + 30;
@@ -846,8 +706,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
             && draggedPosition.x <= folderPosition.x + folderSize.width + 190;
           return verticalHit && horizontalHit;
         }).sort((a, b) => {
-          const aPosition = getAbsolutePosition(a, nodesById);
-          const bPosition = getAbsolutePosition(b, nodesById);
+          const aPosition = getWhiteboardAbsolutePosition(a, nodesById);
+          const bPosition = getWhiteboardAbsolutePosition(b, nodesById);
           return Math.abs(draggedCenterY - aPosition.y)
             - Math.abs(draggedCenterY - bPosition.y);
         });
@@ -858,7 +718,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
           if (parentFolder?.type === "whiteboard") {
             const depth = (parentFolder.data.depth
-              ?? snapToDepthColumn(getAbsolutePosition(parentFolder, nodesById).x).depth) + 1;
+              ?? snapToDepthColumn(getWhiteboardAbsolutePosition(parentFolder, nodesById).x).depth) + 1;
 
             return {
               ...node,
