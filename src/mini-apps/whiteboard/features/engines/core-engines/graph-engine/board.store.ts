@@ -431,7 +431,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
       connectNodes: (mode, connection, anchors) => {
         const board = get().boards[mode];
-        if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges)) return;
+        if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges, board.nodes)) return;
         const source = board.nodes.find((node) => node.id === connection.source);
         const sourceKind = source?.type === "whiteboard"
           ? source.data.kind
@@ -464,7 +464,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       reconnectWire: (mode, oldEdge, connection) => {
         const board = get().boards[mode];
         const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
-        if (!canCreateWhiteboardWire(connection.source, connection.target, remainingEdges)) return;
+        if (!canCreateWhiteboardWire(connection.source, connection.target, remainingEdges, board.nodes)) return;
         const edges = reconnectFlowEdge(oldEdge, connection, board.edges)
           .map((edge) => ({ ...edge, type: "rubberBand" }));
         const nextBoard = syncWhiteboardGraph(mode, {
