@@ -6,3 +6,4 @@ export {
   moveWhiteboardPointerSession,
 } from "./pointer-session.engine";
 export type { WhiteboardPointerSession } from "./pointer-session.engine";
+export { useWhiteboardPointerWire } from "./use-whiteboard-pointer-wire";
