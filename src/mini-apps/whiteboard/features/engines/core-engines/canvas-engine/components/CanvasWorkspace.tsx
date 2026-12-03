@@ -448,7 +448,7 @@ function WhiteboardSpineNode({ data }: NodeProps) {
       {spineData.handles.map((handle) => (
         <Handle
           key={handle.id}
-          type={handle.type ?? "source"}
+          type={handle.type ?? "target"}
           position={handle.side === "left" ? Position.Left : Position.Right}
           id={handle.id}
           style={{
