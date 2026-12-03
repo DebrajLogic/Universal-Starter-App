@@ -149,13 +149,23 @@ function moveStructureChildToWireLevel(
   targetNode: Extract<WhiteboardFlowNode, { type: "whiteboard" }>,
 ): WhiteboardFlowNode[] {
   const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
-  const sourceBottom = getAbsolutePosition(sourceNode, nodesById).y
-    + getNodeSize(sourceNode).height;
-  const targetTop = getAbsolutePosition(targetNode, nodesById).y;
-  const desiredTargetTop = sourceBottom + STRUCTURE_WIRE_DROP
-    - targetHeight / 2;
-  const moveDownBy = Math.max(0, desiredTargetTop - targetTop);
-  if (moveDownBy === 0) return board.nodes;
+  const sourcePosition = getAbsolutePosition(sourceNode, nodesById);
+  const sourceSize = getNodeSize(sourceNode);
+  const targetPosition = getAbsolutePosition(targetNode, nodesById);
+  const targetSize = getNodeSize(targetNode);
+
+  // Put the child's left-side center at the end of the parent's short drop.
+  const desiredTargetTop = sourcePosition.y + sourceSize.height
+    + STRUCTURE_WIRE_DROP - targetSize.height / 2;
+  const verticalDelta = desiredTargetTop - targetPosition.y;
+  const desiredTargetLeft = sourcePosition.x + sourceSize.width + 48;
+  const horizontalDelta = Math.max(
+    0,
+    desiredTargetLeft - targetPosition.x,
+  );
+  if (Math.abs(verticalDelta) < 0.1 && horizontalDelta === 0) {
+    return board.nodes;
+  }
 
   // Move the full folder subtree together so its children keep their spacing.
   const movingIds = new Set<string>([targetNode.id]);
@@ -568,7 +578,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
         const isStructureWire = !edgeData?.starterAttachment
           && (!edgeData?.wireType || edgeData.wireType === "structure");
         const prepared = isStructureWire
-          ? prepareStructureWireConnection(mode, board, connection)
+          ? prepareStructureWireConnection(board, connection)
           : { connection, nodes: board.nodes };
         const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
         if (!canCreateWhiteboardWire(
