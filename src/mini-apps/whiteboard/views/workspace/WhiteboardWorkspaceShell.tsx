@@ -44,7 +44,11 @@ export function WhiteboardWorkspaceShell({
           filter: { duration: 0.24 },
           borderRadius: { type: "spring", stiffness: 240, damping: 24 },
         }}
-        style={{\n          transformOrigin: "top center",\n          overflow: "hidden",\n          pointerEvents: isHeaderCollapsed ? "none" : "auto",\n        }}
+        style={{
+          transformOrigin: "top center",
+          overflow: "hidden",
+          pointerEvents: isHeaderCollapsed ? "none" : "auto",
+        }}
         aria-hidden={isHeaderCollapsed}
         className="relative z-50 shrink-0"
       >
