@@ -3,4 +3,8 @@ export {
   getWhiteboardAbsolutePosition,
   getWhiteboardNodeSize,
   getWhiteboardNodeTitle,
+  createWhiteboardNode,
+  createWhiteboardContainerForSelection,
+  patchWhiteboardNodeData,
+  removeWhiteboardNode,
 } from "./object-operations.engine";
