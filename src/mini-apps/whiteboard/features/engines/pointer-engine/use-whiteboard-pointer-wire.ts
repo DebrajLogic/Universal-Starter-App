@@ -142,10 +142,12 @@ export function useWhiteboardPointerWire({
       POINTER_WIRE_HIT_SIZE,
       zoom,
     );
-    const canTarget = targetHit
+    const targetId = targetHit
       && targetHit.id !== next.sourceNodeId
-      && canCreateWhiteboardWire(next.sourceNodeId, targetHit.id, edges, nodes);
-    paintConnectTarget(shell, canTarget ? targetHit.id : null);
+      && canCreateWhiteboardWire(next.sourceNodeId, targetHit.id, edges, nodes)
+      ? targetHit.id
+      : null;
+    paintConnectTarget(shell, targetId);
     return true;
   }, [edges, getNodeElements, nodes, onPreviewChange, shellRef, zoom]);
 
