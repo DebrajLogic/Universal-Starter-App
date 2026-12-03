@@ -29,12 +29,12 @@ import {
 } from "../../../node-system/nextjs-board.preset";
 import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
 import { canCreateWhiteboardWire } from "../../connection-engine/wire-gatekeeper.engine";
-import { prepareWhiteboardStructureConnection } from "../../connection-engine/connection-planner.engine";
+import { prepareWhiteboardStructureConnection } from "../../connection-engine";
 import {
   getWhiteboardAbsolutePosition,
   getWhiteboardNodeSize,
   getWhiteboardNodeTitle,
-} from "../../object-engine/object-operations.engine";
+} from "../../object-engine";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -47,7 +47,6 @@ import type {
 import {
   DEFAULT_WHITEBOARD_WIRE_TYPE,
   getWhiteboardWireStyle,
-  STRUCTURE_WIRE_DROP,
 } from "../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../wire-system/wire.types";
 
