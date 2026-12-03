@@ -12,6 +12,7 @@ import {
   Focus,
   GripHorizontal,
   GripVertical,
+  GripVertical,
   Maximize2,
   Minus,
   Plus,
@@ -19,6 +20,8 @@ import {
   Save,
   Undo2,
 } from "lucide-react";
+
+import { DraggablePanel } from "./DraggablePanel";
 
 import type {
   WhiteboardMode,
@@ -65,11 +68,22 @@ export function TopToolbar({
   }[saveState];
 
   return (
+    <DraggablePanel
+      panelId="toolbar"
+      className="whiteboard-panel-position whiteboard-panel-position--toolbar"
+    >
     <div
       data-component-id="SA-WB-CANVAS-TOOLBAR"
       data-inspector-name="Whiteboard navigation, spacer, history, and zoom controls"
       className="whiteboard-floating-toolbar"
     >
+      <div
+        data-panel-drag-handle
+        title="Drag to move toolbar"
+        className="flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-slate-500 hover:bg-white/10 hover:text-cyan-200 active:cursor-grabbing"
+      >
+        <GripVertical size={15} />
+      </div>
       <div className="flex min-w-0 items-center gap-2">
         <Link
           href="/whiteboard"
@@ -193,5 +207,6 @@ export function TopToolbar({
         {saveLabel}
       </span>
     </div>
+    </DraggablePanel>
   );
 }
