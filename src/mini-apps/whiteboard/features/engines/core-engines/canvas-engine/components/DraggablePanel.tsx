@@ -45,7 +45,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-// A gentle pull starts at the edge of the zone and grows as the panel gets closer.
+// A strong pull starts at the edge of the zone and locks in near the screen.
 function pullTowardEdge(
   position: number,
   maxPosition: number,
@@ -205,7 +205,7 @@ export function DraggablePanel({
     if (target.closest("[data-panel-drag-ignore]")) return;
     if (event.button !== 0 || !event.isPrimary) return;
 
-    const workspace = event.currentTarget.closest(".whiteboard-workspace");
+    const workspace = event.currentTarget.closest<HTMLElement>(".whiteboard-workspace");
     if (!workspace) return;
 
     event.preventDefault();
