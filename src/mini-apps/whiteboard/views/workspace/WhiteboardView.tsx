@@ -245,7 +245,17 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   );
 
   const onEdgesChange = useCallback(
-    (changes: EdgeChange[]) => updateEdges(mode, changes),
+    (changes: EdgeChange[]) => {
+      const hasConnectionChange = changes.some((change) =>
+        change.type === "add"
+        || change.type === "remove"
+        || change.type === "replace",
+      );
+      if (hasConnectionChange) {
+        reportWhiteboardEngineActivity("connection");
+      }
+      updateEdges(mode, changes);
+    },
     [mode, updateEdges],
   );
 
