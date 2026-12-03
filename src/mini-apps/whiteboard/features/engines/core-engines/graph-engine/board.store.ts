@@ -640,19 +640,24 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
         if (!movingIds.size) return;
         const movement = mode === "nextjs" ? { x: 0, y: delta.y } : delta;
-        const nextNodes = board.nodes.map((node) => {
+        const nextNodes: WhiteboardFlowNode[] = board.nodes.map((node) => {
           if (!movingIds.has(node.id) || node.selected) return node;
           if (node.parentId && movingIds.has(node.parentId)) return node;
-          return {
-            ...node,
-            position: {
-              x: node.position.x + movement.x,
-              y: node.position.y + movement.y,
-            },
-            ...(node.type === "whiteboard"
-              ? { data: { ...node.data, ringGroupId: id } }
-              : {}),
+
+          const position = {
+            x: node.position.x + movement.x,
+            y: node.position.y + movement.y,
           };
+
+          if (node.type === "whiteboard") {
+            return {
+              ...node,
+              position,
+              data: { ...node.data, ringGroupId: id },
+            };
+          }
+
+          return { ...node, position };
         });
         const nextBoard = syncWhiteboardGraph(mode, { ...board, nodes: nextNodes });
 

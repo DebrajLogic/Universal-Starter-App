@@ -1,6 +1,6 @@
 // Scoped Whiteboard selectors stay inert on other mini-apps and load at the route entry.
 import '@/mini-apps/whiteboard/features/engines/core-engines/canvas-engine/whiteboard.css';
-import type { ComponentType } from 'react';
+import { Suspense, type ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getMiniApp } from '@/mini-apps/registry';
@@ -8,12 +8,36 @@ import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
 import { providerSettings } from '@/MainApp/data/provider-settings';
 
 type MiniAppComponent = ComponentType<{ slug?: string[] }>;
-
-export default async function MiniAppCatchAllPage({
-  params,
-}: {
+type MiniAppCatchAllPageProps = {
   params: Promise<{ mini_app: string; slug?: string[] }>;
-}) {
+};
+
+// SA-MINI-APP-ROUTE-BOUNDARY — keep request-time settings reads inside Suspense.
+export default function MiniAppCatchAllPage({
+  params,
+}: MiniAppCatchAllPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main
+          data-component-id="SA-MINI-APP-ROUTE-LOADING"
+          data-inspector-name="Mini-app route loading state"
+          className="flex min-h-[60vh] items-center justify-center bg-color_1 px-4 py-10 text-color_5"
+          role="status"
+          aria-live="polite"
+        >
+          Loading mini-app...
+        </main>
+      }
+    >
+      <MiniAppCatchAllContent params={params} />
+    </Suspense>
+  );
+}
+
+async function MiniAppCatchAllContent({
+  params,
+}: MiniAppCatchAllPageProps) {
   await connection();
   const { mini_app, slug = [] } = await params;
   const config = MINI_APP_SWITCHES[mini_app];

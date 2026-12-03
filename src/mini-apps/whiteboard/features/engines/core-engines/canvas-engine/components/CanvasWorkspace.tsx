@@ -24,6 +24,7 @@ import type {
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -98,7 +99,6 @@ const EDGE_TYPES: EdgeTypes = {
   otherWire: OtherWireEdge,
   rubberBand: FunctionWireEdge,
 };
-const getNearestEdge = getNearestEdgeAnchor;
 
 function getFreeWirePreviewPath(
   preview: { x1: number; y1: number; x2: number; y2: number },
@@ -226,6 +226,16 @@ export function CanvasWorkspace({
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
   const selectedWireStyle = getWhiteboardWireStyle(selectedWireType);
+
+  // SA-WB-NODE-DRAG-HANDLES — keep the current content-only drag zone on each card.
+  const nodesWithDragHandles = useMemo(
+    () => nodes.map((node) => (
+      node.type === "whiteboard"
+        ? { ...node, dragHandle: ".whiteboard-node-drag-area" }
+        : node
+    )),
+    [nodes],
+  );
 
   // SA-WB-INTERACTION-CONTROLLER — one place decides what each pointer press means.
   const clearConnection = useCallback(() => {
@@ -517,7 +527,7 @@ export function CanvasWorkspace({
       >
         {/* SA-WB-DIRECT-CANVAS-PAN — two-finger scroll pans; pinch changes zoom. */}
         <ReactFlow<WhiteboardFlowNode, Edge>
-          nodes={nodes}
+          nodes={nodesWithDragHandles}
           edges={edges}
           nodeTypes={WHITEBOARD_NODE_TYPES}
           edgeTypes={EDGE_TYPES}
@@ -539,7 +549,6 @@ export function CanvasWorkspace({
           zoomOnDoubleClick={false}
           nodesDraggable={activeTool === "select"}
           nodeDragThreshold={5}
-          nodeDragHandle=".whiteboard-node-drag-area"
           autoPanOnNodeDrag
           autoPanOnConnect
           autoPanOnSelection
