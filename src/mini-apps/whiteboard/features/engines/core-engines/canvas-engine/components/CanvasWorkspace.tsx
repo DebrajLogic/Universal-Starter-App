@@ -306,6 +306,11 @@ export function CanvasWorkspace({
         return;
       }
       const next = beginWhiteboardConnection(current, targetId);
+      if (next.phase === "idle") {
+        clearConnection();
+        setConnectMessage("Connection cancelled.");
+        return;
+      }
       interactionRef.current = next;
       setInteraction(next);
       paintConnectSource(canvasShellRef.current, targetId);
