@@ -6,10 +6,10 @@
 // Specialized nodes add only the rules or content that make them different.
 // ============================================================================
 import { motion } from "motion/react";
-import { Handle, Position } from "@xyflow/react";
+import { Handle, Position, useStore } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import { useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent } from "react";
 
 
 import type { WhiteboardNodeData, WhiteboardNodeKind } from "../../node.types";
@@ -46,6 +46,8 @@ function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
 }
 
 const EDGE_HIT_SIZE = 10;
+const MIN_CANVAS_ZOOM = 0.16;
+const MAX_READABLE_SCALE = 1 / MIN_CANVAS_ZOOM;
 const getNearestEdge = getNearestEdgeAnchor;
 
 function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
@@ -81,6 +83,15 @@ export function WhiteboardBaseNode({
 }: WhiteboardBaseNodeProps) {
   const nodeData = data as WhiteboardNodeData;
   const actions = useContext(WhiteboardNodeActionsContext);
+  // SA-WB-ZOOM-READABLE-TYPE — keeps labels at a steady screen size as the board zooms.
+  const zoom = useStore((state) => state.transform[2]);
+  const readableScale = Math.min(
+    MAX_READABLE_SCALE,
+    Math.max(0.5, 1 / Math.max(zoom, MIN_CANVAS_ZOOM)),
+  );
+  const readableStyle = {
+    "--wb-readable-scale": readableScale,
+  } as CSSProperties;
   const [draftTitle, setDraftTitle] = useState(nodeData.title);
   const shouldCommitRename = useRef(true);
   const isEditing = actions?.editingNodeId === id;
@@ -113,6 +124,7 @@ export function WhiteboardBaseNode({
         animate={{ opacity: 1, scale: 1 }}
         data-component-id="SA-WB-NODE-CONTAINER"
         data-inspector-name="Container node built on shared whiteboard behaviour"
+        style={readableStyle}
         onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
         onPointerMove={updateNodeHoverZone}
         onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
@@ -152,12 +164,12 @@ export function WhiteboardBaseNode({
                 event.stopPropagation();
                 actions?.onStartRename(id);
               }}
-              className="cursor-text truncate text-sm font-semibold text-cyan-50"
+              className="whiteboard-node-title cursor-text truncate font-semibold text-cyan-50"
             >
               {nodeData.title}
             </p>
           )}
-          <span className="ml-auto whitespace-nowrap text-[10px] text-cyan-100/50">
+          <span className="whiteboard-node-subtitle ml-auto whitespace-nowrap text-cyan-100/50">
             {nodeData.subtitle}
           </span>
         </div>
@@ -175,6 +187,7 @@ export function WhiteboardBaseNode({
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={"SA-WB-NODE-" + componentKind.toUpperCase()}
       data-inspector-name={"Whiteboard " + componentKind + " component"}
+      style={readableStyle}
       onPointerDown={canStartWire ? (event) => actions?.onStartFreeWire(id, event) : undefined}
       onPointerMove={updateNodeHoverZone}
       onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
@@ -245,7 +258,7 @@ export function WhiteboardBaseNode({
                 actions?.onStartRename(id);
               }}
               className={
-                "cursor-text truncate " +
+                "whiteboard-node-title cursor-text truncate " +
                 (isNextJsModule
                   ? "text-[15px] font-semibold leading-5 text-current"
                   : "text-base font-semibold leading-5 text-slate-50")
@@ -255,7 +268,7 @@ export function WhiteboardBaseNode({
             </p>
           )}
           {!isNextJsModule && !isRing && nodeData.subtitle && (
-            <p className="mt-0.5 truncate text-xs leading-4 text-slate-200/90">
+            <p className="whiteboard-node-subtitle mt-0.5 truncate leading-4 text-slate-200/90">
               {nodeData.subtitle}
             </p>
           )}
