@@ -21,7 +21,7 @@ import {
   createNextJsBoard,
   syncNextJsSpine,
 } from "../../features/node-system/nextjs-board.preset";
-import type { WhiteboardActiveTool } from "../../features/engines/interaction-engine/gesture-control/gesture.types";
+import type { WhiteboardActiveTool } from "../../features/engines/interaction-engine";
 import type {
   WhiteboardBoardSnapshot,
   WhiteboardFlowNode as FlowNode,
