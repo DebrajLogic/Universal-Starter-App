@@ -9,6 +9,9 @@ import type {
 
 export const DEFAULT_WHITEBOARD_WIRE_TYPE: WhiteboardWireType = "structure";
 
+// Keep the hanging drop short so the wire turns right close to its parent.
+export const STRUCTURE_WIRE_DROP = 24;
+
 export const WHITEBOARD_WIRE_TYPES = [
   "structure",
   "function",
