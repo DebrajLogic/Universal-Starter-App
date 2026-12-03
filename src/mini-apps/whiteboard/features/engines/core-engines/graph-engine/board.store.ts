@@ -29,6 +29,7 @@ import {
   NEXTJS_SPACER_X,
 } from "../../../node-system/nextjs-board.preset";
 import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
+import { canCreateWhiteboardWire } from "../../connection-engine/wire-gatekeeper.engine";
 import type {
   WhiteboardBoardCollection,
   WhiteboardBoardSnapshot,
@@ -431,6 +432,7 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
 
       connectNodes: (mode, connection, anchors) => {
         const board = get().boards[mode];
+        if (!canCreateWhiteboardWire(connection.source, connection.target, board.edges)) return;
         const source = board.nodes.find((node) => node.id === connection.source);
         const sourceKind = source?.type === "whiteboard"
           ? source.data.kind
@@ -462,6 +464,8 @@ export const useWhiteboardStore = create<WhiteboardStore>()(
       // SA-WB-WIRE-RECONNECT — keeps the selected wire while its endpoint changes.
       reconnectWire: (mode, oldEdge, connection) => {
         const board = get().boards[mode];
+        const remainingEdges = board.edges.filter((edge) => edge.id !== oldEdge.id);
+        if (!canCreateWhiteboardWire(connection.source, connection.target, remainingEdges)) return;
         const edges = reconnectFlowEdge(oldEdge, connection, board.edges)
           .map((edge) => ({ ...edge, type: "rubberBand" }));
         const nextBoard = mode === "nextjs"
