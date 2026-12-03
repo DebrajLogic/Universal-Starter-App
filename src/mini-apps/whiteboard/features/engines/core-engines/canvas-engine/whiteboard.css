@@ -696,3 +696,21 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-SPINE"] > 
 html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > div {
   color: #475569 !important;
 }
+
+/* SA-WB-TREE-ISOLATED-FLOAT — makes truly unlinked blocks easy to spot. */
+.whiteboard-tree-line--floating {
+  animation: wb-tree-float 3.8s ease-in-out infinite;
+  transform-origin: left center;
+}
+
+@keyframes wb-tree-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+\n
