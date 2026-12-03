@@ -48,7 +48,7 @@ export function paintConnectSource(shell: HTMLElement | null, nodeId: string | n
   if (node) node.dataset.connectSource = "true";
 }
 
-/** SA-WB-CONNECTION-TARGET-FEEDBACK — shows which block will receive the wire. */
+/** SA-WB-SHARED-WIRE-READY-TARGET — one signal gives every valid receiver the same border glow. */
 export function paintConnectTarget(shell: HTMLElement | null, nodeId: string | null): void {
   if (!shell) return;
   shell.querySelectorAll<HTMLElement>("[data-connect-target='true']")
