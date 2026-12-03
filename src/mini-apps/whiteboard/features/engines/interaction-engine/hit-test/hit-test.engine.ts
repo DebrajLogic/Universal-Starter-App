@@ -43,6 +43,32 @@ export function getNearestEdgeAnchor(
   return { side: nearest.side, offset };
 }
 
+/** SA-WB-ROOT-SHAFT-HIT-TEST — measures from the visible centerline, not the zoomed node box. */
+export function getNearestSpineAnchor(
+  rect: DOMRect,
+  clientX: number,
+  clientY: number,
+  zoom = 1,
+  hitSize = 10,
+): { side: "left" | "right"; offset: number } | null {
+  const centerX = rect.left + rect.width / 2;
+  const horizontalDistance = Math.abs(clientX - centerX);
+  const verticalDistance = clientY < rect.top
+    ? rect.top - clientY
+    : clientY > rect.bottom
+      ? clientY - rect.bottom
+      : 0;
+  if (horizontalDistance > hitSize || verticalDistance > hitSize) return null;
+
+  const safeZoom = Math.max(zoom, 0.01);
+  const rawOffset = (clientY - (rect.top + rect.height / 2)) / safeZoom;
+  const halfHeight = rect.height / (2 * safeZoom);
+  return {
+    side: clientX < centerX ? "left" : "right",
+    offset: Math.max(-halfHeight, Math.min(halfHeight, rawOffset)),
+  };
+}
+
 /** SA-WB-CONTINUOUS-ROOT-PORT — treats the full narrow spine as one connectable shaft. */
 export function findNearestNodeRim(
   elements: Iterable<HTMLElement>,
@@ -59,21 +85,28 @@ export function findNearestNodeRim(
 
     const rect = element.getBoundingClientRect();
     const isSpine = Boolean(element.querySelector(".whiteboard-spine-hit-area"));
-    const anchor = getNearestEdgeAnchor(rect, clientX, clientY, zoom, hitSize);
+    const anchor = isSpine
+      ? getNearestSpineAnchor(rect, clientX, clientY, zoom, hitSize)
+      : getNearestEdgeAnchor(rect, clientX, clientY, zoom, hitSize);
     if (!anchor) continue;
 
-    const anchorX = anchor.side === "left" ? rect.left
-      : anchor.side === "right" ? rect.right
-      : Math.max(rect.left, Math.min(rect.right, clientX));
+    const centerX = rect.left + rect.width / 2;
+    const anchorX = isSpine
+      ? centerX
+      : anchor.side === "left" ? rect.left
+        : anchor.side === "right" ? rect.right
+          : Math.max(rect.left, Math.min(rect.right, clientX));
     const anchorY = anchor.side === "top" ? rect.top
       : anchor.side === "bottom" ? rect.bottom
-      : Math.max(rect.top, Math.min(rect.bottom, clientY));
-    const distance = Math.min(
-      Math.abs(clientX - rect.left),
-      Math.abs(clientX - rect.right),
-      Math.abs(clientY - rect.top),
-      Math.abs(clientY - rect.bottom),
-    );
+        : Math.max(rect.top, Math.min(rect.bottom, clientY));
+    const distance = isSpine
+      ? Math.hypot(Math.abs(clientX - centerX), clientY < rect.top ? rect.top - clientY : clientY > rect.bottom ? clientY - rect.bottom : 0)
+      : Math.min(
+          Math.abs(clientX - rect.left),
+          Math.abs(clientX - rect.right),
+          Math.abs(clientY - rect.top),
+          Math.abs(clientY - rect.bottom),
+        );
 
     if (!best || distance < best.distance) {
       best = { id, element, side: anchor.side, offset: anchor.offset, anchorX, anchorY, distance, isSpine };
