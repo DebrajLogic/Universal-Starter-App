@@ -18,6 +18,7 @@ import {
 import type { WhiteboardWireType } from "../../wire-system/wire.types";
 import { canCreateWhiteboardWire } from "./wire-gatekeeper.engine";
 import { prepareWhiteboardStructureConnection } from "./connection-planner.engine";
+import { reportWhiteboardEngineActivity } from "../engine-activity/engine-activity.store";
 
 export function prepareWhiteboardConnection(
   board: WhiteboardBoardSnapshot,
@@ -29,6 +30,7 @@ export function prepareWhiteboardConnection(
   nodes: WhiteboardFlowNode[];
   anchors?: WhiteboardEdgeAnchors;
 } | null {
+  reportWhiteboardEngineActivity("connection");
   if (!canCreateWhiteboardWire(
     connection.source,
     connection.target,
@@ -81,6 +83,7 @@ export function reconnectWhiteboardWire(
   oldEdge: Edge,
   connection: Connection,
 ): { nodes: WhiteboardFlowNode[]; edges: Edge[] } | null {
+  reportWhiteboardEngineActivity("connection");
   const edgeData = oldEdge.data as {
     wireType?: WhiteboardWireType;
     starterAttachment?: boolean;

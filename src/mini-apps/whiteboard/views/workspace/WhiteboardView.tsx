@@ -49,6 +49,8 @@ import type { WhiteboardWireType } from "../../features/wire-system/wire.types";
 import { CanvasWorkspace } from "../../features/engines/core-engines/canvas-engine/components/CanvasWorkspace";
 import { TopToolbar } from "../../features/engines/core-engines/canvas-engine/components/TopToolbar";
 import { TreePreviewSidebar } from "../../features/engines/core-engines/canvas-engine/components/TreePreviewSidebar";
+import { EngineActivityPanel } from "../../features/engines/core-engines/canvas-engine/components/EngineActivityPanel";
+import { reportWhiteboardEngineActivity } from "../../features/engines/engine-activity/engine-activity.store";
 import { snapWhiteboardDrop } from "../../features/engines/drop-engine/drop-snap.engine";
 
 interface WhiteboardViewProps {
@@ -119,6 +121,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<WhiteboardRoleFilter>("all");
   const [isTreeOpen, setIsTreeOpen] = useState(true);
+  const [isEngineActivityOpen, setIsEngineActivityOpen] = useState(true);
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
   const [selectedWireType, setSelectedWireType] =
     useState<WhiteboardWireType>(DEFAULT_WHITEBOARD_WIRE_TYPE);
@@ -139,6 +142,17 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
   const selectedNodeIds = getWhiteboardTopLevelSelection(board.nodes);
+
+  // Show Selection and Rendering only after their calculations have completed.
+  useEffect(() => {
+    if (selectedNodeIds.length > 0) {
+      reportWhiteboardEngineActivity("selection");
+    }
+  }, [board.nodes, selectedNodeIds.length]);
+
+  useEffect(() => {
+    reportWhiteboardEngineActivity("rendering");
+  }, [board.edges, roleFilter]);
 
   // Load both saved boards once. Old Next.js presets receive the new starter map.
   useEffect(() => {
@@ -370,13 +384,19 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
         onZoomOut={() => void zoomOut({ duration: 160 })}
       />
 
-      <TreePreviewSidebar
-        nodes={board.nodes}
-        edges={board.edges}
-        mode={mode}
-        isOpen={isTreeOpen}
-        onToggle={() => setIsTreeOpen((current) => !current)}
-      />
+      <div className="whiteboard-left-panel-stack">
+        <EngineActivityPanel
+          isOpen={isEngineActivityOpen}
+          onToggle={() => setIsEngineActivityOpen((current) => !current)}
+        />
+        <TreePreviewSidebar
+          nodes={board.nodes}
+          edges={board.edges}
+          mode={mode}
+          isOpen={isTreeOpen}
+          onToggle={() => setIsTreeOpen((current) => !current)}
+        />
+      </div>
 
       <BlockPalette
         selectedCount={selectedNodeIds.length}

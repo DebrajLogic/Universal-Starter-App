@@ -8,6 +8,7 @@ import {
   loadWhiteboardBoards,
   saveWhiteboardBoards,
 } from "../local-storage/board-storage.engine";
+import { reportWhiteboardEngineActivity } from "../engine-activity/engine-activity.store";
 
 export type WhiteboardSaveState = "ready" | "saving" | "saved" | "error";
 
@@ -19,8 +20,10 @@ export function scheduleWhiteboardSave(
   setSaveState: (state: WhiteboardSaveState) => void,
   delay = 350,
 ): () => void {
+  reportWhiteboardEngineActivity("persistence");
   setSaveState("saving");
   const timeout = window.setTimeout(() => {
+    reportWhiteboardEngineActivity("persistence");
     setSaveState(saveWhiteboardBoards(boards) ? "saved" : "error");
   }, delay);
 

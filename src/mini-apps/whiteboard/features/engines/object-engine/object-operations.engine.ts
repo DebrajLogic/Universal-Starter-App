@@ -16,6 +16,7 @@ import {
   NEXTJS_MIN_NODE_Y,
   NEXTJS_ROOT_ID,
 } from "../../node-system/nextjs-board.preset";
+import { reportWhiteboardEngineActivity } from "../engine-activity/engine-activity.store";
 
 /** SA-WB-OBJECT-TITLE — gives each new block a useful name from the first click. */
 export function getWhiteboardNodeTitle(kind: WhiteboardNodeKind): string {
@@ -79,6 +80,7 @@ export function createWhiteboardNode(
   position: { x: number; y: number },
   id: string,
 ): WhiteboardFlowNode {
+  reportWhiteboardEngineActivity("object");
   return {
     id,
     type: "whiteboard",
@@ -105,6 +107,7 @@ export function patchWhiteboardNodeData(
   id: string,
   patch: Partial<WhiteboardNodeData>,
 ): WhiteboardFlowNode[] {
+  reportWhiteboardEngineActivity("object");
   return nodes.map((node) => {
     if (node.id !== id || node.type !== "whiteboard") return node;
     return { ...node, data: { ...node.data, ...patch } };
@@ -116,6 +119,7 @@ export function removeWhiteboardNode(
   board: WhiteboardBoardSnapshot,
   id: string,
 ): WhiteboardBoardSnapshot {
+  reportWhiteboardEngineActivity("object");
   return {
     nodes: board.nodes.filter((node) => node.id !== id),
     edges: board.edges.filter((edge) => edge.source !== id && edge.target !== id),
@@ -145,6 +149,7 @@ export function createWhiteboardContainerForSelection(
   board: WhiteboardBoardSnapshot,
   selectedIds: string[],
 ): { nodes: WhiteboardFlowNode[]; id: string } | null {
+  reportWhiteboardEngineActivity("object");
   const selectedIdSet = new Set(selectedIds);
   const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
   const selectedNodes = board.nodes.filter((node) =>

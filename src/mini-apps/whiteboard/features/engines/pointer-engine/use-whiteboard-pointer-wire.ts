@@ -30,6 +30,7 @@ import {
   moveWhiteboardPointerSession,
 } from "./pointer-session.engine";
 import type { WhiteboardPointerSession } from "./pointer-session.engine";
+import { reportWhiteboardEngineActivity } from "../engine-activity/engine-activity.store";
 
 interface WhiteboardPointerWireOptions {
   shellRef: RefObject<HTMLDivElement | null>;
@@ -101,6 +102,7 @@ export function useWhiteboardPointerWire({
 
     event.preventDefault();
     event.stopPropagation();
+    reportWhiteboardEngineActivity("pointer");
     sessionRef.current = beginWhiteboardPointerSession({
       pointerId: event.pointerId,
       sourceNodeId: hit.id,
@@ -130,6 +132,8 @@ export function useWhiteboardPointerWire({
   ): boolean => {
     const current = sessionRef.current;
     if (!current || current.pointerId !== event.pointerId) return false;
+
+    reportWhiteboardEngineActivity("pointer");
 
     const next = moveWhiteboardPointerSession(
       current,
@@ -175,6 +179,7 @@ export function useWhiteboardPointerWire({
     );
     if (!session) return;
 
+    reportWhiteboardEngineActivity("pointer");
     sessionRef.current = cancelWhiteboardPointerSession(
       sessionRef.current,
       event.pointerId,
@@ -233,6 +238,7 @@ export function useWhiteboardPointerWire({
       return;
     }
 
+    reportWhiteboardEngineActivity("pointer");
     sessionRef.current = cancelWhiteboardPointerSession(
       sessionRef.current,
       event.pointerId,

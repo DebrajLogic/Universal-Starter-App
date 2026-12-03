@@ -27,6 +27,7 @@ import {
   paintConnectTarget,
 } from "./visual-feedback/interaction-feedback.engine";
 import type { WhiteboardInteractionState } from "./gesture-control/gesture.types";
+import { reportWhiteboardEngineActivity } from "../engine-activity/engine-activity.store";
 
 interface WhiteboardConnectInteractionOptions {
   shellRef: RefObject<HTMLDivElement | null>;
@@ -109,6 +110,7 @@ export function useWhiteboardConnectInteraction({
   ): boolean => {
     if (event.button !== 0 || activeTool !== "connect") return false;
 
+    reportWhiteboardEngineActivity("interaction");
     const target = event.target as HTMLElement;
     if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
       return false;
@@ -241,6 +243,7 @@ export function useWhiteboardConnectInteraction({
       return false;
     }
 
+    reportWhiteboardEngineActivity("interaction");
     const sourceElement = findNodeElement(sourceId);
     if (!sourceElement) return true;
     const sourceRect = sourceElement.getBoundingClientRect();

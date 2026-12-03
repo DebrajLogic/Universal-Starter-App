@@ -54,7 +54,7 @@ export function TreePreviewSidebar({
 
   if (!isOpen) {
     return (
-      <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree">
+      <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree whiteboard-panel-position--stacked">
         <aside
           data-component-id="SA-WB-TREE-PREVIEW-COLLAPSED"
           data-inspector-name="Collapsed tree preview control"
@@ -85,7 +85,7 @@ export function TreePreviewSidebar({
   }
 
   return (
-    <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree">
+    <DraggablePanel panelId="tree" className="whiteboard-panel-position whiteboard-panel-position--tree whiteboard-panel-position--stacked">
       <aside
         data-component-id="SA-WB-TREE-PREVIEW"
         data-inspector-name="Live wire-based tree and copy control"
