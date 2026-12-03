@@ -326,7 +326,7 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
       transition={{ type: "spring", stiffness: 320, damping: 26 }}
       data-component-id={"SA-WB-NODE-" + nodeData.kind.toUpperCase()}
       data-inspector-name={"Whiteboard " + nodeData.kind + " block"}
-      onPointerDown={(event) => actions?.onStartFreeWire(id, event)}
+      onPointerDown={isRing ? undefined : (event) => actions?.onStartFreeWire(id, event)}
       onPointerMove={updateNodeHoverZone}
       onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
       className={
@@ -443,9 +443,6 @@ function WhiteboardSpineNode({ data }: NodeProps) {
       data-component-id="SA-WB-ARCHITECTURE-SPINE"
       data-inspector-name={spineData.title}
       className="relative h-full w-full whiteboard-spine-hit-area"
-      onPointerDown={isRing ? undefined : (event) => actions?.onStartFreeWire(id, event)}
-      onPointerMove={updateNodeHoverZone}
-      onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
     >
       <div className="whiteboard-spine-visible-line absolute inset-y-0 left-1/2 w-[4px] -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_14px_rgba(56,189,248,.55)]" />
       {spineData.handles.map((handle) => (
