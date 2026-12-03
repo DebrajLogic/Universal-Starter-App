@@ -88,7 +88,7 @@ export function DraggablePanel({
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
       data-inspector-name={"Movable Whiteboard " + panelId}
       className={className}
-      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
+      style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) ${panelId === "toolbar" ? "translateX(-50%)" : ""}` }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={stopDragging}
