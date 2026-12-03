@@ -295,3 +295,99 @@
   stroke: #f7fee7;
   stroke-width: 2.5;
 }
+
+
+/* SA-WB-MOVABLE-PANELS — lets each workspace tool move without moving the board. */
+.whiteboard-panel-position {
+  position: absolute;
+  z-index: 40;
+  touch-action: pan-y;
+}
+
+.whiteboard-panel-position--toolbar {
+  top: 16px;
+  left: 50%;
+  z-index: 50;
+}
+
+.whiteboard-panel-position--tree {
+  top: 50%;
+  left: 16px;
+}
+
+.whiteboard-panel-position--palette {
+  top: 50%;
+  right: 16px;
+}
+
+.whiteboard-floating-toolbar {
+  position: relative;
+  top: auto;
+  left: auto;
+  max-width: min( calc(100vw - 24px), 1000px );
+  transform: none;
+}
+
+.whiteboard-tree-sidebar,
+.whiteboard-block-palette {
+  position: relative;
+  top: auto;
+  right: auto;
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.whiteboard-panel-position [data-panel-drag-handle] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.whiteboard-panel-position [data-panel-drag-handle]:active {
+  cursor: grabbing;
+}
+
+/* Mobile panels stay compact, reachable, and free to move around the canvas. */
+@media (max-width: 720px) {
+  .whiteboard-panel-position--toolbar {
+    top: 8px;
+    left: 50%;
+    right: auto;
+    max-width: calc(100vw - 16px);
+  }
+
+  .whiteboard-floating-toolbar {
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+
+  .whiteboard-panel-position--tree,
+  .whiteboard-panel-position--palette {
+    top: auto;
+    bottom: 10px;
+    max-width: 46vw;
+  }
+
+  .whiteboard-panel-position--tree {
+    left: 8px;
+  }
+
+  .whiteboard-panel-position--palette {
+    right: 8px;
+  }
+
+  .whiteboard-tree-sidebar,
+  .whiteboard-block-palette {
+    transform: none;
+    max-height: 38vh;
+    width: min(46vw, 260px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whiteboard-workspace *,
+  [data-component-id="SA-WB-LIQUID-HEADER-SHELL"] * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
