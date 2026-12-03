@@ -1,25 +1,28 @@
 // ============================================================================
 // WB-ASCII-TREE
-// Shows each block once, using folder ownership rather than connection wires.
-// A wire describes a relationship; it does not create another folder parent.
+// Reports real wire groups so the preview never invents parent-child links.
+// Canvas position and saved folder hints never count as connections.
 // ============================================================================
+
+import type { Edge } from "@xyflow/react";
 
 import type {
   WhiteboardFlowNode,
-  WhiteboardNodeData,
+  WhiteboardMode,
 } from "../../../node-system/node.types";
 
-function getNodeData(node: WhiteboardFlowNode): WhiteboardNodeData | null {
-  return node.type === "whiteboard" ? node.data : null;
+export interface AsciiTreeLine {
+  text: string;
+  isFloating: boolean;
+}
+
+export interface AsciiTreePreview {
+  text: string;
+  lines: AsciiTreeLine[];
 }
 
 function getNodeTitle(node: WhiteboardFlowNode): string {
-  return getNodeData(node)?.title ?? "";
-}
-
-function getParentId(node: WhiteboardFlowNode): string | undefined {
-  const data = getNodeData(node);
-  return node.parentId ?? data?.treeParentId;
+  return node.type === "whiteboard" ? node.data.title : "";
 }
 
 function sortByCanvasPosition(
@@ -31,82 +34,126 @@ function sortByCanvasPosition(
     || getNodeTitle(first).localeCompare(getNodeTitle(second));
 }
 
-/** SA-WB-STRUCTURE-TREE — prints the real folder tree without repeating wired nodes. */
-export function buildAsciiTree(nodes: WhiteboardFlowNode[]): string {
-  const visibleNodes = nodes.filter((node) => {
-    const data = getNodeData(node);
-    return node.type !== "spine" && data?.kind !== "ring";
+/** SA-WB-REAL-WIRE-GROUPS — finds groups using only visible, user-drawn wires. */
+function getConnectedGroups(
+  nodes: WhiteboardFlowNode[],
+  edges: Edge[],
+): WhiteboardFlowNode[][] {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  const neighbors = new Map<string, Set<string>>(
+    nodes.map((node) => [node.id, new Set<string>()]),
+  );
+
+  edges.forEach((edge) => {
+    const edgeData = edge.data as
+      | { starterAttachment?: boolean }
+      | undefined;
+
+    // The Next.js spine adds these wires to keep cards attached visually.
+    // They are layout guides, not connections a person drew.
+    if (edgeData?.starterAttachment) return;
+
+    const source = nodesById.get(edge.source);
+    const target = nodesById.get(edge.target);
+
+    // Ignore spine, spacer, deleted-node, and other non-component links.
+    if (
+      !source
+      || !target
+      || source.type !== "whiteboard"
+      || target.type !== "whiteboard"
+      || source.data.kind === "ring"
+      || target.data.kind === "ring"
+    ) return;
+
+    neighbors.get(source.id)?.add(target.id);
+    neighbors.get(target.id)?.add(source.id);
   });
 
-  if (visibleNodes.length === 0) return "BOARD\n└── (empty)";
-
-  const nodesById = new Map(visibleNodes.map((node) => [node.id, node]));
-  const childrenByParent = new Map<string, WhiteboardFlowNode[]>();
-  const topLevel: WhiteboardFlowNode[] = [];
-
-  visibleNodes.forEach((node) => {
-    const parentId = getParentId(node);
-    if (!parentId || parentId === node.id || !nodesById.has(parentId)) {
-      topLevel.push(node);
-      return;
-    }
-
-    const children = childrenByParent.get(parentId) ?? [];
-    children.push(node);
-    childrenByParent.set(parentId, children);
-  });
-
-  childrenByParent.forEach((children) => children.sort(sortByCanvasPosition));
-  topLevel.sort(sortByCanvasPosition);
-
-  const root = topLevel.find((node) => getNodeData(node)?.kind === "root");
   const visited = new Set<string>();
-  const lines = ["BOARD"];
+  const groups: WhiteboardFlowNode[][] = [];
 
-  const visit = (
-    node: WhiteboardFlowNode,
-    prefix: string,
-    isLast: boolean,
-  ) => {
-    if (visited.has(node.id)) return;
+  nodes.forEach((startNode) => {
+    if (visited.has(startNode.id)) return;
 
-    lines.push(prefix + (isLast ? "└── " : "├── ") + getNodeTitle(node));
-    visited.add(node.id);
+    const group: WhiteboardFlowNode[] = [];
+    const pending = [startNode.id];
 
-    const children = childrenByParent.get(node.id) ?? [];
-    children.forEach((child, index) => {
-      const childPrefix = prefix + (isLast ? "    " : "│   ");
-      visit(child, childPrefix, index === children.length - 1);
-    });
-  };
+    while (pending.length > 0) {
+      const currentId = pending.pop();
+      if (!currentId || visited.has(currentId)) continue;
 
-  if (root) {
-    visit(root, "", true);
+      visited.add(currentId);
+      const currentNode = nodesById.get(currentId);
+      if (!currentNode) continue;
 
-    const unlinked = topLevel.filter((node) => node.id !== root.id);
-    if (unlinked.length > 0) {
-      lines.push("UNLINKED");
-      unlinked.forEach((node, index) => {
-        visit(node, "", index === unlinked.length - 1);
+      group.push(currentNode);
+      neighbors.get(currentId)?.forEach((neighborId) => {
+        if (!visited.has(neighborId)) pending.push(neighborId);
       });
     }
+
+    groups.push(group.sort(sortByCanvasPosition));
+  });
+
+  return groups;
+}
+
+/** SA-WB-STRUCTURE-TREE — prints the real wire groups in the board's tree layout. */
+export function buildAsciiTree(
+  nodes: WhiteboardFlowNode[],
+  edges: Edge[],
+  mode: WhiteboardMode,
+): AsciiTreePreview {
+  const visibleNodes = nodes.filter(
+    (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+      node.type === "whiteboard" && node.data.kind !== "ring",
+  );
+  const root = mode === "nextjs"
+    ? visibleNodes.find((node) => node.data.kind === "root")
+    : undefined;
+  const groups = getConnectedGroups(visibleNodes, edges);
+  const rootGroup = root
+    ? groups.find((group) => group.some((node) => node.id === root.id))
+    : undefined;
+  const otherGroups = groups.filter((group) => group !== rootGroup);
+  const lines: AsciiTreeLine[] = [];
+
+  if (root) {
+    lines.push({ text: root.data.title || "Next.js Application", isFloating: false });
+    lines.push({ text: "|", isFloating: false });
   } else {
-    topLevel.forEach((node, index) => {
-      visit(node, "", index === topLevel.length - 1);
-    });
+    // Freeform boards keep the same vertical tree spine, without an app label.
+    lines.push({ text: "|", isFloating: false });
   }
 
-  // A broken parent link or a saved cycle must not hide a block from the preview.
-  const hiddenNodes = visibleNodes
-    .filter((node) => !visited.has(node.id))
-    .sort(sortByCanvasPosition);
+  const addGroupLine = (group: WhiteboardFlowNode[]) => {
+    const members = group
+      .filter((node) => node.id !== root?.id)
+      .sort(sortByCanvasPosition);
 
-  if (hiddenNodes.length > 0) {
-    lines.push("UNLINKED");
-    hiddenNodes.forEach((node, index) => {
-      visit(node, "", index === hiddenNodes.length - 1);
+    if (members.length === 0) return;
+
+    const labels = members.map((node) => "[" + getNodeTitle(node) + "]");
+    const separator = members.length === 2 ? " ─── " : " · ";
+    const isFloating = members.length === 1
+      && (groups.find((item) => item === group)?.length ?? 0) === 1;
+
+    lines.push({
+      text: "|--- " + labels.join(separator),
+      isFloating,
     });
+    lines.push({ text: "|", isFloating: false });
+  };
+
+  if (rootGroup) addGroupLine(rootGroup);
+  otherGroups.forEach(addGroupLine);
+
+  if (visibleNodes.length === 0) {
+    lines.push({ text: "|--- (empty)", isFloating: false });
+    lines.push({ text: "|", isFloating: false });
   }
 
-  return lines.join("\n");
+  const text = lines.map((line) => line.text).join("\n");
+  return { text, lines };
 }
