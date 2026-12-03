@@ -331,6 +331,17 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
       data-inspector-name="Whiteboard workspace with canvas, tree, and toolbox"
       className="whiteboard-workspace"
     >
+      <div
+        data-component-id="SA-WB-MAGNETIC-EDGE-FEEDBACK"
+        data-inspector-name="Screen edges light up and ripple toward a docking panel"
+        aria-hidden="true"
+        className="whiteboard-magnetic-edge-layer"
+      >
+        <span className="whiteboard-magnetic-edge whiteboard-magnetic-edge--top" />
+        <span className="whiteboard-magnetic-edge whiteboard-magnetic-edge--right" />
+        <span className="whiteboard-magnetic-edge whiteboard-magnetic-edge--bottom" />
+        <span className="whiteboard-magnetic-edge whiteboard-magnetic-edge--left" />
+      </div>
       <CanvasWorkspace
         mode={mode}
         nodes={board.nodes}
