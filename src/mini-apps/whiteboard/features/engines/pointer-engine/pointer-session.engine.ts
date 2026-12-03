@@ -5,7 +5,7 @@
 // and movement details from getting mixed into drawing and board rules.
 // ============================================================================
 
-import type { WhiteboardEdgeSide } from "../interaction-engine/hit-test/hit-test.engine";
+import type { WhiteboardEdgeSide } from "../interaction-engine";
 
 export interface WhiteboardPointerSession {
   pointerId: number;
