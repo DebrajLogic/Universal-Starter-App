@@ -114,7 +114,7 @@ export function TopToolbar({
           onClick={() => onActiveToolChange("select")}
           aria-pressed={activeTool === "select"}
           aria-label="Select tool"
-          title="Select, move, and resize blocks"
+          title="Select and move blocks"
           className={activeTool === "select"
             ? "inline-flex h-8 items-center gap-1.5 rounded-lg bg-cyan-300/15 px-2.5 text-[10px] font-semibold text-cyan-100"
             : "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[10px] font-semibold text-slate-400 hover:bg-white/10 hover:text-white"}
