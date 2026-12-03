@@ -49,7 +49,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 
 import { RubberBandEdge } from "./RubberBandEdge";
-import { findNearestNodeRim, getNearestEdgeAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
+import { findNearestNodeRim, getNearestEdgeAnchor, getNearestSpineAnchor } from "../../../interaction-engine/hit-test/hit-test.engine";
 import { moveMagneticAnchor, paintRimHover } from "../../../interaction-engine/visual-feedback/interaction-feedback.engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine/wire-gatekeeper.engine";
 import type { WhiteboardGestureMode } from "../../../interaction-engine/gesture-control/gesture.types";
@@ -572,13 +572,12 @@ export function CanvasWorkspace({
     sourceElement: HTMLElement = event.currentTarget,
   ) => {
     if (gestureModeRef.current !== "idle" || event.button !== 0) return;
-    const sourceAnchor = getNearestEdge(
-      sourceElement.getBoundingClientRect(),
-      event.clientX,
-      event.clientY,
-      viewport.zoom,
-      EDGE_HIT_SIZE,
-    );
+    const sourceRect = sourceElement.getBoundingClientRect();
+    const isSpineSource = sourceElement.classList.contains("whiteboard-spine-hit-area")
+      || Boolean(sourceElement.querySelector(".whiteboard-spine-hit-area"));
+    const sourceAnchor = isSpineSource
+      ? getNearestSpineAnchor(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE)
+      : getNearestEdge(sourceRect, event.clientX, event.clientY, viewport.zoom, EDGE_HIT_SIZE);
     if (!sourceAnchor) return;
     gestureModeRef.current = "wire";
     event.preventDefault();
