@@ -334,7 +334,17 @@
   top: auto;
   right: auto;
   left: auto;
-  transform: translateY(-50%);
+  transform: none;
+}
+
+/* SA-WB-PANEL-TRUE-DRAG-BOUNDS — align the movable wrapper with the visible panel, so its full height can travel down the canvas. */
+.whiteboard-panel-position--tree,
+.whiteboard-panel-position--palette {
+  translate: 0 -50%;
+}
+
+.whiteboard-block-palette--closed {
+  width: 42px;
 }
 
 .whiteboard-panel-position [data-panel-drag-handle] {
@@ -369,10 +379,12 @@
 
   .whiteboard-panel-position--tree {
     left: 8px;
+    translate: none;
   }
 
   .whiteboard-panel-position--palette {
     right: 8px;
+    translate: none;
   }
 
   .whiteboard-tree-sidebar,
