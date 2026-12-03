@@ -42,7 +42,6 @@ import {
   beginWhiteboardConnection,
   cancelWhiteboardConnection,
   createWhiteboardInteractionState,
-  findNearestNodeRim,
   getFacingNodeAnchor,
   paintConnectSource,
   paintConnectTarget,
@@ -54,13 +53,7 @@ import type {
   WhiteboardGestureMode,
   WhiteboardInteractionState,
 } from "../../../interaction-engine";
-import {
-  beginWhiteboardPointerSession,
-  cancelWhiteboardPointerSession,
-  finishWhiteboardPointerSession,
-  moveWhiteboardPointerSession,
-} from "../../../pointer-engine";
-import type { WhiteboardPointerSession } from "../../../pointer-engine";
+import { useWhiteboardPointerWire } from "../../../pointer-engine";
 import { canCreateWhiteboardWire } from "../../../connection-engine";
 
 import type {
@@ -99,7 +92,6 @@ interface CanvasWorkspaceProps {
   onReconnect: (oldEdge: Edge, connection: Connection) => void;
 }
 
-const EDGE_HIT_SIZE = 10;
 const EDGE_TYPES: EdgeTypes = {
   structureWire: StructureWireEdge,
   functionWire: FunctionWireEdge,
@@ -222,7 +214,6 @@ export function CanvasWorkspace({
   onReconnect,
 }: CanvasWorkspaceProps) {
   const lastDragPositionRef = useRef<{ x: number; y: number } | null>(null);
-  const pointerSessionRef = useRef<WhiteboardPointerSession | null>(null);
   const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
@@ -233,6 +224,17 @@ export function CanvasWorkspace({
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
   const selectedWireStyle = getWhiteboardWireStyle(selectedWireType);
+
+  // SA-WB-POINTER-ENGINE — the canvas forwards pointer events; the engine owns the gesture.
+  const directWirePointer = useWhiteboardPointerWire({
+    shellRef: canvasShellRef,
+    nodes,
+    edges,
+    activeTool,
+    zoom: viewport.zoom,
+    onConnect,
+    onPreviewChange: setFreeWirePreview,
+  });
 
   // SA-WB-NODE-DRAG-HANDLES — keep the current content-only drag zone on each card.
   const nodesWithDragHandles = useMemo(
@@ -262,181 +264,6 @@ export function CanvasWorkspace({
     ) ?? null;
   };
 
-
-  // SA-WB-POINTER-START — the outside rim starts a wire; card content stays draggable.
-  const handleDirectWirePointerDown = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ): boolean => {
-    if (event.button !== 0 || activeTool !== "select") return false;
-
-    const target = event.target as HTMLElement;
-    if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
-      return false;
-    }
-
-    const shell = canvasShellRef.current;
-    const elements = shell?.querySelectorAll<HTMLElement>(
-      ".react-flow__node[data-id]",
-    );
-    if (!elements) return false;
-
-    const hit = findNearestNodeRim(
-      elements,
-      event.clientX,
-      event.clientY,
-      EDGE_HIT_SIZE,
-      viewport.zoom,
-    );
-    if (!hit) return false;
-
-    const sourceNode = nodes.find((node) => node.id === hit.id);
-    if (!getWhiteboardNodeCapabilities(sourceNode)?.canStartWire) return false;
-
-    event.preventDefault();
-    event.stopPropagation();
-    pointerSessionRef.current = beginWhiteboardPointerSession({
-      pointerId: event.pointerId,
-      sourceNodeId: hit.id,
-      sourceSide: hit.side,
-      sourceOffset: hit.offset,
-      sourceClientX: hit.anchorX,
-      sourceClientY: hit.anchorY,
-    });
-    event.currentTarget.setPointerCapture(event.pointerId);
-
-    const shellRect = shell.getBoundingClientRect();
-    setFreeWirePreview({
-      x1: hit.anchorX - shellRect.left,
-      y1: hit.anchorY - shellRect.top,
-      x2: event.clientX - shellRect.left,
-      y2: event.clientY - shellRect.top,
-    });
-    return true;
-  };
-
-  // SA-WB-POINTER-MOVE — previews the wire while the captured pointer moves.
-  const handleDirectWirePointerMove = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ): boolean => {
-    const current = pointerSessionRef.current;
-    if (!current || current.pointerId !== event.pointerId) return false;
-
-    const next = moveWhiteboardPointerSession(
-      current,
-      event.pointerId,
-      event.clientX,
-      event.clientY,
-    );
-    pointerSessionRef.current = next;
-
-    const shell = canvasShellRef.current;
-    if (!shell) return true;
-    const shellRect = shell.getBoundingClientRect();
-    setFreeWirePreview({
-      x1: next.sourceClientX - shellRect.left,
-      y1: next.sourceClientY - shellRect.top,
-      x2: event.clientX - shellRect.left,
-      y2: event.clientY - shellRect.top,
-    });
-
-    const elements = shell.querySelectorAll<HTMLElement>(
-      ".react-flow__node[data-id]",
-    );
-    const targetHit = findNearestNodeRim(
-      elements,
-      event.clientX,
-      event.clientY,
-      EDGE_HIT_SIZE,
-      viewport.zoom,
-    );
-    const canTarget = targetHit
-      && targetHit.id !== next.sourceNodeId
-      && canCreateWhiteboardWire(next.sourceNodeId, targetHit.id, edges, nodes);
-    paintConnectTarget(shell, canTarget ? targetHit.id : null);
-    return true;
-  };
-
-  // SA-WB-POINTER-END — commit one validated wire, then release pointer capture.
-  const handleDirectWirePointerUp = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
-    const session = finishWhiteboardPointerSession(
-      pointerSessionRef.current,
-      event.pointerId,
-    );
-    if (!session) return;
-
-    pointerSessionRef.current = cancelWhiteboardPointerSession(
-      pointerSessionRef.current,
-      event.pointerId,
-    );
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    setFreeWirePreview(null);
-    paintConnectTarget(canvasShellRef.current, null);
-
-    const shell = canvasShellRef.current;
-    const elements = shell?.querySelectorAll<HTMLElement>(
-      ".react-flow__node[data-id]",
-    );
-    const targetHit = elements
-      ? findNearestNodeRim(
-          elements,
-          event.clientX,
-          event.clientY,
-          EDGE_HIT_SIZE,
-          viewport.zoom,
-        )
-      : null;
-
-    if (
-      !targetHit
-      || targetHit.id === session.sourceNodeId
-      || !canCreateWhiteboardWire(
-        session.sourceNodeId,
-        targetHit.id,
-        edges,
-        nodes,
-      )
-    ) return;
-
-    if (!getWhiteboardNodeCapabilities(
-      nodes.find((node) => node.id === targetHit.id),
-    )?.canReceiveWire) return;
-
-    onConnect(
-      {
-        source: session.sourceNodeId,
-        sourceHandle: "free-" + session.sourceSide,
-        target: targetHit.id,
-        targetHandle: targetHit.isSpine
-          ? "spine-target-" + targetHit.side
-          : "target-free-" + targetHit.side,
-      },
-      {
-        source: { side: session.sourceSide, offset: session.sourceOffset },
-        target: { side: targetHit.side, offset: targetHit.offset },
-      },
-    );
-  };
-
-  // SA-WB-POINTER-CANCEL — a cancelled gesture never changes the saved graph.
-  const handleDirectWirePointerCancel = (
-    event: ReactPointerEvent<HTMLDivElement>,
-  ) => {
-    if (!pointerSessionRef.current
-      || pointerSessionRef.current.pointerId !== event.pointerId) return;
-
-    pointerSessionRef.current = cancelWhiteboardPointerSession(
-      pointerSessionRef.current,
-      event.pointerId,
-    );
-    setFreeWirePreview(null);
-    paintConnectTarget(canvasShellRef.current, null);
-  };
 
   useEffect(() => {
     clearConnection();
@@ -468,7 +295,7 @@ export function CanvasWorkspace({
   const handleCanvasPointerDownCapture = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
-    if (handleDirectWirePointerDown(event)) return;
+    if (directWirePointer.onPointerDown(event)) return;
     if (event.button !== 0 || activeTool !== "connect") return;
     const target = event.target as HTMLElement;
     if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
@@ -582,7 +409,7 @@ export function CanvasWorkspace({
   const handleCanvasPointerMoveCapture = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
-    if (handleDirectWirePointerMove(event)) return;
+    if (directWirePointer.onPointerMove(event)) return;
     const shell = canvasShellRef.current;
     const sourceId = interactionRef.current.sourceNodeId;
     if (activeTool !== "connect" || !sourceId || !shell) {
@@ -626,7 +453,7 @@ export function CanvasWorkspace({
   };
 
   const handleCanvasPointerLeave = () => {
-    if (pointerSessionRef.current) return;
+    if (directWirePointer.hasActiveSession()) return;
     setFreeWirePreview(null);
     paintConnectTarget(canvasShellRef.current, null);
   };
@@ -702,8 +529,8 @@ export function CanvasWorkspace({
       className="whiteboard-flow-shell"
       onPointerDownCapture={handleCanvasPointerDownCapture}
       onPointerMoveCapture={handleCanvasPointerMoveCapture}
-      onPointerUpCapture={handleDirectWirePointerUp}
-      onPointerCancelCapture={handleDirectWirePointerCancel}
+      onPointerUpCapture={directWirePointer.onPointerUp}
+      onPointerCancelCapture={directWirePointer.onPointerCancel}
       onPointerLeave={handleCanvasPointerLeave}
       onDragOver={onDragOver}
       onDrop={onDrop}
