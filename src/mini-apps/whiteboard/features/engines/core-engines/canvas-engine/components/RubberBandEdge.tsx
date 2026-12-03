@@ -1,7 +1,13 @@
 "use client";
 
+// ============================================================================
+// SA-WB-RUBBER-BAND-EDGE
+// Makes the visible wire respond to the pointer, then gives selected wires
+// one clear center control instead of green endpoint dots.
+// ============================================================================
+import { useState } from "react";
 import { motion } from "motion/react";
-import { BaseEdge, Position } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, Position, useReactFlow } from "@xyflow/react";
 import type { EdgeProps } from "@xyflow/react";
 import type { WhiteboardEdgeAnchor } from "../../../../node-system/node.types";
 
@@ -21,7 +27,7 @@ function applyAnchorOffset(x: number, y: number, anchor?: WhiteboardEdgeAnchor) 
   return { x: x + anchor.offset, y };
 }
 
-/** SA-WB-ELASTIC-WIRE-PATH — springs from the exact border touch point, not a fixed connector dot. */
+/** SA-WB-WIRE-HOVER-HIT-AREA — keeps a 12px invisible target over the visible wire. */
 export function RubberBandEdge({
   id,
   sourceX,
@@ -35,7 +41,10 @@ export function RubberBandEdge({
   style,
   interactionWidth,
   data,
+  selected,
 }: EdgeProps) {
+  const [isHovered, setIsHovered] = useState(false);
+  const { deleteElements } = useReactFlow();
   const anchors = data?.anchors as { source?: WhiteboardEdgeAnchor; target?: WhiteboardEdgeAnchor } | undefined;
   const source = applyAnchorOffset(sourceX, sourceY, anchors?.source);
   const target = applyAnchorOffset(targetX, targetY, anchors?.target);
@@ -48,11 +57,80 @@ export function RubberBandEdge({
   const c2x = target.x + targetDirection.x * pull;
   const c2y = target.y + targetDirection.y * pull;
   const path = "M " + source.x + "," + source.y + " C " + c1x + "," + c1y + " " + c2x + "," + c2y + " " + target.x + "," + target.y;
+  const labelX = (source.x + 3 * c1x + 3 * c2x + target.x) / 8;
+  const labelY = (source.y + 3 * c1y + 3 * c2y + target.y) / 8;
+  const isActive = isHovered || Boolean(selected);
 
   return (
     <g data-component-id="SA-WB-RUBBER-BAND-EDGE" data-edge-id={id}>
-      <BaseEdge path={path} markerEnd={markerEnd} markerStart={markerStart} style={{ ...style, opacity: 0 }} interactionWidth={interactionWidth ?? 24} />
-      <motion.path d={path} initial={false} animate={{ d: path }} transition={{ type: "spring", stiffness: 245, damping: 25, mass: 0.7 }} fill="none" markerEnd={markerEnd} markerStart={markerStart} style={{ ...style, fill: "none", strokeLinecap: "round", strokeLinejoin: "round", pointerEvents: "none" }} />
+      <BaseEdge
+        path={path}
+        markerEnd={markerEnd}
+        markerStart={markerStart}
+        style={{ ...style, opacity: 0 }}
+        interactionWidth={interactionWidth ?? 12}
+      />
+      <path
+        d={path}
+        fill="none"
+        stroke="transparent"
+        strokeWidth={12}
+        strokeLinecap="round"
+        pointerEvents="stroke"
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        onFocus={() => setIsHovered(true)}
+        onBlur={() => setIsHovered(false)}
+      />
+      <motion.path
+        d={path}
+        initial={false}
+        animate={{
+          d: path,
+          strokeWidth: isActive ? 5 : 3,
+          filter: isActive
+            ? "drop-shadow(0 0 7px rgba(103,232,249,.95))"
+            : "drop-shadow(0 0 2px rgba(103,232,249,.28))",
+        }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+        fill="none"
+        markerEnd={markerEnd}
+        markerStart={markerStart}
+        style={{
+          ...style,
+          fill: "none",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          pointerEvents: "none",
+        }}
+      />
+      {isActive && (
+        <EdgeLabelRenderer>
+          <div
+            data-component-id="SA-WB-WIRE-CENTER-CONTROL"
+            data-inspector-name="Delete the selected wire from its center handle"
+            className="nodrag nopan"
+            style={{
+              position: "absolute",
+              transform: "translate(-50%, -50%) translate(" + labelX + "px, " + labelY + "px)",
+              pointerEvents: "all",
+            }}
+          >
+            <button
+              type="button"
+              aria-label="Delete connection"
+              title="Delete connection"
+              onClick={(event) => {
+                event.stopPropagation();
+                void deleteElements({ edges: [{ id }] });
+              }}
+              className="whiteboard-wire-center-control"
+            >
+              Delete
+            </button>
+          </div>
+        </EdgeLabelRenderer>
+      )}
     </g>
   );
 }
