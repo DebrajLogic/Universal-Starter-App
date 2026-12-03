@@ -5,7 +5,7 @@
 // Brings the canvas, toolbox, toolbar, and tree around one shared board state.
 // It also upgrades old starter saves once, while keeping a user's new edits.
 // ============================================================================
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { DragEvent } from "react";
 import { ReactFlowProvider } from "@xyflow/react";
@@ -142,13 +142,15 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   const replaceBoards = useWhiteboardStore((state) => state.replaceBoards);
 
   const selectedNodeIds = getWhiteboardTopLevelSelection(board.nodes);
+  const previousSelectionRef = useRef<string | null>(null);
+  const selectionSignature = selectedNodeIds.join("|");
 
-  // Show Selection and Rendering only after their calculations have completed.
+  // Signal only when the selected block list changes, including when it clears.
   useEffect(() => {
-    if (selectedNodeIds.length > 0) {
-      reportWhiteboardEngineActivity("selection");
-    }
-  }, [board.nodes, selectedNodeIds.length]);
+    if (previousSelectionRef.current === selectionSignature) return;
+    previousSelectionRef.current = selectionSignature;
+    reportWhiteboardEngineActivity("selection");
+  }, [selectionSignature]);
 
   useEffect(() => {
     reportWhiteboardEngineActivity("rendering");
@@ -228,7 +230,17 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
   }, []);
 
   const onNodesChange = useCallback(
-    (changes: NodeChange<FlowNode>[]) => updateNodes(mode, changes),
+    (changes: NodeChange<FlowNode>[]) => {
+      const hasObjectChange = changes.some((change) =>
+        change.type === "position"
+        || change.type === "dimensions"
+        || change.type === "remove"
+        || change.type === "add"
+        || change.type === "replace",
+      );
+      if (hasObjectChange) reportWhiteboardEngineActivity("object");
+      updateNodes(mode, changes);
+    },
     [mode, updateNodes],
   );
 

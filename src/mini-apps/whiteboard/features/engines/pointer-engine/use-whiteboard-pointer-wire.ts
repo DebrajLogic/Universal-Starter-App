@@ -71,6 +71,8 @@ export function useWhiteboardPointerWire({
   ): boolean => {
     if (event.button !== 0 || activeTool !== "select") return false;
 
+    reportWhiteboardEngineActivity("pointer");
+
     const target = event.target as HTMLElement;
     if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
       return false;
@@ -102,7 +104,6 @@ export function useWhiteboardPointerWire({
 
     event.preventDefault();
     event.stopPropagation();
-    reportWhiteboardEngineActivity("pointer");
     sessionRef.current = beginWhiteboardPointerSession({
       pointerId: event.pointerId,
       sourceNodeId: hit.id,
@@ -130,10 +131,12 @@ export function useWhiteboardPointerWire({
   const onPointerMove = useCallback((
     event: ReactPointerEvent<HTMLDivElement>,
   ): boolean => {
+    if (event.buttons !== 0 || sessionRef.current) {
+      reportWhiteboardEngineActivity("pointer");
+    }
+
     const current = sessionRef.current;
     if (!current || current.pointerId !== event.pointerId) return false;
-
-    reportWhiteboardEngineActivity("pointer");
 
     const next = moveWhiteboardPointerSession(
       current,
