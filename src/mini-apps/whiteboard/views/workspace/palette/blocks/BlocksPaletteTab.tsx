@@ -13,7 +13,6 @@ import {
   Layers3,
   Network,
   Route,
-  Server,
   Share2,
   StickyNote,
   Workflow,
