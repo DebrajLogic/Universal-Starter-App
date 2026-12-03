@@ -459,7 +459,14 @@ export function syncNextJsSpine(
         },
       };
     });
-  const attachmentEdges: Edge[] = projectNodes.map((node) => ({
+  const nodesWithUserSpineWire = new Set(
+    userEdges
+      .filter((edge) => edge.target === NEXTJS_SPINE_ID)
+      .map((edge) => edge.source),
+  );
+  const attachmentEdges: Edge[] = projectNodes
+    .filter((node) => !nodesWithUserSpineWire.has(node.id))
+    .map((node) => ({
     id: "starter-attachment-" + node.id,
     source: node.id,
     sourceHandle: "free-left",
