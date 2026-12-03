@@ -436,7 +436,7 @@ export function syncNextJsSpine(
               ? "spine-target-" + (originalData?.anchors?.source?.side ?? "right")
               : "target-free-" + (originalData?.anchors?.source?.side ?? "right"),
             data: {
-              ...originalData,
+              ...(originalData ?? {}),
               ...(originalData?.anchors
                 ? {
                     anchors: {
