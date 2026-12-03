@@ -5,7 +5,7 @@
 // Gives the canvas the full screen while keeping the app header one click away.
 // The liquid fold is limited to Whiteboard workspace routes only.
 // ============================================================================
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { Header } from "@/MainApp";
@@ -23,6 +23,13 @@ export function WhiteboardWorkspaceShell({
   // Open every workspace with the header tucked away so the board gets the full screen.
   const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(true);
 
+  // Keep the header useful for a quick visit, then return the full canvas after three seconds.
+  useEffect(() => {
+    if (isHeaderCollapsed) return;
+    const collapseTimer = window.setTimeout(() => setIsHeaderCollapsed(true), 3000);
+    return () => window.clearTimeout(collapseTimer);
+  }, [isHeaderCollapsed]);
+
   return (
     <div
       data-component-id="SA-WB-LIQUID-HEADER-SHELL"
@@ -35,7 +42,7 @@ export function WhiteboardWorkspaceShell({
           height: isHeaderCollapsed ? 0 : "auto",
           opacity: isHeaderCollapsed ? 0 : 1,
           clipPath: isHeaderCollapsed
-            ? "inset(0 calc(100% - 44px) 0 0 round 22px)"
+            ? "inset(0 100% 0 0 round 22px)"
             : "inset(0 0 0 0 round 0px)",
           filter: isHeaderCollapsed ? "blur(2px)" : "blur(0px)",
         }}
@@ -60,36 +67,24 @@ export function WhiteboardWorkspaceShell({
             { label: "All Apps", href: "/" },
             { label: "Whiteboard Home", href: "/whiteboard" },
           ]}
-          rightSlot={
-            <button
-              type="button"
-              onClick={() => setIsHeaderCollapsed(true)}
-              aria-label="Collapse Whiteboard header"
-              title="Make more room for the board"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-color_3 text-color_4 transition hover:bg-color_3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-            >
-              <Minimize2 size={15} />
-            </button>
-          }
+          className="pl-16"
         />
       </motion.div>
 
-      {isHeaderCollapsed && (
-        <motion.button
-          type="button"
-          initial={{ opacity: 0, scale: 0.7 }}
-          animate={{ opacity: 1, scale: 1 }}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
-          transition={{ type: "spring", stiffness: 360, damping: 24 }}
-          onClick={() => setIsHeaderCollapsed(false)}
-          aria-label="Expand Whiteboard header"
-          title="Show app header"
-          className="absolute left-3 top-3 z-[80] flex h-11 w-11 items-center justify-center rounded-full border border-cyan-300/35 bg-slate-900/95 text-slate-100 shadow-[0_0_24px_rgba(34,211,238,.22)] backdrop-blur-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-        >
-          <Maximize2 size={17} />
-        </motion.button>
-      )}
+      <motion.button
+        type="button"
+        initial={false}
+        animate={{ opacity: 1, scale: 1 }}
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.94 }}
+        transition={{ type: "spring", stiffness: 360, damping: 24 }}
+        onClick={() => setIsHeaderCollapsed((current) => !current)}
+        aria-label={isHeaderCollapsed ? "Expand Whiteboard header" : "Collapse Whiteboard header"}
+        title={isHeaderCollapsed ? "Show app header" : "Hide app header"}
+        className="absolute left-3 top-3 z-[100] flex h-11 w-11 items-center justify-center rounded-full border border-cyan-300/35 bg-slate-900/95 text-slate-100 shadow-[0_0_24px_rgba(34,211,238,.22)] backdrop-blur-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+      >
+        {isHeaderCollapsed ? <Maximize2 size={17} /> : <Minimize2 size={17} />}
+      </motion.button>}
 
       <main className="relative flex min-h-0 flex-1 flex-col">
         <WhiteboardView mode={mode} />
