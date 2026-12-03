@@ -14,7 +14,10 @@ import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent } from
 
 import type { WhiteboardNodeData, WhiteboardNodeKind } from "../../node.types";
 import type { WhiteboardNodeAppearance } from "./node-appearance";
-import { getNearestEdgeAnchor } from "../../../engines/interaction-engine/hit-test/hit-test.engine";
+import {
+  getNearestEdgeAnchor,
+  WHITEBOARD_EDGE_HIT_SIZE,
+} from "../../../engines/interaction-engine/hit-test/hit-test.engine";
 import { WhiteboardNodeActionsContext } from "../node-context";
 
 function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
@@ -45,7 +48,6 @@ function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
   );
 }
 
-const EDGE_HIT_SIZE = 10;
 const MIN_CANVAS_ZOOM = 0.16;
 const MAX_READABLE_SCALE = 1 / MIN_CANVAS_ZOOM;
 const getNearestEdge = getNearestEdgeAnchor;
@@ -56,7 +58,7 @@ function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
     event.clientX,
     event.clientY,
     1,
-    EDGE_HIT_SIZE,
+    WHITEBOARD_EDGE_HIT_SIZE,
   ) ? "edge" : "inside";
 }
 
