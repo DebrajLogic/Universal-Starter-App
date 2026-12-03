@@ -540,7 +540,10 @@
   opacity: var(--wb-magnetic-intensity, 0.35);
 }
 
-.whiteboard-workspace[data-magnetic-landed="true"] .whiteboard-magnetic-edge {
+.whiteboard-workspace[data-magnetic-landed="true"][data-magnetic-edges~="top"] .whiteboard-magnetic-edge--top,
+.whiteboard-workspace[data-magnetic-landed="true"][data-magnetic-edges~="right"] .whiteboard-magnetic-edge--right,
+.whiteboard-workspace[data-magnetic-landed="true"][data-magnetic-edges~="bottom"] .whiteboard-magnetic-edge--bottom,
+.whiteboard-workspace[data-magnetic-landed="true"][data-magnetic-edges~="left"] .whiteboard-magnetic-edge--left {
   opacity: 1 !important;
   filter: drop-shadow(0 0 13px rgba(34, 211, 238, 1));
   animation-duration: 280ms;
