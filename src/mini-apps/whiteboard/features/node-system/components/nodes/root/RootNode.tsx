@@ -2,20 +2,26 @@
 
 // ============================================================================
 // SA-WB-ROOT-NODE
-// Keeps root presentation in its own component folder while reusing the base.
-// Change this type here; shared node behaviour stays in WhiteboardBaseNode.
+// Owns the root look and type-specific additions; the base supplies shared behaviour.
 // ============================================================================
 import type { NodeProps } from "@xyflow/react";
+import { Braces } from "lucide-react";
+import type { WhiteboardNodeAppearance } from "../../base/node-appearance";
 import { WhiteboardBaseNode } from "../../base/WhiteboardBaseNode";
 import { useContext } from "react";
-import { GripHorizontal } from "lucide-react";
 import { WhiteboardNodeActionsContext } from "../../node-context";
+
+const ROOT_APPEARANCE: WhiteboardNodeAppearance = {
+  icon: Braces,
+  tone: "border-cyan-200 bg-cyan-900/95",
+  layout: "root",
+};
 
 export function RootNode(props: NodeProps) {
   const actions = useContext(WhiteboardNodeActionsContext);
 
   return (
-    <WhiteboardBaseNode {...props} componentKind="root">
+    <WhiteboardBaseNode {...props} componentKind="root" appearance={ROOT_APPEARANCE}>
       <button
         type="button"
         data-component-id="SA-WB-ROOT-ADD-SPACER"

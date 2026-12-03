@@ -10,105 +10,12 @@ import { Handle, Position } from "@xyflow/react";
 import type { NodeProps } from "@xyflow/react";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
-import {
-  Braces,
-  GripHorizontal,
-  Code2,
-  Component,
-  Database,
-  File,
-  Folder,
-  Layers3,
-  StickyNote,
-  Workflow,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+
 
 import type { WhiteboardNodeData, WhiteboardNodeKind } from "../../node.types";
+import type { WhiteboardNodeAppearance } from "./node-appearance";
+import { getNearestEdgeAnchor } from "../../../engines/interaction-engine/hit-test/hit-test.engine";
 import { WhiteboardNodeActionsContext } from "../node-context";
-
-const NODE_ICONS: Record<WhiteboardNodeData["kind"], LucideIcon> = {
-  root: Braces,
-  section: Layers3,
-  note: StickyNote,
-  folder: Folder,
-  page: File,
-  component: Component,
-  api: Workflow,
-  database: Database,
-  route: Workflow,
-  view: File,
-  feature: Code2,
-  engine: Workflow,
-  shared: Layers3,
-  container: Layers3,
-  ring: GripHorizontal,
-};
-
-const NODE_TONES: Record<WhiteboardNodeData["kind"], string> = {
-  root: "border-cyan-200 bg-cyan-900/95",
-  section: "border-indigo-300 bg-indigo-900/95",
-  note: "border-amber-200 bg-amber-900/95",
-  folder: "border-sky-200 bg-sky-900/95",
-  page: "border-violet-200 bg-violet-900/95",
-  component: "border-fuchsia-200 bg-fuchsia-900/95",
-  api: "border-emerald-200 bg-emerald-900/95",
-  database: "border-orange-200 bg-orange-900/95",
-  route: "border-sky-200 bg-sky-900/95",
-  view: "border-violet-200 bg-violet-900/95",
-  feature: "border-fuchsia-200 bg-fuchsia-900/95",
-  engine: "border-emerald-200 bg-emerald-900/95",
-  shared: "border-amber-200 bg-amber-900/95",
-  container: "border-cyan-200/80 bg-cyan-900/45",
-  ring: "border-lime-300 bg-lime-400/10 text-lime-100",
-};
-
-// SA-WB-NEXTJS-FOLDER-TONES — colors only names people commonly use in Next.js apps.
-const FOLDER_TONES: Record<string, string> = {
-  app: "border-blue-200/90 bg-blue-500/30 text-blue-50",
-  pages: "border-blue-200/90 bg-blue-500/30 text-blue-50",
-  public: "border-cyan-200/90 bg-cyan-500/30 text-cyan-50",
-  src: "border-indigo-200/90 bg-indigo-500/30 text-indigo-50",
-  components: "border-violet-200/90 bg-violet-500/30 text-violet-50",
-  views: "border-sky-200/90 bg-sky-500/30 text-sky-50",
-  features: "border-purple-200/90 bg-purple-500/30 text-purple-50",
-  shared: "border-emerald-200/90 bg-emerald-500/30 text-emerald-50",
-  ui: "border-teal-200/90 bg-teal-500/30 text-teal-50",
-  hooks: "border-orange-200/90 bg-orange-500/30 text-orange-50",
-  services: "border-amber-200/90 bg-amber-500/30 text-amber-50",
-  api: "border-rose-200/90 bg-rose-500/30 text-rose-50",
-  lib: "border-slate-200/90 bg-slate-500/30 text-slate-50",
-  utils: "border-slate-200/90 bg-slate-500/30 text-slate-50",
-  types: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
-  styles: "border-pink-200/90 bg-pink-500/30 text-pink-50",
-  assets: "border-cyan-200/90 bg-cyan-500/30 text-cyan-50",
-  config: "border-stone-200/90 bg-stone-500/30 text-stone-50",
-  engines: "border-indigo-200/90 bg-indigo-500/30 text-indigo-50",
-  tests: "border-lime-200/90 bg-lime-500/30 text-lime-50",
-  test: "border-lime-200/90 bg-lime-500/30 text-lime-50",
-  node_modules: "border-stone-200/90 bg-stone-500/30 text-stone-50",
-  ".next": "border-slate-200/90 bg-slate-500/30 text-slate-50",
-  constants: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
-  context: "border-teal-200/90 bg-teal-500/30 text-teal-50",
-  providers: "border-teal-200/90 bg-teal-500/30 text-teal-50",
-  validators: "border-orange-200/90 bg-orange-500/30 text-orange-50",
-  migrations: "border-amber-200/90 bg-amber-500/30 text-amber-50",
-  __tests__: "border-lime-200/90 bg-lime-500/30 text-lime-50",
-  data: "border-amber-200/90 bg-amber-500/30 text-amber-50",
-  actions: "border-orange-200/90 bg-orange-500/30 text-orange-50",
-  layouts: "border-violet-200/90 bg-violet-500/30 text-violet-50",
-  schemas: "border-yellow-200/90 bg-yellow-500/30 text-yellow-50",
-  middleware: "border-rose-200/90 bg-rose-500/30 text-rose-50",
-};
-
-function getNextJsFolderTone(data: WhiteboardNodeData): string {
-  if (data.folderTone && FOLDER_TONES[data.folderTone]) {
-    return FOLDER_TONES[data.folderTone];
-  }
-
-  const folderName = data.title.trim().replace(/\/+$/, "").split("/").pop()?.toLowerCase() ?? "";
-  return FOLDER_TONES[folderName] ?? "border-slate-300/80 bg-slate-700/90 text-slate-50";
-}
 
 function NodeFreeEdgeAnchors({ targetOnly = false }: { targetOnly?: boolean }) {
   const sides = [
@@ -156,6 +63,8 @@ function updateNodeHoverZone(event: ReactPointerEvent<HTMLElement>) {
 export interface WhiteboardBaseNodeProps extends NodeProps {
   /** Selects the component-specific look while keeping shared node behaviour in one place. */
   componentKind: WhiteboardNodeKind;
+  /** Each type supplies its own icon, tone, and layout from its component folder. */
+  appearance: WhiteboardNodeAppearance;
   /** Ring opts out of wire-start behaviour; other node types keep the shared default. */
   canStartWire?: boolean;
   children?: ReactNode;
@@ -166,6 +75,7 @@ export function WhiteboardBaseNode({
   data,
   selected,
   componentKind,
+  appearance,
   canStartWire = componentKind !== "ring",
   children,
 }: WhiteboardBaseNodeProps) {
@@ -189,17 +99,13 @@ export function WhiteboardBaseNode({
     actions?.onCommitRename(id, draftTitle.trim() || nodeData.title);
   };
 
-  const Icon = NODE_ICONS[componentKind] ?? File;
-  const isRoot = componentKind === "root";
-  const isContainer = componentKind === "container";
-  const isRing = componentKind === "ring";
+  const Icon = appearance.icon;
+  const isRoot = appearance.layout === "root";
+  const isContainer = appearance.layout === "container";
+  const isRing = appearance.layout === "ring";
   const isNextJsModule = actions?.mode === "nextjs"
     && !isRoot && !isContainer && !isRing;
-  const isNextJsFolder = isNextJsModule && componentKind === "folder";
-  const nextJsTone = isNextJsFolder
-    ? getNextJsFolderTone(nodeData)
-    : "border-slate-300/80 bg-slate-700/90 text-slate-50";
-
+  const isNextJsFolder = isNextJsModule && appearance.layout === "folder";
   if (isContainer) {
     return (
       <motion.div
@@ -212,12 +118,12 @@ export function WhiteboardBaseNode({
         onPointerLeave={(event) => { delete event.currentTarget.dataset.hoverZone; }}
         className={
           "whiteboard-node-card whiteboard-node-drag-area relative h-full w-full rounded-2xl border border-dashed shadow-xl backdrop-blur-sm " +
-          NODE_TONES.container +
+          appearance.tone +
           (selected ? " ring-2 ring-cyan-300/80" : "")
         }
       >
         <div className="whiteboard-node-drag-area flex items-center gap-2 border-b border-cyan-300/15 px-3 py-2">
-          <Layers3 size={14} className="shrink-0 text-cyan-200" />
+          <Icon size={14} className="shrink-0 text-cyan-200" />
           {isEditing ? (
             <input
               autoFocus
@@ -283,7 +189,7 @@ export function WhiteboardBaseNode({
             : isNextJsModule
               ? "flex h-[44px] w-[210px] items-center rounded-full px-3 py-1.5 "
               : "min-w-[150px] max-w-[170px] rounded-lg px-2.5 py-2 ") +
-        (isNextJsModule ? nextJsTone : NODE_TONES[componentKind]) +
+        appearance.tone +
         (isNextJsModule ? " opacity-100 hover:brightness-110 " : "") +
         (selected
           ? " z-10 ring-[3px] ring-cyan-300 ring-offset-2 ring-offset-[#0b0e14] shadow-[0_0_24px_rgba(34,211,238,.32)]"
