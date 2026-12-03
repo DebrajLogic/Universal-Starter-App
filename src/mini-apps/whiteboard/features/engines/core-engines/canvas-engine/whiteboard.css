@@ -61,6 +61,74 @@
   cursor: grabbing;
 }
 
+/* ============================================================================
+   SA-WB-ZOOM-READABLE-NODES
+   Keeps every block label readable at every canvas zoom. The node frame, text,
+   icon, and padding counter-scale together, so the wire anchors stay aligned.
+   ============================================================================ */
+.whiteboard-flow .whiteboard-node-card {
+  --wb-readable-scale: 1;
+  font-size: calc(16px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card .whiteboard-node-title {
+  font-size: calc(16px * var(--wb-readable-scale)) !important;
+  line-height: calc(20px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card .whiteboard-node-subtitle {
+  font-size: calc(12px * var(--wb-readable-scale)) !important;
+  line-height: calc(16px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-ROOT"] {
+  width: calc(132px * var(--wb-readable-scale)) !important;
+  height: calc(132px * var(--wb-readable-scale)) !important;
+  padding: calc(8px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-FOLDER"] {
+  width: calc(210px * var(--wb-readable-scale)) !important;
+  height: calc(34px * var(--wb-readable-scale)) !important;
+  padding: calc(4px * var(--wb-readable-scale)) calc(12px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id^="SA-WB-NODE-"]:not([data-component-id="SA-WB-NODE-ROOT"]):not([data-component-id="SA-WB-NODE-FOLDER"]):not([data-component-id="SA-WB-NODE-RING"]) {
+  min-width: calc(150px * var(--wb-readable-scale)) !important;
+  max-width: calc(170px * var(--wb-readable-scale)) !important;
+  padding: calc(6px * var(--wb-readable-scale)) calc(8px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id^="SA-WB-NODE-"] > div:first-child {
+  gap: calc(8px * var(--wb-readable-scale));
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id^="SA-WB-NODE-"] > div:first-child > span {
+  width: calc(28px * var(--wb-readable-scale));
+  height: calc(28px * var(--wb-readable-scale));
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-FOLDER"] > div:first-child > span {
+  width: calc(20px * var(--wb-readable-scale));
+  height: calc(20px * var(--wb-readable-scale));
+}
+
+.whiteboard-flow .whiteboard-node-card svg {
+  width: calc(16px * var(--wb-readable-scale));
+  height: calc(16px * var(--wb-readable-scale));
+}
+
+.whiteboard-flow .whiteboard-node-card input {
+  min-height: calc(32px * var(--wb-readable-scale));
+  padding: calc(4px * var(--wb-readable-scale)) calc(6px * var(--wb-readable-scale)) !important;
+  font-size: calc(16px * var(--wb-readable-scale)) !important;
+}
+
+.whiteboard-flow .whiteboard-node-card[data-component-id="SA-WB-NODE-CONTAINER"] .whiteboard-node-drag-area {
+  gap: calc(8px * var(--wb-readable-scale));
+  padding: calc(6px * var(--wb-readable-scale)) calc(10px * var(--wb-readable-scale));
+}
+
 /* SA-WB-NODE-HOVER-FEEDBACK — shows exactly when a block can move or accept a wire. */
 .whiteboard-flow .whiteboard-node-card {
   transition:
