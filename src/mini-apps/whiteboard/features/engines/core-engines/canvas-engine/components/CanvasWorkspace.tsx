@@ -435,9 +435,8 @@ function WhiteboardFlowNode({ id, data, selected }: NodeProps) {
 }
 
 /** SA-WB-ARCHITECTURE-SPINE — keeps the root directory visible and connectable at every level. */
-function WhiteboardSpineNode({ id, data }: NodeProps) {
+function WhiteboardSpineNode({ data }: NodeProps) {
   const spineData = data as WhiteboardSpineData;
-  const actions = useContext(WhiteboardNodeActionsContext);
 
   return (
     <div
