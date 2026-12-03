@@ -39,7 +39,6 @@ export function RubberBandEdge({
   markerEnd,
   markerStart,
   style,
-  interactionWidth,
   data,
   selected,
 }: EdgeProps) {
@@ -70,7 +69,7 @@ export function RubberBandEdge({
         markerEnd={markerEnd}
         markerStart={markerStart}
         style={{ ...style, opacity: 0 }}
-        interactionWidth={interactionWidth ?? screenHitWidth}
+        interactionWidth={screenHitWidth}
       />
       <path
         d={path}
