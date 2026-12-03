@@ -1,10 +1,11 @@
 "use client";
 
 // ============================================================================
-// SA-WB-DRAGGABLE-PANEL
-// Lets people move the toolbar, tree, and block palette out of the way.
-// Each panel remembers its own position so the workspace stays familiar.
+// SA-WB-MAGNETIC-DRAGGABLE-PANEL
+// Pulls the toolbar, tree, and block palette toward nearby workspace edges.
+// Each panel keeps its own saved position, so the board feels familiar next time.
 // ============================================================================
+
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent, ReactNode } from "react";
 
@@ -19,7 +20,89 @@ interface PanelOffset {
   y: number;
 }
 
+interface DragStart {
+  x: number;
+  y: number;
+  offset: PanelOffset;
+  bounds: DOMRect;
+  workspace: DOMRect;
+}
+
+interface PanelPosition {
+  left: number;
+  top: number;
+  snapEdges: string[];
+}
+
 const STORAGE_PREFIX = "whiteboard-panel-position:";
+const MAGNETIC_ZONE = 120;
+const MAGNETIC_STRENGTH = 0.62;
+const SNAP_LANDING_DURATION = 520;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+// A gentle pull starts at the edge of the zone and grows as the panel gets closer.
+function pullTowardEdge(
+  position: number,
+  maxPosition: number,
+): { position: number; edge: string | null } {
+  const distanceToStart = position;
+  const distanceToEnd = maxPosition - position;
+  const nearestDistance = Math.min(distanceToStart, distanceToEnd);
+
+  if (nearestDistance > MAGNETIC_ZONE) {
+    return { position, edge: null };
+  }
+
+  const progress = 1 - nearestDistance / MAGNETIC_ZONE;
+  const strength = progress * progress * MAGNETIC_STRENGTH;
+
+  if (distanceToStart <= distanceToEnd) {
+    return {
+      position: position * (1 - strength),
+      edge: "left",
+    };
+  }
+
+  return {
+    position: maxPosition - (maxPosition - position) * (1 - strength),
+    edge: "right",
+  };
+}
+
+function getMagneticPosition(
+  left: number,
+  top: number,
+  maxLeft: number,
+  maxTop: number,
+  shouldSnap: boolean,
+): PanelPosition {
+  const horizontal = pullTowardEdge(left, maxLeft);
+  const vertical = pullTowardEdge(top, maxTop);
+  const snapEdges = [
+    horizontal.edge,
+    vertical.edge === "left" ? "top" : vertical.edge === "right" ? "bottom" : null,
+  ].filter((edge): edge is string => Boolean(edge));
+
+  let nextLeft = horizontal.position;
+  let nextTop = vertical.position;
+
+  // Releasing inside the magnetic zone locks the panel flush to that edge.
+  if (shouldSnap) {
+    if (horizontal.edge === "left") nextLeft = 0;
+    if (horizontal.edge === "right") nextLeft = maxLeft;
+    if (vertical.edge === "left") nextTop = 0;
+    if (vertical.edge === "right") nextTop = maxTop;
+  }
+
+  return {
+    left: clamp(nextLeft, 0, maxLeft),
+    top: clamp(nextTop, 0, maxTop),
+    snapEdges,
+  };
+}
 
 export function DraggablePanel({
   panelId,
@@ -27,15 +110,13 @@ export function DraggablePanel({
   children,
 }: DraggablePanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const dragStart = useRef<{
-    x: number;
-    y: number;
-    offset: PanelOffset;
-    bounds: DOMRect;
-  } | null>(null);
+  const dragStart = useRef<DragStart | null>(null);
+  const landingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
   const [isReady, setIsReady] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [snapEdges, setSnapEdges] = useState<string[]>([]);
+  const [isSnapLanded, setIsSnapLanded] = useState(false);
 
   // Restore this panel's last position without changing the board's saved data.
   useEffect(() => {
@@ -50,17 +131,63 @@ export function DraggablePanel({
     } catch {
       // A blocked or damaged preference must never stop the board from opening.
     }
+
     setIsReady(true);
   }, [panelId]);
 
   useEffect(() => {
     if (!isReady) return;
+
     try {
-      window.localStorage.setItem(STORAGE_PREFIX + panelId, JSON.stringify(offset));
+      window.localStorage.setItem(
+        STORAGE_PREFIX + panelId,
+        JSON.stringify(offset),
+      );
     } catch {
       // The panel still moves for this session when storage is unavailable.
     }
   }, [isReady, offset, panelId]);
+
+  useEffect(() => () => {
+    if (landingTimer.current) clearTimeout(landingTimer.current);
+  }, []);
+
+  const getPosition = (
+    event: PointerEvent<HTMLDivElement>,
+    start: DragStart,
+    shouldSnap: boolean,
+  ) => {
+    const maxLeft = Math.max(0, start.workspace.width - start.bounds.width);
+    const maxTop = Math.max(0, start.workspace.height - start.bounds.height);
+    const rawLeft = clamp(
+      start.bounds.left - start.workspace.left + event.clientX - start.x,
+      0,
+      maxLeft,
+    );
+    const rawTop = clamp(
+      start.bounds.top - start.workspace.top + event.clientY - start.y,
+      0,
+      maxTop,
+    );
+
+    return getMagneticPosition(
+      rawLeft,
+      rawTop,
+      maxLeft,
+      maxTop,
+      shouldSnap,
+    );
+  };
+
+  const applyPosition = (position: PanelPosition, start: DragStart) => {
+    setOffset({
+      x: start.offset.x + position.left
+        - (start.bounds.left - start.workspace.left),
+      y: start.offset.y + position.top
+        - (start.bounds.top - start.workspace.top),
+    });
+    setSnapEdges(position.snapEdges);
+  };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -68,43 +195,61 @@ export function DraggablePanel({
     if (target.closest("[data-panel-drag-ignore]")) return;
     if (event.button !== 0 || !event.isPrimary) return;
 
+    const workspace = event.currentTarget.closest(".whiteboard-workspace");
+    if (!workspace) return;
+
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+
+    if (landingTimer.current) clearTimeout(landingTimer.current);
+    setIsSnapLanded(false);
+    setSnapEdges([]);
     setIsDragging(true);
+
     dragStart.current = {
       x: event.clientX,
       y: event.clientY,
       offset,
       bounds: event.currentTarget.getBoundingClientRect(),
+      workspace: workspace.getBoundingClientRect(),
     };
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!dragStart.current) return;
     const start = dragStart.current;
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
-    const maxLeft = Math.max(8, window.innerWidth - 48 - start.bounds.width);
-    const maxTop = Math.max(8, window.innerHeight - 48 - start.bounds.height);
-    const nextLeft = Math.min(maxLeft, Math.max(8, start.bounds.left + deltaX));
-    const nextTop = Math.min(maxTop, Math.max(8, start.bounds.top + deltaY));
+    if (!start) return;
 
-    setOffset({
-      x: start.offset.x + nextLeft - start.bounds.left,
-      y: start.offset.y + nextTop - start.bounds.top,
-    });
+    applyPosition(getPosition(event, start, false), start);
   };
 
-  const stopDragging = () => {
+  const stopDragging = (event: PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    if (!start) return;
+
+    const finalPosition = getPosition(event, start, true);
+    applyPosition(finalPosition, start);
     dragStart.current = null;
     setIsDragging(false);
+
+    if (finalPosition.snapEdges.length > 0) {
+      setIsSnapLanded(true);
+      landingTimer.current = setTimeout(() => {
+        setIsSnapLanded(false);
+        setSnapEdges([]);
+      }, SNAP_LANDING_DURATION);
+    } else {
+      setSnapEdges([]);
+    }
   };
 
   return (
     <div
       ref={panelRef}
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
-      data-inspector-name={"Movable Whiteboard " + panelId}
+      data-inspector-name={"Magnetic movable Whiteboard " + panelId}
+      data-snap-zone={snapEdges.length > 0}
+      data-snap-edge={snapEdges.join(" ")}
+      data-snap-landed={isSnapLanded}
       className={className + (isDragging ? " is-dragging" : "")}
       data-dragging={isDragging}
       style={{
