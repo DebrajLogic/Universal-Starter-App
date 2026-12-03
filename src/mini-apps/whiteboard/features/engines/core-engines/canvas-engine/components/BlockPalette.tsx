@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import type { WhiteboardNodeKind } from "../../../../node-system/node.types";
-import { DraggablePanel } from "./DraggablePanel";\nimport { DraggablePanel } from "./DraggablePanel";
+import { DraggablePanel } from "./DraggablePanel";
 
 interface BlockPaletteProps {
   selectedCount: number;
