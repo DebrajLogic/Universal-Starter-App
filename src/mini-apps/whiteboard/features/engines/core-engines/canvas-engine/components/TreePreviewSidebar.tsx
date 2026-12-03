@@ -10,7 +10,7 @@ import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
 import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
-import { buildAsciiTree } from "../ascii-tree";
+import { buildAsciiTree } from "../ascii-tree";\nimport { DraggablePanel } from "./DraggablePanel";
 
 interface TreePreviewSidebarProps {
   nodes: WhiteboardFlowNode[];
@@ -73,7 +73,7 @@ export function TreePreviewSidebar({
       aria-label="Live tree preview"
       className="whiteboard-tree-sidebar"
     >
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-3">
+      <div data-panel-drag-handle title="Drag to move tree preview" className="flex cursor-grab touch-none items-center justify-between border-b border-white/10 px-3 py-3 active:cursor-grabbing">
         <div className="flex items-center gap-2">
           <FolderTree size={15} className="text-cyan-300" />
           <div>
