@@ -33,9 +33,12 @@ export function getNearestEdgeAnchor(
   const nearest = candidates[0];
   if (!nearest || nearest.distance > hitSize) return null;
 
-  const offset = nearest.side === "left" || nearest.side === "right"
+  const rawOffset = nearest.side === "left" || nearest.side === "right"
     ? (clientY - (rect.top + rect.height / 2)) / Math.max(zoom, 0.01)
     : (clientX - (rect.left + rect.width / 2)) / Math.max(zoom, 0.01);
+  const halfLength = (nearest.side === "left" || nearest.side === "right" ? rect.height : rect.width)
+    / (2 * Math.max(zoom, 0.01));
+  const offset = Math.max(-halfLength, Math.min(halfLength, rawOffset));
 
   return { side: nearest.side, offset };
 }
