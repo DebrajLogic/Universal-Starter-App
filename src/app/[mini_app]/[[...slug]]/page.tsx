@@ -1,3 +1,5 @@
+// Scoped Whiteboard selectors stay inert on other mini-apps and load at the route entry.
+import '@/mini-apps/whiteboard/features/engines/core-engines/canvas-engine/whiteboard.css';
 import type { ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
