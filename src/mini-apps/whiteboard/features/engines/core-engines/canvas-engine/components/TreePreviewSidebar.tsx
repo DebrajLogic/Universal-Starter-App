@@ -6,7 +6,7 @@
 // The preview shows starter hierarchy without drawing pretend canvas wires.
 // ============================================================================
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, Copy, FolderTree } from "lucide-react";
+import { ChevronDown, ChevronLeft, Copy, FolderTree, GripVertical } from "lucide-react";
 import type { Edge } from "@xyflow/react";
 
 import type { WhiteboardFlowNode } from "../../../../node-system/node.types";
@@ -60,6 +60,7 @@ export function TreePreviewSidebar({
           title="Open tree preview"
           className="flex h-full w-full flex-col items-center gap-2 py-4 text-slate-300 hover:text-white"
         >
+          <span data-panel-drag-handle title="Drag to move tree preview" className="cursor-grab touch-none active:cursor-grabbing"><GripVertical size={13} /></span>
           <FolderTree size={17} />
           <span className="text-[9px] [writing-mode:vertical-rl]">Tree Preview</span>
           <ChevronLeft size={14} />
