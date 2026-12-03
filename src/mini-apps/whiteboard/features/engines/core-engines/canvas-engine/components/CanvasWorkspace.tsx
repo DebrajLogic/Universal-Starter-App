@@ -809,7 +809,7 @@ export function CanvasWorkspace({
             type: "rubberBand",
             selectable: true,
             focusable: true,
-            interactionWidth: 24,
+            interactionWidth: 12,
             style: { stroke: "#38bdf8", strokeWidth: 3, strokeOpacity: 0.95 },
           }}
           connectionLineStyle={{ stroke: "#67e8f9", strokeWidth: 3 }}
