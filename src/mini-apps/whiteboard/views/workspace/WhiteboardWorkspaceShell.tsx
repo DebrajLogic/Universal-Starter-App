@@ -34,8 +34,6 @@ export function WhiteboardWorkspaceShell({
         animate={{
           height: isHeaderCollapsed ? 0 : "auto",
           opacity: isHeaderCollapsed ? 0 : 1,
-          scaleY: isHeaderCollapsed ? 0.12 : 1,
-          filter: isHeaderCollapsed ? "blur(10px)" : "blur(0px)",
           clipPath: isHeaderCollapsed
             ? "inset(0 calc(100% - 44px) 0 0 round 22px)"
             : "inset(0 0 0 0 round 0px)",
