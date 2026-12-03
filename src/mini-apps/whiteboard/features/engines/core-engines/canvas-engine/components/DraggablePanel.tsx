@@ -109,7 +109,6 @@ export function DraggablePanel({
   className,
   children,
 }: DraggablePanelProps) {
-  const panelRef = useRef<HTMLDivElement>(null);
   const dragStart = useRef<DragStart | null>(null);
   const landingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [offset, setOffset] = useState<PanelOffset>({ x: 0, y: 0 });
@@ -244,7 +243,6 @@ export function DraggablePanel({
 
   return (
     <div
-      ref={panelRef}
       data-component-id={"SA-WB-MOVABLE-" + panelId.toUpperCase()}
       data-inspector-name={"Magnetic movable Whiteboard " + panelId}
       data-snap-zone={snapEdges.length > 0}
