@@ -1,0 +1,611 @@
+// ============================================================================
+// WB-GRAPH-STORE
+// Keeps both boards in one place so the canvas, tree, and toolbox stay in sync.
+// Grouping moves selected blocks into a real parent container, not a fake frame.
+// ============================================================================
+import {
+  addEdge,
+  applyEdgeChanges,
+  applyNodeChanges,
+} from "@xyflow/react";
+import type {
+  Connection,
+  Edge,
+  EdgeChange,
+  NodeChange,
+} from "@xyflow/react";
+import { create } from "zustand";
+import { temporal } from "zundo";
+
+import {
+  createNextJsBoard,
+  NEXTJS_MIN_NODE_X,
+  NEXTJS_MIN_NODE_Y,
+  getDepthColumnX,
+  snapToDepthColumn,
+  NEXTJS_ROOT_ID,
+  NEXTJS_SPACER_X,
+} from "../../../node-system/nextjs-board.preset";
+import { syncWhiteboardGraph } from "../../graph-sync/graph-sync.engine";
+import {
+  createWhiteboardWireEdge,
+  prepareWhiteboardConnection,
+  reconnectWhiteboardWire,
+} from "../../connection-engine";
+import {
+  createWhiteboardContainerForSelection,
+  createWhiteboardNode,
+  getWhiteboardAbsolutePosition,
+  getWhiteboardNodeSize,
+  patchWhiteboardNodeData,
+  removeWhiteboardNode,
+} from "../../object-engine";
+import type {
+  WhiteboardBoardCollection,
+  WhiteboardBoardSnapshot,
+  WhiteboardFlowNode,
+  WhiteboardMode,
+  WhiteboardNodeData,
+  WhiteboardNodeKind,
+  WhiteboardEdgeAnchors,
+} from "../../../node-system/node.types";
+import {
+  DEFAULT_WHITEBOARD_WIRE_TYPE,
+} from "../../../wire-system/wire.config";
+import type { WhiteboardWireType } from "../../../wire-system/wire.types";
+
+function createEmptyBoard(): WhiteboardBoardSnapshot {
+  return { nodes: [], edges: [] };
+}
+
+function createInitialBoards(): WhiteboardBoardCollection {
+  return {
+    universal: createEmptyBoard(),
+    nextjs: createNextJsBoard(),
+  };
+}
+
+interface WhiteboardStore {
+  boards: WhiteboardBoardCollection;
+  updateNodes: (
+    mode: WhiteboardMode,
+    changes: NodeChange<WhiteboardFlowNode>[],
+  ) => void;
+  updateEdges: (mode: WhiteboardMode, changes: EdgeChange[]) => void;
+  addNode: (
+    mode: WhiteboardMode,
+    kind: WhiteboardNodeKind,
+    position: { x: number; y: number },
+  ) => string;
+  connectNodes: (
+    mode: WhiteboardMode,
+    connection: Connection,
+    anchors?: WhiteboardEdgeAnchors,
+    wireType?: WhiteboardWireType,
+  ) => void;
+  reconnectWire: (mode: WhiteboardMode, oldEdge: Edge, connection: Connection) => void;
+  addRing: (mode: WhiteboardMode) => void;
+  moveRingConnectedNodes: (mode: WhiteboardMode, id: string, delta: { x: number; y: number }) => void;
+  updateNodeData: (
+    mode: WhiteboardMode,
+    id: string,
+    patch: Partial<WhiteboardNodeData>,
+  ) => void;
+  groupSelectedNodes: (mode: WhiteboardMode, ids: string[]) => string | null;
+  removeNode: (mode: WhiteboardMode, id: string) => void;
+  replaceBoards: (boards: Partial<WhiteboardBoardCollection>) => void;
+  resetBoard: (mode: WhiteboardMode) => void;
+  /** Saves the final depth and optional folder parent after a block is dropped. */
+  finishNextJsNodeDrag: (id: string) => void;
+  /** Moves every folder child with its parent while the parent is being dragged. */
+  moveNextJsTreeChildren: (id: string, delta: { x: number; y: number }) => void;
+}
+
+export const useWhiteboardStore = create<WhiteboardStore>()(
+  temporal(
+    (set, get) => ({
+      boards: createInitialBoards(),
+
+      updateNodes: (mode, changes) => {
+        const board = get().boards[mode];
+        const removedIds = new Set(
+          changes.filter((change) => change.type === "remove").map((change) => change.id),
+        );
+        const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+
+        // Deleting a container unwraps its children instead of deleting their work.
+        const safeNodes = board.nodes.map((node) => {
+          if (!node.parentId || !removedIds.has(node.parentId)) return node;
+          const removedParent = nodesById.get(node.parentId);
+          if (!removedParent) return node;
+
+          const absolute = getWhiteboardAbsolutePosition(node, nodesById);
+          const nextParentId = removedParent.parentId;
+          const nextParent = nextParentId ? nodesById.get(nextParentId) : undefined;
+          const nextParentAbsolute = nextParent
+            ? getWhiteboardAbsolutePosition(nextParent, nodesById)
+            : { x: 0, y: 0 };
+
+          return {
+            ...node,
+            position: {
+              x: absolute.x - nextParentAbsolute.x,
+              y: absolute.y - nextParentAbsolute.y,
+            },
+            parentId: nextParentId,
+            extent: nextParentId ? "parent" as const : undefined,
+          };
+        });
+
+        const changedNodes = applyNodeChanges(changes, safeNodes);
+        const nodes = mode === "nextjs"
+          ? changedNodes.map((node) =>
+              node.type === "whiteboard" && node.data.kind === "ring"
+                ? {
+                    ...node,
+                    position: { ...node.position, x: NEXTJS_SPACER_X },
+                  }
+                : node,
+            )
+          : changedNodes;
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, nodes });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: nextBoard,
+          },
+        }));
+      },
+
+      updateEdges: (mode, changes) => {
+        const board = get().boards[mode];
+        const edges = applyEdgeChanges(changes, board.edges);
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, edges });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: nextBoard,
+          },
+        }));
+      },
+
+      addNode: (mode, kind, position) => {
+        const board = get().boards[mode];
+        const id = globalThis.crypto.randomUUID();
+        const node = createWhiteboardNode(mode, kind, position, id);
+
+        const nextBoard = {
+          ...board,
+          nodes: [
+            ...board.nodes.map((existingNode) => ({
+              ...existingNode,
+              selected: false,
+            })),
+            { ...node, selected: true },
+          ],
+        };
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: syncedBoard,
+          },
+        }));
+
+        return id;
+      },
+
+      // SA-WB-GROUP-SPACER — adds a small handle on the root line.
+      addRing: (mode) => {
+        const board = get().boards[mode];
+        const root = board.nodes.find(
+          (node) => node.type === "whiteboard" && node.data.kind === "root",
+        );
+        const spacerCount = board.nodes.filter(
+          (node) => node.type === "whiteboard" && node.data.kind === "ring",
+        ).length;
+        const id = globalThis.crypto.randomUUID();
+        const ring: WhiteboardFlowNode = {
+          id,
+          type: "whiteboard",
+          position: mode === "nextjs"
+            ? {
+                x: NEXTJS_SPACER_X,
+                y: (root ? root.position.y + 132 : NEXTJS_MIN_NODE_Y) + 60 + spacerCount * 44,
+              }
+            : { x: 320 + spacerCount * 48, y: 220 },
+          style: { width: 44, height: 20 },
+          data: {
+            title: "Parked group",
+            subtitle: "Connect components to move them together",
+            description: "A small movable spacer for parking a group on the root line",
+            kind: "ring",
+            ...(mode === "nextjs" ? { ringGroupId: id } : {}),
+          },
+          selected: true,
+          draggable: true,
+          deletable: true,
+        };
+        const nextBoard = {
+          ...board,
+          nodes: [
+            ...board.nodes.map((node) => ({ ...node, selected: false })),
+            ring,
+          ],
+        };
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
+        }));
+      },
+
+      connectNodes: (
+        mode,
+        connection,
+        anchors,
+        wireType = DEFAULT_WHITEBOARD_WIRE_TYPE,
+      ) => {
+        const board = get().boards[mode];
+        const prepared = prepareWhiteboardConnection(
+          board,
+          connection,
+          anchors,
+          wireType,
+        );
+        if (!prepared) return;
+
+        const edges = addEdge(
+          createWhiteboardWireEdge(
+            prepared.connection,
+            prepared.anchors,
+            wireType,
+          ),
+          board.edges,
+        );
+        const nextBoard = syncWhiteboardGraph(mode, {
+          ...board,
+          nodes: prepared.nodes,
+          edges,
+        });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: nextBoard,
+          },
+        }));
+      },
+
+      // SA-WB-WIRE-RECONNECT — keeps the selected wire while its endpoint changes.
+      reconnectWire: (mode, oldEdge, connection) => {
+        const board = get().boards[mode];
+        const prepared = reconnectWhiteboardWire(
+          board,
+          oldEdge,
+          connection,
+        );
+        if (!prepared) return;
+        const nextBoard = syncWhiteboardGraph(mode, {
+          ...board,
+          nodes: prepared.nodes,
+          edges: prepared.edges,
+        });
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
+        }));
+      },
+
+      // SA-WB-RING-GROUP-MOVE — carries linked nodes and their descendants with the ring.
+      moveRingConnectedNodes: (mode, id, delta) => {
+        const board = get().boards[mode];
+        const connectedIds = new Set<string>();
+        board.edges.forEach((edge) => {
+          if (edge.source === id) connectedIds.add(edge.target);
+          if (edge.target === id) connectedIds.add(edge.source);
+        });
+
+        const movingIds = new Set<string>();
+        const pending = [...connectedIds];
+        while (pending.length) {
+          const parentId = pending.pop();
+          if (!parentId || movingIds.has(parentId)) continue;
+          const node = board.nodes.find((item) => item.id === parentId);
+          if (
+            !node
+            || node.type !== "whiteboard"
+            || node.data.kind === "root"
+            || node.data.kind === "ring"
+          ) continue;
+
+          movingIds.add(parentId);
+          board.nodes.forEach((child) => {
+            if (
+              child.type === "whiteboard"
+              && child.data.treeParentId === parentId
+              && !movingIds.has(child.id)
+            ) pending.push(child.id);
+          });
+        }
+
+        if (!movingIds.size) return;
+        const movement = mode === "nextjs" ? { x: 0, y: delta.y } : delta;
+        const nextNodes: WhiteboardFlowNode[] = board.nodes.map((node) => {
+          if (!movingIds.has(node.id) || node.selected) return node;
+          if (node.parentId && movingIds.has(node.parentId)) return node;
+
+          const position = {
+            x: node.position.x + movement.x,
+            y: node.position.y + movement.y,
+          };
+
+          if (node.type === "whiteboard") {
+            return {
+              ...node,
+              position,
+              data: { ...node.data, ringGroupId: id },
+            };
+          }
+
+          return { ...node, position };
+        });
+        const nextBoard = syncWhiteboardGraph(mode, { ...board, nodes: nextNodes });
+
+        set((state) => ({
+          boards: { ...state.boards, [mode]: nextBoard },
+        }));
+      },
+
+      updateNodeData: (mode, id, patch) => {
+        const board = get().boards[mode];
+        const nextBoard = {
+          ...board,
+          nodes: patchWhiteboardNodeData(board.nodes, id, patch),
+        };
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: syncedBoard,
+          },
+        }));
+      },
+
+      groupSelectedNodes: (mode, ids) => {
+        const result = createWhiteboardContainerForSelection(
+          get().boards[mode],
+          ids,
+        );
+        if (!result) return null;
+
+        const nextBoard = { ...get().boards[mode], nodes: result.nodes };
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: syncedBoard,
+          },
+        }));
+
+        return result.id;
+      },
+
+      removeNode: (mode, id) => {
+        const board = get().boards[mode];
+        const nextBoard = removeWhiteboardNode(board, id);
+        const syncedBoard = syncWhiteboardGraph(mode, nextBoard);
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: syncedBoard,
+          },
+        }));
+      },
+
+      replaceBoards: (boards) => {
+        set((state) => ({
+          boards: {
+            universal: boards.universal
+              ? {
+                  ...boards.universal,
+                  edges: boards.universal.edges.map((edge) => ({ ...edge, type: "rubberBand" })),
+                }
+              : state.boards.universal,
+            nextjs: syncWhiteboardGraph("nextjs", boards.nextjs ?? state.boards.nextjs),
+          },
+        }));
+      },
+
+      moveNextJsTreeChildren: (id, delta) => {
+        const board = get().boards.nextjs;
+        const draggedNode = board.nodes.find((node) => node.id === id);
+        if (draggedNode?.type === "whiteboard") {
+          const ancestorIds = new Set<string>();
+          let parentId = draggedNode.parentId;
+          while (parentId && !ancestorIds.has(parentId)) {
+            ancestorIds.add(parentId);
+            const parent = board.nodes.find((node) => node.id === parentId);
+            if (parent?.selected) return;
+            parentId = parent?.parentId;
+          }
+
+          parentId = draggedNode.data.treeParentId;
+          while (parentId && !ancestorIds.has(parentId)) {
+            ancestorIds.add(parentId);
+            const parent = board.nodes.find((node) => node.id === parentId);
+            if (parent?.selected) return;
+            parentId = parent?.type === "whiteboard"
+              ? parent.data.treeParentId
+              : undefined;
+          }
+        }
+
+        const descendants = new Set<string>();
+        const pending = [id];
+
+        while (pending.length) {
+          const parentId = pending.pop();
+          if (!parentId) continue;
+
+          board.nodes.forEach((node) => {
+            if (
+              node.type === "whiteboard"
+              && node.data.treeParentId === parentId
+              && !descendants.has(node.id)
+            ) {
+              if (!node.selected) descendants.add(node.id);
+              pending.push(node.id);
+            }
+          });
+        }
+
+        if (!descendants.size) return;
+
+        const nextBoard = syncWhiteboardGraph("nextjs", {
+          ...board,
+          nodes: board.nodes.map((node) => {
+            if (!descendants.has(node.id) || node.selected) return node;
+            if (node.parentId && descendants.has(node.parentId)) return node;
+            return {
+              ...node,
+              position: {
+                x: node.position.x + delta.x,
+                y: node.position.y + delta.y,
+              },
+            };
+          }),
+        });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            nextjs: nextBoard,
+          },
+        }));
+      },
+
+      finishNextJsNodeDrag: (id) => {
+        const board = get().boards.nextjs;
+        const dragged = board.nodes.find(
+          (node): node is Extract<WhiteboardFlowNode, { type: "whiteboard" }> =>
+            node.id === id && node.type === "whiteboard",
+        );
+        if (
+          !dragged
+          || dragged.data.kind === "root"
+          || dragged.data.kind === "ring"
+        ) return;
+
+        const nodesById = new Map(board.nodes.map((node) => [node.id, node]));
+        const draggedPosition = getWhiteboardAbsolutePosition(dragged, nodesById);
+        const draggedSize = getWhiteboardNodeSize(dragged);
+        const draggedCenterY = draggedPosition.y + draggedSize.height / 2;
+        const folderCandidates = board.nodes.filter((candidate) => {
+          if (
+            candidate.type !== "whiteboard"
+            || candidate.id === id
+            || candidate.data.kind !== "folder"
+          ) return false;
+
+          let ancestorId = candidate.data.treeParentId;
+          const visited = new Set<string>();
+          while (ancestorId && !visited.has(ancestorId)) {
+            if (ancestorId === id) return false;
+            visited.add(ancestorId);
+            const ancestor = nodesById.get(ancestorId);
+            ancestorId = ancestor?.type === "whiteboard"
+              ? ancestor.data.treeParentId
+              : undefined;
+          }
+
+          const folderPosition = getWhiteboardAbsolutePosition(candidate, nodesById);
+          const folderSize = getWhiteboardNodeSize(candidate);
+          const verticalHit = Math.abs(
+            draggedCenterY - (folderPosition.y + folderSize.height / 2),
+          ) <= folderSize.height / 2 + 30;
+          const horizontalHit = draggedPosition.x >= folderPosition.x - 24
+            && draggedPosition.x <= folderPosition.x + folderSize.width + 190;
+          return verticalHit && horizontalHit;
+        }).sort((a, b) => {
+          const aPosition = getWhiteboardAbsolutePosition(a, nodesById);
+          const bPosition = getWhiteboardAbsolutePosition(b, nodesById);
+          return Math.abs(draggedCenterY - aPosition.y)
+            - Math.abs(draggedCenterY - bPosition.y);
+        });
+
+        const parentFolder = folderCandidates[0];
+        const nextNodes = board.nodes.map((node) => {
+          if (node.id !== id || node.type !== "whiteboard") return node;
+
+          if (parentFolder?.type === "whiteboard") {
+            const depth = (parentFolder.data.depth
+              ?? snapToDepthColumn(getWhiteboardAbsolutePosition(parentFolder, nodesById).x).depth) + 1;
+
+            return {
+              ...node,
+              position: {
+                ...node.position,
+                x: node.parentId ? node.position.x : getDepthColumnX(depth),
+              },
+              data: {
+                ...node.data,
+                treeParentId: parentFolder.id,
+                depth,
+              },
+            };
+          }
+
+          const snap = snapToDepthColumn(draggedPosition.x);
+          return {
+            ...node,
+            position: {
+              ...node.position,
+              x: node.parentId
+                ? node.position.x
+                : Math.max(NEXTJS_MIN_NODE_X, snap.x),
+            },
+            data: {
+              ...node.data,
+              treeParentId: NEXTJS_ROOT_ID,
+              depth: snap.depth,
+            },
+          };
+        });
+
+        const nextBoard = syncWhiteboardGraph("nextjs", {
+          ...board,
+          nodes: nextNodes,
+        });
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            nextjs: nextBoard,
+          },
+        }));
+      },
+
+      resetBoard: (mode) => {
+        const freshBoard = createInitialBoards()[mode];
+        const nextBoard = syncWhiteboardGraph(mode, freshBoard);
+
+        set((state) => ({
+          boards: {
+            ...state.boards,
+            [mode]: nextBoard,
+          },
+        }));
+      },
+    }),
+    {
+      partialize: (state) => ({ boards: state.boards }),
+      limit: 100,
+    },
+  ),
+);
