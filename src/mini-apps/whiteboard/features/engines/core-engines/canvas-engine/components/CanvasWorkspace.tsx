@@ -263,6 +263,7 @@ export function CanvasWorkspace({
 
   const handleCanvasPointerLeave = () => {
     if (directWirePointer.hasActiveSession()) return;
+    directWirePointer.onPointerLeave();
     connectInteraction.onPointerLeave();
   };
 

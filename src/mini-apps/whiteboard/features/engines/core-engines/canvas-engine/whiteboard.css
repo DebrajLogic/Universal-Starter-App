@@ -751,14 +751,39 @@ html:not(.dark) [data-component-id="SA-WHITEBOARD-HOME-CANVAS-PREVIEW-BLANK"] > 
   transition: opacity 90ms ease;
 }
 
+/* SA-WB-WRITE-READY-BORDER-GLOW — lights the whole rim so the next wire start feels obvious. */
 .whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"] {
-  border-color: #a5f3fc !important;
+  border-color: #cffafe !important;
+  outline: 1px solid rgba(103, 232, 249, .78);
+  outline-offset: 0;
   box-shadow:
-    0 0 0 2px rgba(34, 211, 238, .38),
-    0 0 22px rgba(34, 211, 238, .48),
+    inset 0 0 0 1px rgba(207, 250, 254, .72),
+    0 0 0 2px rgba(34, 211, 238, .42),
+    0 0 18px rgba(34, 211, 238, .62),
+    0 0 34px rgba(34, 211, 238, .34),
     0 8px 26px rgba(0, 0, 0, .28) !important;
-  filter: brightness(1.14);
+  animation: wb-node-rim-ready 1.15s ease-in-out infinite alternate;
+  filter: brightness(1.16);
   cursor: crosshair !important;
+}
+
+@keyframes wb-node-rim-ready {
+  from {
+    box-shadow:
+      inset 0 0 0 1px rgba(207, 250, 254, .62),
+      0 0 0 2px rgba(34, 211, 238, .34),
+      0 0 14px rgba(34, 211, 238, .48),
+      0 0 26px rgba(34, 211, 238, .24),
+      0 8px 26px rgba(0, 0, 0, .28);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 1px rgba(236, 254, 255, .95),
+      0 0 0 2px rgba(34, 211, 238, .58),
+      0 0 24px rgba(34, 211, 238, .82),
+      0 0 42px rgba(34, 211, 238, .42),
+      0 8px 26px rgba(0, 0, 0, .28);
+  }
 }
 
 .whiteboard-flow .whiteboard-node-card[data-hover-zone="inside"] {
@@ -1075,5 +1100,13 @@ html:not(.dark) .whiteboard-engine-activity-sidebar {
   .whiteboard-panel-position--stacked > .whiteboard-tree-sidebar {
     width: min(46vw, 260px);
     max-height: 38vh;
+  }
+}
+
+
+/* SA-WB-WRITE-READY-REDUCED-MOTION — keep the border glow clear without pulsing for reduced-motion users. */
+@media (prefers-reduced-motion: reduce) {
+  .whiteboard-flow .whiteboard-node-card[data-hover-zone="edge"] {
+    animation: none !important;
   }
 }

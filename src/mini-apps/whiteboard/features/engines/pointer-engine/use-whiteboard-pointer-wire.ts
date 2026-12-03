@@ -7,7 +7,7 @@
 
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, RefObject } from "react";
 import type { Edge, Connection } from "@xyflow/react";
 import type { WhiteboardWireType } from "../../wire-system/wire.types";
@@ -22,6 +22,7 @@ import {
 import {
   findNearestNodeRim,
   paintConnectTarget,
+  paintRimHover,
 } from "../interaction-engine";
 import {
   beginWhiteboardPointerSession,
@@ -58,6 +59,11 @@ export function useWhiteboardPointerWire({
   onPreviewChange,
 }: WhiteboardPointerWireOptions) {
   const sessionRef = useRef<WhiteboardPointerSession | null>(null);
+
+  // SA-WB-RIM-HOVER-RESET — a different tool must not leave a stale write-ready glow behind.
+  useEffect(() => {
+    if (activeTool !== "select") paintRimHover(null);
+  }, [activeTool]);
 
   const getNodeElements = useCallback(() => (
     shellRef.current?.querySelectorAll<HTMLElement>(
@@ -104,6 +110,7 @@ export function useWhiteboardPointerWire({
 
     event.preventDefault();
     event.stopPropagation();
+    paintRimHover(null);
     sessionRef.current = beginWhiteboardPointerSession({
       pointerId: event.pointerId,
       sourceNodeId: hit.id,
@@ -136,7 +143,31 @@ export function useWhiteboardPointerWire({
     }
 
     const current = sessionRef.current;
-    if (!current || current.pointerId !== event.pointerId) return false;
+    if (!current) {
+      // SA-WB-RIM-READY-HOVER — light the full node border only when this rim can start a wire.
+      if (activeTool !== "select" || event.buttons !== 0) {
+        paintRimHover(null);
+        return false;
+      }
+
+      const hoverHit = findNearestNodeRim(
+        getNodeElements(),
+        event.clientX,
+        event.clientY,
+        POINTER_WIRE_HIT_SIZE,
+        zoom,
+      );
+      const hoverNode = hoverHit
+        ? nodes.find((node) => node.id === hoverHit.id)
+        : undefined;
+      paintRimHover(
+        hoverHit && getWhiteboardNodeCapabilities(hoverNode)?.canStartWire
+          ? hoverHit
+          : null,
+      );
+      return false;
+    }
+    if (current.pointerId !== event.pointerId) return false;
 
     const next = moveWhiteboardPointerSession(
       current,
@@ -194,6 +225,7 @@ export function useWhiteboardPointerWire({
     event.stopPropagation();
     onPreviewChange(null);
     paintConnectTarget(shellRef.current, null);
+    paintRimHover(null);
 
     const targetHit = findNearestNodeRim(
       getNodeElements(),
@@ -248,13 +280,21 @@ export function useWhiteboardPointerWire({
     );
     onPreviewChange(null);
     paintConnectTarget(shellRef.current, null);
+    paintRimHover(null);
   }, [onPreviewChange, shellRef]);
+
+  // SA-WB-RIM-HOVER-LEAVE — remove the ready signal when the pointer leaves the board.
+  const onPointerLeave = useCallback(() => {
+    if (sessionRef.current) return;
+    paintRimHover(null);
+  }, []);
 
   return {
     onPointerDown,
     onPointerMove,
     onPointerUp,
     onPointerCancel,
+    onPointerLeave,
     hasActiveSession: () => sessionRef.current !== null,
   };
 }

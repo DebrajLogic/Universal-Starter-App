@@ -11,7 +11,7 @@ export {
   getNearestSpineAnchor,
 } from "./hit-test/hit-test.engine";
 export type { WhiteboardEdgeSide, WhiteboardRimHit } from "./hit-test/hit-test.engine";
-export { paintConnectSource, paintConnectTarget } from "./visual-feedback/interaction-feedback.engine";
+export { paintConnectSource, paintConnectTarget, paintRimHover } from "./visual-feedback/interaction-feedback.engine";
 export { releaseWhiteboardGesture, tryLockWhiteboardGesture } from "./gesture-control/gesture-control.engine";
 export type {
   WhiteboardActiveTool,
