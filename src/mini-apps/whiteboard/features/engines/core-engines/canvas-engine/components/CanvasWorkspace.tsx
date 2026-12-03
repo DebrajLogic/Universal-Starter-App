@@ -22,7 +22,6 @@ import type {
   EdgeTypes,
 } from "@xyflow/react";
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -39,22 +38,15 @@ import {
 } from "../../../../wire-system/wire.config";
 import type { WhiteboardWireType } from "../../../../wire-system/wire.types";
 import {
-  beginWhiteboardConnection,
-  cancelWhiteboardConnection,
-  createWhiteboardInteractionState,
-  getFacingNodeAnchor,
-  paintConnectSource,
-  paintConnectTarget,
   releaseWhiteboardGesture,
   tryLockWhiteboardGesture,
 } from "../../../interaction-engine";
 import type {
   WhiteboardActiveTool,
   WhiteboardGestureMode,
-  WhiteboardInteractionState,
 } from "../../../interaction-engine";
+import { useWhiteboardConnectInteraction } from "../../../interaction-engine";
 import { useWhiteboardPointerWire } from "../../../pointer-engine";
-import { canCreateWhiteboardWire } from "../../../connection-engine";
 
 import type {
   WhiteboardFlowNode,
@@ -217,20 +209,28 @@ export function CanvasWorkspace({
   const canvasShellRef = useRef<HTMLDivElement | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
   const [freeWirePreview, setFreeWirePreview] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
-  const interactionRef = useRef<WhiteboardInteractionState>(
-    createWhiteboardInteractionState(),
-  );
-  const [connectMessage, setConnectMessage] = useState("");
   const gestureModeRef = useRef<WhiteboardGestureMode>("idle");
   const viewport = useViewport();
   const selectedWireStyle = getWhiteboardWireStyle(selectedWireType);
 
-  // SA-WB-POINTER-ENGINE — the canvas forwards pointer events; the engine owns the gesture.
+  // SA-WB-POINTER-ENGINE — the canvas forwards events; Pointer owns direct wire gestures.
   const directWirePointer = useWhiteboardPointerWire({
     shellRef: canvasShellRef,
     nodes,
     edges,
     activeTool,
+    zoom: viewport.zoom,
+    onConnect,
+    onPreviewChange: setFreeWirePreview,
+  });
+
+  // SA-WB-INTERACTION-ENGINE — Interaction owns the two-click Connect tool.
+  const connectInteraction = useWhiteboardConnectInteraction({
+    shellRef: canvasShellRef,
+    activeTool,
+    nodes,
+    edges,
+    selectedWireType,
     zoom: viewport.zoom,
     onConnect,
     onPreviewChange: setFreeWirePreview,
@@ -246,216 +246,23 @@ export function CanvasWorkspace({
     [nodes],
   );
 
-  // SA-WB-INTERACTION-CONTROLLER — one place decides what each pointer press means.
-  const clearConnection = useCallback(() => {
-    const next = cancelWhiteboardConnection();
-    interactionRef.current = next;
-    setFreeWirePreview(null);
-    paintConnectSource(canvasShellRef.current, null);
-    paintConnectTarget(canvasShellRef.current, null);
-  }, []);
-
-  const findNodeElement = (nodeId: string): HTMLElement | null => {
-    const elements = canvasShellRef.current?.querySelectorAll<HTMLElement>(
-      ".react-flow__node[data-id]",
-    );
-    return Array.from(elements ?? []).find(
-      (element) => element.dataset.id === nodeId,
-    ) ?? null;
-  };
-
-
-  useEffect(() => {
-    clearConnection();
-    setConnectMessage(activeTool === "connect"
-      ? "Click a source block, then a target. Press Esc to cancel."
-      : "");
-  }, [activeTool, clearConnection]);
-
-  // Escape gives users a clean way out of a half-finished connection.
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key !== "Escape"
-        || activeTool !== "connect"
-        || !interactionRef.current.sourceNodeId
-      ) return;
-      const target = event.target as HTMLElement | null;
-      const isTyping = target?.isContentEditable
-        || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
-      if (isTyping) return;
-      event.preventDefault();
-      clearConnection();
-      setConnectMessage("Connection cancelled.");
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTool, clearConnection]);
-
   const handleCanvasPointerDownCapture = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
     if (directWirePointer.onPointerDown(event)) return;
-    if (event.button !== 0 || activeTool !== "connect") return;
-    const target = event.target as HTMLElement;
-    if (target.closest("button, input, textarea, select, [contenteditable='true']")) {
-      return;
-    }
-
-    const targetElement = target.closest<HTMLElement>(".react-flow__node[data-id]");
-    if (!targetElement) {
-      if (interactionRef.current.sourceNodeId) {
-        clearConnection();
-        setConnectMessage("Connection cancelled. Choose a source block to start again.");
-      }
-      return;
-    }
-
-    const targetId = targetElement.dataset.id;
-    if (!targetId) return;
-
-    // Connect mode owns this press, so React Flow cannot also drag or select.
-    event.preventDefault();
-    event.stopPropagation();
-
-    const current = interactionRef.current;
-    if (current.phase === "idle" || !current.sourceNodeId) {
-      const sourceNode = nodes.find((node) => node.id === targetId);
-      if (!getWhiteboardNodeCapabilities(sourceNode)?.canStartWire) {
-        setConnectMessage("This block can receive a wire, but it cannot start one.");
-        return;
-      }
-      const next = beginWhiteboardConnection(current, targetId);
-      if (next.phase === "idle") {
-        clearConnection();
-        setConnectMessage("Connection cancelled.");
-        return;
-      }
-      interactionRef.current = next;
-      paintConnectSource(canvasShellRef.current, targetId);
-      setConnectMessage("Source selected. Now click the block you want to connect to.");
-      return;
-    }
-
-    const sourceId = current.sourceNodeId;
-    if (sourceId === targetId) {
-      clearConnection();
-      setConnectMessage("Connection cancelled.");
-      return;
-    }
-    if (!canCreateWhiteboardWire(sourceId, targetId, edges, nodes)) {
-      setConnectMessage("These blocks cannot be connected. Choose another target.");
-      return;
-    }
-
-    const sourceElement = findNodeElement(sourceId);
-    if (!sourceElement) {
-      clearConnection();
-      setConnectMessage("The source block is no longer on the board. Start again.");
-      return;
-    }
-
-    const sourceNode = nodes.find((node) => node.id === sourceId);
-    const targetNode = nodes.find((node) => node.id === targetId);
-    const sourceRect = sourceElement.getBoundingClientRect();
-    const targetRect = targetElement.getBoundingClientRect();
-    const isSpineTarget = Boolean(
-      targetElement.querySelector(".whiteboard-spine-hit-area"),
-    );
-    const useStructureDefaults = selectedWireType === "structure"
-      && sourceNode?.type === "whiteboard"
-      && targetNode?.type === "whiteboard"
-      && targetNode.data.kind !== "root"
-      && targetNode.data.kind !== "ring";
-
-    const sourceScreenAnchor = useStructureDefaults
-      ? {
-          side: "bottom" as const,
-          offset: 0,
-          clientX: sourceRect.left + sourceRect.width / 2,
-          clientY: sourceRect.bottom,
-        }
-      : getFacingNodeAnchor(sourceRect, targetRect, viewport.zoom);
-    const targetScreenAnchor = getFacingNodeAnchor(
-      targetRect,
-      sourceRect,
-      viewport.zoom,
-      isSpineTarget,
-    );
-    const sourceAnchor = {
-      side: sourceScreenAnchor.side,
-      offset: sourceScreenAnchor.offset,
-    };
-    const targetAnchor = {
-      side: targetScreenAnchor.side,
-      offset: targetScreenAnchor.offset,
-    };
-
-    onConnect(
-      {
-        source: sourceId,
-        sourceHandle: "free-" + sourceAnchor.side,
-        target: targetId,
-        targetHandle: isSpineTarget
-          ? "spine-target-" + targetAnchor.side
-          : "target-free-" + targetAnchor.side,
-      },
-      { source: sourceAnchor, target: targetAnchor },
-    );
-    clearConnection();
-    setConnectMessage("Connection added.");
+    connectInteraction.onPointerDown(event);
   };
 
   const handleCanvasPointerMoveCapture = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
     if (directWirePointer.onPointerMove(event)) return;
-    const shell = canvasShellRef.current;
-    const sourceId = interactionRef.current.sourceNodeId;
-    if (activeTool !== "connect" || !sourceId || !shell) {
-      paintConnectTarget(shell, null);
-      return;
-    }
-
-    const sourceElement = findNodeElement(sourceId);
-    if (!sourceElement) return;
-    const sourceRect = sourceElement.getBoundingClientRect();
-    const pointerRect = {
-      left: event.clientX,
-      right: event.clientX,
-      top: event.clientY,
-      bottom: event.clientY,
-      width: 0,
-      height: 0,
-    } as DOMRect;
-    const sourceNode = nodes.find((node) => node.id === sourceId);
-    const isStructureWire = selectedWireType === "structure"
-      && sourceNode?.type === "whiteboard";
-    const anchor = isStructureWire
-      ? {
-          clientX: sourceRect.left + sourceRect.width / 2,
-          clientY: sourceRect.bottom,
-        }
-      : getFacingNodeAnchor(sourceRect, pointerRect, viewport.zoom);
-    const shellRect = shell.getBoundingClientRect();
-    setFreeWirePreview({
-      x1: anchor.clientX - shellRect.left,
-      y1: anchor.clientY - shellRect.top,
-      x2: event.clientX - shellRect.left,
-      y2: event.clientY - shellRect.top,
-    });
-
-    const hoveredNode = (event.target as HTMLElement).closest<HTMLElement>(
-      ".react-flow__node[data-id]",
-    );
-    const hoveredId = hoveredNode?.dataset.id;
-    paintConnectTarget(shell, hoveredId && hoveredId !== sourceId ? hoveredId : null);
+    connectInteraction.onPointerMove(event);
   };
 
   const handleCanvasPointerLeave = () => {
     if (directWirePointer.hasActiveSession()) return;
-    setFreeWirePreview(null);
-    paintConnectTarget(canvasShellRef.current, null);
+    connectInteraction.onPointerLeave();
   };
 
   // Space temporarily turns an empty-canvas drag into a hand tool.
@@ -633,7 +440,7 @@ export function CanvasWorkspace({
               className="rounded-full border border-white/[0.08] bg-slate-950/80 px-3 py-1.5 text-center text-[9px] text-slate-300 shadow-lg backdrop-blur-sm"
             >
               {activeTool === "connect"
-                ? connectMessage || "Click a source block, then click its target. Press Esc to cancel."
+                ? connectInteraction.message || "Click a source block, then click its target. Press Esc to cancel."
                 : "Click to select · Drag a block to move · Drag empty space to select · Space + drag to pan"}
             </div>
           </Panel>
