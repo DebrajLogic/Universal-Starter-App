@@ -387,6 +387,7 @@ function WhiteboardViewContent({ mode }: WhiteboardViewProps) {
       <TreePreviewSidebar
         nodes={board.nodes}
         edges={board.edges}
+        mode={mode}
         isOpen={isTreeOpen}
         onToggle={() => setIsTreeOpen((current) => !current)}
       />
