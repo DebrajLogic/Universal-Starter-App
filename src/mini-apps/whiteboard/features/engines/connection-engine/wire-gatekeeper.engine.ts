@@ -5,6 +5,7 @@
 // ============================================================================
 import type { Edge } from "@xyflow/react";
 import type { WhiteboardFlowNode } from "../../node-system/node.types";
+import { getWhiteboardNodeCapabilities } from "../../node-system/node-behavior";
 
 export function canCreateWhiteboardWire(
   sourceId: string,
@@ -17,18 +18,10 @@ export function canCreateWhiteboardWire(
   const sourceNode = nodes.find((node) => node.id === sourceId);
   const targetNode = nodes.find((node) => node.id === targetId);
 
-  // The spine and spacer are receivers. A drag can never start a wire from either one.
-  if (
-    sourceNode?.type === "spine"
-    || (sourceNode?.type === "whiteboard" && sourceNode.data.kind === "ring")
-  ) return false;
-
-  // The spacer only accepts incoming wires. It never sends or fans them out.
-  if (
-    targetNode?.type === "whiteboard"
-    && targetNode.data.kind === "ring"
-    && sourceNode?.type !== "whiteboard"
-  ) return false;
+  // Each component owns its permissions; every engine reads the same contract.
+  const sourceCapabilities = getWhiteboardNodeCapabilities(sourceNode);
+  const targetCapabilities = getWhiteboardNodeCapabilities(targetNode);
+  if (!sourceCapabilities?.canStartWire || !targetCapabilities?.canReceiveWire) return false;
 
   // Starter layout links are visual scaffolding, not user-created connections.
   const userEdges = edges.filter((edge) =>

@@ -31,3 +31,14 @@ Keep hover effects out of Zustand. Only completed moves and connections should u
 - The spacer (ring) is also receive-only. It has target handles but no source handles.
 - Dragging the spacer moves it up or down the spine and carries its connected group.
 - Neither the spine nor the spacer can start a wire or fan out a connection.
+
+
+## Node component system
+
+- `node-system/components/base/WhiteboardBaseNode.tsx` — shared frame, title editing, edge ports, and drag surface.
+- `node-system/components/nodes/<kind>/` — one component folder for each block type. Each type reuses the base and can add its own UI.
+- `node-system/components/nodes/spine/VerticalSpineNode.tsx` — fixed vertical line with receiver-only ports.
+- `node-system/components/node-registry.tsx` — maps saved node kinds to their own components without changing saved board data.
+- `node-system/node-behavior.ts` — one capability contract for wire direction and movement rules. The canvas and wire gatekeeper read the same rules.
+
+The Ring folder owns its receiver-only and vertical-movement contract in `ring.behavior.ts`. The Spine folder owns its fixed, receiver-only contract in `spine.behavior.ts`. Normal blocks inherit the shared source/target ports and free movement. Edit the base to change shared node structure; edit one node folder to change that type.
