@@ -497,14 +497,7 @@ export function RichTextEditor({
       return;
     }
 
-    // The right-side gutter is the only activation zone; normal typing and text selection stay quiet.
-    const rect = target.getBoundingClientRect();
-    const rightHotspot = Math.max(36, Math.min(64, rect.width * 0.16));
-    if (event.clientX < rect.right - rightHotspot) {
-      clearBlockHover();
-      return;
-    }
-
+    // Highlight the block wherever the pointer lands; actions remain parked in the right gutter.
     if (hoveredBlockElementRef.current !== target) {
       hoveredBlockElementRef.current?.removeAttribute("data-gather-block-hovered");
       hoveredBlockElementRef.current = target;

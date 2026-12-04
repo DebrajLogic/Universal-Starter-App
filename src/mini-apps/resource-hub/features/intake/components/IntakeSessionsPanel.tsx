@@ -1,10 +1,7 @@
 // SA-GATHER-INTAKE-SESSIONS-PANEL
 // Keep session navigation separate so the writing canvas stays focused on the current draft.
-import { ArrowLeft, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../components/ui/button";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "../../../components/ui/dropdown-menu";
 import type { IntakeSessionRecord } from "../intake-session.types";
 
 function formatSessionDate(value: string) {
@@ -57,28 +54,17 @@ export function IntakeSessionsPanel({
                 <span className="block truncate text-sm font-medium">{session.title}</span>
                 <span className="mt-1 block text-xs opacity-70">{hasMounted ? formatSessionDate(session.updated_at) : "\u00a0"}</span>
               </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    aria-label={`Actions for ${session.title}`}
-                    title="Session actions"
-                    className="size-8 shrink-0"
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-40">
-                  <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
-                    onSelect={() => onDeleteSession(session.id)}
-                  >
-                    <Trash2 className="mr-2 size-4" /> Delete session
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                aria-label={`Delete ${session.title}`}
+                title="Delete session"
+                onClick={() => onDeleteSession(session.id)}
+                className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              >
+                <Trash2 className="size-4" />
+              </Button>
             </div>
           ))}
           {!sessions.length && <p className="px-2 py-5 text-sm text-muted-foreground">Your sessions will show up here.</p>}
