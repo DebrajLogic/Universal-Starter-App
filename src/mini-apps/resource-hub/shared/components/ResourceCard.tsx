@@ -28,7 +28,7 @@ function getResourceIcon(type: ResourceRecord["type"]) {
   if (type === "file") return File;
   if (type === "image") return Image;
   if (type === "audio") return FileAudio;
-  if (type === "idea") return Lightbulb;
+  if (type === "idea" || type === "tip") return Lightbulb;
   if (type === "code") return Code2;
   if (type === "quote") return Quote;
   if (type === "task") return CheckSquare;

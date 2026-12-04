@@ -31,6 +31,7 @@ import { FavoritesView } from "../../views/favorites/FavoritesView";
 import { TrashView } from "../../views/trash/TrashView";
 import { KnowledgePagesView } from "../../views/knowledge-pages/KnowledgePagesView";
 import { IdeasView } from "../../views/ideas/IdeasView";
+import { TipsView } from "../../views/tips/TipsView";
 import { LinksView } from "../../views/links/LinksView";
 import { FilesView } from "../../views/files/FilesView";
 import { ArchiveView } from "../../views/archive/ArchiveView";
@@ -45,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "inbox", label: "Inbox", icon: Inbox, description: "New captures waiting for you" },
   { id: "library", label: "Everything", icon: Library, description: "Every capture in one place" },
   { id: "ideas", label: "Ideas", icon: Lightbulb, description: "Loose thoughts and new directions" },
+  { id: "tips", label: "Tips", icon: Lightbulb, description: "Useful advice worth keeping close" },
   { id: "notes", label: "Notes", icon: FileText, description: "Brain dumps and written thoughts" },
   { id: "links", label: "Links", icon: Link2, description: "Articles, tools, and web pages" },
   { id: "files", label: "Files", icon: File, description: "Documents, images, and audio" },
@@ -233,9 +235,10 @@ export function ResourceHubClient({ userName, userEmail, userId, slug, initialRe
         ...(existing.collectionIds ?? []),
         ...(input.collectionIds ?? []),
       ])];
-      if (nextCollectionIds.length !== (existing.collectionIds ?? []).length) {
+      if (nextCollectionIds.length !== (existing.collectionIds ?? []).length || existing.type !== input.type) {
         captured = await updateResource(existing.id, {
           collectionIds: nextCollectionIds,
+          type: input.type,
         });
       }
       if (knowledgePageId) {
@@ -515,6 +518,7 @@ export function ResourceHubClient({ userName, userEmail, userId, slug, initialRe
 
   const view = activeView === "knowledge" ? <KnowledgePagesView {...viewProps} />
     : activeView === "ideas" ? <IdeasView {...viewProps} />
+    : activeView === "tips" ? <TipsView {...viewProps} />
     : activeView === "links" ? <LinksView {...viewProps} />
     : activeView === "files" ? <FilesView {...viewProps} />
     : activeView === "archive" ? <ArchiveView {...viewProps} />

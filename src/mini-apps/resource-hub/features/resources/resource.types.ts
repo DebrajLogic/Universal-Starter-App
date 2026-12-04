@@ -4,6 +4,7 @@ export type ResourceKind =
   | "link"
   | "note"
   | "idea"
+  | "tip"
   | "file"
   | "image"
   | "audio"
@@ -82,6 +83,7 @@ export type ResourceCreateInput = {
 };
 
 export type ResourceUpdateInput = Partial<{
+  type: ResourceKind;
   title: string;
   description: string;
   url: string;

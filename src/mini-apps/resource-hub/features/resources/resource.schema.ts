@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 const resourceKind = z.enum([
-  "link", "note", "idea", "file", "image", "audio", "code", "quote", "task",
+  "link", "note", "idea", "tip", "file", "image", "audio", "code", "quote", "task",
 ]);
 const resourceStatus = z.enum(["inbox", "active", "archive", "trash"]);
 const taskStatus = z.enum(["todo", "doing", "done"]);
@@ -18,7 +18,7 @@ const documentSchema = z.record(z.string(), z.unknown()).optional();
 export const ResourceCreateSchema = z.object({
   title: z.string().trim().min(1, "Add a title.").max(160),
   description: z.string().trim().max(1000).default(""),
-  type: z.enum(["link", "note", "idea", "code", "quote", "task"]),
+  type: z.enum(["link", "note", "idea", "tip", "code", "quote", "task"]),
   url: webUrlSchema.optional(),
   content: z.string().max(100000).optional(),
   document: documentSchema,
@@ -40,6 +40,7 @@ export const ResourceCreateSchema = z.object({
 });
 
 export const ResourceUpdateSchema = z.object({
+  type: resourceKind.optional(),
   title: z.string().trim().min(1).max(160).optional(),
   description: z.string().trim().max(1000).optional(),
   url: webUrlSchema.optional(),

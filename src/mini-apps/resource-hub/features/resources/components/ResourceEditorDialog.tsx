@@ -179,6 +179,7 @@ export function ResourceEditorDialog({
               <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-3">
                 <TabsTrigger value="note"><FileText className="mr-1.5 size-4" />Note</TabsTrigger>
                 <TabsTrigger value="idea"><Lightbulb className="mr-1.5 size-4" />Idea</TabsTrigger>
+                <TabsTrigger value="tip"><Lightbulb className="mr-1.5 size-4" />Tip</TabsTrigger>
                 <TabsTrigger value="link"><Link2 className="mr-1.5 size-4" />Link</TabsTrigger>
                 <TabsTrigger value="image"><Image className="mr-1.5 size-4" />Image</TabsTrigger>
                 <TabsTrigger value="audio"><Mic className="mr-1.5 size-4" />Audio</TabsTrigger>
@@ -223,6 +224,7 @@ export function ResourceEditorDialog({
                 value={document}
                 placeholder={
                   type === "idea" ? "Get the idea down. No need to organize it..." :
+                  type === "tip" ? "Capture a useful tip someone can act on..." :
                   type === "code" ? "Write code, then choose a language in the code block..." :
                   type === "quote" ? "Paste or write the quote..." :
                   type === "task" ? "What needs to get done?" :
