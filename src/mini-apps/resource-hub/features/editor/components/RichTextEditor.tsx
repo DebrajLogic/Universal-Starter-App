@@ -28,6 +28,9 @@ import { common, createLowlight } from "lowlight";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
+import {
+  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+} from "../../../components/ui/tooltip";
 
 const lowlight = createLowlight(common);
 
@@ -416,10 +419,10 @@ export function RichTextEditor({
     if (!shell) return;
     const shellRect = shell.getBoundingClientRect();
     const blockRect = element.getBoundingClientRect();
-    const width = 196;
-    // Keep the action strip in the editor's right gutter; absolute positioning never moves text.
-    const left = Math.max(8, shell.clientWidth - width - 8);
-    const top = Math.max(8, blockRect.top - shellRect.top - 38);
+    const width = 190;
+    // Anchor the slim action rod to the right edge without changing the document layout.
+    const left = Math.max(4, shell.clientWidth - width - 6);
+    const top = Math.max(6, blockRect.top - shellRect.top - 32);
     setHoveredBlock((current) => current?.id === id && Math.abs(current.top - top) < 2
       ? current : { id, top, left });
   }
@@ -653,26 +656,95 @@ export function RichTextEditor({
       )}
       <EditorContent editor={editor} />
       {hoveredBlock && (
-        <div data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY" role="toolbar" aria-label="Block actions" className="absolute z-30 flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 p-1 text-popover-foreground shadow-xl backdrop-blur" style={{ top: hoveredBlock.top, left: hoveredBlock.left }} onMouseDown={(event) => event.preventDefault()}>
-          <Button type="button" size="icon" variant="ghost" className="size-8" title="Favourite block" aria-label="Favourite block" onClick={() => captureHoveredBlock("note", true)}><Star className="size-4" /></Button>
-          <Button type="button" size="icon" variant="ghost" className="size-8" title="Copy block" aria-label="Copy block" onClick={copyHoveredBlock}><Copy className="size-4" /></Button>
-          <Button type="button" size="icon" variant="ghost" className="size-8 cursor-grab" title="Drag block" aria-label="Drag block" draggable onDragStart={startBlockDrag}><GripVertical className="size-4" /></Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="Save block" aria-label="Save block"><BookmarkPlus className="size-4" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44" onPointerLeave={clearBlockHover}><DropdownMenuLabel>Save this block as</DropdownMenuLabel><DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("tip")}>Tip</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("quote")}>Quote</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("task")}>Task</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => captureHoveredBlock("code")}>Code</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="More block actions" aria-label="More block actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40" onPointerLeave={clearBlockHover}><DropdownMenuItem onSelect={duplicateHoveredBlock}><CopyPlus className="mr-2 size-4" />Duplicate</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={deleteHoveredBlock}><Trash2 className="mr-2 size-4" />Delete block</DropdownMenuItem></DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <TooltipProvider delayDuration={350}>
+          <div
+            data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"
+            role="toolbar"
+            aria-label="Block actions"
+            className="absolute z-30 flex items-center gap-0 rounded-md border border-border/80 bg-popover/95 p-0.5 text-popover-foreground shadow-md backdrop-blur"
+            style={{ top: hoveredBlock.top, left: hoveredBlock.left }}
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Favourite block" onClick={() => captureHoveredBlock("note", true)}>
+                  <Star className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Favourite</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Copy block" onClick={copyHoveredBlock}>
+                  <Copy className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Copy block</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button type="button" size="icon" variant="ghost" className="size-7 cursor-grab rounded-sm" aria-label="Drag block" draggable onDragStart={startBlockDrag}>
+                  <GripVertical className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Drag block</TooltipContent>
+            </Tooltip>
+            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Save block">
+                      <BookmarkPlus className="size-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>Save block as…</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuLabel>Save this block as</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("tip")}>Tip</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("quote")}>Quote</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("task")}>Task</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => captureHoveredBlock("code")}>Code</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="size-7 rounded-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  aria-label="Delete block"
+                  onClick={deleteHoveredBlock}
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Delete block</TooltipContent>
+            </Tooltip>
+            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
+            <DropdownMenu>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="More block actions">
+                      <MoreHorizontal className="size-3.5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent>More actions</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem disabled>More actions will be added here</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </TooltipProvider>
       )}
     </div>
   );

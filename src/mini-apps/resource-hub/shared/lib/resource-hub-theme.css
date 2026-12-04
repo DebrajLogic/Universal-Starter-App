@@ -279,12 +279,14 @@
 }
 
 
-/* SA-GATHER-BLOCK-HOVER-RAIL
-   Give the active block a quiet boundary without changing its size or moving nearby text. */
+/* SA-GATHER-BLOCK-HOVER-HIGHLIGHT
+   Light the actual ProseMirror block, including direct children like paragraphs.
+   An outline sits outside the box, so nearby text never moves. */
+.resource-hub-theme .gather-editor-content > [data-gather-block-hovered="true"],
 .resource-hub-theme .gather-editor-content [data-gather-block-hovered="true"] {
-  background-color: color-mix(in srgb, var(--muted) 48%, transparent);
-  outline: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
-  outline-offset: 5px;
-  border-radius: 0.35rem;
+  background-color: color-mix(in srgb, var(--muted) 58%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--muted-foreground) 28%, transparent);
+  outline-offset: 3px;
+  border-radius: 0.3rem;
   transition: background-color 120ms ease, outline-color 120ms ease;
 }
