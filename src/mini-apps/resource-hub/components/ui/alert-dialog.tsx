@@ -13,7 +13,7 @@ export function AlertDialogOverlay({ className, ...props }: React.ComponentProps
   return <AlertDialogPrimitive.Overlay className={cn("fixed inset-0 z-50 bg-black/45", className)} {...props} />;
 }
 export function AlertDialogContent({ className, ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
-  return <AlertDialogPortal><AlertDialogOverlay /><AlertDialogPrimitive.Content className={cn("fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border bg-background p-6 text-foreground shadow-xl", className)} {...props} /></AlertDialogPortal>;
+  return <AlertDialogPortal><AlertDialogOverlay /><AlertDialogPrimitive.Content className={cn("resource-hub-theme fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border bg-background p-6 text-foreground shadow-xl", className)} {...props} /></AlertDialogPortal>;
 }
 export function AlertDialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("flex flex-col gap-1.5 text-left", className)} {...props} />;
