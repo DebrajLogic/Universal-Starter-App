@@ -161,6 +161,7 @@ export function IntakeStudioView({
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const editorShellRef = useRef<HTMLDivElement>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const saveTimerRef = useRef<number | null>(null);
   const editVersionRef = useRef(0);
   const documentRef = useRef(draftDocument);
 
@@ -185,6 +186,7 @@ export function IntakeStudioView({
       document: draftDocument as Record<string, unknown>,
     };
     const timeout = window.setTimeout(() => {
+      saveTimerRef.current = null;
       setSaveState("saving");
       saveQueueRef.current = saveQueueRef.current
         .catch(() => undefined)
@@ -199,7 +201,11 @@ export function IntakeStudioView({
           if (editVersionRef.current === version) setSaveState("error");
         });
     }, 750);
-    return () => window.clearTimeout(timeout);
+    saveTimerRef.current = timeout;
+    return () => {
+      window.clearTimeout(timeout);
+      if (saveTimerRef.current === timeout) saveTimerRef.current = null;
+    };
   }, [draftDocument, isDirty, onSaveSession, selectedSession?.id, title]);
 
   useEffect(() => {
@@ -306,11 +312,58 @@ export function IntakeStudioView({
     markChanged();
   }
 
+  async function flushCurrentSession() {
+    if (!selectedSession || !isDirty) return;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+
+    const version = editVersionRef.current;
+    const snapshot = {
+      title: title.trim() || "Untitled session",
+      document: draftDocument as Record<string, unknown>,
+    };
+    setSaveState("saving");
+    const save = saveQueueRef.current
+      .catch(() => undefined)
+      .then(() => onSaveSession(selectedSession.id, snapshot));
+    saveQueueRef.current = save.then(() => undefined, () => undefined);
+    await save;
+
+    if (editVersionRef.current === version) {
+      setIsDirty(false);
+      setSaveState("saved");
+    }
+  }
+
+  async function handleBack() {
+    try {
+      await flushCurrentSession();
+      onBack();
+    } catch {
+      setSaveState("error");
+    }
+  }
+
+  async function handleSelectSession(id: string) {
+    try {
+      await flushCurrentSession();
+      onSelectSession(id);
+      setMobilePanel(null);
+    } catch {
+      setSaveState("error");
+    }
+  }
+
   async function handleNewSession() {
     setIsCreatingSession(true);
     try {
+      await flushCurrentSession();
       await onCreateSession();
       setMobilePanel(null);
+    } catch {
+      setSaveState("error");
     } finally {
       setIsCreatingSession(false);
     }
@@ -407,7 +460,7 @@ export function IntakeStudioView({
               <button
                 key={session.id}
                 type="button"
-                onClick={() => { onSelectSession(session.id); setMobilePanel(null); }}
+                onClick={() => void handleSelectSession(session.id)}
                 className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
               >
                 <span className="block truncate text-sm font-medium">{session.title}</span>
@@ -419,7 +472,7 @@ export function IntakeStudioView({
         </div>
       </div>
       <div className="border-t border-border p-3">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={onBack}>
+        <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => void handleBack()}>
           <ArrowLeft className="size-4" /> Back to Gather
         </Button>
       </div>
@@ -490,7 +543,7 @@ export function IntakeStudioView({
   return (
     <div data-component-id="SA-GATHER-INTAKE-ENGINE" className="resource-hub-theme flex h-svh min-h-[560px] flex-col overflow-hidden" data-theme={theme}>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:px-5">
-        <Button size="icon" variant="ghost" aria-label="Back to Gather" onClick={onBack}><ArrowLeft className="size-4" /></Button>
+        <Button size="icon" variant="ghost" aria-label="Back to Gather" onClick={() => void handleBack()}><ArrowLeft className="size-4" /></Button>
         <div className="hidden min-w-0 items-center gap-2 sm:flex">
           <span className="text-sm font-semibold">Gather</span>
           <span className="text-muted-foreground">/</span>

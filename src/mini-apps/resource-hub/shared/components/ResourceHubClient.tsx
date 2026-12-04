@@ -165,7 +165,9 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     input: { title: string; document: Record<string, unknown> },
   ) => {
     const saved = await updateIntakeSession(id, input);
-    setIntakeSessions((current) => current.map((item) => item.id === id ? saved : item));
+    setIntakeSessions((current) => current
+      .map((item) => item.id === id ? saved : item)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
   }, []);
 
   const handleCaptureIntakeBlock = useCallback(async (input: {
