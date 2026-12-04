@@ -232,6 +232,7 @@ export function RichTextEditor({
   onChange,
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
+  const [imagePasteError, setImagePasteError] = useState("");
 
   const extensions = useMemo(() => [
     StarterKit.configure({ codeBlock: false }),
@@ -260,6 +261,47 @@ export function RichTextEditor({
         class: `gather-editor-content min-h-[220px] focus:outline-none ${appearance === "minimal" ? "gather-editor-minimal" : "px-4 py-4"}`,
         "aria-label": "Document editor",
       },
+    },
+    handlePaste: (view, event) => {
+      const imageFiles = Array.from(event.clipboardData?.items ?? [])
+        .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => Boolean(file));
+      if (!imageFiles.length) return false;
+
+      event.preventDefault();
+      setImagePasteError("");
+      void (async () => {
+        try {
+          for (const file of imageFiles) {
+            const formData = new FormData();
+            formData.append("file", file, file.name || "pasted-image.png");
+            formData.append("title", file.name || "Pasted image");
+            const response = await fetch("/api/resource-hub/upload", {
+              method: "POST",
+              body: formData,
+            });
+            const result = await response.json() as {
+              ok?: boolean;
+              resource?: { fileId?: string; fileName?: string };
+              error?: string;
+            };
+            if (!response.ok || !result.ok || !result.resource?.fileId) {
+              throw new Error(result.error || "The pasted image could not be saved.");
+            }
+            const image = view.state.schema.nodes.image.create({
+              src: "/api/resource-hub/files/" + result.resource.fileId,
+              alt: result.resource.fileName || file.name || "Pasted image",
+            });
+            view.dispatch(view.state.tr.replaceSelectionWith(image));
+          }
+        } catch (error) {
+          setImagePasteError(
+            error instanceof Error ? error.message : "The pasted image could not be saved.",
+          );
+        }
+      })();
+      return true;
     },
     onUpdate: ({ editor: activeEditor }) => {
       onChange({
@@ -417,6 +459,11 @@ export function RichTextEditor({
             </button>
           )) : <p className="px-2.5 py-3 text-sm text-muted-foreground">No matching blocks</p>}
         </div>
+      )}
+      {imagePasteError && (
+        <p className="border-b border-destructive/30 px-3 py-2 text-xs text-destructive" role="alert">
+          {imagePasteError}
+        </p>
       )}
       <EditorContent editor={editor} />
     </div>

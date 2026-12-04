@@ -11,7 +11,8 @@ Gather is a private space for links, notes, and uploaded files.
 - Notes, Favorites, and Trash views
 - Search across titles, descriptions, links, note text, and tags
 - Full-page intake engine with separate, auto-saved writing sessions
-- Capture paragraphs, list items, code, and selected text into collections or Knowledge Pages
+- Capture paragraphs, list items, code, pasted images, and selected text into collections or Knowledge Pages
+- Resize pasted images without leaving the writing space
 - Keep each original intake session unchanged when a block is captured
 - Dark-first Gather theme with a saved light/dark choice
 - Add and edit links, notes, and files
