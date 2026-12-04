@@ -28,12 +28,12 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
 
   if (!user || !auth.hasAccess(user.role, "user")) {
     return (
-      <main data-component-id="SA-RESOURCE-HUB-SIGN-IN-GATE" className="resource-hub-theme flex min-h-svh items-center justify-center px-4 py-12">
+      <main data-component-id="SA-GATHER-SIGN-IN-GATE" className="resource-hub-theme flex min-h-svh items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md border-0 shadow-lg">
           <CardHeader className="items-center text-center">
             <div className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">G</div>
-            <CardTitle className="mt-2 text-xl">Your resources are waiting.</CardTitle>
-            <CardDescription>Sign in to save and organize your links, files, and notes.</CardDescription>
+            <CardTitle className="mt-2 text-xl">Your ideas are waiting.</CardTitle>
+            <CardDescription>Sign in to capture thoughts, research, and files in one place.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <Button asChild><Link href="/login">Sign in</Link></Button>
@@ -52,6 +52,8 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
       slug={slug}
       initialResources={data.resources}
       initialCollections={data.collections}
+      initialKnowledgePages={data.knowledgePages}
+      initialKnowledgePageItems={data.knowledgePageItems}
     />
   );
 }
