@@ -18,6 +18,8 @@ export const storage: StorageContract = {
   delete: (scope, ownerId, fileId) => activeStorage.delete(scope, ownerId, fileId),
 };
 
+export { MAX_STORAGE_FILE_BYTES } from "./local-json-storage";
+
 export type {
   StorageContract,
   StoredFileContent,
