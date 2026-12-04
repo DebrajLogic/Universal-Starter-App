@@ -84,6 +84,7 @@ function normalizeMimeType(value: string): string {
     ? candidate
     : "application/octet-stream";
 }
+
 function getFilePath(scope: string, fileId: string): string {
   return path.join(
     DATA_DIRECTORY,

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Archive, Bookmark, Folder, Heart, Home, Inbox, Library, Plus, Search, StickyNote, Trash2 } from "lucide-react";
+import { Archive, Bookmark, Folder, Home, Inbox, Library, Plus, Search, StickyNote, Trash2 } from "lucide-react";
 import { createCollection, deleteCollection, setResourceCollection } from "../../features/collections/collections.actions";
 import { deleteResourcePermanently, setResourceStatus, toggleResourceFavorite } from "../../features/resources/resources.actions";
 import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus } from "../../shared/types/resource.types";
@@ -123,7 +123,7 @@ export function ResourceHubShell({ activeView, initialResources, initialCollecti
       </header>
       <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-6 lg:p-8">
         {notice && <div role="status" aria-live="polite" className="mb-5 rounded-xl border border-color_3 bg-color_2 px-4 py-3 text-sm text-color_5">{notice}</div>}
-        {activeView === "overview" && <OverviewView {...listProps} resources={resources} />}
+        {activeView === "overview" && <OverviewView {...listProps} resources={visible} />}
         {activeView === "inbox" && <InboxView {...listProps} />}
         {activeView === "library" && <LibraryView {...listProps} />}
         {activeView === "notes" && <NotesView {...listProps} />}
