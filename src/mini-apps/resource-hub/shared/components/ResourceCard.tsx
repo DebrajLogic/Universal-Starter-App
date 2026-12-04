@@ -2,7 +2,7 @@
 // Show the useful details first and keep archive, restore, and edit actions close.
 import { useState } from "react";
 import {
-  Archive, ArrowUpRight, CheckSquare, Code2, File, FileAudio, FileText,
+  Archive, ArrowUpRight, CheckSquare, Code2, File, FileAudio, FileText, Scissors,
   Folder, Heart, Image, Lightbulb, Link2, MoreHorizontal, Pencil, Quote,
   RotateCcw, Send, Star, Trash2,
 } from "lucide-react";
@@ -16,7 +16,7 @@ import type { ResourceHubViewProps } from "../types/view.types";
 
 type ResourceCardProps = Pick<
   ResourceHubViewProps,
-  "onEditResource" | "onToggleFavorite" | "onSetStatus" | "onDeleteResource" | "isPending"
+  "onEditResource" | "onSplitResource" | "onToggleFavorite" | "onSetStatus" | "onDeleteResource" | "isPending"
 > & {
   resource: ResourceRecord;
   collectionNames?: string[];
@@ -48,6 +48,7 @@ export function ResourceCard({
   mode = "normal",
   isPending,
   onEditResource,
+  onSplitResource,
   onToggleFavorite,
   onSetStatus,
   onDeleteResource,
@@ -81,6 +82,9 @@ export function ResourceCard({
               {mode === "normal" ? (
                 <>
                   <DropdownMenuItem onSelect={() => onEditResource(resource)}><Pencil /> Edit capture</DropdownMenuItem>
+                  {(resource.type === "note" || resource.type === "idea") && (resource.originalContent || resource.content) && (
+                    <DropdownMenuItem onSelect={() => onSplitResource(resource)}><Scissors /> Split brain dump</DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onSelect={() => onToggleFavorite(resource)}><Heart /> {resource.isFavorite ? "Remove favorite" : "Add favorite"}</DropdownMenuItem>
                   {resource.status === "archive" ? (
                     <DropdownMenuItem onSelect={() => onSetStatus(resource, "active")}><RotateCcw /> Restore from Archive</DropdownMenuItem>

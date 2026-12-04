@@ -8,7 +8,7 @@ import type { ResourceHubViewProps } from "../types/view.types";
 type ResourceGridProps = Pick<
   ResourceHubViewProps,
   "resources" | "collections" | "isPending" | "onEditResource" |
-  "onToggleFavorite" | "onSetStatus" | "onDeleteResource" | "onAddResource"
+  "onToggleFavorite" | "onSetStatus" | "onDeleteResource" | "onAddResource" | "onSplitResource"
 > & {
   mode?: "normal" | "trash";
   emptyTitle: string;
@@ -25,6 +25,7 @@ export function ResourceGrid({
   emptyDescription,
   showAdd = true,
   onEditResource,
+  onSplitResource,
   onToggleFavorite,
   onSetStatus,
   onDeleteResource,
@@ -63,6 +64,7 @@ export function ResourceGrid({
             mode={mode}
             isPending={isPending}
             onEditResource={onEditResource}
+            onSplitResource={onSplitResource}
             onToggleFavorite={onToggleFavorite}
             onSetStatus={onSetStatus}
             onDeleteResource={onDeleteResource}
