@@ -37,7 +37,7 @@ import { FilesView } from "../../views/files/FilesView";
 import { ArchiveView } from "../../views/archive/ArchiveView";
 import { TagsView } from "../../views/tags/TagsView";
 import { IntakeStudioView } from "../../views/intake/IntakeStudioView";
-import { createIntakeSession, updateIntakeSession } from "../../features/intake/intake-sessions.actions";
+import { createIntakeSession, deleteIntakeSession, updateIntakeSession } from "../../features/intake/intake-sessions.actions";
 import type { IntakeSessionRecord } from "../../features/intake/intake-session.types";
 
 type NavItem = { id: string; label: string; icon: LucideIcon; description: string };
@@ -178,6 +178,12 @@ export function ResourceHubClient({ userName, userEmail, userId, slug, initialRe
     if (!id) router.replace(`/resource_hub/intake/${saved.id}`);
     return saved;
   }, [router]);
+
+  const handleDeleteIntakeSession = useCallback(async (id: string) => {
+    await deleteIntakeSession(id);
+    setIntakeSessions((current) => current.filter((session) => session.id !== id));
+    if (slug[1] === id) router.replace("/resource_hub/intake");
+  }, [router, slug]);
 
   const handleCaptureIntakeBlock = useCallback(async (input: {
     title: string;
@@ -544,6 +550,7 @@ export function ResourceHubClient({ userName, userEmail, userId, slug, initialRe
         onBack={() => router.push("/resource_hub")}
         onCreateSession={handleOpenIntake}
         onSelectSession={(id) => router.push(`/resource_hub/intake/${id}`)}
+        onDeleteSession={handleDeleteIntakeSession}
         onSaveSession={handleSaveIntakeSession}
         onCapture={handleCaptureIntakeBlock}
         onImageUploaded={handleIntakeImageUploaded}

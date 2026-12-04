@@ -277,3 +277,14 @@
     opacity: 1;
   }
 }
+
+
+/* SA-GATHER-BLOCK-HOVER-RAIL
+   Give the active block a quiet boundary without changing its size or moving nearby text. */
+.resource-hub-theme .gather-editor-content [data-gather-block-hovered="true"] {
+  background-color: color-mix(in srgb, var(--muted) 48%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
+  outline-offset: 5px;
+  border-radius: 0.35rem;
+  transition: background-color 120ms ease, outline-color 120ms ease;
+}

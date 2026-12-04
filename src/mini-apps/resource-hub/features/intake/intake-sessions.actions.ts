@@ -40,6 +40,22 @@ export async function createIntakeSession(
   return saved;
 }
 
+export async function deleteIntakeSession(id: string): Promise<void> {
+  const user = await requireUser();
+  if (!id) throw new Error("Choose a writing session first.");
+
+  const current = await db.getById<IntakeSessionRecord>(
+    "resource_hub_intake_sessions",
+    id,
+  );
+  if (!current || current.userId !== user.id) {
+    throw new Error("This writing session is not available.");
+  }
+
+  await db.remove("resource_hub_intake_sessions", id);
+  revalidatePath("/resource_hub");
+}
+
 export async function updateIntakeSession(
   id: string,
   input: unknown,

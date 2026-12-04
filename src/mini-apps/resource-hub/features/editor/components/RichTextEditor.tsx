@@ -268,6 +268,7 @@ export function RichTextEditor({
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
   const [imagePasteError, setImagePasteError] = useState("");
   const [hoveredBlock, setHoveredBlock] = useState<{ id: string; top: number; left: number } | null>(null);
+  const hoveredBlockElementRef = useRef<HTMLElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const editorShellRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
@@ -349,7 +350,7 @@ export function RichTextEditor({
       return true;
     },
     onUpdate: ({ editor: activeEditor }) => {
-      // Keep ProseMirror responsive; send one document snapshot after a short typing pause.
+      // Keep the live editor local; React only receives a snapshot after typing settles.
       if (pendingChangeTimerRef.current !== null) window.clearTimeout(pendingChangeTimerRef.current);
       pendingChangeFlushRef.current = () => {
         const document = activeEditor.getJSON();
@@ -357,12 +358,10 @@ export function RichTextEditor({
         onChangeRef.current({ document, text: activeEditor.getText() });
         pendingChangeTimerRef.current = null;
       };
-      pendingChangeTimerRef.current = window.setTimeout(() => pendingChangeFlushRef.current?.(), 240);
-      detectSlashCommand(activeEditor);
+      pendingChangeTimerRef.current = window.setTimeout(() => pendingChangeFlushRef.current?.(), 700);
     },
     onSelectionUpdate: ({ editor: activeEditor }) => {
       detectSlashCommand(activeEditor);
-      updateBlockToolbar(activeEditor);
     },
   });
 
@@ -406,16 +405,10 @@ export function RichTextEditor({
     return <div className="min-h-[220px] animate-pulse rounded-xl bg-muted" />;
   }
 
-  function updateBlockToolbar(activeEditor: NonNullable<typeof editor>) {
-    const { $from } = activeEditor.state.selection;
-    let blockId: string | null = null;
-    for (let depth = $from.depth; depth > 0; depth -= 1) {
-      const candidate = $from.node(depth).attrs.gatherBlockId;
-      if (typeof candidate === "string" && candidate) { blockId = candidate; break; }
-    }
-    if (!blockId) return;
-    const element = activeEditor.view.dom.querySelector<HTMLElement>(`[data-gather-block-id="${blockId}"]`);
-    if (element) showBlockToolbar(blockId, element);
+  function clearBlockHover() {
+    hoveredBlockElementRef.current?.removeAttribute("data-gather-block-hovered");
+    hoveredBlockElementRef.current = null;
+    setHoveredBlock(null);
   }
 
   function showBlockToolbar(id: string, element: HTMLElement) {
@@ -424,10 +417,10 @@ export function RichTextEditor({
     const shellRect = shell.getBoundingClientRect();
     const blockRect = element.getBoundingClientRect();
     const width = 196;
-    const left = Math.max(8, Math.min(blockRect.right - shellRect.left - width, shell.clientWidth - width - 8));
-    const above = blockRect.top - shellRect.top - 38;
-    const top = above >= 0 ? above : blockRect.bottom - shellRect.top + 4;
-    setHoveredBlock((current) => current?.id === id && Math.abs(current.top - top) < 2 && Math.abs(current.left - left) < 2
+    // Keep the action strip in the editor's right gutter; absolute positioning never moves text.
+    const left = Math.max(8, shell.clientWidth - width - 8);
+    const top = Math.max(8, blockRect.top - shellRect.top - 38);
+    setHoveredBlock((current) => current?.id === id && Math.abs(current.top - top) < 2
       ? current : { id, top, left });
   }
 
@@ -489,7 +482,7 @@ export function RichTextEditor({
     const found = findBlock(hoveredBlock.id);
     if (!found) return;
     editor.chain().focus().deleteRange({ from: found.position, to: found.position + found.node.nodeSize }).run();
-    setHoveredBlock(null);
+    clearBlockHover();
   }
 
   function captureHoveredBlock(type: GatherCaptureKind, favorite = false) {
@@ -499,8 +492,31 @@ export function RichTextEditor({
   }
 
   function handleEditorPointer(event: ReactMouseEvent<HTMLDivElement>) {
-    const target = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-gather-block-id]") : null;
-    if (target?.dataset.gatherBlockId) showBlockToolbar(target.dataset.gatherBlockId, target);
+    const eventTarget = event.target instanceof HTMLElement ? event.target : null;
+    if (!eventTarget) return;
+    // Keep the toolbar alive while the pointer moves from the block into its floating actions.
+    if (eventTarget.closest('[data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"]')) return;
+
+    const target = eventTarget.closest<HTMLElement>("[data-gather-block-id]");
+    if (!target?.dataset.gatherBlockId) {
+      clearBlockHover();
+      return;
+    }
+
+    // The right-side gutter is the only activation zone; normal typing and text selection stay quiet.
+    const rect = target.getBoundingClientRect();
+    const rightHotspot = Math.max(36, Math.min(64, rect.width * 0.16));
+    if (event.clientX < rect.right - rightHotspot) {
+      clearBlockHover();
+      return;
+    }
+
+    if (hoveredBlockElementRef.current !== target) {
+      hoveredBlockElementRef.current?.removeAttribute("data-gather-block-hovered");
+      hoveredBlockElementRef.current = target;
+      target.setAttribute("data-gather-block-hovered", "true");
+    }
+    showBlockToolbar(target.dataset.gatherBlockId, target);
   }
 
   function addLink() {
@@ -577,7 +593,7 @@ export function RichTextEditor({
   ];
 
   return (
-    <div ref={editorShellRef} data-component-id="SA-GATHER-RICH-TEXT-EDITOR" onMouseMove={handleEditorPointer} onClick={handleEditorPointer} onMouseLeave={(event) => { const next = event.relatedTarget; if (next instanceof HTMLElement && next.closest('[data-slot="dropdown-content"]')) return; setHoveredBlock(null); }} className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
+    <div ref={editorShellRef} data-component-id="SA-GATHER-RICH-TEXT-EDITOR" onMouseMove={handleEditorPointer} onClick={handleEditorPointer} onMouseLeave={(event) => { const next = event.relatedTarget; if (next instanceof HTMLElement && next.closest('[data-slot="dropdown-content"]')) return; clearBlockHover(); }} className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
       <div className={appearance === "minimal" ? "sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-border bg-background/90 p-2 backdrop-blur" : "flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2"}>
         {tools.map(({ label, icon: Icon, active, run }) => (
           <Button

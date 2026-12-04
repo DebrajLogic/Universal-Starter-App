@@ -54,6 +54,7 @@ type IntakeStudioViewProps = {
   onBack: () => void;
   onCreateSession: () => void | Promise<void>;
   onSelectSession: (id: string) => void;
+  onDeleteSession: (id: string) => Promise<void>;
   onSaveSession: (id: string | null, input: IntakeSaveInput) => Promise<IntakeSessionRecord>;
   onCapture: (input: IntakeCaptureInput) => Promise<void>;
   onImageUploaded: (resource: unknown) => void;
@@ -80,6 +81,7 @@ export function IntakeStudioView({
   onBack,
   onCreateSession,
   onSelectSession,
+  onDeleteSession,
   onSaveSession,
   onCapture,
   onImageUploaded,
@@ -99,7 +101,7 @@ export function IntakeStudioView({
     (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
   );
   const [isDirty, setIsDirty] = useState(false);
-  const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const [saveState, setSaveState] = useState<"saved" | "unsaved" | "saving" | "error">("saved");
   const [search, setSearch] = useState("");
   const [panelTab, setPanelTab] = useState<"articles" | "collections">("articles");
   const [mobilePanel, setMobilePanel] = useState<"left" | "right" | null>(null);
@@ -166,7 +168,7 @@ export function IntakeStudioView({
     if (!isDraftHydrated || selectedSession) return;
     const timeout = window.setTimeout(() => {
       storeIntakeDraft(draftStorageKey, { title, document: draftDocument });
-    }, 250);
+    }, 1800);
     return () => window.clearTimeout(timeout);
   }, [draftDocument, draftStorageKey, isDraftHydrated, selectedSession, title]);
 
@@ -203,7 +205,7 @@ export function IntakeStudioView({
           if (editVersionRef.current === version) setSaveState("error");
           return null;
         });
-    }, 750);
+    }, 5000);
     saveTimerRef.current = timeout;
     return () => {
       window.clearTimeout(timeout);
@@ -225,6 +227,7 @@ export function IntakeStudioView({
   function markChanged() {
     editVersionRef.current += 1;
     setIsDirty(true);
+    setSaveState("unsaved");
   }
 
   function handleDocumentChange(next: { document: JSONContent; text: string }) {
@@ -286,6 +289,17 @@ export function IntakeStudioView({
       await flushCurrentSession();
       onSelectSession(id);
       setMobilePanel(null);
+    } catch {
+      setSaveState("error");
+    }
+  }
+
+  async function handleDeleteSession(id: string) {
+    const session = sessions.find((item) => item.id === id);
+    const name = session?.title || "this session";
+    if (!window.confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    try {
+      await onDeleteSession(id);
     } catch {
       setSaveState("error");
     }
@@ -413,6 +427,7 @@ export function IntakeStudioView({
       isCreatingSession={isCreatingSession}
       onNewSession={() => void handleNewSession()}
       onSelectSession={(id) => void handleSelectSession(id)}
+      onDeleteSession={(id) => void handleDeleteSession(id)}
       onBack={() => void handleBack()}
     />
   );
@@ -466,7 +481,7 @@ export function IntakeStudioView({
         </Button>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
           {saveState === "saved" ? <Check className="size-3.5 text-emerald-500" /> : null}
-          {saveState === "saving" ? "Saving..." : saveState === "error" ? "Save failed" : "Saved"}
+          {saveState === "saving" ? "Saving..." : saveState === "unsaved" ? "Unsaved changes" : saveState === "error" ? "Save failed" : "Saved"}
         </span>
         <Button size="icon" variant="ghost" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={onThemeToggle}>
           {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
