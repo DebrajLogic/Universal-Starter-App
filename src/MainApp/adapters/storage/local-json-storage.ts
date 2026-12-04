@@ -80,11 +80,10 @@ function normalizeFileName(fileName: string): string {
 
 function normalizeMimeType(value: string): string {
   const candidate = value.trim().slice(0, 160).toLowerCase();
-  return /^[a-z0-9][a-z0-9!#function getFilePath(scope: string, fileId: string): string {^_.+-]*\/[a-z0-9][a-z0-9!#function getFilePath(scope: string, fileId: string): string {^_.+-]*$/.test(candidate)
+  return new RegExp('^[a-z0-9][a-z0-9.+_-]*/[a-z0-9][a-z0-9.+_-]*$').test(candidate)
     ? candidate
     : "application/octet-stream";
 }
-
 function getFilePath(scope: string, fileId: string): string {
   return path.join(
     DATA_DIRECTORY,
@@ -179,10 +178,16 @@ async function writeRecord(
 }
 
 function toMetadata(record: StoredFileRecord): StoredFileMetadata {
-  const { data: _data, encoding: _encoding, ...metadata } = record;
-  return metadata;
+  return {
+    id: record.id,
+    scope: record.scope,
+    ownerId: record.ownerId,
+    fileName: record.fileName,
+    mimeType: record.mimeType,
+    sizeBytes: record.sizeBytes,
+    createdAt: record.createdAt,
+  };
 }
-
 // ============================================================================
 // STORAGE SERVICE
 // Mini-apps save original bytes here and receive a safe file ID to keep in
