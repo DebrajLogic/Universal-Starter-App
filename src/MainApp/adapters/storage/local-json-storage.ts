@@ -78,6 +78,13 @@ function normalizeFileName(fileName: string): string {
   return cleanName;
 }
 
+function normalizeMimeType(value: string): string {
+  const candidate = value.trim().slice(0, 160).toLowerCase();
+  return /^[a-z0-9][a-z0-9!#function getFilePath(scope: string, fileId: string): string {^_.+-]*\/[a-z0-9][a-z0-9!#function getFilePath(scope: string, fileId: string): string {^_.+-]*$/.test(candidate)
+    ? candidate
+    : "application/octet-stream";
+}
+
 function getFilePath(scope: string, fileId: string): string {
   return path.join(
     DATA_DIRECTORY,
@@ -203,7 +210,7 @@ export const localJsonStorage: StorageContract = {
       scope,
       ownerId,
       fileName,
-      mimeType: input.mimeType.trim().slice(0, 160) || "application/octet-stream",
+      mimeType: normalizeMimeType(input.mimeType),
       sizeBytes: input.bytes.byteLength,
       createdAt: new Date().toISOString(),
       encoding: "base64",
@@ -227,6 +234,7 @@ export const localJsonStorage: StorageContract = {
       const record = await readRecord(filePath);
       if (!record) return null;
 
+      if (record.id !== fileId) throw new Error("The stored file ID does not match its location.");
       if (record.scope !== safeScope || record.ownerId !== safeOwnerId) {
         throw new Error("You do not have access to this file.");
       }
