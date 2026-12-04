@@ -209,8 +209,9 @@ export function IntakeStudioView({
     let blockObserver: MutationObserver | null = null;
     const blockSelector = [
       ":scope > p", ":scope > h1", ":scope > h2", ":scope > h3",
-      ":scope > blockquote", ":scope > pre", ":scope > ul > li",
-      ":scope > ol > li", ":scope > table", ":scope > img",
+      ":scope > blockquote", ":scope > .gather-code-block",
+      ":scope > ul > li", ":scope > ol > li", ":scope > table",
+      ":scope > .gather-image-node-view",
     ].join(", ");
 
     function markBlocks() {

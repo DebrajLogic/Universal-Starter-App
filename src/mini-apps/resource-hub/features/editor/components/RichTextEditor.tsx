@@ -102,7 +102,10 @@ function GatherResizableImageNodeView({ node, updateAttributes }: NodeViewProps)
   }
 
   return (
-    <NodeViewWrapper className="gather-image-node-view">
+    <NodeViewWrapper
+      className="gather-image-node-view"
+      data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
+    >
       <img
         ref={imageRef}
         src={String(node.attrs.src ?? "")}
@@ -175,7 +178,10 @@ function GatherCodeBlockNodeView({ node, updateAttributes }: NodeViewProps) {
     : "plaintext";
 
   return (
-    <NodeViewWrapper className="gather-code-block my-4">
+    <NodeViewWrapper
+      className="gather-code-block my-4"
+      data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
+    >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
         <Select value={language} onValueChange={(value) => updateAttributes({ language: value })}>
           <SelectTrigger aria-label="Code language" className="h-8 w-36 border-white/15 bg-white/5 text-xs text-white">
