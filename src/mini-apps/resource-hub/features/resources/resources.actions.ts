@@ -149,7 +149,7 @@ export async function deleteResourcePermanently(id: string): Promise<void> {
     throw new Error("Move this item to Trash before deleting it forever.");
   }
 
-  await db.remove(RESOURCE_COLLECTION, id);
   if (resource.fileId) await storage.delete(STORAGE_SCOPE, user.id, resource.fileId);
+  await db.remove(RESOURCE_COLLECTION, id);
   refreshResourceHub();
 }

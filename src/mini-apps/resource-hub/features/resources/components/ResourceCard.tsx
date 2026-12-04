@@ -11,6 +11,21 @@ type Props = {
   onAssignCollection: (resourceId: string, collectionId: string, include: boolean) => void;
 };
 
+function getFileTypeLabel(resource: ResourceRecord): string {
+  const mime = resource.mimeType || "";
+  const extension = resource.fileName?.split(".").pop()?.toLowerCase() || "";
+  if (mime === "application/pdf" || extension === "pdf") return "PDF";
+  if (mime.startsWith("image/") || ["jpg", "jpeg", "png", "gif", "webp", "avif"].includes(extension)) return "Image";
+  if (mime.startsWith("video/") || ["mp4", "mov", "webm", "mkv"].includes(extension)) return "Video";
+  if (mime.startsWith("audio/") || ["mp3", "wav", "m4a", "ogg"].includes(extension)) return "Audio";
+  if (["xls", "xlsx", "csv", "ods"].includes(extension)) return "Spreadsheet";
+  if (["ppt", "pptx", "odp"].includes(extension)) return "Presentation";
+  if (["doc", "docx", "odt", "rtf"].includes(extension)) return "Document";
+  if (["zip", "7z", "rar", "tar", "gz"].includes(extension)) return "Archive";
+  if (["txt", "md", "log"].includes(extension)) return "Text";
+  if (["js", "jsx", "ts", "tsx", "py", "html", "css", "json"].includes(extension)) return "Code";
+  return "File";
+}
 function formatSize(size?: number) {
   if (!size) return "0 B";
   if (size < 1024) return size + " B";
@@ -37,7 +52,7 @@ export function ResourceCard({ resource, collections, onEdit, onFavorite, onStat
         <h3 className="break-words font-semibold text-color_4">{resource.title}</h3>
         <p className="mt-1 line-clamp-2 min-h-10 text-sm leading-5 text-color_5">{resource.description || resource.fileName || (resource.kind === "link" ? resource.sourceUrl : "Personal note")}</p>
         {resource.kind === "note" && resource.body && <p className="mt-3 line-clamp-3 whitespace-pre-wrap rounded-lg bg-color_1/70 p-3 text-xs leading-5 text-color_5">{resource.body}</p>}
-        {resource.kind === "file" && <p className="mt-3 truncate text-xs text-color_5">{resource.fileName} · {formatSize(resource.sizeBytes)}</p>}
+        {resource.kind === "file" && <p className="mt-3 truncate text-xs text-color_5">{getFileTypeLabel(resource)} · {resource.fileName} · {formatSize(resource.sizeBytes)}</p>}
         {resource.kind === "link" && resource.sourceUrl && <a href={resource.sourceUrl} target="_blank" rel="noreferrer" className="mt-3 block truncate text-xs text-color_6 hover:underline">{resource.sourceUrl}</a>}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {resource.category && <span className="rounded-full bg-color_6/10 px-2.5 py-1 text-[10px] font-semibold text-color_6">{resource.category}</span>}
