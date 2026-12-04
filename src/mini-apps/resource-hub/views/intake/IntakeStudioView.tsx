@@ -134,11 +134,17 @@ function createSelectionBlock(text: string): DraggedBlock {
   };
 }
 
+// Keep the session date identical on the server and browser.
 function formatSessionDate(value: string) {
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const months = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  ];
+
+  return `${months[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
 export function IntakeStudioView({
