@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DragEvent as ReactDragEvent } from "react";
 import {
-  ArrowLeft, BookOpen, Check, Folder,
+  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Folder,
   Menu, Moon, Plus, Search, Star, Sun, X,
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
@@ -167,6 +167,8 @@ export function IntakeStudioView({
   const [search, setSearch] = useState("");
   const [panelTab, setPanelTab] = useState<"articles" | "collections">("articles");
   const [mobilePanel, setMobilePanel] = useState<"left" | "right" | null>(null);
+  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
+  const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
   const [selectedText, setSelectedText] = useState("");
   const [captureMessage, setCaptureMessage] = useState("");
   const [isCreatingSession, setIsCreatingSession] = useState(false);
@@ -552,6 +554,14 @@ export function IntakeStudioView({
     </aside>
   );
 
+  const workspaceGridClass = isLeftPanelOpen && isRightPanelOpen
+    ? "lg:grid-cols-[250px_minmax(0,1fr)_300px]"
+    : isLeftPanelOpen
+      ? "lg:grid-cols-[250px_minmax(0,1fr)]"
+      : isRightPanelOpen
+        ? "lg:grid-cols-[minmax(0,1fr)_300px]"
+        : "lg:grid-cols-1";
+
   return (
     <div data-component-id="SA-GATHER-INTAKE-ENGINE" className="resource-hub-theme flex h-svh min-h-[560px] flex-col overflow-hidden" data-theme={theme}>
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:px-5">
@@ -571,6 +581,12 @@ export function IntakeStudioView({
           />
         </div>
         {captureMessage && <span className="hidden text-xs text-primary sm:inline" role="status">{captureMessage}</span>}
+        <Button size="icon" variant="ghost" className="hidden lg:inline-flex" aria-label={isLeftPanelOpen ? "Hide sessions panel" : "Show sessions panel"} onClick={() => setIsLeftPanelOpen((open) => !open)}>
+          {isLeftPanelOpen ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+        </Button>
+        <Button size="icon" variant="ghost" className="hidden lg:inline-flex" aria-label={isRightPanelOpen ? "Hide destinations panel" : "Show destinations panel"} onClick={() => setIsRightPanelOpen((open) => !open)}>
+          {isRightPanelOpen ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+        </Button>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
           {saveState === "saved" ? <Check className="size-3.5 text-emerald-500" /> : null}
           {saveState === "saving" ? "Saving..." : saveState === "error" ? "Save failed" : "Saved"}
@@ -582,8 +598,8 @@ export function IntakeStudioView({
         <Button size="icon" variant="ghost" className="lg:hidden" aria-label="Open destinations" onClick={() => setMobilePanel("right")}><Folder className="size-4" /></Button>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[250px_minmax(0,1fr)_300px]">
-        <div className="hidden min-h-0 lg:block">{leftPanel}</div>
+      <div className={`grid min-h-0 flex-1 grid-cols-1 ${workspaceGridClass}`}>
+        {isLeftPanelOpen && <div className="hidden min-h-0 lg:block">{leftPanel}</div>}
         <main data-component-id="SA-GATHER-INTAKE-WRITING-CANVAS" className="min-h-0 min-w-0 overflow-y-auto bg-background">
           <div className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-10 sm:py-12 lg:px-14">
             <div className="mb-7 flex items-center justify-between gap-3">
@@ -617,7 +633,7 @@ export function IntakeStudioView({
             <p className="mt-8 text-center text-xs text-muted-foreground">Your thoughts stay here until you decide where they belong.</p>
           </div>
         </main>
-        <div className="hidden min-h-0 lg:block">{rightPanel}</div>
+        {isRightPanelOpen && <div className="hidden min-h-0 lg:block">{rightPanel}</div>}
       </div>
 
       {mobilePanel && (
