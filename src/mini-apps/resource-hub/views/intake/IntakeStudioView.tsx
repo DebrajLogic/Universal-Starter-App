@@ -144,9 +144,9 @@ export function IntakeStudioView({
   onSaveSession,
   onCapture,
 }: IntakeStudioViewProps) {
-  const selectedSession = sessions.find((session) => session.id === sessionId)
-    ?? sessions[0]
-    ?? null;
+  const selectedSession = sessionId
+    ? sessions.find((session) => session.id === sessionId) ?? null
+    : sessions[0] ?? null;
   const [title, setTitle] = useState(selectedSession?.title ?? "Untitled session");
   const [draftDocument, setDraftDocument] = useState<JSONContent>(
     (selectedSession?.document as JSONContent | undefined) ?? EMPTY_DOCUMENT,
