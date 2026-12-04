@@ -1,4 +1,6 @@
 import "server-only";
+export { storage } from "./adapters/storage";
+export type { StorageContract, StoredFileContent, StoredFileMetadata, StoreFileInput } from "./adapters/storage";
 import { providerSettings } from "./data/provider-settings";
 import { localJsonDb } from "./data/local-db";
 import { localJsonAuth } from "./data/local-auth";

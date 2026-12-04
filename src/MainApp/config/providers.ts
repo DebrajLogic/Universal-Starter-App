@@ -1,15 +1,17 @@
 // ============================================================================
 // MAINAPP PROVIDER SWITCHBOARD
-// Location: src/MainApp/config/providers.ts
-// Change the active server database provider in one place.
+// Choose the active shared providers in one place.
 // ============================================================================
 
 export type MainAppDatabaseProvider = "local-json" | "appwrite" | "mongodb";
+export type MainAppStorageProvider = "local-json";
 
 export const MAINAPP_PROVIDERS: {
   database: MainAppDatabaseProvider;
+  storage: MainAppStorageProvider;
   auth: "local-json";
 } = {
-  database: "local-json", // Change to "appwrite" to use node-appwrite TablesDB.
+  database: "local-json", // Change this when selecting a database provider.
+  storage: "local-json", // File bytes are stored in local JSON files for now.
   auth: "local-json",
 };
