@@ -2,9 +2,10 @@
 
 // SA-RESOURCE-HUB-MAIN-WORKSPACE
 // Keep navigation, search, and live resource state in one fast client shell.
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Archive, Bookmark, BookOpen, File, FileText, Folder, Inbox, LayoutDashboard, Library, Lightbulb, Link2, Menu, Plus, Search, Star, Tags, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Archive, Bookmark, BookOpen, File, FileText, Folder, Inbox, LayoutDashboard, Library, Lightbulb, Link2, Menu, Moon, Plus, Search, Star, Sun, Tags, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Badge } from "../../components/ui/badge";
@@ -33,6 +34,9 @@ import { LinksView } from "../../views/links/LinksView";
 import { FilesView } from "../../views/files/FilesView";
 import { ArchiveView } from "../../views/archive/ArchiveView";
 import { TagsView } from "../../views/tags/TagsView";
+import { IntakeStudioView } from "../../views/intake/IntakeStudioView";
+import { createIntakeSession, updateIntakeSession } from "../../features/intake/intake-sessions.actions";
+import type { IntakeSessionRecord } from "../../features/intake/intake-session.types";
 
 type NavItem = { id: string; label: string; icon: LucideIcon; description: string };
 const NAV_ITEMS: NavItem[] = [
@@ -59,10 +63,12 @@ type ResourceHubClientProps = {
   initialCollections: ResourceCollectionRecord[];
   initialKnowledgePages: KnowledgePageRecord[];
   initialKnowledgePageItems: KnowledgePageItemRecord[];
+  initialIntakeSessions: IntakeSessionRecord[];
 };
 
 function getActiveView(slug: string[]) {
   const requested = slug[0] || "dashboard";
+  if (requested === "intake") return "intake";
   return NAV_ITEMS.some((item) => item.id === requested) ? requested : "dashboard";
 }
 
@@ -71,13 +77,13 @@ function getInitials(name: string) {
 }
 
 function ResourceHubSidebar({
-  activeView, userName, userEmail, inboxCount, onAddResource, onNavigate,
+  activeView, userName, userEmail, inboxCount, onOpenIntake, onNavigate,
 }: {
   activeView: string;
   userName: string;
   userEmail: string;
   inboxCount: number;
-  onAddResource: () => void;
+  onOpenIntake: () => void;
   onNavigate?: () => void;
 }) {
   return (
@@ -86,7 +92,7 @@ function ResourceHubSidebar({
         <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"><Bookmark className="size-5" /></div>
         <div><p className="text-[15px] font-semibold tracking-tight">Gather</p><p className="text-[11px] text-muted-foreground">Your idea space</p></div>
       </Link>
-      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={onAddResource}><Plus /> Capture something</Button></div>
+      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={onOpenIntake}><Plus /> Open intake engine</Button></div>
       <Separator />
       <nav aria-label="Gather navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
@@ -109,13 +115,16 @@ function ResourceHubSidebar({
   );
 }
 
-export function ResourceHubClient({ userName, userEmail, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems }: ResourceHubClientProps) {
+export function ResourceHubClient({ userName, userEmail, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
+  const router = useRouter();
   const activeView = getActiveView(slug);
   const activeNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];
   const [resources, setResources] = useState(initialResources);
   const [collections, setCollections] = useState(initialCollections);
   const [knowledgePages, setKnowledgePages] = useState(initialKnowledgePages);
   const [knowledgePageItems, setKnowledgePageItems] = useState(initialKnowledgePageItems);
+  const [intakeSessions, setIntakeSessions] = useState(initialIntakeSessions);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [search, setSearch] = useState("");
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<ResourceRecord | null>(null);
@@ -124,6 +133,65 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   const [notice, setNotice] = useState("");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    const savedTheme = window.localStorage.getItem("gather-theme");
+    if (savedTheme === "light" || savedTheme === "dark") setTheme(savedTheme);
+  }, []);
+
+  const handleThemeToggle = useCallback(() => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      window.localStorage.setItem("gather-theme", next);
+      return next;
+    });
+  }, []);
+
+  async function handleOpenIntake() {
+    try {
+      const session = await createIntakeSession({
+        title: "Untitled session",
+        document: { type: "doc", content: [{ type: "paragraph" }] },
+      });
+      setIntakeSessions((current) => [session, ...current]);
+      router.push(`/resource_hub/intake/${session.id}`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The intake session could not be opened.");
+    }
+  }
+
+  const handleSaveIntakeSession = useCallback(async (
+    id: string,
+    input: { title: string; document: Record<string, unknown> },
+  ) => {
+    const saved = await updateIntakeSession(id, input);
+    setIntakeSessions((current) => current.map((item) => item.id === id ? saved : item));
+  }, []);
+
+  const handleCaptureIntakeBlock = useCallback(async (input: {
+    title: string;
+    content: string;
+    document: Record<string, unknown>;
+    type: "note" | "code";
+    sourceSessionId: string;
+    sourceBlockId: string;
+    collectionIds?: string[];
+    knowledgePageId?: string;
+    isFavorite?: boolean;
+  }) => {
+    const { knowledgePageId, isFavorite, ...resourceInput } = input;
+    const saved = await createResource(resourceInput);
+    if (isFavorite) await toggleResourceFavorite(saved.id);
+    const captured = isFavorite ? { ...saved, isFavorite: true } : saved;
+    setResources((current) => [captured, ...current]);
+    if (knowledgePageId) {
+      const pageItem = await addKnowledgePageItem(knowledgePageId, saved.id);
+      setKnowledgePageItems((current) => current.some((item) => item.id === pageItem.id)
+        ? current
+        : [...current, pageItem]);
+    }
+    setNotice("Block captured. Your original writing stays in place.");
+  }, []);
 
   const filteredResources = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -384,11 +452,29 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     : activeView === "trash" ? <TrashView {...viewProps} />
     : <DashboardView {...viewProps} />;
 
+  if (activeView === "intake") {
+    return (
+      <IntakeStudioView
+        sessions={intakeSessions}
+        sessionId={slug[1]}
+        collections={collections}
+        knowledgePages={knowledgePages}
+        theme={theme}
+        onThemeToggle={handleThemeToggle}
+        onBack={() => router.push("/resource_hub")}
+        onCreateSession={handleOpenIntake}
+        onSelectSession={(id) => router.push(`/resource_hub/intake/${id}`)}
+        onSaveSession={handleSaveIntakeSession}
+        onCapture={handleCaptureIntakeBlock}
+      />
+    );
+  }
+
   return (
-      <div data-component-id="SA-GATHER-MAIN-WORKSPACE" className="resource-hub-theme min-h-svh">
+      <div data-component-id="SA-GATHER-MAIN-WORKSPACE" className="resource-hub-theme min-h-svh" data-theme={theme}>
         <div className="mx-auto flex min-h-svh max-w-[1680px]">
           <div className="hidden w-[250px] shrink-0 border-r bg-card lg:block">
-            <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => openEditor()} />
+            <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onOpenIntake={() => void handleOpenIntake()} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
             <header data-mini-app-header className="sticky top-0 z-30 flex min-h-[72px] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -396,7 +482,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
                 <SheetTrigger asChild><Button variant="outline" size="icon" className="lg:hidden" aria-label="Open navigation"><Menu /></Button></SheetTrigger>
                 <SheetContent side="left" className="p-0 lg:hidden">
                   <SheetHeader className="sr-only"><SheetTitle>Resource Hub navigation</SheetTitle></SheetHeader>
-                  <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => { setIsMobileNavOpen(false); openEditor(); }} onNavigate={() => setIsMobileNavOpen(false)} />
+                  <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onOpenIntake={() => { setIsMobileNavOpen(false); void handleOpenIntake(); }} onNavigate={() => setIsMobileNavOpen(false)} />
                 </SheetContent>
               </Sheet>
               <div className="min-w-0 flex-1">
@@ -407,7 +493,8 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input aria-label="Search resources" placeholder="Search captures and pages..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} />
               </div>
-              <Button onClick={() => openEditor()} className="shrink-0"><Plus /><span className="hidden sm:inline">Capture something</span><span className="sm:hidden">Add</span></Button>
+              <Button variant="ghost" size="icon" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={handleThemeToggle}>{theme === "dark" ? <Sun /> : <Moon />}</Button>
+              <Button onClick={() => void handleOpenIntake()} className="shrink-0"><Plus /><span className="hidden sm:inline">New intake</span><span className="sm:hidden">Add</span></Button>
             </header>
             <div data-mini-app-header className="border-b px-4 py-2 sm:hidden">
               <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search resources" placeholder="Search captures and pages..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>

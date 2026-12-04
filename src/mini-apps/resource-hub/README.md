@@ -10,6 +10,10 @@ Gather is a private space for links, notes, and uploaded files.
 - Collections for grouping resources
 - Notes, Favorites, and Trash views
 - Search across titles, descriptions, links, note text, and tags
+- Full-page intake engine with separate, auto-saved writing sessions
+- Capture paragraphs, list items, code, and selected text into collections or Knowledge Pages
+- Keep each original intake session unchanged when a block is captured
+- Dark-first Gather theme with a saved light/dark choice
 - Add and edit links, notes, and files
 - Move resources between Inbox, Library, and Trash
 - Restore or permanently delete trashed resources
@@ -23,6 +27,8 @@ this mini-app, so its light workspace does not change other app themes.
 
 - Resource details use the `resource_hub_resources` collection.
 - Collection details use the `resource_hub_collections` collection.
+- Intake sessions use the `resource_hub_intake_sessions` collection.
+- Captured blocks remain normal resources and keep their source session and block IDs.
 - Both collections use the `resource_hub_` mini-app prefix.
 - File bytes use MainApp's provider-independent storage service.
 - Local JSON is the current storage provider. Uploaded files are limited to 20 MB.

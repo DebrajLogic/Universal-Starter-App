@@ -2,7 +2,8 @@
 
 // SA-GATHER-RICH-TEXT-EDITOR
 // Let people write clean notes and keep code blocks readable in one editor.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   Bold, Code2, Heading1, Heading2, ImagePlus, Italic, Link2, List,
   ListChecks, ListOrdered, Minus, Quote, Redo2, Strikethrough, Table2, Underline as UnderlineIcon,
@@ -10,7 +11,8 @@ import {
 } from "lucide-react";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
-import type { JSONContent } from "@tiptap/core";
+import { Extension, type JSONContent } from "@tiptap/core";
+import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";
@@ -25,6 +27,121 @@ import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 
 const lowlight = createLowlight(common);
+
+// Give blocks a quiet ID so Gather can capture the exact paragraph or list item.
+const BlockIdentity = Extension.create({
+  name: "gatherBlockIdentity",
+  addGlobalAttributes() {
+    return [{
+      types: [
+        "paragraph", "heading", "blockquote", "codeBlock",
+        "listItem", "taskItem", "image", "table",
+      ],
+      attributes: {
+        gatherBlockId: {
+          default: null,
+          parseHTML: (element) => element.getAttribute("data-gather-block-id"),
+          renderHTML: (attributes) => attributes.gatherBlockId
+            ? { "data-gather-block-id": attributes.gatherBlockId }
+            : {},
+        },
+      },
+    }];
+  },
+  addProseMirrorPlugins() {
+    const blockTypes = new Set([
+      "paragraph", "heading", "blockquote", "codeBlock",
+      "listItem", "taskItem", "image", "table",
+    ]);
+    return [new Plugin({
+      appendTransaction: (transactions, _oldState, newState) => {
+        if (!transactions.some((transaction) => transaction.docChanged)) {
+          return null;
+        }
+        const seen = new Set<string>();
+        const transaction = newState.tr;
+        newState.doc.descendants((node, position) => {
+          if (!blockTypes.has(node.type.name)) return;
+          const currentId = node.attrs.gatherBlockId;
+          const isDuplicate = typeof currentId === "string" && seen.has(currentId);
+          if (typeof currentId !== "string" || !currentId || isDuplicate) {
+            transaction.setNodeMarkup(position, undefined, {
+              ...node.attrs,
+              gatherBlockId: crypto.randomUUID(),
+            });
+          } else {
+            seen.add(currentId);
+          }
+        });
+        return transaction.docChanged ? transaction : null;
+      },
+    })];
+  },
+});
+
+function GatherResizableImageNodeView({ node, updateAttributes }: NodeViewProps) {
+  const imageRef = useRef<HTMLImageElement>(null);
+  const width = typeof node.attrs.width === "number" ? node.attrs.width : null;
+
+  function startResize(event: ReactPointerEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    const startX = event.clientX;
+    const startWidth = width ?? imageRef.current?.getBoundingClientRect().width ?? 320;
+
+    function handleMove(moveEvent: PointerEvent) {
+      const nextWidth = Math.max(120, Math.min(1200, startWidth + moveEvent.clientX - startX));
+      updateAttributes({ width: Math.round(nextWidth) });
+    }
+    function handleUp() {
+      window.removeEventListener("pointermove", handleMove);
+      window.removeEventListener("pointerup", handleUp);
+    }
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp, { once: true });
+  }
+
+  return (
+    <NodeViewWrapper className="gather-image-node-view">
+      <img
+        ref={imageRef}
+        src={String(node.attrs.src ?? "")}
+        alt={String(node.attrs.alt ?? "")}
+        title={String(node.attrs.title ?? "")}
+        style={{ width: width ? `${width}px` : "auto" }}
+        draggable={false}
+      />
+      <button
+        type="button"
+        className="gather-image-resize-handle"
+        aria-label="Resize image"
+        title="Drag to resize"
+        onPointerDown={startResize}
+      />
+    </NodeViewWrapper>
+  );
+}
+
+const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: (element) => {
+          const value = element.getAttribute("width");
+          return value ? Number(value) : null;
+        },
+        renderHTML: (attributes) => attributes.width
+          ? { width: attributes.width }
+          : {},
+      },
+    };
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(GatherResizableImageNodeView);
+  },
+});
 const LANGUAGES = [
   ["plaintext", "Plain text"], ["javascript", "JavaScript"],
   ["typescript", "TypeScript"], ["jsx", "JSX"], ["tsx", "TSX"],
@@ -98,12 +215,14 @@ export type GatherEditorChange = {
 type RichTextEditorProps = {
   value?: JSONContent | null;
   placeholder?: string;
+  appearance?: "default" | "minimal";
   onChange: (value: GatherEditorChange) => void;
 };
 
 export function RichTextEditor({
   value,
   placeholder = "Start writing...",
+  appearance = "default",
   onChange,
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
@@ -112,7 +231,8 @@ export function RichTextEditor({
     StarterKit.configure({ codeBlock: false }),
     Underline,
     Link.configure({ openOnClick: false, autolink: true, linkOnPaste: true }),
-    Image.configure({ inline: false, allowBase64: false }),
+    ResizableImage.configure({ inline: false, allowBase64: false }),
+    BlockIdentity,
     Placeholder.configure({ placeholder }),
     HighlightedCodeBlock.configure({
       lowlight,
@@ -123,7 +243,7 @@ export function RichTextEditor({
     TableKit.configure({ table: { resizable: true } }),
     TaskList,
     TaskItem.configure({ nested: true }),
-  ], [placeholder]);
+  ], [appearance, placeholder]);
 
   const editor = useEditor({
     extensions,
@@ -131,7 +251,7 @@ export function RichTextEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: "gather-editor-content min-h-[220px] px-4 py-4 focus:outline-none",
+        class: `gather-editor-content min-h-[220px] focus:outline-none ${appearance === "minimal" ? "gather-editor-minimal" : "px-4 py-4"}`,
         "aria-label": "Document editor",
       },
     },
@@ -240,8 +360,8 @@ export function RichTextEditor({
   ];
 
   return (
-    <div data-component-id="SA-GATHER-RICH-TEXT-EDITOR" className="relative overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2">
+    <div data-component-id="SA-GATHER-RICH-TEXT-EDITOR" className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
+      <div className={appearance === "minimal" ? "sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-border bg-background/90 p-2 backdrop-blur" : "flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2"}>
         {tools.map(({ label, icon: Icon, active, run }) => (
           <Button
             key={label}
