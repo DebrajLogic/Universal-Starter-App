@@ -161,6 +161,13 @@ export function IntakeStudioView({
   onCapture,
   onImageUploaded,
 }: IntakeStudioViewProps) {
+  // Wait until hydration before showing dates that may vary by browser locale.
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
   const selectedSession = sessionId
     ? sessions.find((session) => session.id === sessionId) ?? null
     : sessions[0] ?? null;
@@ -488,7 +495,7 @@ export function IntakeStudioView({
                 className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
               >
                 <span className="block truncate text-sm font-medium">{session.title}</span>
-                <span className="mt-1 block text-xs opacity-70">{formatSessionDate(session.updated_at)}</span>
+                <span className="mt-1 block text-xs opacity-70">{hasMounted ? formatSessionDate(session.updated_at) : "\u00a0"}</span>
               </button>
             );
           })}
