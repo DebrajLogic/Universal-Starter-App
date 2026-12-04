@@ -59,6 +59,14 @@ type IntakeStudioViewProps = {
 
 type DraggedBlock = GatherDraggedBlock;
 
+function clearStoredIntakeDraft(key: string) {
+  try { window.localStorage.removeItem(key); } catch { /* Storage can be blocked; database saving still works. */ }
+}
+
+function storeIntakeDraft(key: string, value: { title: string; document: JSONContent }) {
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage can be blocked; autosave remains the safety net. */ }
+}
+
 // Keep the session date identical on the server and browser.
 function formatSessionDate(value: string) {
   const date = new Date(value);
@@ -129,7 +137,7 @@ export function IntakeStudioView({
   useEffect(() => {
     if (selectedSession?.id && justCreatedSessionIdRef.current === selectedSession.id) {
       justCreatedSessionIdRef.current = null;
-      window.localStorage.removeItem(draftStorageKey);
+      clearStoredIntakeDraft(draftStorageKey);
       return;
     }
     lastSavedSessionRef.current = selectedSession;
@@ -158,7 +166,7 @@ export function IntakeStudioView({
         }
       }
     } catch {
-      window.localStorage.removeItem(draftStorageKey);
+      clearStoredIntakeDraft(draftStorageKey);
     } finally {
       setIsDraftHydrated(true);
     }
@@ -167,7 +175,7 @@ export function IntakeStudioView({
   useEffect(() => {
     if (!isDraftHydrated || selectedSession) return;
     const timeout = window.setTimeout(() => {
-      window.localStorage.setItem(draftStorageKey, JSON.stringify({ title, document: draftDocument }));
+      storeIntakeDraft(draftStorageKey, { title, document: draftDocument });
     }, 250);
     return () => window.clearTimeout(timeout);
   }, [draftDocument, draftStorageKey, isDraftHydrated, selectedSession, title]);
@@ -189,7 +197,7 @@ export function IntakeStudioView({
           if (!selectedSession) {
             justCreatedSessionIdRef.current = savedSession.id;
             lastSavedSessionRef.current = savedSession;
-            window.localStorage.removeItem(draftStorageKey);
+            clearStoredIntakeDraft(draftStorageKey);
           }
           if (editVersionRef.current === version) {
             setIsDirty(false);
@@ -268,7 +276,7 @@ export function IntakeStudioView({
     if (!selectedSession) {
       justCreatedSessionIdRef.current = savedSession.id;
       lastSavedSessionRef.current = savedSession;
-      window.localStorage.removeItem(draftStorageKey);
+      clearStoredIntakeDraft(draftStorageKey);
     }
 
     if (editVersionRef.current === version) {
