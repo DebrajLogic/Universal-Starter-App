@@ -240,14 +240,14 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     summary: "Guitar Studio lets visitors play notes on a six-string fretboard, build two-bar patterns in a piano-roll editor, and hear the sequence through browser-generated guitar tones. Patterns live in page state; no database or account is needed.",
     features: [
       "Playable six-string fretboard in standard E A D G B E tuning",
-      "MIDI piano roll with 25 pitches, 32 steps, and adjustable note lengths",
+      "MIDI piano roll with 25 pitches, 32 steps, draggable note placement, pitch movement, edge resizing, and live note preview",
       "Real-time playback with tempo, master volume, play, stop, and clear controls",
-      "Browser-generated plucked-string tones with no prerecorded audio files",
+      "Browser-generated electric amp voices with clean, crunch, and driven lead tones",
       "Motion feedback for the studio entrance, note blocks, and current note"
     ],
     routes: ["/guitar-simulator — guitar and MIDI studio"],
-    inputs: [{ group: "Current inputs", items: ["Tap a fret to play a note", "Click MIDI cells to add or remove notes", "Choose note length, tempo, and master volume", "Play, stop, or clear the sequence"] }],
-    outputs: [{ group: "Current outputs", items: ["Immediate guitar note playback", "Two-bar MIDI note pattern", "Sequenced guitar playback at the selected tempo"] }],
+    inputs: [{ group: "Current inputs", items: ["Tap a fret to play a note", "Click MIDI cells to add notes, drag notes to move them, and drag note edges to resize", "Choose tuning, amp voice, note length, tempo, and master volume", "Play, stop, or clear the sequence"] }],
+    outputs: [{ group: "Current outputs", items: ["Immediate guitar note playback", "Two-bar MIDI note pattern with live note preview and drag editing", "Sequenced guitar playback at the selected tempo"] }],
     stores: [],
     services: [],
     dependencies: [],
@@ -260,7 +260,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     notes: [
       "The first version keeps MIDI notes in page state. Reloading the page clears the pattern; saving and MIDI file export are later additions.",
       "Audio starts after the first user interaction because browsers require a gesture before sound can play.",
-      "The sound is synthesized in the browser. It is a plucked-string approximation, not a sampled acoustic guitar."
+      "The sound is synthesized in the browser through an electric-style amp and cabinet chain. It is not a sampled guitar recording or a physical amp."
     ]
   },
   whiteboard: {
