@@ -358,7 +358,7 @@ export function RichTextEditor({
         onChangeRef.current({ document, text: activeEditor.getText() });
         pendingChangeTimerRef.current = null;
       };
-      pendingChangeTimerRef.current = window.setTimeout(() => pendingChangeFlushRef.current?.(), 700);
+      pendingChangeTimerRef.current = window.setTimeout(() => pendingChangeFlushRef.current?.(), 1200);
     },
     onSelectionUpdate: ({ editor: activeEditor }) => {
       detectSlashCommand(activeEditor);

@@ -65,7 +65,7 @@ export function IntakeSessionsPanel({
                     variant="ghost"
                     aria-label={`Actions for ${session.title}`}
                     title="Session actions"
-                    className="size-8 shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    className="size-8 shrink-0"
                   >
                     <MoreHorizontal className="size-4" />
                   </Button>
