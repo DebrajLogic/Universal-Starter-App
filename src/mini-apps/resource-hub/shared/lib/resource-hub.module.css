@@ -1,36 +1,5 @@
-/* SA-RESOURCE-HUB-DESIGN-TOKENS
-   A calm, light workspace that stays visually separate from MainApp themes. */
+/* SA-RESOURCE-HUB-ROOT
+   Let the Gather workspace fill its parent without adding a layout wrapper. */
 .root {
   display: contents;
-}
-
-:global(.resource-hub-theme) {
-  --background: #f7f7f3;
-  --foreground: #202824;
-  --card: #ffffff;
-  --card-foreground: #202824;
-  --popover: #ffffff;
-  --popover-foreground: #202824;
-  --primary: #214b3d;
-  --primary-foreground: #ffffff;
-  --secondary: #edf1ed;
-  --secondary-foreground: #294337;
-  --muted: #f0f1ed;
-  --muted-foreground: #747c76;
-  --accent: #e8f0e9;
-  --accent-foreground: #214b3d;
-  --destructive: #bd4545;
-  --destructive-foreground: #ffffff;
-  --border: #e5e8e1;
-  --input: #dfe4dc;
-  --ring: #5b8a74;
-  --radius: 0.8rem;
-  color-scheme: light;
-  background: var(--background);
-  color: var(--foreground);
-}
-
-:global(.resource-hub-theme ::selection) {
-  background: #d7e8dc;
-  color: #183d30;
 }
