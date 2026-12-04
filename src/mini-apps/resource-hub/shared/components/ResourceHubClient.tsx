@@ -129,10 +129,30 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     const query = search.trim().toLowerCase();
     if (!query) return resources;
     return resources.filter((resource) => [
-      resource.title, resource.description, resource.url, resource.content,
+      resource.title,
+      resource.description,
+      resource.url,
+      resource.content,
+      resource.originalContent,
+      resource.fileName,
+      resource.sourceTitle,
+      resource.codeLanguage,
+      resource.taskStatus,
       ...resource.tags,
     ].filter(Boolean).some((value) => String(value).toLowerCase().includes(query)));
   }, [resources, search]);
+
+  const filteredKnowledgePages = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return knowledgePages;
+    return knowledgePages.filter((page) => [
+      page.title,
+      page.description,
+      page.filters.query,
+      ...page.filters.tags,
+      JSON.stringify(page.document ?? {}),
+    ].filter(Boolean).some((value) => String(value).toLowerCase().includes(query)));
+  }, [knowledgePages, search]);
 
   const openEditor = (resource?: ResourceRecord) => {
     setEditingResource(resource ?? null);
@@ -331,7 +351,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   const viewProps: ResourceHubViewProps = {
     resources: filteredResources,
     collections,
-    knowledgePages,
+    knowledgePages: filteredKnowledgePages,
     knowledgePageItems,
     isPending,
     onAddResource: () => openEditor(),
@@ -385,18 +405,18 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
               </div>
               <div className="relative hidden w-full max-w-xs sm:block">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input aria-label="Search resources" placeholder="Search everything..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} />
+                <Input aria-label="Search resources" placeholder="Search captures and pages..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} />
               </div>
               <Button onClick={() => openEditor()} className="shrink-0"><Plus /><span className="hidden sm:inline">Capture something</span><span className="sm:hidden">Add</span></Button>
             </header>
             <div data-mini-app-header className="border-b px-4 py-2 sm:hidden">
-              <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search resources" placeholder="Search everything..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+              <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search resources" placeholder="Search captures and pages..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
             </div>
             <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
               <div className="mx-auto max-w-7xl">
                 <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
                   <div><p className="text-sm text-muted-foreground">{activeNav.description}</p>{activeView === "dashboard" && <h2 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Good to see you, {userName.split(" ")[0]}.</h2>}</div>
-                  {search && <Badge variant="secondary">{filteredResources.length} matches</Badge>}
+                  {search && <Badge variant="secondary">{filteredResources.length + filteredKnowledgePages.length} matches</Badge>}
                 </div>
                 {notice && <div role="status" className="mb-5 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-2.5 text-sm"><span>{notice}</span><Button variant="ghost" size="sm" onClick={() => setNotice("")}>Dismiss</Button></div>}
                 {view}
