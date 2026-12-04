@@ -15,6 +15,8 @@ const contentLibraryClientServerGuard = {
       queryImport:
         "Client components may only use type-only imports from query files. " +
         "Load the data in a server component and pass it as props.",
+      serverEntry:
+        "Client components cannot import the server-only @/MainApp/server entry point.",
     },
   },
   create(context) {
@@ -22,6 +24,10 @@ const contentLibraryClientServerGuard = {
 
     function isQuerySource(source) {
       return /\.queries(?:\.[cm]?[jt]sx?)?$/.test(source);
+    }
+
+    function isServerEntrySource(source) {
+      return /(?:^|\/)MainApp\/server(?:$|\/)/.test(source);
     }
 
     function isTypeOnlyImport(node) {
@@ -36,8 +42,15 @@ const contentLibraryClientServerGuard = {
           node.specifiers.every((specifier) => specifier.exportKind === "type"));
     }
 
-    function reportQueryImport(node, source) {
-      if (isClientComponent && source && isQuerySource(source)) {
+    function reportRestrictedImport(node, source) {
+      if (!isClientComponent || !source) return;
+
+      if (isServerEntrySource(source)) {
+        context.report({ node, messageId: "serverEntry" });
+        return;
+      }
+
+      if (isQuerySource(source)) {
         context.report({ node, messageId: "queryImport" });
       }
     }
@@ -52,22 +65,28 @@ const contentLibraryClientServerGuard = {
       },
       ImportDeclaration(node) {
         if (!isTypeOnlyImport(node)) {
-          reportQueryImport(node, node.source.value);
+          reportRestrictedImport(node, node.source.value);
+        } else if (isServerEntrySource(node.source.value)) {
+          reportRestrictedImport(node, node.source.value);
         }
       },
       ExportNamedDeclaration(node) {
         if (node.source && !isTypeOnlyExport(node)) {
-          reportQueryImport(node, node.source.value);
+          reportRestrictedImport(node, node.source.value);
+        } else if (node.source && isServerEntrySource(node.source.value)) {
+          reportRestrictedImport(node, node.source.value);
         }
       },
       ExportAllDeclaration(node) {
         if (node.source && node.exportKind !== "type") {
-          reportQueryImport(node, node.source.value);
+          reportRestrictedImport(node, node.source.value);
+        } else if (node.source && isServerEntrySource(node.source.value)) {
+          reportRestrictedImport(node, node.source.value);
         }
       },
       ImportExpression(node) {
         if (node.source.type === "Literal") {
-          reportQueryImport(node, node.source.value);
+          reportRestrictedImport(node, node.source.value);
         }
       },
     };
@@ -109,9 +128,19 @@ const contentLibraryArchitecture = {
         partialMatch: false,
       },
       {
-        type: "mainapp-public",
+        type: "mainapp-internal",
         pattern: "src/MainApp",
         partialMatch: false,
+      },
+    ],
+    "boundaries/files": [
+      {
+        pattern: "src/MainApp/index.ts",
+        category: "mainapp-public-client",
+      },
+      {
+        pattern: "src/MainApp/server.ts",
+        category: "mainapp-public-server",
       },
     ],
   },
@@ -143,32 +172,41 @@ const contentLibraryArchitecture = {
           {
             from: { element: { type: "cl-app" } },
             allow: {
-              to: {
-                element: {
-                  types: [
-                    "cl-app",
-                    "cl-view",
-                    "cl-feature",
-                    "cl-shared",
-                    "mainapp-public",
-                  ],
+              to: [
+                {
+                  element: {
+                    types: ["cl-app", "cl-view", "cl-feature", "cl-shared"],
+                  },
                 },
-              },
+                {
+                  file: {
+                    categories: [
+                      "mainapp-public-client",
+                      "mainapp-public-server",
+                    ],
+                  },
+                },
+              ],
             },
           },
           {
             from: { element: { type: "cl-view" } },
             allow: {
-              to: {
-                element: {
-                  types: [
-                    "cl-view",
-                    "cl-feature",
-                    "cl-shared",
-                    "mainapp-public",
-                  ],
+              to: [
+                {
+                  element: {
+                    types: ["cl-view", "cl-feature", "cl-shared"],
+                  },
                 },
-              },
+                {
+                  file: {
+                    categories: [
+                      "mainapp-public-client",
+                      "mainapp-public-server",
+                    ],
+                  },
+                },
+              ],
             },
           },
           {
@@ -187,21 +225,33 @@ const contentLibraryArchitecture = {
           {
             from: { element: { type: "cl-feature" } },
             allow: {
-              to: {
-                element: {
-                  types: ["cl-shared", "mainapp-public"],
+              to: [
+                { element: { type: "cl-shared" } },
+                {
+                  file: {
+                    categories: [
+                      "mainapp-public-client",
+                      "mainapp-public-server",
+                    ],
+                  },
                 },
-              },
+              ],
             },
           },
           {
             from: { element: { type: "cl-shared" } },
             allow: {
-              to: {
-                element: {
-                  types: ["cl-shared", "mainapp-public"],
+              to: [
+                { element: { type: "cl-shared" } },
+                {
+                  file: {
+                    categories: [
+                      "mainapp-public-client",
+                      "mainapp-public-server",
+                    ],
+                  },
                 },
-              },
+              ],
             },
           },
         ],
