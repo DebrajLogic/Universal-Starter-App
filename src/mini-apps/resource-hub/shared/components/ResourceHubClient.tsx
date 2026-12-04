@@ -242,7 +242,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
             <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => openEditor()} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-30 flex min-h-[72px] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+            <header data-mini-app-header className="sticky top-0 z-30 flex min-h-[72px] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
                 <SheetTrigger asChild><Button variant="outline" size="icon" className="lg:hidden" aria-label="Open navigation"><Menu /></Button></SheetTrigger>
                 <SheetContent side="left" className="p-0 lg:hidden">
@@ -260,7 +260,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
               </div>
               <Button onClick={() => openEditor()} className="shrink-0"><Plus /><span className="hidden sm:inline">Add resource</span><span className="sm:hidden">Add</span></Button>
             </header>
-            <div className="border-b px-4 py-2 sm:hidden">
+            <div data-mini-app-header className="border-b px-4 py-2 sm:hidden">
               <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search resources" placeholder="Search everything..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
             </div>
             <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -273,7 +273,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
                 {view}
               </div>
             </main>
-            <footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">Gather · A little more room for the things that matter.</footer>
+            <footer data-mini-app-footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">Gather · A little more room for the things that matter.</footer>
           </div>
         </div>
         <ResourceEditorDialog open={isEditorOpen} isSaving={isPending} initialResource={editingResource} collections={collections} onOpenChange={(open) => { setIsEditorOpen(open); if (!open) setEditingResource(null); }} onSave={handleSaveResource} />
