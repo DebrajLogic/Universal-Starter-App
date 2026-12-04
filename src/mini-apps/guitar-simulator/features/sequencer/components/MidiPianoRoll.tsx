@@ -271,6 +271,7 @@ export function MidiPianoRoll({
                   <button
                     key={step}
                     type="button"
+                    data-midi-grid-cell
                     aria-label={
                       "Draw " + getNoteName(pitch) + " at step " + (step + 1)
                     }

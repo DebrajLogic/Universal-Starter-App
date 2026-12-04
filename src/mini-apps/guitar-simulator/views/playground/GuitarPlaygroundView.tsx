@@ -182,7 +182,7 @@ export function GuitarPlaygroundView() {
       const target = event.target;
       if (target instanceof HTMLElement) {
         const isTyping = target.isContentEditable ||
-          target.closest("input, textarea, select, button, a, [role=button]");
+          target.closest("input, textarea, select, button:not([data-midi-grid-cell]), a, [role=button]");
         if (isTyping) return;
       }
 
@@ -412,6 +412,7 @@ export function GuitarPlaygroundView() {
               {isPlaying ? "Playing" : playbackStepRef.current > 0 ? "Paused" : "Stopped"}
             </span>
           </div>
+          <span className="text-[10px] text-zinc-600">Space · Play / Pause</span>
           <Volume2 size={15} className="text-zinc-500" aria-hidden="true" />
         </section>
 
