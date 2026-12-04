@@ -122,45 +122,70 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   async function handleSaveResource(values: ResourceEditorValues) {
     startTransition(async () => {
       try {
-        if (values.type === "file" && values.file) {
+        if (values.file) {
           const formData = new FormData();
           formData.append("file", values.file);
           formData.append("title", values.title);
           formData.append("description", values.description);
           formData.append("tags", JSON.stringify(values.tags));
-          formData.append("collectionId", values.collectionId ?? "none");
-          const response = await fetch("/api/resource-hub/upload", { method: "POST", body: formData });
-          const result = await response.json() as { ok?: boolean; resource?: ResourceRecord; error?: string };
-          if (!response.ok || !result.ok || !result.resource) throw new Error(result.error || "The file could not be saved.");
+          formData.append("collectionIds", JSON.stringify(values.collectionIds));
+          const response = await fetch("/api/resource-hub/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const result = await response.json() as {
+            ok?: boolean;
+            resource?: ResourceRecord;
+            error?: string;
+          };
+          if (!response.ok || !result.ok || !result.resource) {
+            throw new Error(result.error || "The file could not be saved.");
+          }
           setResources((current) => [result.resource!, ...current]);
         } else if (editingResource) {
-          const patch = {
+          const saved = await updateResource(editingResource.id, {
             title: values.title,
             description: values.description,
             tags: values.tags,
-            collectionId: values.collectionId,
-            ...(values.type === "link" ? { url: values.url } : {}),
-            ...(values.type === "note" ? { content: values.content } : {}),
-          };
-          const saved = await updateResource(editingResource.id, patch);
-          setResources((current) => current.map((item) => item.id === saved.id ? saved : item));
+            collectionIds: values.collectionIds,
+            collectionId: values.collectionIds[0] ?? null,
+            content: values.content,
+            document: values.document,
+            codeLanguage: values.codeLanguage,
+            taskStatus: values.taskStatus,
+            dueAt: values.dueAt,
+            sourceTitle: values.sourceTitle,
+            sourceUrl: values.sourceUrl,
+          });
+          setResources((current) => current.map((item) =>
+            item.id === saved.id ? saved : item
+          ));
         } else {
+          if (values.type === "file" || values.type === "image" || values.type === "audio") {
+            throw new Error("Choose a file before saving this capture.");
+          }
           const saved = await createResource({
             title: values.title,
             description: values.description,
-            type: values.type as "link" | "note",
+            type: values.type,
             url: values.url,
             content: values.content,
+            document: values.document,
             tags: values.tags,
-            collectionId: values.collectionId,
+            collectionIds: values.collectionIds,
+            codeLanguage: values.codeLanguage,
+            taskStatus: values.taskStatus,
+            dueAt: values.dueAt,
+            sourceTitle: values.sourceTitle,
+            sourceUrl: values.sourceUrl,
           });
           setResources((current) => [saved, ...current]);
         }
         setIsEditorOpen(false);
         setEditingResource(null);
-        setNotice("Resource saved.");
+        setNotice("Capture saved.");
       } catch (error) {
-        setNotice(error instanceof Error ? error.message : "The resource could not be saved.");
+        setNotice(error instanceof Error ? error.message : "The capture could not be saved.");
       }
     });
   }
@@ -209,7 +234,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   async function handleDeleteCollection(id: string) {
     await deleteCollection(id);
     setCollections((current) => current.filter((item) => item.id !== id));
-    setResources((current) => current.map((item) => item.collectionId === id ? { ...item, collectionId: null } : item));
+    setResources((current) => current.map((item) => {\n      const collectionIds = (item.collectionIds ?? (item.collectionId ? [item.collectionId] : [])).filter((value) => value !== id);\n      return { ...item, collectionIds, collectionId: collectionIds[0] ?? null };\n    }));
     setNotice("Collection deleted. Your resources are safe.");
   }
 
