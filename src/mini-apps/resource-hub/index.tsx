@@ -49,6 +49,7 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
     <ResourceHubClient
       userName={user.name}
       userEmail={user.email}
+      userId={user.id}
       slug={slug}
       initialResources={data.resources}
       initialCollections={data.collections}

@@ -59,6 +59,7 @@ const NAV_ITEMS: NavItem[] = [
 type ResourceHubClientProps = {
   userName: string;
   userEmail: string;
+  userId: string;
   slug: string[];
   initialResources: ResourceRecord[];
   initialCollections: ResourceCollectionRecord[];
@@ -116,7 +117,7 @@ function ResourceHubSidebar({
   );
 }
 
-export function ResourceHubClient({ userName, userEmail, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
+export function ResourceHubClient({ userName, userEmail, userId, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
   const router = useRouter();
   const activeView = getActiveView(slug);
   const activeNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];
@@ -531,6 +532,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
       <IntakeStudioView
         sessions={intakeSessions}
         sessionId={slug[1]}
+        draftStorageKey={`gather:intake:draft:${userId}`}
         collections={collections}
         knowledgePages={knowledgePages}
         theme={theme}

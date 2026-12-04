@@ -44,6 +44,7 @@ type IntakeCaptureInput = {
 type IntakeStudioViewProps = {
   sessions: IntakeSessionRecord[];
   sessionId?: string;
+  draftStorageKey: string;
   collections: ResourceCollectionRecord[];
   knowledgePages: KnowledgePageRecord[];
   theme: "dark" | "light";
@@ -74,6 +75,7 @@ function formatSessionDate(value: string) {
 export function IntakeStudioView({
   sessions,
   sessionId,
+  draftStorageKey,
   collections,
   knowledgePages,
   theme,
@@ -114,6 +116,8 @@ export function IntakeStudioView({
   const saveTimerRef = useRef<number | null>(null);
   const editVersionRef = useRef(0);
   const justCreatedSessionIdRef = useRef<string | null>(null);
+  const lastSavedSessionRef = useRef<IntakeSessionRecord | null>(null);
+  const [isDraftHydrated, setIsDraftHydrated] = useState(false);
   const documentRef = useRef(draftDocument);
 
   useIntakeBlockDrag(editorShellRef, documentRef, selectedSession?.id);
@@ -125,15 +129,48 @@ export function IntakeStudioView({
   useEffect(() => {
     if (selectedSession?.id && justCreatedSessionIdRef.current === selectedSession.id) {
       justCreatedSessionIdRef.current = null;
+      window.localStorage.removeItem(draftStorageKey);
       return;
     }
+    lastSavedSessionRef.current = selectedSession;
     setTitle(selectedSession?.title ?? "Untitled session");
     setDraftDocument(
       (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
     );
     setIsDirty(false);
     setSaveState("saved");
-  }, [selectedSession?.id]);
+  }, [selectedSession?.id, draftStorageKey]);
+
+  // Restore a private browser draft before the first database session exists.
+  useEffect(() => {
+    if (sessionId) {
+      setIsDraftHydrated(true);
+      return;
+    }
+    try {
+      const rawDraft = window.localStorage.getItem(draftStorageKey);
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft) as { title?: string; document?: JSONContent };
+        if (draft.document?.type === "doc") {
+          setTitle(typeof draft.title === "string" ? draft.title : "Untitled session");
+          setDraftDocument(draft.document);
+          setIsDirty(hasMeaningfulIntakeContent(draft.document));
+        }
+      }
+    } catch {
+      window.localStorage.removeItem(draftStorageKey);
+    } finally {
+      setIsDraftHydrated(true);
+    }
+  }, [draftStorageKey, sessionId]);
+
+  useEffect(() => {
+    if (!isDraftHydrated || selectedSession) return;
+    const timeout = window.setTimeout(() => {
+      window.localStorage.setItem(draftStorageKey, JSON.stringify({ title, document: draftDocument }));
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [draftDocument, draftStorageKey, isDraftHydrated, selectedSession, title]);
 
   useEffect(() => {
     if (!isDirty || !hasMeaningfulIntakeContent(draftDocument)) return;
@@ -149,7 +186,11 @@ export function IntakeStudioView({
         .catch(() => undefined)
         .then(() => onSaveSession(selectedSession?.id ?? null, snapshot))
         .then((savedSession) => {
-          if (!selectedSession) justCreatedSessionIdRef.current = savedSession.id;
+          if (!selectedSession) {
+            justCreatedSessionIdRef.current = savedSession.id;
+            lastSavedSessionRef.current = savedSession;
+            window.localStorage.removeItem(draftStorageKey);
+          }
           if (editVersionRef.current === version) {
             setIsDirty(false);
             setSaveState("saved");
@@ -164,7 +205,7 @@ export function IntakeStudioView({
       window.clearTimeout(timeout);
       if (saveTimerRef.current === timeout) saveTimerRef.current = null;
     };
-  }, [draftDocument, isDirty, onSaveSession, selectedSession?.id, title]);
+  }, [draftDocument, draftStorageKey, isDirty, onSaveSession, selectedSession?.id, title]);
 
 
 
@@ -224,7 +265,11 @@ export function IntakeStudioView({
       .then(() => onSaveSession(selectedSession?.id ?? null, snapshot));
     saveQueueRef.current = save.then(() => undefined, () => undefined);
     const savedSession = await save;
-    if (!selectedSession) justCreatedSessionIdRef.current = savedSession.id;
+    if (!selectedSession) {
+      justCreatedSessionIdRef.current = savedSession.id;
+      lastSavedSessionRef.current = savedSession;
+      window.localStorage.removeItem(draftStorageKey);
+    }
 
     if (editVersionRef.current === version) {
       setIsDirty(false);
@@ -269,7 +314,7 @@ export function IntakeStudioView({
     block: DraggedBlock,
     destination: { collectionId?: string; knowledgePageId?: string; isFavorite?: boolean },
   ) {
-    const sourceSession = selectedSession ?? await flushCurrentSession();
+    const sourceSession = selectedSession ?? lastSavedSessionRef.current ?? await flushCurrentSession();
     if (!sourceSession) return;
     await onCapture({
       title: block.title || "Captured thought",
