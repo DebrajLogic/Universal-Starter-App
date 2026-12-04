@@ -54,6 +54,7 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
       initialCollections={data.collections}
       initialKnowledgePages={data.knowledgePages}
       initialKnowledgePageItems={data.knowledgePageItems}
+      initialIntakeSessions={data.intakeSessions}
     />
   );
 }

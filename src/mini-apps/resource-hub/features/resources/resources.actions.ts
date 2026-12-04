@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { auth, db, storage } from "@/MainApp/server";
 import { ResourceCreateSchema, ResourceUpdateSchema } from "./resource.schema";
 import type { ResourceRecord, ResourceStatus } from "./resource.types";
+import type { IntakeSessionRecord } from "../intake/intake-session.types";
 
 async function requireUser() {
   const user = await auth.getCurrentUser();
@@ -53,6 +54,16 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
     throw new Error(parsed.error.issues[0]?.message ?? "Check the resource details.");
   }
 
+  if (parsed.data.sourceSessionId) {
+    const session = await db.getById<IntakeSessionRecord>(
+      "resource_hub_intake_sessions",
+      parsed.data.sourceSessionId,
+    );
+    if (!session || session.userId !== user.id) {
+      throw new Error("That intake session is not available.");
+    }
+  }
+
   if (parsed.data.derivedFromId) {
     const source = await getOwnedResource(parsed.data.derivedFromId, user.id);
     if (source.status === "trash") {
@@ -82,6 +93,8 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
       ...(parsed.data.sourceTitle ? { sourceTitle: parsed.data.sourceTitle } : {}),
       ...(parsed.data.sourceUrl ? { sourceUrl: parsed.data.sourceUrl } : {}),
       ...(parsed.data.derivedFromId ? { derivedFromId: parsed.data.derivedFromId } : {}),
+      ...(parsed.data.sourceSessionId ? { sourceSessionId: parsed.data.sourceSessionId } : {}),
+      ...(parsed.data.sourceBlockId ? { sourceBlockId: parsed.data.sourceBlockId } : {}),
       ...(parsed.data.content !== undefined
         ? { originalContent: parsed.data.content }
         : {}),

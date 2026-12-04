@@ -31,6 +31,8 @@ export const ResourceCreateSchema = z.object({
   sourceTitle: z.string().trim().max(200).optional(),
   sourceUrl: webUrlSchema.optional(),
   derivedFromId: z.string().min(1).optional(),
+  sourceSessionId: z.string().min(1).optional(),
+  sourceBlockId: z.string().min(1).optional(),
 }).superRefine((value, context) => {
   if (value.type === "link" && !value.url) {
     context.addIssue({ code: "custom", path: ["url"], message: "Add a web address." });
@@ -80,6 +82,8 @@ export const ResourceRecordSchema = z.object({
   sourceTitle: z.string().max(200).optional(),
   sourceUrl: webUrlSchema.optional(),
   derivedFromId: z.string().optional(),
+  sourceSessionId: z.string().optional(),
+  sourceBlockId: z.string().optional(),
   isFavorite: z.boolean().default(false),
   status: resourceStatus,
   created_at: z.string().optional(),
@@ -109,6 +113,8 @@ const insert = z.object({
   sourceTitle: z.string().max(200).optional(),
   sourceUrl: webUrlSchema.optional(),
   derivedFromId: z.string().optional(),
+  sourceSessionId: z.string().optional(),
+  sourceBlockId: z.string().optional(),
   isFavorite: z.boolean(),
   status: resourceStatus,
   updated_at: z.string(),

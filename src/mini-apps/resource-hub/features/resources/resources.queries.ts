@@ -7,6 +7,8 @@ import { CollectionRecordSchema } from "../collections/collection.schema";
 import { ResourceRecordSchema } from "./resource.schema";
 import { KnowledgePageRecordSchema } from "../knowledge-pages/knowledge-page.schema";
 import { KnowledgePageItemRecordSchema } from "../knowledge-pages/knowledge-page-item.schema";
+import { IntakeSessionRecordSchema } from "../intake/intake-session.schema";
+import type { IntakeSessionRecord } from "../intake/intake-session.types";
 import type { ResourceCollectionRecord, ResourceRecord } from "./resource.types";
 import type {
   KnowledgePageItemRecord,
@@ -18,17 +20,20 @@ export async function getResourceHubData(userId: string): Promise<{
   collections: ResourceCollectionRecord[];
   knowledgePages: KnowledgePageRecord[];
   knowledgePageItems: KnowledgePageItemRecord[];
+  intakeSessions: IntakeSessionRecord[];
 }> {
   const [
     resourceRows,
     collectionRows,
     knowledgePageRows,
     knowledgePageItemRows,
+    intakeSessionRows,
   ] = await Promise.all([
     db.getAll<ResourceRecord>("resource_hub_resources"),
     db.getAll<ResourceCollectionRecord>("resource_hub_collections"),
     db.getAll<KnowledgePageRecord>("resource_hub_knowledge_pages"),
     db.getAll<KnowledgePageItemRecord>("resource_hub_knowledge_page_items"),
+    db.getAll<IntakeSessionRecord>("resource_hub_intake_sessions"),
   ]);
 
   const resources = resourceRows.flatMap((row) => {
@@ -59,5 +64,18 @@ export async function getResourceHubData(userId: string): Promise<{
       : [];
   }).sort((a, b) => a.sortOrder - b.sortOrder);
 
-  return { resources, collections, knowledgePages, knowledgePageItems };
+  const intakeSessions = intakeSessionRows.flatMap((row) => {
+    const parsed = IntakeSessionRecordSchema.safeParse(row);
+    return parsed.success && parsed.data.userId === userId
+      ? [parsed.data as IntakeSessionRecord]
+      : [];
+  }).sort((a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? ""));
+
+  return {
+    resources,
+    collections,
+    knowledgePages,
+    knowledgePageItems,
+    intakeSessions,
+  };
 }

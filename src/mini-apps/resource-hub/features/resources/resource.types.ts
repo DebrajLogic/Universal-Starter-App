@@ -44,6 +44,8 @@ export interface ResourceRecord {
   sourceTitle?: string;
   sourceUrl?: string;
   derivedFromId?: string;
+  sourceSessionId?: string;
+  sourceBlockId?: string;
   isFavorite: boolean;
   status: ResourceStatus;
   created_at?: string;
@@ -75,6 +77,8 @@ export type ResourceCreateInput = {
   sourceTitle?: string;
   sourceUrl?: string;
   derivedFromId?: string;
+  sourceSessionId?: string;
+  sourceBlockId?: string;
 };
 
 export type ResourceUpdateInput = Partial<{
