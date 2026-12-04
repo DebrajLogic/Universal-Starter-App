@@ -10,7 +10,7 @@ import {
   Menu, Moon, Plus, Search, Star, Sun, X,
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
-import { createIntakeSelectionBlock, EMPTY_INTAKE_DOCUMENT, hasMeaningfulIntakeContent, makeDraggedIntakeBlock, type GatherDraggedBlock } from "../../features/intake/intake-document.engine";
+import { createIntakeSelectionBlock, EMPTY_INTAKE_DOCUMENT, hasMeaningfulIntakeContent, type GatherDraggedBlock } from "../../features/intake/intake-document.engine";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 const RichTextEditor = dynamic(
