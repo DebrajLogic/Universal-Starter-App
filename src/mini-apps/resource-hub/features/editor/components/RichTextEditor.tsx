@@ -146,7 +146,7 @@ export function RichTextEditor({
       setSlashMenu(null);
       return;
     }
-    const beforeCursor = $from.parent.textBetween(0, $from.parentOffset, "\\n");
+    const beforeCursor = $from.parent.textBetween(0, $from.parentOffset, "\n");
     const match = /(^|\\s)\\/([a-z-]*)$/i.exec(beforeCursor);
     if (!match) {
       setSlashMenu(null);
