@@ -1,0 +1,128 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { auth, db, storage } from "@/MainApp/server";
+import {
+  ResourceCreateSchema,
+  ResourceUpdateSchema,
+  ResourceStatusSchema,
+  type ResourceRecord,
+} from "../../shared/types/resource.types";
+
+const RESOURCE_COLLECTION = "resource_hub_resources";
+const STORAGE_SCOPE = "resource_hub";
+
+async function requireOwner() {
+  const user = await auth.getCurrentUser();
+  if (!user) throw new Error("Sign in to use Resource Hub.");
+  return user;
+}
+
+async function getOwnedResource(id: string, ownerId: string): Promise<ResourceRecord> {
+  const resource = await db.getById<ResourceRecord>(RESOURCE_COLLECTION, id);
+  if (!resource || resource.ownerId !== ownerId) {
+    throw new Error("This resource is not available in your library.");
+  }
+  return resource;
+}
+
+function refreshResourceHub() {
+  for (const route of ["", "/inbox", "/library", "/collections", "/notes", "/favorites", "/trash"]) {
+    revalidatePath("/resource_hub" + route);
+  }
+}
+
+// Save a new item only after its details and uploaded file ownership are checked.
+export async function createResource(input: unknown): Promise<ResourceRecord> {
+  const user = await requireOwner();
+  const parsed = ResourceCreateSchema.safeParse(input);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Check the resource details.");
+
+  if (parsed.data.kind === "file") {
+    const storedFile = await storage.get(STORAGE_SCOPE, user.id, parsed.data.fileId!);
+    if (!storedFile) throw new Error("The uploaded file could not be found.");
+  }
+
+  if (parsed.data.kind === "link") {
+    const url = new URL(parsed.data.sourceUrl!);
+    if (!["http:", "https:"].includes(url.protocol)) {
+      throw new Error("Only web links that start with http or https are allowed.");
+    }
+  }
+
+  const saved = await db.insert(RESOURCE_COLLECTION, {
+    ...parsed.data,
+    ownerId: user.id,
+    status: "inbox",
+    collectionIds: [],
+    isFavorite: false,
+    updatedAt: new Date().toISOString(),
+  });
+
+  refreshResourceHub();
+  return saved as ResourceRecord;
+}
+
+// Change details without replacing the original uploaded file.
+export async function updateResource(id: string, input: unknown): Promise<ResourceRecord> {
+  const user = await requireOwner();
+  const resource = await getOwnedResource(id, user.id);
+  const parsed = ResourceUpdateSchema.safeParse(input);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Check the resource details.");
+
+  if (resource.kind === "link" && parsed.data.sourceUrl) {
+    const url = new URL(parsed.data.sourceUrl);
+    if (!["http:", "https:"].includes(url.protocol)) {
+      throw new Error("Only web links that start with http or https are allowed.");
+    }
+  }
+
+  const saved = await db.update(RESOURCE_COLLECTION, id, {
+    ...parsed.data,
+    updatedAt: new Date().toISOString(),
+  });
+
+  refreshResourceHub();
+  return saved as ResourceRecord;
+}
+
+// Move an item between Inbox, Library, and Trash without losing its file.
+export async function setResourceStatus(id: string, status: unknown): Promise<ResourceRecord> {
+  const user = await requireOwner();
+  await getOwnedResource(id, user.id);
+  const parsed = ResourceStatusSchema.safeParse(status);
+  if (!parsed.success) throw new Error("Choose a valid resource location.");
+
+  const saved = await db.update(RESOURCE_COLLECTION, id, {
+    status: parsed.data,
+    updatedAt: new Date().toISOString(),
+  });
+
+  refreshResourceHub();
+  return saved as ResourceRecord;
+}
+
+export async function toggleResourceFavorite(id: string): Promise<ResourceRecord> {
+  const user = await requireOwner();
+  const resource = await getOwnedResource(id, user.id);
+  const saved = await db.update(RESOURCE_COLLECTION, id, {
+    isFavorite: !resource.isFavorite,
+    updatedAt: new Date().toISOString(),
+  });
+
+  refreshResourceHub();
+  return saved as ResourceRecord;
+}
+
+// Only trashed items can be permanently removed.
+export async function deleteResourcePermanently(id: string): Promise<void> {
+  const user = await requireOwner();
+  const resource = await getOwnedResource(id, user.id);
+  if (resource.status !== "trash") {
+    throw new Error("Move this item to Trash before deleting it forever.");
+  }
+
+  await db.remove(RESOURCE_COLLECTION, id);
+  if (resource.fileId) await storage.delete(STORAGE_SCOPE, user.id, resource.fileId);
+  refreshResourceHub();
+}

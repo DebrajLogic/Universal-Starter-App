@@ -44,6 +44,13 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
       "notes",
     ],
   },
+  resource_hub: {
+    enabled: true,
+    name: "Resource Hub",
+    description: "A private home for files, links, notes, tags, and collections.",
+    tablePrefix: "resource_hub_",
+    collections: ["resources", "collections"],
+  },
   whiteboard: {
     enabled: true,
     name: "Universal & Next.js Whiteboards",
