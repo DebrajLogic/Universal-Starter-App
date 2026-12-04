@@ -12,6 +12,8 @@ import MiniAppSchema_8 from "./ecommerce/features/orders/orders.schema";
 import MiniAppSchema_9 from "./ecommerce/features/products/products.schema";
 import MiniAppSchema_10 from "./ecommerce/features/prompts.schema";
 import MiniAppSchema_11 from "./ecommerce/features/reviews/reviews.schema";
+import MiniAppSchema_12 from "./resource-hub/features/collections/collection.schema";
+import MiniAppSchema_13 from "./resource-hub/features/resources/resource.schema";
 
 export const MINI_APP_VALIDATION_SCHEMAS = [
   MiniAppSchema_0,
@@ -26,4 +28,6 @@ export const MINI_APP_VALIDATION_SCHEMAS = [
   MiniAppSchema_9,
   MiniAppSchema_10,
   MiniAppSchema_11,
+  MiniAppSchema_12,
+  MiniAppSchema_13,
 ] as const;
