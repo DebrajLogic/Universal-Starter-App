@@ -1,0 +1,410 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import {
+  CircleStop,
+  Play,
+  RotateCcw,
+  Volume2,
+} from "lucide-react";
+import { AmpControlsBar } from "../../features/guitar-synth/components/AmpControlsBar";
+import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
+import {
+  getFretFrequency,
+  playPluckedString,
+} from "../../features/guitar-synth/karplus-strong.engine";
+import {
+  STRING_LABELS,
+  TUNINGS,
+  type PickupPosition,
+  type TuningName,
+} from "../../features/guitar-synth/guitar.types";
+import { MidiPianoRoll } from "../../features/sequencer/components/MidiPianoRoll";
+import type {
+  MidiNote,
+  NoteLength,
+} from "../../features/sequencer/sequencer.types";
+import {
+  createStarterPattern,
+  getNoteName,
+} from "../../features/sequencer/sequencer.utils";
+
+const DEFAULT_VIBRATION = [0, 0, 0, 0, 0, 0];
+const MIDI_REFERENCE_FREQUENCY = 440;
+const MIDI_REFERENCE_PITCH = 69;
+
+// SA-GS-GUITAR-PLAYGROUND-VIEW — Bring the real-time fretboard and MIDI editor together without hiding either one.
+export function GuitarPlaygroundView() {
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const [tuning, setTuning] = useState<TuningName>("Drop C");
+  const [pickup, setPickup] = useState<PickupPosition>("neck");
+  const [palmMute, setPalmMute] = useState(false);
+  const [activeNote, setActiveNote] = useState(
+    "Click or drag across strings",
+  );
+  const [vibrating, setVibrating] = useState<number[]>(DEFAULT_VIBRATION);
+  const [notes, setNotes] = useState<MidiNote[]>(createStarterPattern);
+  const [tempo, setTempo] = useState(96);
+  const [volume, setVolume] = useState(78);
+  const [noteLength, setNoteLength] = useState<NoteLength>(2);
+  const [playhead, setPlayhead] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const notesRef = useRef(notes);
+  const playbackSettingsRef = useRef({ pickup, palmMute, volume });
+
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
+
+  useEffect(() => {
+    playbackSettingsRef.current = { pickup, palmMute, volume };
+  }, [pickup, palmMute, volume]);
+
+  function getAudioContext() {
+    if (typeof window === "undefined") {
+      return null;
+    }
+
+    if (!audioContextRef.current) {
+      audioContextRef.current = new AudioContext();
+    }
+
+    if (audioContextRef.current.state === "suspended") {
+      void audioContextRef.current.resume();
+    }
+
+    return audioContextRef.current;
+  }
+
+  function playFrequency(
+    freq: number,
+    velocity = 1,
+    durationSeconds?: number,
+  ) {
+    const context = getAudioContext();
+    if (!context) {
+      return;
+    }
+
+    const settings = playbackSettingsRef.current;
+
+    playPluckedString(context, {
+      freq,
+      pickup: settings.pickup,
+      palmMute: settings.palmMute,
+      volume: (settings.volume / 100) * velocity,
+      durationSeconds,
+    });
+  }
+
+  function handlePluck(stringIndex: number, fret: number) {
+    const openFrequency = TUNINGS[tuning][stringIndex];
+    const frequency = getFretFrequency(openFrequency, fret);
+    const stringLabel = STRING_LABELS[tuning][stringIndex];
+
+    playFrequency(frequency);
+    setActiveNote(
+      \`\${stringLabel} — Fret \${fret} (\${frequency.toFixed(1)} Hz)\`,
+    );
+    setVibrating((previous) =>
+      previous.map((value, index) =>
+        index === stringIndex ? Date.now() : value,
+      ),
+    );
+  }
+
+  function strumChord(frets: number[]) {
+    frets.forEach((fret, stringIndex) => {
+      if (fret >= 0) {
+        window.setTimeout(
+          () => handlePluck(stringIndex, fret),
+          stringIndex * 24,
+        );
+      }
+    });
+  }
+
+  function playMidiNote(
+    pitch: number,
+    velocity = 0.8,
+    durationSeconds?: number,
+  ) {
+    const frequency =
+      MIDI_REFERENCE_FREQUENCY *
+      Math.pow(2, (pitch - MIDI_REFERENCE_PITCH) / 12);
+
+    playFrequency(frequency, velocity, durationSeconds);
+    setActiveNote(\`MIDI · \${getNoteName(pitch)} (\${frequency.toFixed(1)} Hz)\`);
+  }
+
+  function addMidiNote(pitch: number, step: number) {
+    const note: MidiNote = {
+      id: \`midi-\${pitch}-\${step}-\${Date.now()}\`,
+      pitch,
+      start: step,
+      duration: noteLength,
+      velocity: 0.8,
+    };
+
+    setNotes((previous) => [...previous, note]);
+    playMidiNote(pitch, 0.72);
+  }
+
+  function updateMidiNote(
+    noteId: string,
+    changes: Partial<Pick<MidiNote, "pitch" | "start" | "duration">>,
+  ) {
+    setNotes((previous) =>
+      previous.map((note) =>
+        note.id === noteId ? { ...note, ...changes } : note,
+      ),
+    );
+  }
+
+  async function startPlayback() {
+    getAudioContext();
+    setPlayhead(0);
+    setIsPlaying(true);
+  }
+
+  useEffect(() => {
+    if (!isPlaying) {
+      return;
+    }
+
+    const stepDurationMs = 60000 / tempo / 4;
+    let currentStep = 0;
+
+    function playCurrentStep() {
+      setPlayhead(currentStep);
+
+      notesRef.current
+        .filter((note) => note.start === currentStep)
+        .forEach((note) => {
+          const settings = playbackSettingsRef.current;
+          const frequency =
+            MIDI_REFERENCE_FREQUENCY *
+            Math.pow(2, (note.pitch - MIDI_REFERENCE_PITCH) / 12);
+
+          playPluckedString(getAudioContext()!, {
+            freq: frequency,
+            pickup: settings.pickup,
+            palmMute: settings.palmMute,
+            volume: (settings.volume / 100) * note.velocity,
+            durationSeconds: Math.max(
+              0.06,
+              (stepDurationMs * note.duration) / 1000,
+            ),
+          });
+
+          setActiveNote(
+            \`MIDI · \${getNoteName(note.pitch)}\`,
+          );
+        });
+
+      currentStep = (currentStep + 1) % 32;
+    }
+
+    playCurrentStep();
+    const timer = window.setInterval(
+      playCurrentStep,
+      stepDurationMs,
+    );
+
+    return () => window.clearInterval(timer);
+  }, [isPlaying, tempo]);
+
+  const noteCount = notes.length;
+  const barCount = useMemo(
+    () =>
+      Math.max(
+        1,
+        Math.ceil(
+          notes.reduce(
+            (max, note) =>
+              Math.max(max, note.start + note.duration),
+            0,
+          ) / 16,
+        ),
+      ),
+    [notes],
+  );
+
+  return (
+    <main
+      data-component-id="SA-GS-GUITAR-PLAYGROUND"
+      data-inspector-name="Karplus-Strong electric guitar and MIDI playground"
+      className="min-h-screen select-none bg-zinc-950 p-4 text-zinc-100 sm:p-6"
+    >
+      <div className="mx-auto max-w-6xl space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <AmpControlsBar
+            tuning={tuning}
+            pickup={pickup}
+            palmMute={palmMute}
+            onTuningChange={setTuning}
+            onPickupToggle={() =>
+              setPickup((previous) =>
+                previous === "neck" ? "bridge" : "neck",
+              )
+            }
+            onPalmMuteToggle={() =>
+              setPalmMute((previous) => !previous)
+            }
+          />
+        </motion.div>
+
+        <section
+          data-component-id="SA-GS-CHORD-STRUM-BAR"
+          data-inspector-name="One-tap chord strum presets"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => strumChord([0, 0, 0, -1, -1, -1])}
+              className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium transition hover:bg-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+            >
+              Strum Open Power Chord
+            </button>
+            <button
+              type="button"
+              onClick={() => strumChord([0, 0, 2, 4, 3, 0])}
+              className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium transition hover:bg-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+            >
+              Strum Lush Clean Add9
+            </button>
+            <button
+              type="button"
+              onClick={() => strumChord([3, 3, 5, 5, -1, -1])}
+              className="rounded-lg bg-zinc-800 px-3 py-2 text-xs font-medium transition hover:bg-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+            >
+              Strum 3rd Fret Power
+            </button>
+          </div>
+
+          <motion.span
+            key={activeNote}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="font-mono text-xs text-emerald-400"
+            aria-live="polite"
+          >
+            {activeNote}
+          </motion.span>
+        </section>
+
+        <GuitarFretboard
+          tuning={tuning}
+          vibrating={vibrating}
+          onPluck={handlePluck}
+        />
+
+        <section
+          data-component-id="SA-GS-MIDI-TRANSPORT"
+          data-inspector-name="MIDI playback, tempo, and volume controls"
+          className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4"
+        >
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void startPlayback()}
+              disabled={isPlaying}
+              className="flex h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Play size={15} fill="currentColor" />
+              Play
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setPlayhead(0);
+              }}
+              disabled={!isPlaying}
+              className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <CircleStop size={15} />
+              Stop
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setNotes([]);
+                setPlayhead(0);
+              }}
+              className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-300 transition hover:bg-zinc-800"
+            >
+              <RotateCcw size={14} />
+              Clear
+            </button>
+          </div>
+
+          <div className="hidden h-8 w-px bg-zinc-700 sm:block" />
+
+          <label className="flex min-w-[180px] flex-1 flex-col gap-1.5 text-xs text-zinc-400">
+            <span className="flex justify-between">
+              <span>Tempo</span>
+              <strong className="text-zinc-100">{tempo} BPM</strong>
+            </span>
+            <input
+              aria-label="Tempo in beats per minute"
+              type="range"
+              min="50"
+              max="180"
+              value={tempo}
+              onChange={(event) => setTempo(Number(event.target.value))}
+              className="w-full accent-emerald-400"
+            />
+          </label>
+
+          <label className="flex min-w-[150px] flex-1 flex-col gap-1.5 text-xs text-zinc-400">
+            <span className="flex justify-between">
+              <span>Master volume</span>
+              <strong className="text-zinc-100">{volume}%</strong>
+            </span>
+            <input
+              aria-label="Master volume"
+              type="range"
+              min="10"
+              max="100"
+              value={volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+              className="w-full accent-emerald-400"
+            />
+          </label>
+
+          <div className="ml-auto flex items-center gap-3 text-xs text-zinc-400">
+            <span>{noteCount} notes</span>
+            <span>{barCount} bars</span>
+            <span className={isPlaying ? "text-emerald-300" : "text-zinc-500"}>
+              {isPlaying ? "Playing" : "Stopped"}
+            </span>
+          </div>
+          <Volume2 size={15} className="text-zinc-500" aria-hidden="true" />
+        </section>
+
+        <MidiPianoRoll
+          notes={notes}
+          playhead={playhead}
+          noteLength={noteLength}
+          onNoteLengthChange={setNoteLength}
+          onCreateNote={addMidiNote}
+          onUpdateNote={updateMidiNote}
+          onPreviewNote={(pitch) => playMidiNote(pitch, 0.72)}
+        />
+
+        <p className="text-center text-[11px] text-zinc-600">
+          MIDI notes use the same tuned string physics, pickup position, and palm-mute setting as the fretboard.
+        </p>
+      </div>
+    </main>
+  );
+}

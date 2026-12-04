@@ -236,31 +236,53 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     ]
   },
   "guitar-simulator": {
-    tagline: "A playable guitar and a MIDI sequencer in one studio",
-    summary: "Guitar Studio lets visitors play notes on a six-string fretboard, build two-bar patterns in a piano-roll editor, and hear the sequence through browser-generated guitar tones. Patterns live in page state; no database or account is needed.",
+    tagline: "A playable electric guitar and MIDI editor in one studio",
+    summary: "Guitar Studio uses Karplus–Strong string physics to create each note in real time. Players switch between Standard E, Drop D, Drop C, and Drop B, choose neck or bridge pickup, toggle palm mute, strum chord presets, and build a two-bar MIDI pattern below the fretboard.",
     features: [
-      "Playable six-string electric fretboard with standard, Drop D, DADGAD, Open G, Open D, Open E, half-step-down, whole-step-down, and custom string tuning",
-      "MIDI piano roll with 25 pitches, 32 steps, draggable note placement, pitch movement, edge resizing, and live note preview",
-      "Real-time playback with tempo, master volume, play, stop, and clear controls",
-      "Browser-generated electric amp voices with clean, crunch, and driven lead tones",
-      "Motion feedback for the studio entrance, note blocks, and current note"
+      "Karplus–Strong string synthesis with a pluck transient and natural decay",
+      "Standard E, Drop D, Drop C, and Drop B tuning presets",
+      "Neck and bridge pickup positions with palm-mute control",
+      "Six-string fretboard with pointer strumming and animated string vibration",
+      "Open power chord, clean add9, and third-fret power chord presets",
+      "MIDI piano roll with draggable notes, adjustable note length, and live pitch preview",
+      "Tempo, master volume, play, stop, and clear controls"
     ],
-    routes: ["/guitar-simulator — guitar and MIDI studio"],
-    inputs: [{ group: "Current inputs", items: ["Tap a fret to play a note", "Click MIDI cells to add notes, drag notes to move them, and drag note edges to resize", "Choose tuning, amp voice, note length, tempo, and master volume", "Play, stop, or clear the sequence"] }],
-    outputs: [{ group: "Current outputs", items: ["Immediate guitar note playback", "Two-bar MIDI note pattern with live note preview and drag editing", "Sequenced guitar playback at the selected tempo"] }],
+    routes: ["/guitar-simulator — guitar fretboard and MIDI studio"],
+    inputs: [{
+      group: "Player controls",
+      items: [
+        "Choose Standard E, Drop D, Drop C, or Drop B tuning",
+        "Switch between neck and bridge pickup",
+        "Turn palm mute on or off",
+        "Tap a fret or drag across strings to strum",
+        "Play one of the three chord presets",
+        "Add MIDI notes, drag them to new pitches or beats, and resize their right edge",
+        "Set note length, tempo, and master volume"
+      ]
+    }],
+    outputs: [{
+      group: "Live sound and sequence",
+      items: [
+        "Karplus–Strong plucked-string audio",
+        "Pickup-shaped and cabinet-filtered guitar tone",
+        "Visible fretboard string vibration",
+        "Two-bar MIDI pattern with live note feedback",
+        "Sequenced playback through the same guitar engine"
+      ]
+    }],
     stores: [],
     services: [],
     dependencies: [],
     flow: [
-      { title: "Player input", detail: "Plays a fret or edits a note cell", kind: "input", items: ["Six-string fretboard", "MIDI piano-roll cells", "Tempo and volume controls"] },
-      { title: "Guitar Studio", detail: "Keeps the pattern in client state", kind: "app", items: ["Note and timing state", "Playback step and playhead", "Fretboard note mapping"] },
-      { title: "Browser audio engine", detail: "Builds electric guitar voices with a picked attack, amp distortion, cabinet filtering, and compression", kind: "service", items: ["MIDI pitch to frequency", "Electric amp and cabinet tone", "Pick transient, compression, and decay envelope"] },
-      { title: "Audio output", detail: "Plays the notes through the browser audio device", kind: "output", items: ["Live fretboard notes", "Sequenced MIDI pattern"] }
+      { title: "Player input", detail: "Picks strings, changes the guitar setup, or edits MIDI notes", kind: "input", items: ["Tuning and pickup controls", "Fretboard and chord presets", "MIDI piano roll"] },
+      { title: "Guitar physics", detail: "Turns a pluck into a moving wave that fades like a string", kind: "app", items: ["Karplus–Strong waveguide", "Pickup response", "Palm-mute decay"] },
+      { title: "MIDI sequencer", detail: "Schedules the same guitar voice from the note grid", kind: "service", items: ["Pitch and step state", "Resizable note lengths", "Tempo and playhead"] },
+      { title: "Audio output", detail: "Plays the synthesized string through the browser audio device", kind: "output", items: ["Live fretboard notes", "Chord strums", "MIDI sequence"] }
     ],
     notes: [
-      "The first version keeps MIDI notes in page state. Reloading the page clears the pattern; saving and MIDI file export are later additions.",
-      "Audio starts after the first user interaction because browsers require a gesture before sound can play.",
-      "The sound is synthesized in the browser through an electric-style amp and cabinet chain. It is not a sampled guitar recording or a physical amp."
+      "The guitar sound is synthesized in the browser from a Karplus–Strong string model. It uses no prerecorded guitar samples.",
+      "MIDI notes stay in page state. Reloading clears the pattern; saving and MIDI file export are later additions.",
+      "Audio starts after the first user interaction because browsers require a gesture before sound can play."
     ]
   },
   whiteboard: {

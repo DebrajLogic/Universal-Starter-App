@@ -1,6 +1,6 @@
-import { GuitarStudioView } from "./views/studio/GuitarStudioView";
+import { GuitarPlaygroundView } from "./views/playground/GuitarPlaygroundView";
 
-// SA-GS-MINI-APP-ENTRY — Give MainApp one clean entry point for the playable guitar studio.
+// SA-GS-MINI-APP-ENTRY — Give MainApp one clean entry point for the guitar and MIDI workspace.
 export default function GuitarSimulatorApp() {
-  return <GuitarStudioView />;
+  return <GuitarPlaygroundView />;
 }
