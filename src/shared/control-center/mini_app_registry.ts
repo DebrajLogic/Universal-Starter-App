@@ -178,59 +178,21 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     notes: ['No SaaS database collections, workspace queries, billing provider, subscription management, or sync API are wired into this mini-app yet.']
   },
   resource_hub: {
-    tagline: "Keep every useful file, link, and note within reach",
-    summary: "A private personal library for files, links, and notes. Organize items with tags and collections, search your own records, and move resources between Inbox, Library, and Trash.",
-    features: [
-      "Private Inbox for new files, links, and quick notes",
-      "Library with search, tags, categories, and favorites",
-      "Personal collections for related resources",
-      "Trash with restore and permanent delete actions",
-      "Original file storage through MainApp Local JSON storage",
-      "Manual organization only; no AI processing or generated content"
-    ],
-    routes: [
-      "/resource_hub — overview",
-      "/resource_hub/inbox — new items",
-      "/resource_hub/library — saved resources",
-      "/resource_hub/collections — personal collections",
-      "/resource_hub/notes — saved notes",
-      "/resource_hub/favorites — favorite resources",
-      "/resource_hub/trash — deleted items"
-    ],
-    inputs: [
-      { group: "Capture", items: ["Upload files up to 20 MB","Save a web link","Write a quick note","Add a title, description, category, and tags"] },
-      { group: "Organization", items: ["Move items between Inbox and Library","Create collections","Mark favorites","Search titles, descriptions, categories, and tags"] }
-    ],
-    outputs: [
-      { group: "Personal library", items: ["Private resource cards","Inbox, Library, Notes, Favorites, and Trash views","Collection lists and item counts"] },
-      { group: "Stored data", items: ["Resource and collection records in the active MainApp database","Original uploaded file bytes in MainApp Local JSON storage"] }
-    ],
-    stores: [
-      { name: "resource_hub_resources", operations: ["Read","Create","Update","Delete"], purpose: "File, link, and note details, ownership, tags, categories, favorites, collection links, and status." },
-      { name: "resource_hub_collections", operations: ["Read","Create","Delete"], purpose: "Private collection names and descriptions owned by the signed-in user." }
-    ],
-    services: [
-      { name: "AuthContract", role: "Keeps records and files private to their signed-in owner.", direction: "Resource Hub ⇄ MainApp auth", receives: "Current session and account ID.", returns: "Signed-in user or no access." },
-      { name: "DbContract", role: "Saves resource and collection details through the active MainApp database.", direction: "Resource Hub ⇄ MainApp database", receives: "Collection names, record IDs, and validated data.", returns: "Saved records and query results." },
-      { name: "StorageContract", role: "Stores original file bytes without exposing the provider to Resource Hub.", direction: "Resource Hub ⇄ MainApp file storage", receives: "File name, MIME type, bytes, owner, and app scope.", returns: "Safe file ID, metadata, and original bytes." }
-    ],
-    dependencies: [
-      { id: "auth", name: "MainApp authentication", area: "AUTH", role: "Checks the signed-in owner before private actions.", miniAppSends: ["Current user lookup","Owner-scoped record and file requests"], mainAppReturns: ["Current AuthUser or null","Access decision"], changeImpact: "Changes to session IDs or auth checks can affect private resource access." },
-      { id: "database", name: "MainApp database", area: "DATABASE", role: "Stores resource metadata and collection records.", miniAppSends: ["resource_hub_resources CRUD","resource_hub_collections CRUD"], mainAppReturns: ["Resource and collection records"], changeImpact: "Changes to the database contract or provider routing can affect saved metadata." },
-      { id: "storage", name: "MainApp file storage", area: "FILE STORAGE", role: "Stores original file bytes using the active storage adapter.", miniAppSends: ["Upload bytes with scope and owner","Retrieve or delete by safe file ID"], mainAppReturns: ["Stored file metadata","Original file bytes"], changeImpact: "Changes to StorageContract or file ownership rules can affect upload and download." }
-    ],
-    flow: [
-      { title: "Signed-in user", detail: "Adds a file, link, or note and chooses how to organize it", kind: "input", items: ["Upload original file","Save a link or note","Add tags and category"] },
-      { title: "Resource Hub", detail: "Checks the owner and validates the item", kind: "app", items: ["Resource actions","Search and filters","Collections and favorites"] },
-      { title: "MainApp contracts", detail: "Keep provider details out of the mini-app", kind: "service", items: ["AuthContract","DbContract","StorageContract"] },
-      { title: "Local JSON providers", detail: "Save data on the local server", kind: "storage", items: ["Resource and collection records","One JSON file per uploaded original"] },
-      { title: "Personal library", detail: "Show each saved item in its selected view", kind: "output", items: ["Inbox and Library","Collections and Notes","Favorites and Trash"] }
-    ],
+    tagline: "A clean starting point for a personal resource workspace",
+    summary: "Resource Hub is registered as an independent mini-app. Its folders are prepared, but its screens, features, and data models are intentionally left for a later build.",
+    features: ["Independent mini-app registration", "Navigation-mirrored starter folders", "MainApp file storage service available for future use"],
+    routes: ["/resource_hub — starter entry point"],
+    inputs: [],
+    outputs: [],
+    stores: [],
+    services: [],
+    dependencies: [],
+    flow: [],
     notes: [
-      "Resource Hub is separate from Content Library. It does not read, update, or reuse Content Library records or components.",
-      "Local JSON file storage is for local development and single-server use. Each upload is limited to 20 MB.",
-      "Original files are preserved. Preview support depends on the browser; unsupported formats remain downloadable.",
-      "The app does not use AI to inspect, summarize, tag, or answer questions about files."
+      "Starter shell only: no Resource Hub screens, UI components, data actions, queries, or database schemas have been implemented.",
+      "All future Resource Hub interface components must use shadcn/ui. Do not create a parallel custom component library.",
+      "MainApp file storage currently uses the Local JSON provider. Resource Hub does not upload or manage files yet.",
+      "Resource Hub remains separate from the existing Content Library.",
     ]
   },
   whiteboard: {
@@ -290,7 +252,7 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
     id,
     name: config.name,
     route: '/' + id,
-    maturity: id === 'ecommerce' || id === 'content_library' || id === 'resource_hub' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
+    maturity: id === 'ecommerce' || id === 'content_library' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
     ...details
   };
 }
