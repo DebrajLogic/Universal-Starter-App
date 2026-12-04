@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import { uploadGatherImage } from "../image-upload.engine";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
-  Bold, BookmarkPlus, Code2, Copy, CopyPlus, GripVertical, Heading1, Heading2,
+  Bold, BookmarkPlus, Code2, Copy, GripVertical, Heading1, Heading2,
   ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, Minus, MoreHorizontal,
   Quote, Redo2, Star, Strikethrough, Table2, Trash2, Underline as UnderlineIcon, Undo2,
 } from "lucide-react";
@@ -469,15 +469,6 @@ export function RichTextEditor({
     event.dataTransfer.effectAllowed = "copy";
     event.dataTransfer.setData("application/x-gather-block", JSON.stringify(block));
     event.dataTransfer.setData("text/plain", block.content);
-  }
-
-  function duplicateHoveredBlock() {
-    if (!hoveredBlock) return;
-    const found = findBlock(hoveredBlock.id);
-    if (!found) return;
-    const duplicate = found.node.toJSON();
-    duplicate.attrs = { ...(duplicate.attrs ?? {}), gatherBlockId: null };
-    editor.chain().focus().insertContentAt(found.position + found.node.nodeSize, duplicate).run();
   }
 
   function deleteHoveredBlock() {
