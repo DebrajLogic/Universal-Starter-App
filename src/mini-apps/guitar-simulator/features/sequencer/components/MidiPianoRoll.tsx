@@ -3,13 +3,13 @@
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { motion } from "motion/react";
-import type { MidiNote, NoteLength } from "../sequencer.types";
+import type { MidiNote } from "../sequencer.types";
 import { getNoteName } from "../sequencer.utils";
 
-type DragMode = "move" | "resize";
+type DragMode = "create" | "move" | "resize";
 
 type ActiveDrag = {
-  noteId: string;
+  noteId: string | null;
   mode: DragMode;
   originX: number;
   originY: number;
@@ -19,12 +19,16 @@ type ActiveDrag = {
   lastPreviewPitch: number;
 };
 
+type DraftNote = {
+  pitch: number;
+  start: number;
+  duration: number;
+};
+
 type MidiPianoRollProps = {
   notes: MidiNote[];
   playhead: number;
-  noteLength: NoteLength;
-  onNoteLengthChange: (length: NoteLength) => void;
-  onCreateNote: (pitch: number, step: number) => void;
+  onCreateNote: (pitch: number, step: number, duration: number) => void;
   onUpdateNote: (
     noteId: string,
     changes: Partial<Pick<MidiNote, "pitch" | "start" | "duration">>,
@@ -32,12 +36,10 @@ type MidiPianoRollProps = {
   onPreviewNote: (pitch: number) => void;
 };
 
-// SA-GS-MIDI-PIANO-ROLL — Let players add, move, resize, and hear notes as they edit.
+// SA-GS-MIDI-PIANO-ROLL — Let players draw note lengths directly on the beat grid.
 export function MidiPianoRoll({
   notes,
   playhead,
-  noteLength,
-  onNoteLengthChange,
   onCreateNote,
   onUpdateNote,
   onPreviewNote,
@@ -46,11 +48,40 @@ export function MidiPianoRoll({
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<ActiveDrag | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [draftNote, setDraftNote] = useState<DraftNote | null>(null);
 
-  function beginDrag(
-    note: MidiNote,
-    mode: DragMode,
+  function getStepWidth() {
+    const bounds = gridRef.current?.getBoundingClientRect();
+    return bounds ? (bounds.width - 58) / 32 : 1;
+  }
+
+  function beginCreate(
+    pitch: number,
+    step: number,
     event: ReactPointerEvent<HTMLButtonElement>,
+  ) {
+    event.preventDefault();
+
+    dragRef.current = {
+      noteId: null,
+      mode: "create",
+      originX: event.clientX,
+      originY: event.clientY,
+      start: step,
+      duration: 1,
+      pitch,
+      lastPreviewPitch: pitch,
+    };
+
+    setDraftNote({ pitch, start: step, duration: 1 });
+    onPreviewNote(pitch);
+    gridRef.current?.setPointerCapture(event.pointerId);
+  }
+
+  function beginNoteDrag(
+    note: MidiNote,
+    mode: "move" | "resize",
+    event: ReactPointerEvent<HTMLElement>,
   ) {
     event.preventDefault();
     event.stopPropagation();
@@ -75,15 +106,33 @@ export function MidiPianoRoll({
     const drag = dragRef.current;
     const grid = gridRef.current;
 
-    if (!drag || !grid) {
-      return;
-    }
+    if (!drag || !grid) return;
 
     const bounds = grid.getBoundingClientRect();
-    const stepWidth = (bounds.width - 58) / 32;
+    const stepWidth = getStepWidth();
     const stepDelta = Math.round(
       (event.clientX - drag.originX) / stepWidth,
     );
+
+    if (drag.mode === "create") {
+      const pointerStep = Math.floor(
+        (event.clientX - bounds.left - 58) / stepWidth,
+      );
+      const duration = Math.max(
+        1,
+        Math.min(32 - drag.start, pointerStep - drag.start + 1),
+      );
+
+      drag.duration = duration;
+      setDraftNote({
+        pitch: drag.pitch,
+        start: drag.start,
+        duration,
+      });
+      return;
+    }
+
+    if (!drag.noteId) return;
 
     if (drag.mode === "resize") {
       onUpdateNote(drag.noteId, {
@@ -111,7 +160,6 @@ export function MidiPianoRoll({
       ),
     });
 
-    // Preview once per new pitch row so dragging sounds like playing the note.
     if (nextPitch !== drag.lastPreviewPitch) {
       drag.lastPreviewPitch = nextPitch;
       onPreviewNote(nextPitch);
@@ -120,15 +168,14 @@ export function MidiPianoRoll({
 
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
+    if (!drag) return;
 
-    if (!drag) {
-      return;
-    }
-
-    const changedNote = notes.find((note) => note.id === drag.noteId);
-
-    if (changedNote) {
-      onPreviewNote(changedNote.pitch);
+    if (drag.mode === "create") {
+      onCreateNote(drag.pitch, drag.start, drag.duration);
+      setDraftNote(null);
+    } else if (drag.noteId) {
+      const changedNote = notes.find((note) => note.id === drag.noteId);
+      if (changedNote) onPreviewNote(changedNote.pitch);
     }
 
     dragRef.current = null;
@@ -139,61 +186,59 @@ export function MidiPianoRoll({
     }
   }
 
+  function cancelDrag() {
+    dragRef.current = null;
+    setDraftNote(null);
+  }
+
   return (
     <section
       data-component-id="SA-GS-MIDI-PIANO-ROLL"
-      data-inspector-name="MIDI piano roll editor with drag and live preview"
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#11151b] shadow-2xl"
+      data-inspector-name="Draw, move, resize, and preview MIDI notes"
+      className="overflow-hidden rounded-2xl border border-white/10 bg-[#10151c] shadow-2xl"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-300">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-300">
             MIDI editor
           </p>
           <h2 className="mt-1 text-lg font-semibold text-white">
-            Build your riff, one note at a time
+            Shape your riff on the grid
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Click to add · Drag to move · Pull the right edge to resize · Hear notes as you edit
+          <p className="mt-1 text-xs text-slate-400">
+            Click or drag to draw · Drag a note to move · Pull its edge to resize
           </p>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-slate-400">
-          New note length
-          <select
-            value={noteLength}
-            onChange={(event) =>
-              onNoteLengthChange(Number(event.target.value) as NoteLength)
-            }
-            className="rounded-lg border border-white/10 bg-[#202832] px-3 py-2 text-sm text-white outline-none focus:border-emerald-400"
-          >
-            <option value={1}>1/16</option>
-            <option value={2}>1/8</option>
-            <option value={4}>1/4</option>
-            <option value={8}>1/2</option>
-          </select>
-        </label>
+        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-400">
+          <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          Sixteenth-note snap
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[920px]">
-          <div className="grid grid-cols-[58px_repeat(32,minmax(0,1fr))] border-b border-white/10 bg-[#171e26]">
-            <div className="sticky left-0 z-20 flex items-center justify-center bg-[#171e26] text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Note
+          <div className="grid grid-cols-[58px_repeat(32,minmax(0,1fr))] border-b border-white/10 bg-[#171f29]">
+            <div className="sticky left-0 z-20 flex items-center justify-center bg-[#171f29] text-[9px] font-bold uppercase tracking-wider text-slate-500">
+              Pitch
             </div>
             {Array.from({ length: 32 }, (_, step) => (
               <div
                 key={step}
-                className={`flex h-9 items-center justify-center text-[10px] font-semibold ${
-                  step % 4 === 0
-                    ? "border-l border-white/20 text-slate-300"
-                    : "border-l border-white/[0.04] text-slate-600"
-                } ${step === playhead ? "bg-emerald-400/15 text-emerald-300" : ""}`}
+                className={
+                  "flex h-10 items-center justify-center border-l text-[10px] font-semibold " +
+                  (step % 16 === 0
+                    ? "border-l-emerald-400/50 text-emerald-200"
+                    : step % 4 === 0
+                      ? "border-l-white/20 text-slate-300"
+                      : "border-l-white/[0.055] text-slate-600") +
+                  (step === playhead ? " bg-emerald-400/15" : "")
+                }
               >
                 {step % 16 === 0
-                  ? `Bar ${Math.floor(step / 16) + 1}`
+                  ? "BAR " + (Math.floor(step / 16) + 1)
                   : step % 4 === 0
-                    ? (step % 16) / 4 + 1
+                    ? String((step % 16) / 4 + 1)
                     : ""}
               </div>
             ))}
@@ -203,9 +248,8 @@ export function MidiPianoRoll({
             ref={gridRef}
             onPointerMove={moveDrag}
             onPointerUp={endDrag}
-            onPointerCancel={() => {
-              dragRef.current = null;
-            }}
+            onPointerCancel={cancelDrag}
+            className="relative"
           >
             {pitches.map((pitch) => (
               <div
@@ -213,11 +257,12 @@ export function MidiPianoRoll({
                 className="relative grid h-7 grid-cols-[58px_repeat(32,minmax(0,1fr))]"
               >
                 <div
-                  className={`sticky left-0 z-10 flex h-7 items-center justify-center border-b border-r border-white/10 text-[10px] font-medium ${
-                    pitch % 12 === 0
-                      ? "bg-[#26313b] text-emerald-200"
-                      : "bg-[#1a222b] text-slate-400"
-                  }`}
+                  className={
+                    "sticky left-0 z-10 flex h-7 items-center justify-center border-b border-r border-white/10 text-[10px] font-medium " +
+                    (pitch % 12 === 0
+                      ? "bg-[#26333d] text-emerald-200"
+                      : "bg-[#19222c] text-slate-400")
+                  }
                 >
                   {getNoteName(pitch)}
                 </div>
@@ -226,11 +271,19 @@ export function MidiPianoRoll({
                   <button
                     key={step}
                     type="button"
-                    aria-label={`Add ${getNoteName(pitch)} at step ${step + 1}`}
-                    onClick={() => onCreateNote(pitch, step)}
-                    className={`h-7 border-b border-l border-white/[0.055] transition-colors duration-100 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 ${
-                      step % 4 === 0 ? "border-l-white/20" : ""
-                    } ${step === playhead ? "bg-emerald-300/[0.08]" : "hover:bg-white/[0.07]"}`}
+                    aria-label={
+                      "Draw " + getNoteName(pitch) + " at step " + (step + 1)
+                    }
+                    onPointerDown={(event) =>
+                      beginCreate(pitch, step, event)
+                    }
+                    className={
+                      "h-7 touch-none border-b border-l border-white/[0.055] transition-colors focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 " +
+                      (step % 4 === 0 ? "border-l-white/20 " : "") +
+                      (step === playhead
+                        ? "bg-emerald-300/[0.09]"
+                        : "hover:bg-white/[0.07]")
+                    }
                   />
                 ))}
 
@@ -241,23 +294,29 @@ export function MidiPianoRoll({
                       key={note.id}
                       type="button"
                       layout
-                      initial={{ opacity: 0, scaleX: 0.8 }}
+                      initial={{ opacity: 0, scaleX: 0.85 }}
                       animate={{ opacity: 1, scaleX: 1 }}
                       onPointerDown={(event) =>
-                        beginDrag(note, "move", event)
+                        beginNoteDrag(note, "move", event)
                       }
                       onClick={() => {
                         setSelectedNoteId(note.id);
                         onPreviewNote(note.pitch);
                       }}
-                      aria-label={`Move ${getNoteName(note.pitch)} note, duration ${note.duration} steps. Drag right edge to resize.`}
-                      className={`relative z-20 my-1 flex h-5 touch-none items-center justify-between overflow-hidden rounded-sm border px-1 text-[9px] font-bold text-[#062016] shadow-[0_0_12px_rgba(52,211,153,0.2)] ${
-                        selectedNoteId === note.id
+                      aria-label={
+                        "Move " + getNoteName(note.pitch) +
+                        " note, " + note.duration + " steps long. " +
+                        "Drag the right edge to resize."
+                      }
+                      className={
+                        "relative z-20 my-1 flex h-5 touch-none items-center overflow-hidden rounded border px-1 text-left text-[9px] font-bold text-[#062016] shadow-[0_0_12px_rgba(52,211,153,0.18)] " +
+                        (selectedNoteId === note.id
                           ? "border-white bg-emerald-300"
-                          : "border-emerald-300/70 bg-emerald-400"
-                      } cursor-grab active:cursor-grabbing`}
+                          : "border-emerald-200/70 bg-emerald-400") +
+                        " cursor-grab active:cursor-grabbing"
+                      }
                       style={{
-                        gridColumn: `${note.start + 2} / span ${note.duration}`,
+                        gridColumn: (note.start + 2) + " / span " + note.duration,
                         gridRow: 1,
                       }}
                     >
@@ -266,19 +325,25 @@ export function MidiPianoRoll({
                       </span>
                       <span
                         role="presentation"
-                        onPointerDown={(event) => {
-                          event.stopPropagation();
-                          beginDrag(
-                            note,
-                            "resize",
-                            event as unknown as ReactPointerEvent<HTMLButtonElement>,
-                          );
-                        }}
-                        className="absolute right-0 top-0 h-full w-2 cursor-ew-resize border-l border-emerald-950/30 bg-emerald-200/60"
+                        onPointerDown={(event) =>
+                          beginNoteDrag(note, "resize", event)
+                        }
+                        className="absolute right-0 top-0 h-full w-2 cursor-ew-resize border-l border-emerald-950/30 bg-emerald-200/70"
                         aria-hidden="true"
                       />
                     </motion.button>
                   ))}
+
+                {draftNote?.pitch === pitch && (
+                  <div
+                    className="pointer-events-none relative z-30 my-1 h-5 rounded border border-dashed border-emerald-200 bg-emerald-300/40"
+                    style={{
+                      gridColumn:
+                        (draftNote.start + 2) + " / span " + draftNote.duration,
+                      gridRow: 1,
+                    }}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -287,7 +352,8 @@ export function MidiPianoRoll({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 text-[11px] text-slate-500 sm:px-5">
         <span>
-          Drag a note to change its pitch or beat. Drag its right edge to change its length.
+          Drag across empty space to draw a longer note. Notes snap to each
+          sixteenth beat.
         </span>
         <span>2 bars · 4/4 time · 16 steps per bar</span>
       </div>

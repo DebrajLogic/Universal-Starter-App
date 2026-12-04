@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   CircleStop,
+  Pause,
   Play,
   RotateCcw,
   Volume2,
@@ -23,7 +24,6 @@ import {
 import { MidiPianoRoll } from "../../features/sequencer/components/MidiPianoRoll";
 import type {
   MidiNote,
-  NoteLength,
 } from "../../features/sequencer/sequencer.types";
 import {
   createStarterPattern,
@@ -47,9 +47,9 @@ export function GuitarPlaygroundView() {
   const [notes, setNotes] = useState<MidiNote[]>(createStarterPattern);
   const [tempo, setTempo] = useState(96);
   const [volume, setVolume] = useState(78);
-  const [noteLength, setNoteLength] = useState<NoteLength>(2);
   const [playhead, setPlayhead] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const playbackStepRef = useRef(0);
 
   const notesRef = useRef(notes);
   const playbackSettingsRef = useRef({ pickup, palmMute, volume });
@@ -139,12 +139,12 @@ export function GuitarPlaygroundView() {
     setActiveNote(`MIDI · ${getNoteName(pitch)} (${frequency.toFixed(1)} Hz)`);
   }
 
-  function addMidiNote(pitch: number, step: number) {
+  function addMidiNote(pitch: number, step: number, duration: number) {
     const note: MidiNote = {
       id: `midi-${pitch}-${step}-${Date.now()}`,
       pitch,
       start: step,
-      duration: noteLength,
+      duration,
       velocity: 0.8,
     };
 
@@ -163,11 +163,36 @@ export function GuitarPlaygroundView() {
     );
   }
 
-  async function startPlayback() {
+  function togglePlayback() {
     getAudioContext();
-    setPlayhead(0);
-    setIsPlaying(true);
+    setIsPlaying((previous) => !previous);
   }
+
+  function stopPlayback() {
+    setIsPlaying(false);
+    playbackStepRef.current = 0;
+    setPlayhead(0);
+  }
+
+  // Space toggles playback, but typing fields and native controls keep their keys.
+  useEffect(() => {
+    function handlePlaybackShortcut(event: KeyboardEvent) {
+      if (event.code !== "Space" || event.repeat) return;
+
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const isTyping = target.isContentEditable ||
+          target.closest("input, textarea, select, button, a, [role=button]");
+        if (isTyping) return;
+      }
+
+      event.preventDefault();
+      togglePlayback();
+    }
+
+    window.addEventListener("keydown", handlePlaybackShortcut);
+    return () => window.removeEventListener("keydown", handlePlaybackShortcut);
+  });
 
   useEffect(() => {
     if (!isPlaying) {
@@ -175,9 +200,8 @@ export function GuitarPlaygroundView() {
     }
 
     const stepDurationMs = 60000 / tempo / 4;
-    let currentStep = 0;
-
     function playCurrentStep() {
+      const currentStep = playbackStepRef.current;
       setPlayhead(currentStep);
 
       notesRef.current
@@ -210,7 +234,7 @@ export function GuitarPlaygroundView() {
           );
         });
 
-      currentStep = (currentStep + 1) % 32;
+      playbackStepRef.current = (currentStep + 1) % 32;
     }
 
     playCurrentStep();
@@ -320,20 +344,15 @@ export function GuitarPlaygroundView() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void startPlayback()}
-              disabled={isPlaying}
+              onClick={togglePlayback}
               className="flex h-10 items-center gap-2 rounded-lg bg-emerald-400 px-4 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Play size={15} fill="currentColor" />
-              Play
+              {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+              {isPlaying ? "Pause" : "Play"}
             </button>
             <button
               type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setPlayhead(0);
-              }}
-              disabled={!isPlaying}
+              onClick={stopPlayback}
               className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CircleStop size={15} />
@@ -342,9 +361,8 @@ export function GuitarPlaygroundView() {
             <button
               type="button"
               onClick={() => {
-                setIsPlaying(false);
+                stopPlayback();
                 setNotes([]);
-                setPlayhead(0);
               }}
               className="flex h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-300 transition hover:bg-zinc-800"
             >
@@ -391,7 +409,7 @@ export function GuitarPlaygroundView() {
             <span>{noteCount} notes</span>
             <span>{barCount} bars</span>
             <span className={isPlaying ? "text-emerald-300" : "text-zinc-500"}>
-              {isPlaying ? "Playing" : "Stopped"}
+              {isPlaying ? "Playing" : playbackStepRef.current > 0 ? "Paused" : "Stopped"}
             </span>
           </div>
           <Volume2 size={15} className="text-zinc-500" aria-hidden="true" />
@@ -400,8 +418,6 @@ export function GuitarPlaygroundView() {
         <MidiPianoRoll
           notes={notes}
           playhead={playhead}
-          noteLength={noteLength}
-          onNoteLengthChange={setNoteLength}
           onCreateNote={addMidiNote}
           onUpdateNote={updateMidiNote}
           onPreviewNote={(pitch) => playMidiNote(pitch, 0.72)}

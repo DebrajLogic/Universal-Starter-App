@@ -7,4 +7,3 @@ export type MidiNote = {
   velocity: number;
 };
 
-export type NoteLength = 1 | 2 | 4 | 8;
