@@ -19,6 +19,7 @@ type ResourceCardProps = Pick<
   "onEditResource" | "onSplitResource" | "onToggleFavorite" | "onSetStatus" | "onDeleteResource" | "isPending"
 > & {
   resource: ResourceRecord;
+  layout?: "grid" | "list";
   collectionNames?: string[];
   mode?: "normal" | "trash";
 };
@@ -44,6 +45,7 @@ function formatDate(value?: string) {
 
 export function ResourceCard({
   resource,
+  layout = "grid",
   collectionNames = [],
   mode = "normal",
   isPending,
@@ -61,8 +63,8 @@ export function ResourceCard({
     : resource.url;
 
   return (
-    <Card data-component-id="SA-GATHER-CAPTURE-CARD" className="group flex min-w-0 flex-col gap-0 transition-all hover:-translate-y-0.5 hover:shadow-md">
-      <CardHeader className="flex-row items-start justify-between gap-3 p-4 pb-2">
+    <Card data-component-id="SA-GATHER-CAPTURE-CARD" data-layout={layout} className={`group flex min-w-0 gap-0 transition-all hover:shadow-md ${layout === "list" ? "flex-col sm:flex-row sm:items-center" : "flex-col hover:-translate-y-0.5"}`}>
+      <CardHeader className={`flex-row items-start justify-between gap-3 p-4 pb-2 ${layout === "list" ? "sm:w-52 sm:shrink-0" : ""}`}>
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary"><Icon className="size-5" /></div>
           <div className="min-w-0">
@@ -111,14 +113,14 @@ export function ResourceCard({
           </DropdownMenu>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col p-4 pt-2">
-        <h3 className="line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight">
+      <CardContent className={`flex flex-1 flex-col p-4 pt-2 ${layout === "list" ? "sm:flex-row sm:items-center sm:gap-5" : ""}`}>
+        <h3 className={layout === "list" ? "min-w-0 flex-1 text-[15px] font-semibold leading-6 tracking-tight" : "line-clamp-2 min-h-12 text-[15px] font-semibold leading-6 tracking-tight"}>
           {resourceHref ? <a href={resourceHref} target="_blank" rel="noreferrer" className="inline-flex items-start gap-1.5 outline-none hover:text-primary focus-visible:underline">{resource.title}<ArrowUpRight className="mt-1 size-3.5 shrink-0 opacity-50" /></a> : resource.title}
         </h3>
-        {preview && <p className="mt-2 line-clamp-3 min-h-[3.75rem] whitespace-pre-wrap text-sm leading-5 text-muted-foreground">{preview}</p>}
+        {preview && <p className={layout === "list" ? "mt-1 line-clamp-2 whitespace-pre-wrap text-sm leading-5 text-muted-foreground sm:mt-0 sm:w-[32%]" : "mt-2 line-clamp-3 min-h-[3.75rem] whitespace-pre-wrap text-sm leading-5 text-muted-foreground"}>{preview}</p>}
         {resource.fileName && <p className="mt-2 truncate text-xs text-muted-foreground">{resource.fileName}</p>}
         {resource.type === "task" && <Badge variant="outline" className="mt-2 w-fit">{resource.taskStatus ?? "todo"}</Badge>}
-        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
+        <div className={`mt-auto flex flex-wrap items-center gap-1.5 pt-4 ${layout === "list" ? "sm:mt-0 sm:max-w-[24%] sm:pt-0" : ""}`}>
           {collectionNames.map((name) => <Badge key={name} variant="secondary"><Folder className="size-3" />{name}</Badge>)}
           {resource.tags.slice(0, 3).map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}
           {resource.tags.length > 3 && <Badge variant="muted">+{resource.tags.length - 3}</Badge>}

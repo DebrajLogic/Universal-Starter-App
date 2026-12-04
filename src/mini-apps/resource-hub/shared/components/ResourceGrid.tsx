@@ -14,6 +14,7 @@ type ResourceGridProps = Pick<
   emptyTitle: string;
   emptyDescription: string;
   showAdd?: boolean;
+  layout?: "grid" | "list";
 };
 
 export function ResourceGrid({
@@ -24,6 +25,7 @@ export function ResourceGrid({
   emptyTitle,
   emptyDescription,
   showAdd = true,
+  layout = "grid",
   onEditResource,
   onSplitResource,
   onToggleFavorite,
@@ -48,7 +50,7 @@ export function ResourceGrid({
   ]));
 
   return (
-    <div data-component-id="SA-GATHER-CAPTURE-GRID" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div data-component-id="SA-GATHER-CAPTURE-GRID" data-layout={layout} className={layout === "list" ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
       {resources.map((resource) => {
         const ids = resource.collectionIds ??
           (resource.collectionId ? [resource.collectionId] : []);
@@ -60,6 +62,7 @@ export function ResourceGrid({
           <ResourceCard
             key={resource.id}
             resource={resource}
+            layout={layout}
             collectionNames={names}
             mode={mode}
             isPending={isPending}

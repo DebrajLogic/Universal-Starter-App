@@ -12,6 +12,7 @@ export function NotesView(props: ResourceHubViewProps) {
       </div>
       <ResourceGrid
         {...props}
+        layout="list"
         resources={props.resources.filter((item) => item.type === "note" && item.status !== "trash")}
         emptyTitle="No notes yet"
         emptyDescription="Get a thought out of your head. You can shape it later."
