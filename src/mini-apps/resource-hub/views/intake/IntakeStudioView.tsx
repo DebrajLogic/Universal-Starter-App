@@ -51,6 +51,7 @@ type IntakeStudioViewProps = {
   onSelectSession: (id: string) => void;
   onSaveSession: (id: string, input: IntakeSaveInput) => Promise<void>;
   onCapture: (input: IntakeCaptureInput) => Promise<void>;
+  onImageUploaded: (resource: unknown) => void;
 };
 
 type DraggedBlock = {
@@ -152,6 +153,7 @@ export function IntakeStudioView({
   onSelectSession,
   onSaveSession,
   onCapture,
+  onImageUploaded,
 }: IntakeStudioViewProps) {
   const selectedSession = sessionId
     ? sessions.find((session) => session.id === sessionId) ?? null
@@ -607,6 +609,7 @@ export function IntakeStudioView({
                   value={draftDocument}
                   placeholder="Start writing. Paste anything. Sort it out later..."
                   onChange={handleDocumentChange}
+                  onImageUploaded={onImageUploaded}
                   appearance="minimal"
                 />
               </EditorErrorBoundary>

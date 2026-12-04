@@ -20,6 +20,7 @@ import { createCollection, deleteCollection, updateCollection } from "../../feat
 import { addKnowledgePageItem, createKnowledgePage, deleteKnowledgePage, removeKnowledgePageItem, updateKnowledgePage } from "../../features/knowledge-pages/knowledge-pages.actions";
 import type { KnowledgePageItemRecord, KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
 import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus } from "../../features/resources/resource.types";
+import { ResourceRecordSchema } from "../../features/resources/resource.schema";
 import type { KnowledgePageCreateInput, KnowledgePageUpdateInput, ResourceEditorValues, ResourceHubViewProps } from "../types/view.types";
 import { DashboardView } from "../../views/dashboard/DashboardView";
 import { InboxView } from "../../views/inbox/InboxView";
@@ -159,6 +160,14 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
       setNotice(error instanceof Error ? error.message : "The intake session could not be opened.");
     }
   }
+
+  const handleIntakeImageUploaded = useCallback((resource: unknown) => {
+    const parsed = ResourceRecordSchema.safeParse(resource);
+    if (!parsed.success) return;
+    setResources((current) => current.some((item) => item.id === parsed.data.id)
+      ? current
+      : [parsed.data as ResourceRecord, ...current]);
+  }, []);
 
   const handleSaveIntakeSession = useCallback(async (
     id: string,
@@ -534,6 +543,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
         onSelectSession={(id) => router.push(`/resource_hub/intake/${id}`)}
         onSaveSession={handleSaveIntakeSession}
         onCapture={handleCaptureIntakeBlock}
+        onImageUploaded={handleIntakeImageUploaded}
       />
     );
   }

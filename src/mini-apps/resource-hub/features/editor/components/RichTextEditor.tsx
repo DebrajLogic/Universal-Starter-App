@@ -230,6 +230,7 @@ type RichTextEditorProps = {
   value?: JSONContent | null;
   placeholder?: string;
   appearance?: "default" | "minimal";
+  onImageUploaded?: (resource: unknown) => void;
   onChange: (value: GatherEditorChange) => void;
 };
 
@@ -237,6 +238,7 @@ export function RichTextEditor({
   value,
   placeholder = "Start writing...",
   appearance = "default",
+  onImageUploaded,
   onChange,
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
@@ -297,6 +299,7 @@ export function RichTextEditor({
             if (!response.ok || !result.ok || !result.resource?.fileId) {
               throw new Error(result.error || "The pasted image could not be saved.");
             }
+            onImageUploaded?.(result.resource);
             const image = view.state.schema.nodes.image.create({
               src: "/api/resource-hub/files/" + result.resource.fileId,
               alt: result.resource.fileName || file.name || "Pasted image",
