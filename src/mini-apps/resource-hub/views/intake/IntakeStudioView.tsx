@@ -2,7 +2,7 @@
 
 // SA-GATHER-INTAKE-STUDIO
 // Give every new thought one calm home, then make saving a useful piece easy.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DragEvent as ReactDragEvent } from "react";
 import {
