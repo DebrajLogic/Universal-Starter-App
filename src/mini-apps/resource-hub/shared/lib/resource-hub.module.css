@@ -1,6 +1,10 @@
 /* SA-RESOURCE-HUB-DESIGN-TOKENS
    A calm, light workspace that stays visually separate from MainApp themes. */
-.resource-hub-theme {
+.root {
+  display: contents;
+}
+
+:global(.resource-hub-theme) {
   --background: #f7f7f3;
   --foreground: #202824;
   --card: #ffffff;
@@ -26,7 +30,7 @@
   color: var(--foreground);
 }
 
-.resource-hub-theme ::selection {
+:global(.resource-hub-theme ::selection) {
   background: #d7e8dc;
   color: #183d30;
 }

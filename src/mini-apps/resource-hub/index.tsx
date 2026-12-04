@@ -8,15 +8,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./com
 import { ResourceHubClient } from "./shared/components/ResourceHubClient";
 import { ResourceHubLoading } from "./shared/components/ResourceHubLoading";
 import { getResourceHubData } from "./features/resources/resources.queries";
-import "./shared/lib/resource-hub.css";
+import styles from "./shared/lib/resource-hub.module.css";
 
 type ResourceHubAppProps = { slug?: string[] };
 
 export default function ResourceHubApp({ slug = [] }: ResourceHubAppProps) {
   return (
-    <Suspense fallback={<ResourceHubLoading />}>
-      <ResourceHubContent slug={slug} />
-    </Suspense>
+    <div className={styles.root}>
+      <Suspense fallback={<ResourceHubLoading />}>
+        <ResourceHubContent slug={slug} />
+      </Suspense>
+    </div>
   );
 }
 
