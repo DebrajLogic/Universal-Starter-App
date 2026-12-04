@@ -53,6 +53,13 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
     throw new Error(parsed.error.issues[0]?.message ?? "Check the resource details.");
   }
 
+  if (parsed.data.derivedFromId) {
+    const source = await getOwnedResource(parsed.data.derivedFromId, user.id);
+    if (source.status === "trash") {
+      throw new Error("Restore the original capture before splitting it.");
+    }
+  }
+
   const collectionIds = normalizeCollectionIds(
     parsed.data.collectionIds,
     parsed.data.collectionId,
