@@ -188,3 +188,22 @@
   pointer-events: none;
   position: absolute;
 }
+
+/* SA-GATHER-EDITOR-CHECKLISTS
+   Make task lists feel like simple, tappable checklists. */
+.resource-hub-theme .gather-editor-content ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.resource-hub-theme .gather-editor-content li[data-type="taskItem"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+.resource-hub-theme .gather-editor-content li[data-type="taskItem"] > label {
+  margin-top: 0.3rem;
+}
+.resource-hub-theme .gather-editor-content li[data-type="taskItem"] > div {
+  flex: 1;
+  min-width: 0;
+}

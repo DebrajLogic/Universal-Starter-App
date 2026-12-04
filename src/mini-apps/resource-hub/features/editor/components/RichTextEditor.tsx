@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bold, Code2, Heading1, Heading2, ImagePlus, Italic, Link2, List,
-  ListOrdered, Minus, Quote, Redo2, Strikethrough, Table2, Underline as UnderlineIcon,
+  ListChecks, ListOrdered, Minus, Quote, Redo2, Strikethrough, Table2, Underline as UnderlineIcon,
   Undo2,
 } from "lucide-react";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
@@ -18,6 +18,8 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
 import { TableKit } from "@tiptap/extension-table";
+import TaskList from "@tiptap/extension-task-list";
+import TaskItem from "@tiptap/extension-task-item";
 import { common, createLowlight } from "lowlight";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
@@ -72,7 +74,12 @@ function GatherCodeBlockNodeView({ node, updateAttributes }: NodeViewProps) {
           {isCopied ? "Copied" : "Copy code"}
         </Button>
       </div>
-      <pre className="!p-4"><NodeViewContent as="code" /></pre>
+      <div className="flex min-w-0 items-stretch">
+        <div aria-hidden="true" className="select-none border-r border-white/10 px-3 py-4 text-right font-mono text-xs leading-[1.7] text-white/40">
+          {node.textContent.split("\\n").map((_, index) => <div key={index}>{index + 1}</div>)}
+        </div>
+        <pre className="!min-w-0 !flex-1 !p-4"><NodeViewContent as="code" /></pre>
+      </div>
     </NodeViewWrapper>
   );
 }
@@ -114,6 +121,8 @@ export function RichTextEditor({
       tabSize: 2,
     }),
     TableKit.configure({ table: { resizable: true } }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
   ], [placeholder]);
 
   const editor = useEditor({
@@ -196,6 +205,7 @@ export function RichTextEditor({
     { label: "Heading 1", keywords: "title h1", run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
     { label: "Heading 2", keywords: "subtitle h2", run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: "Bulleted list", keywords: "bullet list", run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: "Checklist", keywords: "checklist todo tasks", run: () => editor.chain().focus().toggleTaskList().run() },
     { label: "Numbered list", keywords: "number list ordered", run: () => editor.chain().focus().toggleOrderedList().run() },
     { label: "Quote", keywords: "blockquote", run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: "Code block", keywords: "code snippet", run: () => editor.chain().focus().toggleCodeBlock().run() },
@@ -222,6 +232,7 @@ export function RichTextEditor({
     { label: "Heading 2", icon: Heading2, active: editor.isActive("heading", { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: "Bulleted list", icon: List, active: editor.isActive("bulletList"), run: () => editor.chain().focus().toggleBulletList().run() },
     { label: "Numbered list", icon: ListOrdered, active: editor.isActive("orderedList"), run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: "Checklist", icon: ListChecks, active: editor.isActive("taskList"), run: () => editor.chain().focus().toggleTaskList().run() },
     { label: "Quote", icon: Quote, active: editor.isActive("blockquote"), run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: "Code block", icon: Code2, active: editor.isActive("codeBlock"), run: () => editor.chain().focus().toggleCodeBlock().run() },
     { label: "Divider", icon: Minus, active: false, run: () => editor.chain().focus().setHorizontalRule().run() },
