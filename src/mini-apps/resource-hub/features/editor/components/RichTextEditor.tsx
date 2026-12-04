@@ -4,243 +4,23 @@
 // Let people write clean notes and keep code blocks readable in one editor.
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { uploadGatherImage } from "../image-upload.engine";
-import type { PointerEvent as ReactPointerEvent } from "react";
-import {
-  Bold, BookmarkPlus, Code2, Copy, GripVertical, Heading1, Heading2,
-  ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, Minus, MoreHorizontal,
-  Quote, Redo2, Star, Strikethrough, Table2, Trash2, Underline as UnderlineIcon, Undo2,
-} from "lucide-react";
-import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
-import type { NodeViewProps } from "@tiptap/react";
+import { useEditor, EditorContent } from "@tiptap/react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { Extension, type JSONContent } from "@tiptap/core";
-import { Plugin } from "@tiptap/pm/state";
+import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
-import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
 import { TableKit } from "@tiptap/extension-table";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
-import { common, createLowlight } from "lowlight";
-import { Button } from "../../../components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
-import {
-  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
-} from "../../../components/ui/tooltip";
 
-const lowlight = createLowlight(common);
+import { BlockIdentity } from "../extensions/block-identity.extension";
+import { ResizableImage } from "./ResizableImageNodeView";
+import { HighlightedCodeBlock } from "./CodeBlockNodeView";
+import { EditorToolbar } from "./EditorToolbar";
+import { BlockDragGutter, type GatherHoveredBlock } from "./BlockDragGutter";
 
-// Give blocks a quiet ID so Gather can capture the exact paragraph or list item.
-const BlockIdentity = Extension.create({
-  name: "gatherBlockIdentity",
-  addGlobalAttributes() {
-    return [{
-      types: [
-        "paragraph", "heading", "blockquote", "codeBlock",
-        "listItem", "taskItem", "image", "table",
-      ],
-      attributes: {
-        gatherBlockId: {
-          default: null,
-          parseHTML: (element) => element.getAttribute("data-gather-block-id"),
-          renderHTML: (attributes) => ({
-            ...(attributes.gatherBlockId ? { "data-gather-block-id": attributes.gatherBlockId } : {}),
-            draggable: "true",
-          }),
-        },
-      },
-    }];
-  },
-  addProseMirrorPlugins() {
-    const blockTypes = new Set([
-      "paragraph", "heading", "blockquote", "codeBlock",
-      "listItem", "taskItem", "image", "table",
-    ]);
-    // Scan once for existing blocks, then only rescan when a transaction inserts block nodes.
-    let hasInitializedBlockIds = false;
-    return [new Plugin({
-      appendTransaction: (transactions, _oldState, newState) => {
-        if (!transactions.some((transaction) => transaction.docChanged)) return null;
-        const insertsBlockNode = transactions.some((transaction) => transaction.steps.some((step) => {
-          const slicedStep = step as unknown as {
-            slice?: { content?: { descendants: (callback: (node: { type: { name: string } }) => void) => void } };
-          };
-          let foundBlock = false;
-          slicedStep.slice?.content?.descendants((node) => {
-            if (blockTypes.has(node.type.name)) foundBlock = true;
-          });
-          return foundBlock;
-        }));
-        if (hasInitializedBlockIds && !insertsBlockNode) return null;
-        const seen = new Set<string>();
-        const transaction = newState.tr;
-        newState.doc.descendants((node, position) => {
-          if (!blockTypes.has(node.type.name)) return;
-          const currentId = node.attrs.gatherBlockId;
-          const isDuplicate = typeof currentId === "string" && seen.has(currentId);
-          if (typeof currentId !== "string" || !currentId || isDuplicate) {
-            transaction.setNodeMarkup(position, undefined, {
-              ...node.attrs,
-              gatherBlockId: crypto.randomUUID(),
-            });
-          } else {
-            seen.add(currentId);
-          }
-        });
-        hasInitializedBlockIds = true;
-        return transaction.docChanged ? transaction : null;
-      },
-    })];
-  },
-});
-
-function GatherResizableImageNodeView({ node, updateAttributes }: NodeViewProps) {
-  const imageRef = useRef<HTMLImageElement>(null);
-  const width = typeof node.attrs.width === "number" ? node.attrs.width : null;
-
-  function startResize(event: ReactPointerEvent<HTMLButtonElement>) {
-    event.preventDefault();
-    event.stopPropagation();
-    const startX = event.clientX;
-    const startWidth = width ?? imageRef.current?.getBoundingClientRect().width ?? 320;
-
-    function handleMove(moveEvent: PointerEvent) {
-      const nextWidth = Math.max(120, Math.min(1200, startWidth + moveEvent.clientX - startX));
-      updateAttributes({ width: Math.round(nextWidth) });
-    }
-    function handleUp() {
-      window.removeEventListener("pointermove", handleMove);
-      window.removeEventListener("pointerup", handleUp);
-    }
-    window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp, { once: true });
-  }
-
-  return (
-    <NodeViewWrapper
-      className="gather-image-node-view"
-      data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
-      data-resource-id={String(node.attrs.resourceId ?? "")}
-      draggable={true}
-    >
-      <img
-        ref={imageRef}
-        src={String(node.attrs.src ?? "")}
-        alt={String(node.attrs.alt ?? "")}
-        title={String(node.attrs.title ?? "")}
-        style={{ width: width ? `${width}px` : "auto" }}
-        draggable={false}
-      />
-      <button
-        type="button"
-        className="gather-image-resize-handle"
-        aria-label="Resize image"
-        title="Drag to resize"
-        onPointerDown={startResize}
-      />
-    </NodeViewWrapper>
-  );
-}
-
-const ResizableImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      width: {
-        default: null,
-        parseHTML: (element) => {
-          const value = element.getAttribute("width");
-          return value ? Number(value) : null;
-        },
-        renderHTML: (attributes) => attributes.width
-          ? { width: attributes.width }
-          : {},
-      },
-      resourceId: {
-        default: null,
-        parseHTML: (element) => element.getAttribute("data-resource-id"),
-        renderHTML: (attributes) => attributes.resourceId
-          ? { "data-resource-id": attributes.resourceId }
-          : {},
-      },
-    };
-  },
-  addNodeView() {
-    return ReactNodeViewRenderer(GatherResizableImageNodeView);
-  },
-});
-const LANGUAGES = [
-  ["plaintext", "Plain text"], ["javascript", "JavaScript"],
-  ["typescript", "TypeScript"], ["jsx", "JSX"], ["tsx", "TSX"],
-  ["python", "Python"], ["html", "HTML"], ["css", "CSS"],
-  ["json", "JSON"], ["sql", "SQL"], ["bash", "Bash"],
-  ["markdown", "Markdown"], ["yaml", "YAML"], ["java", "Java"],
-  ["c", "C"], ["cpp", "C++"], ["go", "Go"], ["rust", "Rust"],
-  ["php", "PHP"], ["ruby", "Ruby"], ["xml", "XML"],
-] as const;
-
-function GatherCodeBlockNodeView({ node, updateAttributes }: NodeViewProps) {
-  const [isCopied, setIsCopied] = useState(false);
-
-  useEffect(() => {
-    if (!isCopied) return;
-    const timeout = window.setTimeout(() => setIsCopied(false), 1400);
-    return () => window.clearTimeout(timeout);
-  }, [isCopied]);
-
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(node.textContent);
-      setIsCopied(true);
-    } catch {
-      setIsCopied(false);
-    }
-  }
-
-  const language = typeof node.attrs.language === "string"
-    ? node.attrs.language
-    : "plaintext";
-
-  return (
-    <NodeViewWrapper
-      className="gather-code-block my-4"
-      data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
-      draggable={true}
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
-        <Select value={language} onValueChange={(value) => updateAttributes({ language: value })}>
-          <SelectTrigger aria-label="Code language" className="h-8 w-36 border-white/15 bg-white/5 text-xs text-white">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGES.map(([value, label]) => (
-              <SelectItem key={value} value={value}>{label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="button" size="sm" variant="ghost" onClick={copyCode} className="h-8 text-xs text-white hover:bg-white/10 hover:text-white">
-          {isCopied ? "Copied" : "Copy code"}
-        </Button>
-      </div>
-      <div className="flex min-w-0 items-stretch">
-        <div aria-hidden="true" className="select-none border-r border-white/10 px-3 py-4 text-right font-mono text-xs leading-[1.7] text-white/40">
-          {node.textContent.split("\n").map((_, index) => <div key={index}>{index + 1}</div>)}
-        </div>
-        <pre className="!min-w-0 !flex-1 !p-4"><NodeViewContent as="code" /></pre>
-      </div>
-    </NodeViewWrapper>
-  );
-}
-
-const HighlightedCodeBlock = CodeBlockLowlight.extend({
-  addNodeView() {
-    return ReactNodeViewRenderer(GatherCodeBlockNodeView);
-  },
-});
 
 export type GatherEditorChange = {
   document: JSONContent;
@@ -270,7 +50,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
   const [imagePasteError, setImagePasteError] = useState("");
-  const [hoveredBlock, setHoveredBlock] = useState<{ id: string; top: number; left: number } | null>(null);
+  const [hoveredBlock, setHoveredBlock] = useState<GatherHoveredBlock | null>(null);
   const hoveredBlockElementRef = useRef<HTMLElement | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const editorShellRef = useRef<HTMLDivElement>(null);
@@ -288,12 +68,7 @@ export function RichTextEditor({
     ResizableImage.configure({ inline: false, allowBase64: false }),
     BlockIdentity,
     Placeholder.configure({ placeholder }),
-    HighlightedCodeBlock.configure({
-      lowlight,
-      defaultLanguage: "plaintext",
-      enableTabIndentation: true,
-      tabSize: 2,
-    }),
+    HighlightedCodeBlock.configure({ defaultLanguage: "plaintext", enableTabIndentation: true, tabSize: 2 }),
     TableKit.configure({ table: { resizable: true } }),
     TaskList,
     TaskItem.configure({ nested: true }),
@@ -621,58 +396,9 @@ export function RichTextEditor({
     setSlashMenu(null);
   }
 
-  const tools = [
-    { label: "Bold", icon: Bold, active: editor.isActive("bold"), run: () => editor.chain().focus().toggleBold().run() },
-    { label: "Italic", icon: Italic, active: editor.isActive("italic"), run: () => editor.chain().focus().toggleItalic().run() },
-    { label: "Underline", icon: UnderlineIcon, active: editor.isActive("underline"), run: () => editor.chain().focus().toggleUnderline().run() },
-    { label: "Strike-through", icon: Strikethrough, active: editor.isActive("strike"), run: () => editor.chain().focus().toggleStrike().run() },
-    { label: "Heading 1", icon: Heading1, active: editor.isActive("heading", { level: 1 }), run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
-    { label: "Heading 2", icon: Heading2, active: editor.isActive("heading", { level: 2 }), run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
-    { label: "Bulleted list", icon: List, active: editor.isActive("bulletList"), run: () => editor.chain().focus().toggleBulletList().run() },
-    { label: "Numbered list", icon: ListOrdered, active: editor.isActive("orderedList"), run: () => editor.chain().focus().toggleOrderedList().run() },
-    { label: "Checklist", icon: ListChecks, active: editor.isActive("taskList"), run: () => editor.chain().focus().toggleTaskList().run() },
-    { label: "Quote", icon: Quote, active: editor.isActive("blockquote"), run: () => editor.chain().focus().toggleBlockquote().run() },
-    { label: "Code block", icon: Code2, active: editor.isActive("codeBlock"), run: () => editor.chain().focus().toggleCodeBlock().run() },
-    { label: "Divider", icon: Minus, active: false, run: () => editor.chain().focus().setHorizontalRule().run() },
-    { label: "Table", icon: Table2, active: editor.isActive("table"), run: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-  ];
-
   return (
     <div ref={editorShellRef} data-component-id="SA-GATHER-RICH-TEXT-EDITOR" onMouseMove={handleEditorPointer} onClick={handleEditorPointer} onMouseLeave={(event) => { const next = event.relatedTarget; if (next instanceof HTMLElement && next.closest('[data-slot="dropdown-content"]')) return; clearBlockHover(); }} className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
-      <div className={appearance === "minimal" ? "sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-border bg-background/90 p-2 backdrop-blur" : "flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2"}>
-        {tools.map(({ label, icon: Icon, active, run }) => (
-          <Button
-            key={label}
-            type="button"
-            size="icon"
-            variant={active ? "secondary" : "ghost"}
-            aria-label={label}
-            aria-pressed={active}
-            title={label}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={run}
-            className="size-8"
-          >
-            <Icon className="size-4" />
-          </Button>
-        ))}
-        <span className="mx-1 h-6 w-px bg-border" />
-        <Button type="button" size="icon" variant="ghost" aria-label="Insert link" title="Insert link" onMouseDown={(event) => event.preventDefault()} onClick={addLink} className="size-8">
-          <Link2 className="size-4" />
-        </Button>
-        <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageFileChange} />
-        <Button type="button" size="icon" variant="ghost" aria-label="Upload image" title="Upload image" onMouseDown={(event) => event.preventDefault()} onClick={addImage} className="size-8">
-          <ImagePlus className="size-4" />
-        </Button>
-        <span className="ml-auto flex items-center gap-1">
-          <Button type="button" size="icon" variant="ghost" aria-label="Undo" title="Undo" disabled={!editor.can().undo()} onClick={() => editor.chain().focus().undo().run()} className="size-8">
-            <Undo2 className="size-4" />
-          </Button>
-          <Button type="button" size="icon" variant="ghost" aria-label="Redo" title="Redo" disabled={!editor.can().redo()} onClick={() => editor.chain().focus().redo().run()} className="size-8">
-            <Redo2 className="size-4" />
-          </Button>
-        </span>
-      </div>
+      <EditorToolbar editor={editor} appearance={appearance} imageInputRef={imageInputRef} onAddLink={addLink} onImageFileChange={handleImageFileChange} onAddImage={addImage} />
       {slashMenu && (
         <div role="listbox" aria-label="Insert a block" className="absolute left-3 top-14 z-40 max-h-64 w-64 overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-xl">
           <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Insert a block</p>
@@ -697,108 +423,7 @@ export function RichTextEditor({
         </p>
       )}
       <EditorContent editor={editor} />
-      {hoveredBlock && (
-        <TooltipProvider delayDuration={350}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                data-component-id="SA-GATHER-BLOCK-DRAG-HANDLE"
-                type="button"
-                size="icon"
-                variant="outline"
-                aria-label="Drag block"
-                title="Drag block"
-                draggable
-                onDragStart={startBlockDrag}
-                className="absolute z-40 size-8 cursor-grab border-border bg-popover text-muted-foreground shadow-md hover:bg-accent hover:text-foreground active:cursor-grabbing"
-                style={{ top: hoveredBlock.top, left: 0 }}
-              >
-                <GripVertical className="size-4" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">Drag this block into a collection or article</TooltipContent>
-          </Tooltip>
-          <div
-            data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"
-            role="toolbar"
-            aria-label="Block actions"
-            className="absolute z-30 flex items-center gap-0 rounded-md border border-border/80 bg-popover/95 p-0.5 text-popover-foreground shadow-md backdrop-blur"
-            style={{ top: hoveredBlock.top, left: hoveredBlock.left }}
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Favourite block" onClick={() => captureHoveredBlock("note", true)}>
-                  <Star className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Favourite</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Copy block" onClick={copyHoveredBlock}>
-                  <Copy className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Copy block</TooltipContent>
-            </Tooltip>
-            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="Save block">
-                      <BookmarkPlus className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Save block as…</TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuLabel>Save this block as</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("tip")}>Tip</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("quote")}>Quote</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("task")}>Task</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => captureHoveredBlock("code")}>Code</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="size-7 rounded-sm text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  aria-label="Delete block"
-                  onClick={deleteHoveredBlock}
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Delete block</TooltipContent>
-            </Tooltip>
-            <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
-            <DropdownMenu>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
-                    <Button type="button" size="icon" variant="ghost" className="size-7 rounded-sm" aria-label="More block actions">
-                      <MoreHorizontal className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>More actions</TooltipContent>
-              </Tooltip>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuItem disabled>More actions will be added here</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </TooltipProvider>
-      )}
+            <BlockDragGutter block={hoveredBlock} onDragStart={startBlockDrag} onFavorite={() => captureHoveredBlock("note", true)} onCopy={copyHoveredBlock} onSaveAs={(kind) => captureHoveredBlock(kind)} onDelete={deleteHoveredBlock} />
     </div>
   );
 }
