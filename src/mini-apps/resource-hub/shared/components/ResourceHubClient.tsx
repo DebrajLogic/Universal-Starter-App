@@ -177,11 +177,44 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     type: "note" | "code";
     sourceSessionId: string;
     sourceBlockId: string;
+    existingResourceId?: string;
     collectionIds?: string[];
     knowledgePageId?: string;
     isFavorite?: boolean;
   }) => {
     const { knowledgePageId, isFavorite, ...resourceInput } = input;
+
+    if (input.existingResourceId) {
+      const existingFile = resources.find((item) =>
+        item.id === input.existingResourceId
+      );
+      const collectionIds = [...new Set([
+        ...(existingFile?.collectionIds ?? []),
+        ...(input.collectionIds ?? []),
+      ])];
+      let captured = await updateResource(input.existingResourceId, {
+        collectionIds,
+      });
+      if (knowledgePageId) {
+        const pageItem = await addKnowledgePageItem(
+          knowledgePageId,
+          input.existingResourceId,
+        );
+        setKnowledgePageItems((current) => current.some((item) => item.id === pageItem.id)
+          ? current
+          : [...current, pageItem]);
+      }
+      if (isFavorite && !captured.isFavorite) {
+        await toggleResourceFavorite(captured.id);
+        captured = { ...captured, isFavorite: true };
+      }
+      setResources((current) => current.some((item) => item.id === captured.id)
+        ? current.map((item) => item.id === captured.id ? captured : item)
+        : [captured, ...current]);
+      setNotice("Image linked to the destination. The original file stays safe.");
+      return;
+    }
+
     const existing = resources.find((item) =>
       item.sourceSessionId === input.sourceSessionId &&
       item.sourceBlockId === input.sourceBlockId

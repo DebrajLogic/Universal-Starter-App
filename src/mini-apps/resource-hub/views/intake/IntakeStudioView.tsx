@@ -33,6 +33,7 @@ type IntakeCaptureInput = {
   type: "note" | "code";
   sourceSessionId: string;
   sourceBlockId: string;
+  existingResourceId?: string;
   collectionIds?: string[];
   knowledgePageId?: string;
   isFavorite?: boolean;
@@ -57,6 +58,7 @@ type DraggedBlock = {
   title: string;
   content: string;
   type: "note" | "code";
+  resourceId?: string;
   document: Record<string, unknown>;
 };
 
@@ -110,6 +112,9 @@ function makeDraggedBlock(
     title,
     content,
     type: block.type === "codeBlock" ? "code" : "note",
+    ...(typeof block.attrs?.resourceId === "string"
+      ? { resourceId: block.attrs.resourceId }
+      : {}),
     document: wrapped as Record<string, unknown>,
   };
 }
@@ -385,6 +390,7 @@ export function IntakeStudioView({
       type: block.type,
       sourceSessionId: selectedSession.id,
       sourceBlockId: block.id,
+      ...(block.resourceId ? { existingResourceId: block.resourceId } : {}),
       ...(destination.collectionId
         ? { collectionIds: [destination.collectionId] }
         : {}),

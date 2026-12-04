@@ -105,6 +105,7 @@ function GatherResizableImageNodeView({ node, updateAttributes }: NodeViewProps)
     <NodeViewWrapper
       className="gather-image-node-view"
       data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
+      data-resource-id={String(node.attrs.resourceId ?? "")}
     >
       <img
         ref={imageRef}
@@ -137,6 +138,13 @@ const ResizableImage = Image.extend({
         },
         renderHTML: (attributes) => attributes.width
           ? { width: attributes.width }
+          : {},
+      },
+      resourceId: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-resource-id"),
+        renderHTML: (attributes) => attributes.resourceId
+          ? { "data-resource-id": attributes.resourceId }
           : {},
       },
     };
@@ -283,7 +291,7 @@ export function RichTextEditor({
             });
             const result = await response.json() as {
               ok?: boolean;
-              resource?: { fileId?: string; fileName?: string };
+              resource?: { id?: string; fileId?: string; fileName?: string };
               error?: string;
             };
             if (!response.ok || !result.ok || !result.resource?.fileId) {
@@ -292,6 +300,7 @@ export function RichTextEditor({
             const image = view.state.schema.nodes.image.create({
               src: "/api/resource-hub/files/" + result.resource.fileId,
               alt: result.resource.fileName || file.name || "Pasted image",
+              resourceId: result.resource.id ?? null,
             });
             view.dispatch(view.state.tr.replaceSelectionWith(image));
           }
