@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
 
     const title = String(formData.get("title") || file.name).trim().slice(0, 160);
     const description = String(formData.get("description") || "").trim().slice(0, 1000);
+    const content = String(formData.get("content") || "").slice(0, 100000);
     const tagsValue = String(formData.get("tags") || "[]");
     const requestedIds = String(formData.get("collectionIds") || "");
     const legacyId = String(formData.get("collectionId") || "none");
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
       title,
       description,
       type: getCaptureType(mimeType),
+      ...(content ? { content, originalContent: content } : {}),
       fileId: savedFile.id,
       fileName: savedFile.fileName,
       mimeType: savedFile.mimeType,

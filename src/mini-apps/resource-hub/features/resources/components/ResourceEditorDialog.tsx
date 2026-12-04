@@ -232,7 +232,7 @@ export function ResourceEditorDialog({
             </div>
           )}
 
-          {type === "audio" && (
+          {type === "audio" && !initialResource && (
             <div className="space-y-3">
               <AudioCaptureRecorder disabled={isSaving} onRecordingReady={setFile} />
               <div className="space-y-2">
@@ -240,6 +240,10 @@ export function ResourceEditorDialog({
                 <Input id="resource-audio-file" type="file" accept="audio/*" onChange={(event) => setFile(event.target.files?.[0])} />
               </div>
             </div>
+          )}
+
+          {type === "audio" && initialResource?.fileName && (
+            <p className="rounded-lg border bg-muted px-3 py-2 text-sm text-muted-foreground">{initialResource.fileName}</p>
           )}
 
           {isUpload && type !== "audio" && (
