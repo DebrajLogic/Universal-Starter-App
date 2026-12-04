@@ -5,12 +5,16 @@ import { z } from "zod";
 const resourceKind = z.enum(["link", "note", "file"]);
 const resourceStatus = z.enum(["inbox", "active", "trash"]);
 const tagsSchema = z.array(z.string().trim().min(1).max(32)).max(12);
+const webUrlSchema = z.string().trim().url("Enter a valid web address.").refine(
+  (value) => /^https?:\\/\\//i.test(value),
+  "Use a web address that starts with http:// or https://.",
+);
 
 export const ResourceCreateSchema = z.object({
   title: z.string().trim().min(1, "Add a title.").max(160),
   description: z.string().trim().max(1000).default(""),
   type: z.enum(["link", "note"]),
-  url: z.string().trim().url("Enter a valid web address.").optional(),
+  url: webUrlSchema.optional(),
   content: z.string().trim().max(50000).optional(),
   tags: tagsSchema.default([]),
   collectionId: z.string().nullable().optional(),
@@ -26,7 +30,7 @@ export const ResourceCreateSchema = z.object({
 export const ResourceUpdateSchema = z.object({
   title: z.string().trim().min(1).max(160).optional(),
   description: z.string().trim().max(1000).optional(),
-  url: z.string().trim().url().optional(),
+  url: webUrlSchema.optional(),
   content: z.string().max(50000).optional(),
   tags: tagsSchema.optional(),
   collectionId: z.string().nullable().optional(),
@@ -40,7 +44,7 @@ export const ResourceRecordSchema = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000).default(""),
   type: resourceKind,
-  url: z.string().url().optional(),
+  url: webUrlSchema.optional(),
   content: z.string().max(50000).optional(),
   fileId: z.string().uuid().optional(),
   fileName: z.string().max(255).optional(),

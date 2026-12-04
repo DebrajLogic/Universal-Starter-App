@@ -12,8 +12,8 @@ export async function getResourceHubData(userId: string): Promise<{
   collections: ResourceCollectionRecord[];
 }> {
   const [resourceRows, collectionRows] = await Promise.all([
-    db.getAll<unknown>("resource_hub_resources"),
-    db.getAll<unknown>("resource_hub_collections"),
+    db.getAll<ResourceRecord>("resource_hub_resources"),
+    db.getAll<ResourceCollectionRecord>("resource_hub_collections"),
   ]);
 
   const resources = resourceRows.flatMap((row) => {
