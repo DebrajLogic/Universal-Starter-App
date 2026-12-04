@@ -14,7 +14,7 @@ import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
 import { Textarea } from "../../components/ui/textarea";
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceCollectionRecord } from "../../features/resources/resource.types";
+import type { ResourceCollectionRecord, ResourceRecord } from "../../features/resources/resource.types";
 import type { ResourceHubViewProps } from "../../shared/types/view.types";
 
 export function CollectionsView(props: ResourceHubViewProps) {
@@ -29,7 +29,8 @@ export function CollectionsView(props: ResourceHubViewProps) {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const selected = props.collections.find((item) => item.id === selectedId) ?? null;
-  const countResources = (id: string) => props.resources.filter((item) => item.collectionId === id && item.status !== "trash").length;
+  const hasCollection = (item: ResourceRecord, id: string) => (item.collectionIds ?? (item.collectionId ? [item.collectionId] : [])).includes(id);
+  const countResources = (id: string) => props.resources.filter((item) => hasCollection(item, id) && item.status !== "trash").length;
 
   useEffect(() => {
     if (!isDialogOpen) return;
@@ -70,7 +71,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
   }
 
   if (selected) {
-    const resources = props.resources.filter((item) => item.collectionId === selected.id && item.status !== "trash");
+    const resources = props.resources.filter((item) => hasCollection(item, selected.id) && item.status !== "trash");
     return (
       <section data-component-id="SA-RESOURCE-HUB-COLLECTION-DETAIL-VIEW" className="space-y-5">
         <Button variant="ghost" size="sm" onClick={() => setSelectedId(null)}><ArrowLeft /> All collections</Button>
