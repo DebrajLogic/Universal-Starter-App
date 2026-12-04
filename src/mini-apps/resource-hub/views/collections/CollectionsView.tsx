@@ -7,7 +7,7 @@ import { ArrowLeft, Folder, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../../components/ui/alert-dialog";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../../components/ui/dropdown-menu";
 import { Input } from "../../components/ui/input";
@@ -105,7 +105,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
               <CardContent>
                 <Button type="button" variant="ghost" className="h-auto w-full flex-col items-start justify-start whitespace-normal px-0 py-0 text-left" onClick={() => setSelectedId(collection.id)}>
                   <span className="line-clamp-1 text-base font-semibold">{collection.name}</span>
-                  <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted-foreground">{collection.description || "A place for related resources."}</p>
+                  <span className="mt-1 line-clamp-2 min-h-10 text-sm font-normal text-muted-foreground">{collection.description || "A place for related resources."}</span>
                   <Badge variant="secondary" className="mt-3">{countResources(collection.id)} resources</Badge>
                 </Button>
               </CardContent>

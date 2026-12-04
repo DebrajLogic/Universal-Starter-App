@@ -55,6 +55,10 @@ export function ResourceEditorDialog({ open, isSaving, initialResource, collecti
       setFormError("Choose a file before saving.");
       return;
     }
+    if (file && file.size > 20 * 1024 * 1024) {
+      setFormError("Files must be 20 MB or smaller.");
+      return;
+    }
     if (type === "link" && !url.trim()) {
       setFormError("Add a web address first.");
       return;
