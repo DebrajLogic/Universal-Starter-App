@@ -14,6 +14,7 @@ const activeStorage = getActiveStorage();
 
 export const storage: StorageContract = {
   put: (input) => activeStorage.put(input),
+  getMetadata: (scope, ownerId, fileId) => activeStorage.getMetadata(scope, ownerId, fileId),
   get: (scope, ownerId, fileId) => activeStorage.get(scope, ownerId, fileId),
   delete: (scope, ownerId, fileId) => activeStorage.delete(scope, ownerId, fileId),
 };

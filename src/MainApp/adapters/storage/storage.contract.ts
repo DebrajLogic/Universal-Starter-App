@@ -27,6 +27,7 @@ export type StoredFileContent = StoredFileMetadata & {
 
 export interface StorageContract {
   put(input: StoreFileInput): Promise<StoredFileMetadata>;
+  getMetadata(scope: string, ownerId: string, fileId: string): Promise<StoredFileMetadata | null>;
   get(
     scope: string,
     ownerId: string,

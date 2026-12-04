@@ -48,9 +48,11 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
     throw new Error("Write something in your note before saving.");
   }
 
-  if (parsed.data.kind === "file") {
-    const storedFile = await storage.get(STORAGE_SCOPE, user.id, parsed.data.fileId!);
-    if (!storedFile) throw new Error("The uploaded file could not be found.");
+  const storedFile = parsed.data.kind === "file"
+    ? await storage.getMetadata(STORAGE_SCOPE, user.id, parsed.data.fileId!)
+    : null;
+  if (parsed.data.kind === "file" && !storedFile) {
+    throw new Error("The uploaded file could not be found.");
   }
 
   if (parsed.data.kind === "link") {
@@ -62,6 +64,12 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
 
   const saved = await db.insert(RESOURCE_COLLECTION, {
     ...parsed.data,
+    ...(storedFile ? {
+      fileId: storedFile.id,
+      fileName: storedFile.fileName,
+      mimeType: storedFile.mimeType,
+      sizeBytes: storedFile.sizeBytes,
+    } : {}),
     ownerId: user.id,
     status: "inbox",
     collectionIds: [],

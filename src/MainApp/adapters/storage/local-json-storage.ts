@@ -221,6 +221,26 @@ export const localJsonStorage: StorageContract = {
     return toMetadata(record);
   },
 
+  async getMetadata(
+    scope: string,
+    ownerId: string,
+    fileId: string,
+  ): Promise<StoredFileMetadata | null> {
+    const safeScope = validateScope(scope);
+    const safeOwnerId = validateOwnerId(ownerId);
+    const filePath = getFilePath(safeScope, fileId);
+
+    return withFileLock(filePath, async () => {
+      const record = await readRecord(filePath);
+      if (!record) return null;
+      if (record.id !== fileId) throw new Error("The stored file ID does not match its location.");
+      if (record.scope !== safeScope || record.ownerId !== safeOwnerId) {
+        throw new Error("You do not have access to this file.");
+      }
+      return toMetadata(record);
+    });
+  },
+
   async get(
     scope: string,
     ownerId: string,
@@ -260,6 +280,7 @@ export const localJsonStorage: StorageContract = {
     await withFileLock(filePath, async () => {
       const record = await readRecord(filePath);
       if (!record) return;
+      if (record.id !== fileId) throw new Error("The stored file ID does not match its location.");
 
       if (record.scope !== safeScope || record.ownerId !== safeOwnerId) {
         throw new Error("You do not have access to this file.");
