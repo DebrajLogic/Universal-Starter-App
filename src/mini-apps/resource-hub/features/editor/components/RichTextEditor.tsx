@@ -244,7 +244,7 @@ export type GatherEditorChange = {
   text: string;
 };
 
-type GatherCaptureKind = "note" | "code" | "idea" | "quote" | "task";
+type GatherCaptureKind = "note" | "code" | "idea" | "tip" | "quote" | "task";
 type GatherBlockCapture = { id: string; title: string; content: string; type: "note" | "code"; resourceId?: string; document: Record<string, unknown> };
 type RichTextEditorProps = {
   value?: JSONContent | null;
@@ -646,6 +646,7 @@ export function RichTextEditor({
             <DropdownMenuContent align="end" className="w-44"><DropdownMenuLabel>Save this block as</DropdownMenuLabel><DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("tip")}>Tip</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("quote")}>Quote</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("task")}>Task</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("code")}>Code</DropdownMenuItem>

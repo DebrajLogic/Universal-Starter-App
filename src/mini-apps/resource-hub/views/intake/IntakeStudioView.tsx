@@ -34,7 +34,7 @@ type IntakeCaptureInput = {
   title: string;
   content: string;
   document: Record<string, unknown>;
-  type: "note" | "code" | "idea" | "quote" | "task";
+  type: "note" | "code" | "idea" | "tip" | "quote" | "task";
   sourceSessionId: string;
   sourceBlockId: string;
   existingResourceId?: string;
