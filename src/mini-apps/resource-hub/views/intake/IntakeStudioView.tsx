@@ -157,6 +157,7 @@ export function IntakeStudioView({
   const [panelTab, setPanelTab] = useState<"articles" | "collections">("articles");
   const [mobilePanel, setMobilePanel] = useState<"left" | "right" | null>(null);
   const [selectedText, setSelectedText] = useState("");
+  const [captureMessage, setCaptureMessage] = useState("");
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const editorShellRef = useRef<HTMLDivElement>(null);
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -286,7 +287,7 @@ export function IntakeStudioView({
   const filteredPages = useMemo(() => {
     const query = search.trim().toLowerCase();
     return knowledgePages.filter((item) =>
-      !query || `${item.title} ${item.description}`.toLowerCase().includes(query)
+      !query || `${item.title} ${item.description} ${JSON.stringify(item.document ?? {})}`.toLowerCase().includes(query)
     );
   }, [knowledgePages, search]);
 
@@ -335,6 +336,12 @@ export function IntakeStudioView({
         : {}),
       ...(destination.isFavorite ? { isFavorite: true } : {}),
     });
+    setCaptureMessage(
+      destination.knowledgePageId ? "Added to article."
+        : destination.collectionId ? "Added to collection."
+        : destination.isFavorite ? "Saved to favorites."
+        : "Saved to Inbox.",
+    );
   }
 
   async function handleDrop(
@@ -498,6 +505,7 @@ export function IntakeStudioView({
             maxLength={160}
           />
         </div>
+        {captureMessage && <span className="hidden text-xs text-primary sm:inline" role="status">{captureMessage}</span>}
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
           {saveState === "saved" ? <Check className="size-3.5 text-emerald-500" /> : null}
           {saveState === "saving" ? "Saving..." : saveState === "error" ? "Save failed" : "Saved"}
