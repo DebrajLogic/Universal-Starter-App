@@ -182,6 +182,39 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     isFavorite?: boolean;
   }) => {
     const { knowledgePageId, isFavorite, ...resourceInput } = input;
+    const existing = resources.find((item) =>
+      item.sourceSessionId === input.sourceSessionId &&
+      item.sourceBlockId === input.sourceBlockId
+    );
+
+    if (existing) {
+      let captured = existing;
+      const nextCollectionIds = [...new Set([
+        ...(existing.collectionIds ?? []),
+        ...(input.collectionIds ?? []),
+      ])];
+      if (nextCollectionIds.length !== (existing.collectionIds ?? []).length) {
+        captured = await updateResource(existing.id, {
+          collectionIds: nextCollectionIds,
+        });
+      }
+      if (knowledgePageId) {
+        const pageItem = await addKnowledgePageItem(knowledgePageId, existing.id);
+        setKnowledgePageItems((current) => current.some((item) => item.id === pageItem.id)
+          ? current
+          : [...current, pageItem]);
+      }
+      if (isFavorite && !captured.isFavorite) {
+        await toggleResourceFavorite(existing.id);
+        captured = { ...captured, isFavorite: true };
+      }
+      setResources((current) => current.map((item) =>
+        item.id === captured.id ? captured : item
+      ));
+      setNotice("This block is linked to the new destination. No duplicate was made.");
+      return;
+    }
+
     const saved = await createResource(resourceInput);
     if (isFavorite) await toggleResourceFavorite(saved.id);
     const captured = isFavorite ? { ...saved, isFavorite: true } : saved;
@@ -193,7 +226,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
         : [...current, pageItem]);
     }
     setNotice("Block captured. Your original writing stays in place.");
-  }, []);
+  }, [resources]);
 
   const filteredResources = useMemo(() => {
     const query = search.trim().toLowerCase();
