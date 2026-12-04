@@ -75,7 +75,7 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
       type: parsed.data.type,
       ...(parsed.data.url ? { url: parsed.data.url } : {}),
       ...(parsed.data.content !== undefined ? { content: parsed.data.content } : {}),
-      ...(parsed.data.document ? { document: parsed.data.document } : {}),
+      ...(parsed.data.document ? { document: parsed.data.document, originalDocument: parsed.data.document } : {}),
       ...(parsed.data.codeLanguage ? { codeLanguage: parsed.data.codeLanguage } : {}),
       ...(parsed.data.taskStatus ? { taskStatus: parsed.data.taskStatus } : {}),
       ...(parsed.data.dueAt ? { dueAt: parsed.data.dueAt } : {}),
@@ -135,6 +135,7 @@ export async function updateResource(
     current.originalContent === undefined
   ) {
     patch.originalContent = current.content ?? "";
+    if (current.document) patch.originalDocument = current.document;
   }
 
   const saved = await db.update<Partial<ResourceRecord>>(

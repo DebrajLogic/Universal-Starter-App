@@ -65,6 +65,7 @@ export const ResourceRecordSchema = z.object({
   url: webUrlSchema.optional(),
   content: z.string().max(100000).optional(),
   originalContent: z.string().max(100000).optional(),
+  originalDocument: documentSchema,
   document: documentSchema,
   fileId: z.string().uuid().optional(),
   fileName: z.string().max(255).optional(),

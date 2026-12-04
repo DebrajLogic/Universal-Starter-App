@@ -25,6 +25,8 @@ export interface ResourceRecord {
   content?: string;
   /** First text capture. Updates never replace this value. */
   originalContent?: string;
+  /** First structured draft, kept untouched when the working document changes. */
+  originalDocument?: ResourceDocument;
   /** Structured editor content; old plain-text records remain valid. */
   document?: ResourceDocument;
   fileId?: string;
