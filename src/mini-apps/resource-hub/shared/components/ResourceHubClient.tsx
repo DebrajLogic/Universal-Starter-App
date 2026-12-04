@@ -148,17 +148,9 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     });
   }, []);
 
-  async function handleOpenIntake() {
-    try {
-      const session = await createIntakeSession({
-        title: "Untitled session",
-        document: { type: "doc", content: [{ type: "paragraph" }] },
-      });
-      setIntakeSessions((current) => [session, ...current]);
-      router.push(`/resource_hub/intake/${session.id}`);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The intake session could not be opened.");
-    }
+  function handleOpenIntake() {
+    // Open the writing canvas now; the session engine creates a record after real content exists.
+    router.push("/resource_hub/intake");
   }
 
   const handleIntakeImageUploaded = useCallback((resource: unknown) => {
@@ -170,14 +162,19 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   }, []);
 
   const handleSaveIntakeSession = useCallback(async (
-    id: string,
+    id: string | null,
     input: { title: string; document: Record<string, unknown> },
   ) => {
-    const saved = await updateIntakeSession(id, input);
-    setIntakeSessions((current) => current
-      .map((item) => item.id === id ? saved : item)
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at)));
-  }, []);
+    const saved = id ? await updateIntakeSession(id, input) : await createIntakeSession(input);
+    setIntakeSessions((current) => {
+      const next = id
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...current.filter((item) => item.id !== saved.id)];
+      return next.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    });
+    if (!id) router.replace(`/resource_hub/intake/${saved.id}`);
+    return saved;
+  }, [router]);
 
   const handleCaptureIntakeBlock = useCallback(async (input: {
     title: string;

@@ -10,6 +10,7 @@ import {
   Menu, Moon, Plus, Search, Star, Sun, X,
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
+import { createIntakeSelectionBlock, EMPTY_INTAKE_DOCUMENT, hasMeaningfulIntakeContent, makeDraggedIntakeBlock, type GatherDraggedBlock } from "../../features/intake/intake-document.engine";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 const RichTextEditor = dynamic(
@@ -49,90 +50,12 @@ type IntakeStudioViewProps = {
   onBack: () => void;
   onCreateSession: () => Promise<void>;
   onSelectSession: (id: string) => void;
-  onSaveSession: (id: string, input: IntakeSaveInput) => Promise<void>;
+  onSaveSession: (id: string | null, input: IntakeSaveInput) => Promise<IntakeSessionRecord>;
   onCapture: (input: IntakeCaptureInput) => Promise<void>;
   onImageUploaded: (resource: unknown) => void;
 };
 
-type DraggedBlock = {
-  id: string;
-  title: string;
-  content: string;
-  type: "note" | "code";
-  resourceId?: string;
-  document: Record<string, unknown>;
-};
-
-const EMPTY_DOCUMENT: JSONContent = {
-  type: "doc",
-  content: [{ type: "paragraph" }],
-};
-
-function findBlock(
-  node: JSONContent,
-  blockId: string,
-): JSONContent | null {
-  if (node.attrs?.gatherBlockId === blockId) return node;
-  for (const child of node.content ?? []) {
-    const found = findBlock(child, blockId);
-    if (found) return found;
-  }
-  return null;
-}
-
-function wrapBlock(block: JSONContent): JSONContent {
-  if (block.type === "listItem") {
-    return { type: "doc", content: [{ type: "bulletList", content: [block] }] };
-  }
-  if (block.type === "taskItem") {
-    return { type: "doc", content: [{ type: "taskList", content: [block] }] };
-  }
-  return { type: "doc", content: [block] };
-}
-
-function getBlockText(block: JSONContent): string {
-  if (typeof block.text === "string") return block.text;
-  return (block.content ?? []).map(getBlockText).filter(Boolean).join(" ");
-}
-
-function makeDraggedBlock(
-  document: JSONContent,
-  blockId: string,
-): DraggedBlock | null {
-  const block = findBlock(document, blockId);
-  if (!block) return null;
-
-  const content = getBlockText(block).trim();
-  if (!content && block.type !== "image") return null;
-
-  const title = content.split(/\s+/).slice(0, 10).join(" ").slice(0, 72)
-    || (block.type === "image" ? "Captured image" : "Untitled block");
-  const wrapped = wrapBlock(block);
-  return {
-    id: blockId,
-    title,
-    content,
-    type: block.type === "codeBlock" ? "code" : "note",
-    ...(typeof block.attrs?.resourceId === "string"
-      ? { resourceId: block.attrs.resourceId }
-      : {}),
-    document: wrapped as Record<string, unknown>,
-  };
-}
-
-function createSelectionBlock(text: string): DraggedBlock {
-  const paragraphs = text.split(/\r?\n+/).map((line) => ({
-    type: "paragraph",
-    content: line ? [{ type: "text", text: line }] : [],
-  }));
-  return {
-    id: `selection-${crypto.randomUUID()}`,
-    title: text.split(/\s+/).slice(0, 10).join(" ").slice(0, 72),
-    content: text,
-    type: "note",
-    document: { type: "doc", content: paragraphs },
-  };
-}
+type DraggedBlock = GatherDraggedBlock;
 
 // Keep the session date identical on the server and browser.
 function formatSessionDate(value: string) {
@@ -170,10 +93,10 @@ export function IntakeStudioView({
 
   const selectedSession = sessionId
     ? sessions.find((session) => session.id === sessionId) ?? null
-    : sessions[0] ?? null;
+    : null;
   const [title, setTitle] = useState(selectedSession?.title ?? "Untitled session");
   const [draftDocument, setDraftDocument] = useState<JSONContent>(
-    (selectedSession?.document as JSONContent | undefined) ?? EMPTY_DOCUMENT,
+    (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
   );
   const [isDirty, setIsDirty] = useState(false);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
@@ -198,14 +121,14 @@ export function IntakeStudioView({
   useEffect(() => {
     setTitle(selectedSession?.title ?? "Untitled session");
     setDraftDocument(
-      (selectedSession?.document as JSONContent | undefined) ?? EMPTY_DOCUMENT,
+      (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
     );
     setIsDirty(false);
     setSaveState("saved");
   }, [selectedSession?.id]);
 
   useEffect(() => {
-    if (!selectedSession || !isDirty) return;
+    if (!isDirty || !hasMeaningfulIntakeContent(draftDocument)) return;
     const version = editVersionRef.current;
     const snapshot = {
       title: title.trim() || "Untitled session",
@@ -216,7 +139,7 @@ export function IntakeStudioView({
       setSaveState("saving");
       saveQueueRef.current = saveQueueRef.current
         .catch(() => undefined)
-        .then(() => onSaveSession(selectedSession.id, snapshot))
+        .then(() => onSaveSession(selectedSession?.id ?? null, snapshot))
         .then(() => {
           if (editVersionRef.current === version) {
             setIsDirty(false);
@@ -269,8 +192,8 @@ export function IntakeStudioView({
       const selected = window.getSelection()?.toString().trim() ?? "";
       const blockText = target?.innerText.trim() ?? "";
       const block = selected && selected !== blockText
-        ? createSelectionBlock(selected)
-        : makeDraggedBlock(documentRef.current, id);
+        ? createIntakeSelectionBlock(selected)
+        : makeDraggedIntakeBlock(documentRef.current, id);
       if (!block) return;
       dragEvent.dataTransfer.effectAllowed = "copy";
       dragEvent.dataTransfer.setData(
@@ -342,8 +265,8 @@ export function IntakeStudioView({
     markChanged();
   }
 
-  async function flushCurrentSession() {
-    if (!selectedSession || !isDirty) return;
+  async function flushCurrentSession(): Promise<IntakeSessionRecord | null> {
+    if (!isDirty || !hasMeaningfulIntakeContent(draftDocument)) return selectedSession;
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -357,14 +280,15 @@ export function IntakeStudioView({
     setSaveState("saving");
     const save = saveQueueRef.current
       .catch(() => undefined)
-      .then(() => onSaveSession(selectedSession.id, snapshot));
+      .then(() => onSaveSession(selectedSession?.id ?? null, snapshot));
     saveQueueRef.current = save.then(() => undefined, () => undefined);
-    await save;
+    const savedSession = await save;
 
     if (editVersionRef.current === version) {
       setIsDirty(false);
       setSaveState("saved");
     }
+    return savedSession;
   }
 
   async function handleBack() {
@@ -403,13 +327,14 @@ export function IntakeStudioView({
     block: DraggedBlock,
     destination: { collectionId?: string; knowledgePageId?: string; isFavorite?: boolean },
   ) {
-    if (!selectedSession) return;
+    const sourceSession = selectedSession ?? await flushCurrentSession();
+    if (!sourceSession) return;
     await onCapture({
       title: block.title || "Captured thought",
       content: block.content,
       document: block.document,
       type: block.type,
-      sourceSessionId: selectedSession.id,
+      sourceSessionId: sourceSession.id,
       sourceBlockId: block.id,
       ...(block.resourceId ? { existingResourceId: block.resourceId } : {}),
       ...(destination.collectionId
@@ -440,7 +365,7 @@ export function IntakeStudioView({
         return;
       }
       const selected = event.dataTransfer.getData("text/plain").trim();
-      if (selected) await captureBlock(createSelectionBlock(selected), destination);
+      if (selected) await captureBlock(createIntakeSelectionBlock(selected), destination);
     } catch {
       setSaveState("error");
     }
@@ -450,7 +375,7 @@ export function IntakeStudioView({
     destination: { collectionId?: string; knowledgePageId?: string; isFavorite?: boolean },
   ) {
     if (!selectedText) return;
-    await captureBlock(createSelectionBlock(selectedText), destination);
+    await captureBlock(createIntakeSelectionBlock(selectedText), destination);
     setSelectedText("");
     window.getSelection()?.removeAllRanges();
   }
