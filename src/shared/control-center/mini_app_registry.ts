@@ -178,21 +178,61 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     notes: ['No SaaS database collections, workspace queries, billing provider, subscription management, or sync API are wired into this mini-app yet.']
   },
   resource_hub: {
-    tagline: "A clean starting point for a personal resource workspace",
-    summary: "Resource Hub is registered as an independent mini-app. Its folders are prepared, but its screens, features, and data models are intentionally left for a later build.",
-    features: ["Independent mini-app registration", "Navigation-mirrored starter folders", "MainApp file storage service available for future use"],
-    routes: ["/resource_hub — starter entry point"],
-    inputs: [],
-    outputs: [],
-    stores: [],
-    services: [],
-    dependencies: [],
-    flow: [],
+    tagline: 'A private home for links, notes, and files',
+    summary: 'Resource Hub is a working personal workspace. Signed-in users save links, notes, and files, sort new items in an Inbox, group resources into Collections, and restore or delete items from Trash. Resource metadata uses MainApp DbContract; file bytes use MainApp StorageContract.',
+    features: [
+      'Responsive workspace with Overview, Inbox, Library, Collections, Notes, Favorites, and Trash',
+      'Capture links, notes, and files in one shadcn/ui editor',
+      'Search titles, descriptions, URLs, note text, and tags in the loaded workspace snapshot',
+      'Tag resources, assign collections, and mark favorites',
+      'Move resources between Inbox, Library, and Trash; restore or permanently delete items',
+      'Private server-side owner checks for every resource and collection action',
+      'Account cleanup removes saved files, resource records, and collections'
+    ],
+    routes: [
+      '/resource_hub — workspace overview',
+      '/resource_hub/inbox — new resources waiting to be sorted',
+      '/resource_hub/library — organized resources',
+      '/resource_hub/collections — resource groups',
+      '/resource_hub/notes — saved notes',
+      '/resource_hub/favorites — starred resources',
+      '/resource_hub/trash — restore or permanently delete resources'
+    ],
+    inputs: [
+      {group:'Signed-in user input',items:['Current user from MainApp AuthContract','Resource title, description, type, URL or note text','File selection up to 20 MB','Tags and optional collection','Search text and favorite, move, restore, or delete actions']},
+      {group:'Collection input',items:['Collection name and optional description','Rename or delete a collection']}
+    ],
+    outputs: [
+      {group:'Workspace output',items:['Private resource cards and recent saves','Inbox, Library, Notes, Favorites, and Trash views','Collection cards and their saved resources','Search results from the current workspace snapshot']},
+      {group:'Persisted writes',items:['Resource and collection records through MainApp DbContract','File bytes through MainApp StorageContract','Account cleanup for all owned records and files']}
+    ],
+    stores: [
+      {name:'resource_hub_resources',operations:['Read','Create','Update','Delete'],purpose:'Private links, notes, file metadata, tags, collection links, favorites, and Inbox/Library/Trash status.'},
+      {name:'resource_hub_collections',operations:['Read','Create','Update','Delete'],purpose:'Private collection names and descriptions owned by each signed-in user.'},
+      {name:'Local JSON file storage · resource_hub scope',operations:['Upload','Read','Delete'],purpose:'Uploaded file bytes and safe metadata, stored separately from database resource records. Current limit: 20 MB per file.'}
+    ],
+    services: [
+      {name:'AuthContract',role:'Provides the current account and protects every Resource Hub write with a signed-in user check.',direction:'App ⇄ MainApp auth',receives:'Current-session lookup and user role.',returns:'Current AuthUser or null; access decision.'},
+      {name:'DbContract',role:'Reads and writes resource and collection records through MainApp’s active database provider.',direction:'App ⇄ MainApp database',receives:'Collection name, record ID, and typed create/update payloads.',returns:'Record arrays; one record or null; created/updated record; delete completion.'},
+      {name:'StorageContract',role:'Stores original file bytes outside the resource database and checks file ownership on every read or delete.',direction:'App ⇄ MainApp file storage',receives:'File scope, owner ID, file name, MIME type, bytes, or file ID.',returns:'Stored file ID and metadata; private file content; delete completion.'}
+    ],
+    dependencies: [
+      {id:'auth',name:'Authentication system',area:'AUTH',role:'Provides identity and account checks.',miniAppSends:['auth.getCurrentUser()','auth.hasAccess(user.role, "user")','registerAccountCleanup("resource-hub", callback)'],mainAppReturns:['AuthUser or null','Role access result','Account cleanup runs before account deletion'],changeImpact:'Changes to session shape, role rules, or account-cleanup registration can affect workspace access and private data removal.'},
+      {id:'database',name:'Database system',area:'DB',role:'Routes resource and collection records through the configured MainApp database provider.',miniAppSends:['db.getAll("resource_hub_resources")','db.getAll("resource_hub_collections")','db.insert(collection, data)','db.update(collection, id, data)','db.remove(collection, id)'],mainAppReturns:['Workspace record snapshots','Created or updated resource and collection records','Delete completion'],changeImpact:'Changes to DbContract, schema validation, collection prefixes, or provider routing can affect all Resource Hub views and writes.'},
+      {id:'storage',name:'File storage system',area:'STORAGE',role:'Stores file bytes through MainApp’s provider-independent storage contract.',miniAppSends:['storage.put({ scope: "resource_hub", ownerId, fileName, mimeType, bytes })','storage.get("resource_hub", ownerId, fileId)','storage.delete("resource_hub", ownerId, fileId)'],mainAppReturns:['File ID and metadata','File bytes for the owning account','Delete completion'],changeImpact:'Changes to file IDs, ownership checks, storage scope rules, or provider behavior can affect file upload, download, and account cleanup.'}
+    ],
+    flow: [
+      {title:'Signed-in user',detail:'Saves a link, note, or file and organizes it',kind:'input',items:['Resource details, tags, and collection','Search, favorite, move, restore, or delete action']},
+      {title:'Resource Hub',detail:'Loads one private snapshot and keeps interactions in client state',kind:'app',items:['Route-aware shadcn/ui views','Client-side search and filters','Owner-checked server actions']},
+      {title:'MainApp contracts',detail:'Keeps identity, records, and file bytes behind stable interfaces',kind:'service',items:['AuthContract for account identity','DbContract for resource and collection records','StorageContract for uploaded file bytes']},
+      {title:'Configured storage',detail:'Uses the active database provider and Local JSON file storage',kind:'storage',items:['resource_hub_resources and resource_hub_collections','Local JSON files under the resource_hub scope']},
+      {title:'Workspace output',detail:'Returns private records to the right screen',kind:'output',items:['Updated Inbox, Library, Collections, Notes, and Favorites','Restored or deleted Trash items','Account cleanup removes owned files and records']}
+    ],
     notes: [
-      "Starter shell only: no Resource Hub screens, UI components, data actions, queries, or database schemas have been implemented.",
-      "All future Resource Hub interface components must use shadcn/ui. Do not create a parallel custom component library.",
-      "MainApp file storage currently uses the Local JSON provider. Resource Hub does not upload or manage files yet.",
-      "Resource Hub remains separate from the existing Content Library.",
+      'Resource Hub reads resource and collection records once per workspace load. Search and view filters use that snapshot instead of querying the database for every keystroke.',
+      'File bytes use Local JSON storage and are limited to 20 MB per file. This is suitable for local development and a single server, not multi-server production hosting.',
+      'Resource Hub is independent from Content Library. It has its own collections, folder tree, shadcn/ui components, and account cleanup.',
+      'The workspace requires a signed-in account. Each server action checks ownership before changing a resource or collection.'
     ]
   },
   whiteboard: {
@@ -252,7 +292,7 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
     id,
     name: config.name,
     route: '/' + id,
-    maturity: id === 'ecommerce' || id === 'content_library' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
+    maturity: id === 'ecommerce' || id === 'content_library' || id === 'resource_hub' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
     ...details
   };
 }

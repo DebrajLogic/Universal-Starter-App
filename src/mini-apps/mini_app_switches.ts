@@ -47,7 +47,7 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
   resource_hub: {
     enabled: true,
     name: "Resource Hub",
-    description: "Starter shell for a private personal resource workspace.",
+    description: "Private workspace for saving and organizing links, notes, and files.",
     tablePrefix: "resource_hub_",
     collections: [],
   },
