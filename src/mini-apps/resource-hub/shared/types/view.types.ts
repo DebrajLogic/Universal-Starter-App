@@ -54,6 +54,7 @@ export type ResourceHubViewProps = {
   isPending: boolean;
   onAddResource: () => void;
   onEditResource: (resource: ResourceRecord) => void;
+  onSplitResource: (resource: ResourceRecord) => void;
   onToggleFavorite: (resource: ResourceRecord) => void;
   onSetStatus: (resource: ResourceRecord, status: ResourceStatus) => void;
   onDeleteResource: (resource: ResourceRecord) => void;

@@ -13,6 +13,7 @@ import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../../components/ui/sheet";
 import { ResourceEditorDialog } from "../../features/resources/components/ResourceEditorDialog";
+import { BrainDumpSplitDialog } from "../../features/resources/components/BrainDumpSplitDialog";
 import { createResource, permanentlyDeleteResource, setResourceStatus, toggleResourceFavorite, updateResource } from "../../features/resources/resources.actions";
 import { createCollection, deleteCollection, updateCollection } from "../../features/collections/collections.actions";
 import { addKnowledgePageItem, createKnowledgePage, deleteKnowledgePage, removeKnowledgePageItem, updateKnowledgePage } from "../../features/knowledge-pages/knowledge-pages.actions";
@@ -118,6 +119,8 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   const [search, setSearch] = useState("");
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<ResourceRecord | null>(null);
+  const [splittingResource, setSplittingResource] = useState<ResourceRecord | null>(null);
+  const [isSplitDialogOpen, setIsSplitDialogOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -207,6 +210,35 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
         setNotice(error instanceof Error ? error.message : "The capture could not be saved.");
       }
     });
+  }
+
+  function handleOpenSplit(resource: ResourceRecord) {
+    setSplittingResource(resource);
+    setIsSplitDialogOpen(true);
+  }
+
+  async function handleCreateSplit(input: { title: string; content: string }) {
+    if (!splittingResource) return;
+    try {
+      const source = splittingResource;
+      const saved = await createResource({
+        title: input.title,
+        description: `Split from ${source.title}`,
+        type: source.type === "idea" ? "idea" : "note",
+        content: input.content,
+        tags: source.tags,
+        collectionIds: source.collectionIds ??
+          (source.collectionId ? [source.collectionId] : []),
+        derivedFromId: source.id,
+      });
+      setResources((current) => [saved, ...current]);
+      setIsSplitDialogOpen(false);
+      setSplittingResource(null);
+      setNotice("New capture created. The original stays untouched.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The new capture could not be created.");
+      throw error;
+    }
   }
 
   function handleSetStatus(resource: ResourceRecord, status: ResourceStatus) {
@@ -304,6 +336,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     isPending,
     onAddResource: () => openEditor(),
     onEditResource: openEditor,
+    onSplitResource: handleOpenSplit,
     onToggleFavorite: handleFavorite,
     onSetStatus: handleSetStatus,
     onDeleteResource: handleDeleteResource,
@@ -372,6 +405,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
             <footer data-mini-app-footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">Gather · Capture first. Organize later.</footer>
           </div>
         </div>
+        <BrainDumpSplitDialog open={isSplitDialogOpen} resource={splittingResource} isSaving={isPending} onOpenChange={(open) => { setIsSplitDialogOpen(open); if (!open) setSplittingResource(null); }} onCreate={handleCreateSplit} />
         <ResourceEditorDialog open={isEditorOpen} isSaving={isPending} initialResource={editingResource} collections={collections} onOpenChange={(open) => { setIsEditorOpen(open); if (!open) setEditingResource(null); }} onSave={handleSaveResource} />
       </div>
   );

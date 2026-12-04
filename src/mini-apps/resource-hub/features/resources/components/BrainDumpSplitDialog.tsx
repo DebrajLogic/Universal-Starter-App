@@ -55,10 +55,14 @@ export function BrainDumpSplitDialog({
       setFormError("Select a passage in the original text first.");
       return;
     }
-    await onCreate({
-      title: title.trim() || "Untitled capture",
-      content: selectedText,
-    });
+    try {
+      await onCreate({
+        title: title.trim() || "Untitled capture",
+        content: selectedText,
+      });
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "The new capture could not be created.");
+    }
   }
 
   return (
