@@ -1,28 +1,38 @@
 # Resource Hub
 
-## Current status
+Gather is a private space for links, notes, and uploaded files.
 
-This is a registered starter shell. It contains the folder structure for the future app, but no working screens, feature logic, data actions, queries, or database schemas.
+## What works
 
-## UI rule
+- Overview with workspace counts and recent saves
+- Inbox for new resources
+- Library for sorted resources
+- Collections for grouping resources
+- Notes, Favorites, and Trash views
+- Search across titles, descriptions, links, note text, and tags
+- Add and edit links, notes, and files
+- Move resources between Inbox, Library, and Trash
+- Restore or permanently delete trashed resources
 
-Build the Resource Hub interface with **shadcn/ui components only**. Do not create custom replacements for shadcn primitives, and do not copy UI from the existing Content Library.
+## UI
 
-The repository does not currently include a shadcn/ui setup. Set that up before the first Resource Hub screen is built.
+The interface uses app-local shadcn/ui components. The design tokens are scoped to
+this mini-app, so its light workspace does not change other app themes.
 
-## Folder rules
+## Data and storage
 
-- `views/` mirrors the visible Resource Hub navigation.
-- `features/` holds independent workflows, data actions, queries, and feature-specific UI when those workflows are approved.
-- `shared/` holds only types and helpers used by more than one Resource Hub feature or view.
-- Mini-app code uses its own files freely. Shared project services are accessed through the approved MainApp public entry points.
+- Resource details use the `resource_hub_resources` collection.
+- Collection details use the `resource_hub_collections` collection.
+- Both collections use the `resource_hub_` mini-app prefix.
+- File bytes use MainApp's provider-independent storage service.
+- Local JSON is the current storage provider. Uploaded files are limited to 20 MB.
+- Every read and write is scoped to the signed-in account.
+- Account cleanup removes saved files, resources, and collections.
 
-## Storage
+## Architecture
 
-MainApp now provides a provider-independent file-storage service. Its current provider is Local JSON. Resource Hub will use that service when file workflows are designed; it does not own or select the storage provider.
-
-## Scope
-
-- No AI features.
-- No Resource Hub data collections or schemas yet.
-- The existing Content Library remains untouched and independent.
+- `views/` mirrors the visible navigation.
+- `features/` owns resource and collection workflows.
+- `shared/` contains reusable UI, types, and small helpers.
+- Mini-app code uses its own files and MainApp's public server entry point.
+- Content Library remains separate and unchanged.

@@ -13,7 +13,7 @@ export async function GET(
   }
 
   const user = await auth.getCurrentUser();
-  if (!user) {
+  if (!user || !auth.hasAccess(user.role, "user")) {
     return NextResponse.json({ ok: false, error: "Sign in to open this file." }, { status: 401 });
   }
 

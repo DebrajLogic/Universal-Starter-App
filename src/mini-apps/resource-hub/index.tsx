@@ -23,7 +23,7 @@ export default function ResourceHubApp({ slug = [] }: ResourceHubAppProps) {
 async function ResourceHubContent({ slug }: { slug: string[] }) {
   const user = await auth.getCurrentUser();
 
-  if (!user) {
+  if (!user || !auth.hasAccess(user.role, "user")) {
     return (
       <main data-component-id="SA-RESOURCE-HUB-SIGN-IN-GATE" className="resource-hub-theme flex min-h-svh items-center justify-center px-4 py-12">
         <Card className="w-full max-w-md border-0 shadow-lg">

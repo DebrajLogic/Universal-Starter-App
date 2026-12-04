@@ -1,3 +1,5 @@
 # Collections feature
 
-Reserved for collection workflows. Add only the components, types, queries, and actions this feature needs when it is implemented.
+Owns private collection records and their create, rename, and delete actions.
+Deleting a collection removes its links from resources, but never deletes those
+resources.

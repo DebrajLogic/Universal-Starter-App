@@ -1,3 +1,4 @@
 # Trash
 
-Reserved for the Trash screen. No view or UI components are implemented yet. Use shadcn/ui when this screen is built.
+Shows removed resources. Users can restore them to the Library or delete them
+forever.

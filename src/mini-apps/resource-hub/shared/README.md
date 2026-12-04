@@ -1,3 +1,4 @@
-# Shared Resource Hub code
+# Shared
 
-Place only code reused by two or more Resource Hub features or views here. Keep one-screen and one-feature helpers close to their owner.
+Contains pieces used across multiple Resource Hub views or features: the workspace
+shell, resource cards, reusable types, and account cleanup.

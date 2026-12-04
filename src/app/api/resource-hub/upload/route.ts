@@ -14,8 +14,15 @@ export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (origin && origin !== request.nextUrl.origin) return errorResponse("Request origin is not allowed.", 403);
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_STORAGE_FILE_BYTES + 128 * 1024) {
+    return errorResponse("Files must be 20 MB or smaller.", 413);
+  }
+
   const user = await auth.getCurrentUser();
-  if (!user) return errorResponse("Sign in before uploading a file.", 401);
+  if (!user || !auth.hasAccess(user.role, "user")) {
+    return errorResponse("Sign in before uploading a file.", 401);
+  }
 
   let savedFile: Awaited<ReturnType<typeof storage.put>> | null = null;
 
@@ -28,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     const title = String(formData.get("title") || file.name).trim().slice(0, 160);
     const description = String(formData.get("description") || "").trim().slice(0, 1000);
-    const tagsValue = String(formData.get("tags") || "");
+    const tagsValue = String(formData.get("tags") || "[]");
     const requestedCollectionId = String(formData.get("collectionId") || "none");
     const collectionId = requestedCollectionId === "none" ? null : requestedCollectionId;
     let tags: string[] = [];

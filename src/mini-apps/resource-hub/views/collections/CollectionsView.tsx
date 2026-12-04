@@ -103,11 +103,11 @@ export function CollectionsView(props: ResourceHubViewProps) {
                 </DropdownMenu>
               </CardHeader>
               <CardContent>
-                <button type="button" className="w-full text-left" onClick={() => setSelectedId(collection.id)}>
-                  <CardTitle className="line-clamp-1 text-base">{collection.name}</CardTitle>
+                <Button type="button" variant="ghost" className="h-auto w-full flex-col items-start justify-start whitespace-normal px-0 py-0 text-left" onClick={() => setSelectedId(collection.id)}>
+                  <span className="line-clamp-1 text-base font-semibold">{collection.name}</span>
                   <p className="mt-1 line-clamp-2 min-h-10 text-sm text-muted-foreground">{collection.description || "A place for related resources."}</p>
                   <Badge variant="secondary" className="mt-3">{countResources(collection.id)} resources</Badge>
-                </button>
+                </Button>
               </CardContent>
             </Card>
           ))}

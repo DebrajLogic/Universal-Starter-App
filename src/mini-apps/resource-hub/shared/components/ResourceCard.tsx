@@ -24,7 +24,9 @@ function getResourceIcon(type: ResourceRecord["type"]) {
 
 function formatDate(value?: string) {
   if (!value) return "Just added";
-  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(new Date(value));
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Just added";
+  return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" }).format(date);
 }
 
 export function ResourceCard({ resource, collectionName, mode = "normal", isPending, onEditResource, onToggleFavorite, onSetStatus, onDeleteResource }: ResourceCardProps) {

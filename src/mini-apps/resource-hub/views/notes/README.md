@@ -1,3 +1,3 @@
 # Notes
 
-Reserved for the Notes screen. No view or UI components are implemented yet. Use shadcn/ui when this screen is built.
+Shows all non-trashed note resources, including notes that are still in the Inbox.

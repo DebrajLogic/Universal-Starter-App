@@ -1,3 +1,3 @@
 # Inbox
 
-Reserved for the Inbox screen. No view or UI components are implemented yet. Use shadcn/ui when this screen is built.
+Shows new resources waiting to be sorted. Items can move into the Library.

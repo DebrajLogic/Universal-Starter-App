@@ -1,3 +1,3 @@
-# Shared helpers
+# Shared library
 
-Reserved for pure helpers used by multiple Resource Hub features or views. Do not move single-feature helpers here.
+Contains the Resource Hub class-name helper and its scoped shadcn theme tokens.

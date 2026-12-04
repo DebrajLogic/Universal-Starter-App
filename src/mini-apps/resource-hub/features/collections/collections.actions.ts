@@ -49,6 +49,16 @@ export async function updateCollection(id: string, input: unknown): Promise<Reso
   const parsed = CollectionUpdateSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the collection details.");
 
+  if (parsed.data.name) {
+    const rows = await db.getAll<ResourceCollectionRecord>("resource_hub_collections");
+    const duplicate = rows.some((row) =>
+      row.userId === user.id &&
+      row.id !== id &&
+      row.name.toLowerCase() === parsed.data.name!.toLowerCase()
+    );
+    if (duplicate) throw new Error("You already have a collection with that name.");
+  }
+
   const saved = await db.update<Partial<ResourceCollectionRecord>>("resource_hub_collections", id, {
     ...parsed.data,
     updated_at: new Date().toISOString(),

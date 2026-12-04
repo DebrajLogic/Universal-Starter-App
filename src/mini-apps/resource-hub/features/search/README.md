@@ -1,3 +1,5 @@
 # Search feature
 
-Reserved for Resource Hub search workflows. Keep search behavior independent from the views that use it.
+Search filters the workspace snapshot already loaded for the signed-in user.
+It checks titles, descriptions, URLs, note text, and tags without making a new
+database request for every keystroke.

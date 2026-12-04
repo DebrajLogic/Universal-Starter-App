@@ -4,7 +4,7 @@
 // Keep navigation, search, and live resource state in one fast client shell.
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Bookmark, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Settings2, Star, Trash2 } from "lucide-react";
+import { Bookmark, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Star, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Badge } from "../../components/ui/badge";
@@ -12,7 +12,6 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../../components/ui/sheet";
-import { TooltipProvider } from "../../components/ui/tooltip";
 import { ResourceEditorDialog } from "../../features/resources/components/ResourceEditorDialog";
 import { createResource, permanentlyDeleteResource, setResourceStatus, toggleResourceFavorite, updateResource } from "../../features/resources/resources.actions";
 import { createCollection, deleteCollection, updateCollection } from "../../features/collections/collections.actions";
@@ -88,7 +87,6 @@ function ResourceHubSidebar({
       <div className="flex items-center gap-3 p-4">
         <Avatar><AvatarFallback>{getInitials(userName)}</AvatarFallback></Avatar>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{userName}</p><p className="truncate text-xs text-muted-foreground">{userEmail}</p></div>
-        <Settings2 className="size-4 text-muted-foreground" />
       </div>
     </aside>
   );
@@ -238,7 +236,6 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     : <DashboardView {...viewProps} />;
 
   return (
-    <TooltipProvider>
       <div data-component-id="SA-RESOURCE-HUB-WORKSPACE" className="resource-hub-theme min-h-svh">
         <div className="mx-auto flex min-h-svh max-w-[1680px]">
           <div className="hidden w-[250px] shrink-0 border-r bg-card lg:block">
@@ -281,6 +278,5 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
         </div>
         <ResourceEditorDialog open={isEditorOpen} isSaving={isPending} initialResource={editingResource} collections={collections} onOpenChange={(open) => { setIsEditorOpen(open); if (!open) setEditingResource(null); }} onSave={handleSaveResource} />
       </div>
-    </TooltipProvider>
   );
 }

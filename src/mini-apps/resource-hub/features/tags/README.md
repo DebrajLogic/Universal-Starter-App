@@ -1,3 +1,4 @@
 # Tags feature
 
-Reserved for manual tag management and tag-related workflows. No automatic or AI-generated tagging is planned.
+Tags are stored on each resource record. The resource editor trims tag names and
+limits each resource to 12 tags. Search can find resources by tag.
