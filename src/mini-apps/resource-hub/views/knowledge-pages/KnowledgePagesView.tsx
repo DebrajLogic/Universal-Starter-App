@@ -3,10 +3,11 @@
 // SA-GATHER-KNOWLEDGE-PAGES-VIEW
 // Turn matching captures into a readable article while keeping every source intact.
 import { useMemo, useState } from "react";
-import { ArrowLeft, BookOpen, ExternalLink, File, FileText, Image, Link2, Mic, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, BookOpen, ExternalLink, File, FileText, Image, Link2, Mic, Pencil, Plus, Trash2 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../../components/ui/alert-dialog";
 import { Card, CardContent, CardHeader } from "../../components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { RichTextEditor } from "../../features/editor/components/RichTextEditor";
@@ -66,6 +67,8 @@ type KnowledgePagesViewProps = ResourceHubViewProps;
 export function KnowledgePagesView(props: KnowledgePagesViewProps) {
   const [selectedPageId, setSelectedPageId] = useState<string | null>(null);
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
+  const [editingPage, setEditingPage] = useState<KnowledgePageRecord | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isSavingDocument, setIsSavingDocument] = useState(false);
   const [documentDraft, setDocumentDraft] = useState<JSONContent | null>(null);
   const [addResourceId, setAddResourceId] = useState("choose");
@@ -97,6 +100,41 @@ export function KnowledgePagesView(props: KnowledgePagesViewProps) {
     resource.status !== "trash" && !pageResources.some((item) => item.id === resource.id)
   );
 
+  async function handleSaveBuilder(input: {
+    title: string;
+    description: string;
+    filters: KnowledgePageRecord["filters"];
+  }) {
+    if (editingPage) {
+      await props.onUpdateKnowledgePage(editingPage.id, input);
+      setEditingPage(null);
+      return;
+    }
+    const created = await props.onCreateKnowledgePage(input);
+    setSelectedPageId(created.id);
+  }
+
+  async function handleDeletePage() {
+    if (!selectedPage) return;
+    await props.onDeleteKnowledgePage(selectedPage.id);
+    setSelectedPageId(null);
+    setIsDeleteOpen(false);
+  }
+
+  const builderDialog = (
+    <KnowledgePageBuilderDialog
+      open={isBuilderOpen}
+      isSaving={props.isPending}
+      initialPage={editingPage}
+      collections={props.collections}
+      onOpenChange={(open) => {
+        setIsBuilderOpen(open);
+        if (!open) setEditingPage(null);
+      }}
+      onSave={handleSaveBuilder}
+    />
+  );
+
   async function handleSaveDocument() {
     if (!selectedPage || !documentDraft) return;
     setIsSavingDocument(true);
@@ -124,13 +162,19 @@ export function KnowledgePagesView(props: KnowledgePagesViewProps) {
         <Button variant="ghost" size="sm" onClick={() => setSelectedPageId(null)}>
           <ArrowLeft /> All Knowledge Pages
         </Button>
-        <header className="space-y-2">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary"><BookOpen className="mr-1 size-3" /> Knowledge Page</Badge>
             <Badge variant="outline">{pageResources.length} connected captures</Badge>
           </div>
           <h2 className="text-3xl font-semibold tracking-tight">{selectedPage.title}</h2>
           {selectedPage.description && <p className="max-w-3xl text-muted-foreground">{selectedPage.description}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setEditingPage(selectedPage); setIsBuilderOpen(true); }}><Pencil /> Edit filters</Button>
+            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setIsDeleteOpen(true)}><Trash2 /> Delete page</Button>
+          </div>
         </header>
 
         <Card>
@@ -221,6 +265,19 @@ export function KnowledgePagesView(props: KnowledgePagesViewProps) {
             </div>
           )}
         </section>
+        {builderDialog}
+        <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this Knowledge Page?</AlertDialogTitle>
+              <AlertDialogDescription>The page and its links are removed. Your original captures stay safe.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep page</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeletePage}>Delete page</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </section>
     );
   }
@@ -268,13 +325,7 @@ export function KnowledgePagesView(props: KnowledgePagesViewProps) {
           <Button className="mt-5" onClick={() => setIsBuilderOpen(true)}><Plus /> Build a page</Button>
         </div>
       )}
-      <KnowledgePageBuilderDialog
-        open={isBuilderOpen}
-        isSaving={props.isPending}
-        collections={props.collections}
-        onOpenChange={setIsBuilderOpen}
-        onSave={props.onCreateKnowledgePage}
-      />
+      {builderDialog}
     </section>
   );
 }

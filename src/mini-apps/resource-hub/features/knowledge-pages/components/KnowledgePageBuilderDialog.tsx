@@ -11,7 +11,7 @@ import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import type { ResourceCollectionRecord, ResourceKind } from "../../resources/resource.types";
-import type { KnowledgePageFilters } from "../knowledge-page.types";
+import type { KnowledgePageFilters, KnowledgePageRecord } from "../knowledge-page.types";
 import type { KnowledgePageCreateInput } from "../../../shared/types/view.types";
 
 const TYPE_OPTIONS: { value: ResourceKind; label: string; icon: typeof FileText }[] = [
@@ -29,6 +29,7 @@ const TYPE_OPTIONS: { value: ResourceKind; label: string; icon: typeof FileText 
 type KnowledgePageBuilderDialogProps = {
   open: boolean;
   isSaving: boolean;
+  initialPage?: KnowledgePageRecord | null;
   collections: ResourceCollectionRecord[];
   onOpenChange: (open: boolean) => void;
   onSave: (input: KnowledgePageCreateInput) => Promise<unknown>;
@@ -37,6 +38,7 @@ type KnowledgePageBuilderDialogProps = {
 export function KnowledgePageBuilderDialog({
   open,
   isSaving,
+  initialPage = null,
   collections,
   onOpenChange,
   onSave,
@@ -54,17 +56,17 @@ export function KnowledgePageBuilderDialog({
 
   useEffect(() => {
     if (!open) return;
-    setTitle("");
-    setDescription("");
-    setQuery("");
-    setTags("");
-    setCollectionIds([]);
-    setTypes([]);
-    setIncludeInbox(false);
-    setIncludeArchive(false);
-    setMatch("any");
+    setTitle(initialPage?.title ?? "");
+    setDescription(initialPage?.description ?? "");
+    setQuery(initialPage?.filters.query ?? "");
+    setTags(initialPage?.filters.tags.join(", ") ?? "");
+    setCollectionIds(initialPage?.filters.collectionIds ?? []);
+    setTypes(initialPage?.filters.types ?? []);
+    setIncludeInbox(initialPage?.filters.includeInbox ?? false);
+    setIncludeArchive(initialPage?.filters.includeArchive ?? false);
+    setMatch(initialPage?.filters.match ?? "any");
     setFormError("");
-  }, [open]);
+  }, [open, initialPage]);
 
   function toggleValue<T extends string>(
     values: T[],
@@ -105,7 +107,7 @@ export function KnowledgePageBuilderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><BookOpen className="size-5 text-primary" /> Build a Knowledge Page</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><BookOpen className="size-5 text-primary" /> {initialPage ? "Edit Knowledge Page" : "Build a Knowledge Page"}</DialogTitle>
           <DialogDescription>
             Give it a topic. Choose what belongs. Gather keeps the page up to date.
           </DialogDescription>
@@ -181,7 +183,7 @@ export function KnowledgePageBuilderDialog({
           {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={isSaving}>{isSaving ? "Building..." : "Build page"}</Button>
+            <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : initialPage ? "Save changes" : "Build page"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
