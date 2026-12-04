@@ -9,7 +9,8 @@ import {
   Undo2,
 } from "lucide-react";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
-import type { NodeViewProps, JSONContent } from "@tiptap/react";
+import type { NodeViewProps } from "@tiptap/react";
+import type { JSONContent } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Image from "@tiptap/extension-image";

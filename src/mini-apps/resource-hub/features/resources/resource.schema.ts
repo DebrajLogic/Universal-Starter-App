@@ -26,7 +26,7 @@ export const ResourceCreateSchema = z.object({
   collectionId: z.string().nullable().optional(),
   collectionIds: collectionIdsSchema.optional(),
   codeLanguage: z.string().trim().max(40).optional(),
-  taskStatus,
+  taskStatus: taskStatus.optional(),
   dueAt: z.string().datetime().optional(),
   sourceTitle: z.string().trim().max(200).optional(),
   sourceUrl: webUrlSchema.optional(),
