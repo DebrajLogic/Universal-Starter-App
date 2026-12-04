@@ -162,7 +162,10 @@ export function IntakeStudioView({
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const editVersionRef = useRef(0);
   const documentRef = useRef(draftDocument);
-  documentRef.current = draftDocument;
+
+  useEffect(() => {
+    documentRef.current = draftDocument;
+  }, [draftDocument]);
 
   useEffect(() => {
     setTitle(selectedSession?.title ?? "Untitled session");
