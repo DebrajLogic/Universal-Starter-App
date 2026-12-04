@@ -120,7 +120,8 @@ export function IntakeStudioView({
   const [captureMessage, setCaptureMessage] = useState("");
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const editorShellRef = useRef<HTMLDivElement>(null);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const saveQueueRef = useRef<Promise<IntakeSessionRecord | null>>(Promise.resolve(null));
+  const activeSessionIdRef = useRef<string | null>(sessionId ?? null);
   const saveTimerRef = useRef<number | null>(null);
   const editVersionRef = useRef(0);
   const justCreatedSessionIdRef = useRef<string | null>(null);
@@ -141,6 +142,7 @@ export function IntakeStudioView({
       return;
     }
     lastSavedSessionRef.current = selectedSession;
+    activeSessionIdRef.current = selectedSession?.id ?? null;
     setTitle(selectedSession?.title ?? "Untitled session");
     setDraftDocument(
       (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
@@ -191,9 +193,13 @@ export function IntakeStudioView({
       saveTimerRef.current = null;
       setSaveState("saving");
       saveQueueRef.current = saveQueueRef.current
-        .catch(() => undefined)
-        .then(() => onSaveSession(selectedSession?.id ?? null, snapshot))
+        .catch(() => null)
+        .then((previousSession) => onSaveSession(
+          selectedSession?.id ?? activeSessionIdRef.current ?? previousSession?.id ?? null,
+          snapshot,
+        ))
         .then((savedSession) => {
+          activeSessionIdRef.current = savedSession.id;
           if (!selectedSession) {
             justCreatedSessionIdRef.current = savedSession.id;
             lastSavedSessionRef.current = savedSession;
@@ -203,9 +209,11 @@ export function IntakeStudioView({
             setIsDirty(false);
             setSaveState("saved");
           }
+          return savedSession;
         })
         .catch(() => {
           if (editVersionRef.current === version) setSaveState("error");
+          return null;
         });
     }, 750);
     saveTimerRef.current = timeout;
@@ -269,10 +277,14 @@ export function IntakeStudioView({
     };
     setSaveState("saving");
     const save = saveQueueRef.current
-      .catch(() => undefined)
-      .then(() => onSaveSession(selectedSession?.id ?? null, snapshot));
-    saveQueueRef.current = save.then(() => undefined, () => undefined);
+      .catch(() => null)
+      .then((previousSession) => onSaveSession(
+        selectedSession?.id ?? activeSessionIdRef.current ?? previousSession?.id ?? null,
+        snapshot,
+      ));
+    saveQueueRef.current = save;
     const savedSession = await save;
+    activeSessionIdRef.current = savedSession.id;
     if (!selectedSession) {
       justCreatedSessionIdRef.current = savedSession.id;
       lastSavedSessionRef.current = savedSession;
