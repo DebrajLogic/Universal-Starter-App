@@ -6,8 +6,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { DragEvent as ReactDragEvent } from "react";
 import {
-  ArrowLeft, BookOpen, Check, ChevronLeft, ChevronRight, Folder,
-  Menu, Moon, Plus, Search, Star, Sun, X,
+  ArrowLeft, Check, ChevronLeft, ChevronRight, Folder,
+  Menu, Moon, Plus, Star, Sun, X,
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
 import { createIntakeSelectionBlock, EMPTY_INTAKE_DOCUMENT, hasMeaningfulIntakeContent, type GatherDraggedBlock } from "../../features/intake/intake-document.engine";
@@ -22,6 +22,8 @@ import type { IntakeSessionRecord } from "../../features/intake/intake-session.t
 import type { ResourceCollectionRecord } from "../../features/resources/resource.types";
 import type { KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
 import { useIntakeBlockDrag } from "../../features/intake/hooks/useIntakeBlockDrag";
+import { IntakeSessionsPanel } from "../../features/intake/components/IntakeSessionsPanel";
+import { IntakeDestinationsPanel } from "../../features/intake/components/IntakeDestinationsPanel";
 
 type IntakeSaveInput = {
   title: string;
@@ -65,19 +67,6 @@ function clearStoredIntakeDraft(key: string) {
 
 function storeIntakeDraft(key: string, value: { title: string; document: JSONContent }) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage can be blocked; autosave remains the safety net. */ }
-}
-
-// Keep the session date identical on the server and browser.
-function formatSessionDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ];
-
-  return `${months[date.getUTCMonth()]} ${date.getUTCDate()}`;
 }
 
 export function IntakeStudioView({
@@ -234,20 +223,6 @@ export function IntakeStudioView({
     return () => window.document.removeEventListener("selectionchange", updateSelection);
   }, []);
 
-  const filteredCollections = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return collections.filter((item) =>
-      !query || `${item.name} ${item.description}`.toLowerCase().includes(query)
-    );
-  }, [collections, search]);
-
-  const filteredPages = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return knowledgePages.filter((item) =>
-      !query || `${item.title} ${item.description} ${JSON.stringify(item.document ?? {})}`.toLowerCase().includes(query)
-    );
-  }, [knowledgePages, search]);
-
   function markChanged() {
     editVersionRef.current += 1;
     setIsDirty(true);
@@ -387,120 +362,30 @@ export function IntakeStudioView({
     window.getSelection()?.removeAllRanges();
   }
 
-  function dropProps(
-    destination: { collectionId?: string; knowledgePageId?: string },
-  ) {
-    return {
-      onDragOver: (event: ReactDragEvent<HTMLElement>) => {
-        event.preventDefault();
-        event.dataTransfer.dropEffect = "copy";
-      },
-      onDrop: (event: ReactDragEvent<HTMLElement>) =>
-        void handleDrop(event, destination),
-    };
-  }
-
   const leftPanel = (
-    <aside data-component-id="SA-GATHER-INTAKE-SESSIONS-PANEL" className="flex h-full min-h-0 flex-col border-r border-border bg-card">
-      <div className="flex items-center justify-between border-b border-border px-4 py-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Your space</p>
-          <h2 className="mt-1 font-semibold">Intake sessions</h2>
-        </div>
-        <Button size="icon" variant="ghost" aria-label="New intake session" onClick={() => void handleNewSession()} disabled={isCreatingSession}>
-          <Plus className="size-4" />
-        </Button>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <Button variant="outline" className="mb-3 w-full justify-start" onClick={() => void handleNewSession()} disabled={isCreatingSession}>
-          <Plus className="size-4" /> New session
-        </Button>
-        <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Recent sessions</p>
-        <div className="space-y-1">
-          {sessions.map((session) => {
-            const active = session.id === selectedSession?.id;
-            return (
-              <button
-                key={session.id}
-                type="button"
-                onClick={() => void handleSelectSession(session.id)}
-                className={`w-full rounded-lg px-3 py-3 text-left transition-colors ${active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-              >
-                <span className="block truncate text-sm font-medium">{session.title}</span>
-                <span className="mt-1 block text-xs opacity-70">{hasMounted ? formatSessionDate(session.updated_at) : "\u00a0"}</span>
-              </button>
-            );
-          })}
-          {!sessions.length && <p className="px-2 py-5 text-sm text-muted-foreground">Your sessions will show up here.</p>}
-        </div>
-      </div>
-      <div className="border-t border-border p-3">
-        <Button variant="ghost" className="w-full justify-start text-muted-foreground" onClick={() => void handleBack()}>
-          <ArrowLeft className="size-4" /> Back to Gather
-        </Button>
-      </div>
-    </aside>
+    <IntakeSessionsPanel
+      sessions={sessions}
+      activeSessionId={selectedSession?.id}
+      hasMounted={hasMounted}
+      isCreatingSession={isCreatingSession}
+      onNewSession={() => void handleNewSession()}
+      onSelectSession={(id) => void handleSelectSession(id)}
+      onBack={() => void handleBack()}
+    />
   );
 
   const rightPanel = (
-    <aside data-component-id="SA-GATHER-INTAKE-DESTINATIONS-PANEL" className="flex h-full min-h-0 flex-col border-l border-border bg-card">
-      <div className="border-b border-border p-4">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Send a thought somewhere</p>
-        <h2 className="mt-1 font-semibold">Your destinations</h2>
-        <div className="relative mt-3">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find an article or collection..." className="h-9 pl-9" />
-        </div>
-        <div className="mt-3 grid grid-cols-2 rounded-lg bg-muted p-1">
-          <button type="button" onClick={() => setPanelTab("articles")} className={`rounded-md px-2 py-1.5 text-xs font-medium ${panelTab === "articles" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Articles</button>
-          <button type="button" onClick={() => setPanelTab("collections")} className={`rounded-md px-2 py-1.5 text-xs font-medium ${panelTab === "collections" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>Collections</button>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-        {panelTab === "articles" ? (
-          filteredPages.map((page) => (
-            <div key={page.id} {...dropProps({ knowledgePageId: page.id })} className="group rounded-xl border border-border p-3 transition-colors hover:border-primary/50 hover:bg-accent/40">
-              <div className="flex items-start gap-2">
-                <BookOpen className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{page.title}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{page.description || "Knowledge Page"}</p>
-                </div>
-              </div>
-              {selectedText && (
-                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({ knowledgePageId: page.id })}>
-                  <Plus className="size-3" /> Save selection here
-                </Button>
-              )}
-              <p className="mt-2 hidden text-[11px] text-primary group-hover:block">Drop a block to add it</p>
-            </div>
-          ))
-        ) : (
-          filteredCollections.map((collection) => (
-            <div key={collection.id} {...dropProps({ collectionId: collection.id })} className="group rounded-xl border border-border p-3 transition-colors hover:border-primary/50 hover:bg-accent/40">
-              <div className="flex items-start gap-2">
-                <Folder className="mt-0.5 size-4 shrink-0 text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{collection.name}</p>
-                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{collection.description || "Collection"}</p>
-                </div>
-              </div>
-              {selectedText && (
-                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({ collectionId: collection.id })}>
-                  <Plus className="size-3" /> Save selection here
-                </Button>
-              )}
-              <p className="mt-2 hidden text-[11px] text-primary group-hover:block">Drop a block to add it</p>
-            </div>
-          ))
-        )}
-        {panelTab === "articles" && !filteredPages.length && <p className="px-2 py-6 text-center text-sm text-muted-foreground">No matching articles yet.</p>}
-        {panelTab === "collections" && !filteredCollections.length && <p className="px-2 py-6 text-center text-sm text-muted-foreground">No matching collections yet.</p>}
-      </div>
-      <div className="border-t border-border p-3 text-xs text-muted-foreground">
-        Drag a block here. Gather saves a copy and keeps your original writing.
-      </div>
-    </aside>
+    <IntakeDestinationsPanel
+      collections={collections}
+      knowledgePages={knowledgePages}
+      search={search}
+      onSearchChange={setSearch}
+      panelTab={panelTab}
+      onPanelTabChange={setPanelTab}
+      selectedText={selectedText}
+      onCaptureSelectedText={(destination) => void captureSelectedText(destination)}
+      onDrop={(event, destination) => void handleDrop(event, destination)}
+    />
   );
 
   const workspaceGridClass = isLeftPanelOpen && isRightPanelOpen
