@@ -22,6 +22,8 @@ async function prepareGatherImage(file: File): Promise<File> {
         0.82,
       );
     });
+    // Some browsers silently fall back to PNG when WebP encoding is unavailable.
+    if (blob.type !== "image/webp") return file;
     const baseName = file.name.replace(/\.[^.]+$/, "") || "gather-image";
     return new File([blob], `${baseName}.webp`, { type: "image/webp", lastModified: Date.now() });
   } finally {
