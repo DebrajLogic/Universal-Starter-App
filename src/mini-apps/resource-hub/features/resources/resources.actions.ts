@@ -62,20 +62,29 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
     }
   }
 
-  const saved = await db.insert(RESOURCE_COLLECTION, {
-    ...parsed.data,
-    ...(storedFile ? {
-      fileId: storedFile.id,
-      fileName: storedFile.fileName,
-      mimeType: storedFile.mimeType,
-      sizeBytes: storedFile.sizeBytes,
-    } : {}),
-    ownerId: user.id,
-    status: "inbox",
-    collectionIds: [],
-    isFavorite: false,
-    updatedAt: new Date().toISOString(),
-  });
+  let saved;
+  try {
+    saved = await db.insert(RESOURCE_COLLECTION, {
+      ...parsed.data,
+      ...(storedFile ? {
+        fileId: storedFile.id,
+        fileName: storedFile.fileName,
+        mimeType: storedFile.mimeType,
+        sizeBytes: storedFile.sizeBytes,
+      } : {}),
+      ownerId: user.id,
+      status: "inbox",
+      collectionIds: [],
+      isFavorite: false,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    // Remove a new upload if its metadata could not be saved.
+    if (storedFile) {
+      await storage.delete(STORAGE_SCOPE, user.id, storedFile.id).catch(() => undefined);
+    }
+    throw error;
+  }
 
   refreshResourceHub();
   return saved as ResourceRecord;
