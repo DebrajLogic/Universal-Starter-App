@@ -77,7 +77,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
         <div className="flex flex-wrap items-start gap-3">
           <div><div className="flex items-center gap-2"><Folder className="size-5 text-primary" /><h2 className="text-xl font-semibold">{selected.name}</h2></div><p className="mt-1 text-sm text-muted-foreground">{selected.description || "Resources in this collection."}</p></div>
         </div>
-        <ResourceGrid {...props} resources={resources} emptyTitle="This collection is empty" emptyDescription="Edit a resource and add it to this collection." />
+        <ResourceGrid {...props} showAdd={false} resources={resources} emptyTitle="This collection is empty" emptyDescription="Edit a resource and add it to this collection." />
       </section>
     );
   }
