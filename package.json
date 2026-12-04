@@ -60,7 +60,8 @@
     "lowlight": "^3.3.0",
     "@tiptap/extension-table": "^3.35.0",
     "@tiptap/extension-task-list": "^3.35.0",
-    "@tiptap/extension-task-item": "^3.35.0"
+    "@tiptap/extension-task-item": "^3.35.0",
+    "@tiptap/core": "^3.35.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

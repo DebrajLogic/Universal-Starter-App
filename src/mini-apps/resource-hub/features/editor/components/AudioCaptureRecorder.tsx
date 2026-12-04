@@ -25,6 +25,7 @@ export function AudioCaptureRecorder({
   onRecordingReady,
 }: AudioCaptureRecorderProps) {
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const [isSupported, setIsSupported] = useState(true);
@@ -46,9 +47,13 @@ export function AudioCaptureRecorder({
     return () => window.clearInterval(interval);
   }, [isRecording]);
 
-  useEffect(() => () => {
-    recorderRef.current?.stop();
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      recorderRef.current?.stop();
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
   }, []);
 
   async function startRecording() {
@@ -69,8 +74,12 @@ export function AudioCaptureRecorder({
         if (event.data.size) chunksRef.current.push(event.data);
       };
       recorder.onerror = () => {
-        setError("The recording stopped because of a browser error.");
-        setIsRecording(false);
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        if (mountedRef.current) {
+          setError("The recording stopped because of a browser error.");
+          setIsRecording(false);
+        }
       };
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, {
@@ -79,6 +88,7 @@ export function AudioCaptureRecorder({
         stream.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
         recorderRef.current = null;
+        if (!mountedRef.current) return;
         setIsRecording(false);
 
         if (!blob.size) {
@@ -99,7 +109,12 @@ export function AudioCaptureRecorder({
       recorder.start(1000);
       setIsRecording(true);
     } catch {
-      setError("Allow microphone access to record a voice note.");
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      if (mountedRef.current) {
+        setError("Allow microphone access to record a voice note.");
+        setIsRecording(false);
+      }
     }
   }
 
