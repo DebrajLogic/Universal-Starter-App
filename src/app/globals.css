@@ -144,30 +144,31 @@ button:disabled,
 
 /* ============================================================================
    SHADCN THEME TOKENS
-   Resource Hub scopes these tokens to its own workspace root.
+   Resource Hub overrides these values inside its own root. Safe fallbacks keep
+   other mini-apps on their existing palette and default corner radius.
    ============================================================================ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background, var(--color-color_1));
+  --color-foreground: var(--foreground, var(--color-color_4));
+  --color-card: var(--card, var(--color-color_2));
+  --color-card-foreground: var(--card-foreground, var(--color-color_4));
+  --color-popover: var(--popover, var(--color-color_2));
+  --color-popover-foreground: var(--popover-foreground, var(--color-color_4));
+  --color-primary: var(--primary, var(--color-color_6));
+  --color-primary-foreground: var(--primary-foreground, #ffffff);
+  --color-secondary: var(--secondary, var(--color-color_3));
+  --color-secondary-foreground: var(--secondary-foreground, var(--color-color_4));
+  --color-muted: var(--muted, var(--color-color_3));
+  --color-muted-foreground: var(--muted-foreground, var(--color-color_5));
+  --color-accent: var(--accent, var(--color-color_6));
+  --color-accent-foreground: var(--accent-foreground, var(--color-color_4));
+  --color-destructive: var(--destructive, var(--color-color_8));
+  --color-destructive-foreground: var(--destructive-foreground, #ffffff);
+  --color-border: var(--border, var(--color-color_3));
+  --color-input: var(--input, var(--color-color_3));
+  --color-ring: var(--ring, var(--color-color_6));
+  --radius-sm: calc(var(--radius, 0.75rem) - 4px);
+  --radius-md: calc(var(--radius, 0.75rem) - 2px);
+  --radius-lg: var(--radius, 0.75rem);
+  --radius-xl: calc(var(--radius, 0.75rem) + 4px);
 }
