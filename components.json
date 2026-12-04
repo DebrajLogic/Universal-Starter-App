@@ -1,0 +1,21 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": true,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/app/globals.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@/mini-apps/resource-hub/components",
+    "ui": "@/mini-apps/resource-hub/components/ui",
+    "utils": "@/mini-apps/resource-hub/shared/lib/utils",
+    "lib": "@/mini-apps/resource-hub/shared/lib",
+    "hooks": "@/mini-apps/resource-hub/shared/hooks"
+  }
+}
