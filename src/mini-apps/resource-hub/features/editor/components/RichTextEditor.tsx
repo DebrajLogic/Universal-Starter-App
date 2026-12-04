@@ -643,7 +643,7 @@ export function RichTextEditor({
           <Button type="button" size="icon" variant="ghost" className="size-8 cursor-grab" title="Drag block" aria-label="Drag block" draggable onDragStart={startBlockDrag}><GripVertical className="size-4" /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="Save block" aria-label="Save block"><BookmarkPlus className="size-4" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44"><DropdownMenuLabel>Save this block as</DropdownMenuLabel><DropdownMenuSeparator />
+            <DropdownMenuContent align="end" className="w-44" onPointerLeave={() => setHoveredBlock(null)}><DropdownMenuLabel>Save this block as</DropdownMenuLabel><DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => captureHoveredBlock("tip")}>Tip</DropdownMenuItem>
@@ -654,7 +654,7 @@ export function RichTextEditor({
           </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="More block actions" aria-label="More block actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40"><DropdownMenuItem onSelect={duplicateHoveredBlock}><CopyPlus className="mr-2 size-4" />Duplicate</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={deleteHoveredBlock}><Trash2 className="mr-2 size-4" />Delete block</DropdownMenuItem></DropdownMenuContent>
+            <DropdownMenuContent align="end" className="w-40" onPointerLeave={() => setHoveredBlock(null)}><DropdownMenuItem onSelect={duplicateHoveredBlock}><CopyPlus className="mr-2 size-4" />Duplicate</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={deleteHoveredBlock}><Trash2 className="mr-2 size-4" />Delete block</DropdownMenuItem></DropdownMenuContent>
           </DropdownMenu>
         </div>
       )}
