@@ -65,6 +65,9 @@ export function ResourceHubQuickAdd({ isOpen, editingResource, onClose, onCreate
         });
         onUpdated(updated);
       } else {
+        if (cleanTags.length > 20 || cleanTags.some((tag) => tag.length > 40)) {
+          throw new Error("Use up to 20 tags. Keep each tag under 40 characters.");
+        }
         let fileDetails: { fileId?: string; fileName?: string; mimeType?: string; sizeBytes?: number } = {};
         if (kind === "file") {
           if (!file) throw new Error("Choose a file to upload.");
@@ -73,9 +76,6 @@ export function ResourceHubQuickAdd({ isOpen, editingResource, onClose, onCreate
           fileDetails = { fileId: stored.id, fileName: stored.fileName, mimeType: stored.mimeType, sizeBytes: stored.sizeBytes };
         }
 
-        if (cleanTags.length > 20 || cleanTags.some((tag) => tag.length > 40)) {
-          throw new Error("Use up to 20 tags. Keep each tag under 40 characters.");
-        }
         const created = await createResource({
           kind, title, description, sourceUrl: kind === "link" ? sourceUrl : undefined,
           body: kind === "note" ? body : undefined, category, tags: cleanTags, ...fileDetails,

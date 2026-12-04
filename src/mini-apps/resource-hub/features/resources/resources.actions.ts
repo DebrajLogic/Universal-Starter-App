@@ -62,7 +62,7 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
     }
   }
 
-  let saved;
+  let saved: ResourceRecord;
   try {
     saved = await db.insert(RESOURCE_COLLECTION, {
       ...parsed.data,
@@ -77,7 +77,7 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
       collectionIds: [],
       isFavorite: false,
       updatedAt: new Date().toISOString(),
-    });
+    }) as ResourceRecord;
   } catch (error) {
     // Remove a new upload if its metadata could not be saved.
     if (storedFile) {
