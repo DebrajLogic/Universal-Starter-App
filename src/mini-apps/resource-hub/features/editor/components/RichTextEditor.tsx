@@ -2,7 +2,8 @@
 
 // SA-GATHER-RICH-TEXT-EDITOR
 // Let people write clean notes and keep code blocks readable in one editor.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { uploadGatherImage } from "../image-upload.engine";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   Bold, Code2, Heading1, Heading2, ImagePlus, Italic, Link2, List,
@@ -41,9 +42,10 @@ const BlockIdentity = Extension.create({
         gatherBlockId: {
           default: null,
           parseHTML: (element) => element.getAttribute("data-gather-block-id"),
-          renderHTML: (attributes) => attributes.gatherBlockId
-            ? { "data-gather-block-id": attributes.gatherBlockId }
-            : {},
+          renderHTML: (attributes) => ({
+            ...(attributes.gatherBlockId ? { "data-gather-block-id": attributes.gatherBlockId } : {}),
+            draggable: "true",
+          }),
         },
       },
     }];
@@ -106,6 +108,7 @@ function GatherResizableImageNodeView({ node, updateAttributes }: NodeViewProps)
       className="gather-image-node-view"
       data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
       data-resource-id={String(node.attrs.resourceId ?? "")}
+      draggable={true}
     >
       <img
         ref={imageRef}
@@ -189,6 +192,7 @@ function GatherCodeBlockNodeView({ node, updateAttributes }: NodeViewProps) {
     <NodeViewWrapper
       className="gather-code-block my-4"
       data-gather-block-id={String(node.attrs.gatherBlockId ?? "")}
+      draggable={true}
     >
       <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2">
         <Select value={language} onValueChange={(value) => updateAttributes({ language: value })}>
@@ -231,6 +235,7 @@ type RichTextEditorProps = {
   placeholder?: string;
   appearance?: "default" | "minimal";
   onImageUploaded?: (resource: unknown) => void;
+  onBlockDragStart?: (event: DragEvent) => void;
   onChange: (value: GatherEditorChange) => void;
 };
 
@@ -239,10 +244,12 @@ export function RichTextEditor({
   placeholder = "Start writing...",
   appearance = "default",
   onImageUploaded,
+  onBlockDragStart,
   onChange,
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
   const [imagePasteError, setImagePasteError] = useState("");
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const extensions = useMemo(() => [
     StarterKit.configure({ codeBlock: false }),
@@ -271,6 +278,12 @@ export function RichTextEditor({
         class: `gather-editor-content min-h-[220px] focus:outline-none ${appearance === "minimal" ? "gather-editor-minimal" : "px-4 py-4"}`,
         "aria-label": "Document editor",
       },
+      handleDOMEvents: {
+        dragstart: (_view, event) => {
+          onBlockDragStart?.(event as DragEvent);
+          return false;
+        },
+      },
     },
     handlePaste: (view, event) => {
       const imageFiles = Array.from(event.clipboardData?.items ?? [])
@@ -284,26 +297,12 @@ export function RichTextEditor({
       void (async () => {
         try {
           for (const file of imageFiles) {
-            const formData = new FormData();
-            formData.append("file", file, file.name || "pasted-image.png");
-            formData.append("title", file.name || "Pasted image");
-            const response = await fetch("/api/resource-hub/upload", {
-              method: "POST",
-              body: formData,
-            });
-            const result = await response.json() as {
-              ok?: boolean;
-              resource?: { id?: string; fileId?: string; fileName?: string };
-              error?: string;
-            };
-            if (!response.ok || !result.ok || !result.resource?.fileId) {
-              throw new Error(result.error || "The pasted image could not be saved.");
-            }
-            onImageUploaded?.(result.resource);
+            const resource = await uploadGatherImage(file);
+            onImageUploaded?.(resource);
             const image = view.state.schema.nodes.image.create({
-              src: "/api/resource-hub/files/" + result.resource.fileId,
-              alt: result.resource.fileName || file.name || "Pasted image",
-              resourceId: result.resource.id ?? null,
+              src: "/api/resource-hub/files/" + resource.fileId,
+              alt: resource.fileName || file.name || "Pasted image",
+              resourceId: resource.id ?? null,
             });
             view.dispatch(view.state.tr.replaceSelectionWith(image));
           }
@@ -369,14 +368,24 @@ export function RichTextEditor({
   }
 
   function addImage() {
-    const src = window.prompt("Paste an image web address");
-    if (!src) return;
+    imageInputRef.current?.click();
+  }
+
+  async function handleImageFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImagePasteError("");
     try {
-      const parsed = new URL(src);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return;
-      editor.chain().focus().setImage({ src, alt: "Saved image" }).run();
-    } catch {
-      return;
+      const resource = await uploadGatherImage(file);
+      onImageUploaded?.(resource);
+      editor.chain().focus().setImage({
+        src: "/api/resource-hub/files/" + resource.fileId,
+        alt: resource.fileName || file.name || "Saved image",
+        resourceId: resource.id ?? null,
+      }).run();
+    } catch (error) {
+      setImagePasteError(error instanceof Error ? error.message : "The image could not be saved.");
     }
   }
 
@@ -442,7 +451,8 @@ export function RichTextEditor({
         <Button type="button" size="icon" variant="ghost" aria-label="Insert link" title="Insert link" onMouseDown={(event) => event.preventDefault()} onClick={addLink} className="size-8">
           <Link2 className="size-4" />
         </Button>
-        <Button type="button" size="icon" variant="ghost" aria-label="Insert image" title="Insert image" onMouseDown={(event) => event.preventDefault()} onClick={addImage} className="size-8">
+        <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageFileChange} />
+        <Button type="button" size="icon" variant="ghost" aria-label="Upload image" title="Upload image" onMouseDown={(event) => event.preventDefault()} onClick={addImage} className="size-8">
           <ImagePlus className="size-4" />
         </Button>
         <span className="ml-auto flex items-center gap-1">

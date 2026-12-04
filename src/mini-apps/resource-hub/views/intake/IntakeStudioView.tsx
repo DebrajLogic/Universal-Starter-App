@@ -108,7 +108,6 @@ export function IntakeStudioView({
   const [selectedText, setSelectedText] = useState("");
   const [captureMessage, setCaptureMessage] = useState("");
   const [isCreatingSession, setIsCreatingSession] = useState(false);
-  const editorShellRef = useRef<HTMLDivElement>(null);
   const saveQueueRef = useRef<Promise<IntakeSessionRecord | null>>(Promise.resolve(null));
   const activeSessionIdRef = useRef<string | null>(sessionId ?? null);
   const saveTimerRef = useRef<number | null>(null);
@@ -118,7 +117,7 @@ export function IntakeStudioView({
   const [isDraftHydrated, setIsDraftHydrated] = useState(false);
   const documentRef = useRef(draftDocument);
 
-  useIntakeBlockDrag(editorShellRef, documentRef, selectedSession?.id);
+  const handleBlockDragStart = useIntakeBlockDrag(documentRef);
 
   useEffect(() => {
     documentRef.current = draftDocument;
@@ -461,7 +460,7 @@ export function IntakeStudioView({
                 </div>
               )}
             </div>
-            <div ref={editorShellRef} className="gather-intake-editor">
+            <div className="gather-intake-editor">
               <EditorErrorBoundary>
                 <RichTextEditor
                   key={selectedSession?.id ?? "empty-intake"}
@@ -469,6 +468,7 @@ export function IntakeStudioView({
                   placeholder="Start writing. Paste anything. Sort it out later..."
                   onChange={handleDocumentChange}
                   onImageUploaded={onImageUploaded}
+                  onBlockDragStart={handleBlockDragStart}
                   appearance="minimal"
                 />
               </EditorErrorBoundary>
