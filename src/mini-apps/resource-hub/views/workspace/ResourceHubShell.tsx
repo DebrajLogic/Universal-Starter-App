@@ -40,7 +40,7 @@ export function ResourceHubShell({ activeView, initialResources, initialCollecti
 
   const visible = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return resources.filter((item) => !query || [item.title, item.description, item.fileName || "", item.category, ...item.tags].join(" ").toLowerCase().includes(query));
+    return resources.filter((item) => !query || [item.title, item.description, item.fileName || "", item.category, item.sourceUrl || "", item.body || "", ...item.tags].join(" ").toLowerCase().includes(query));
   }, [resources, search]);
 
   const viewResources = visible.filter((item) => {

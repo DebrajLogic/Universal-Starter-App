@@ -38,6 +38,16 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
   const parsed = ResourceCreateSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Check the resource details.");
 
+  if (parsed.data.kind === "file" && (!parsed.data.fileId || !parsed.data.fileName)) {
+    throw new Error("Upload a file before saving this resource.");
+  }
+  if (parsed.data.kind === "link" && !parsed.data.sourceUrl) {
+    throw new Error("Add a web address before saving this link.");
+  }
+  if (parsed.data.kind === "note" && !parsed.data.body?.trim()) {
+    throw new Error("Write something in your note before saving.");
+  }
+
   if (parsed.data.kind === "file") {
     const storedFile = await storage.get(STORAGE_SCOPE, user.id, parsed.data.fileId!);
     if (!storedFile) throw new Error("The uploaded file could not be found.");

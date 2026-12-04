@@ -19,18 +19,18 @@ function errorResponse(message: string, status: number) {
 
 async function getOwnedFile(request: NextRequest, fileId: string) {
   const user = await auth.getCurrentUser();
-  if (!user) return { response: errorResponse("Sign in to access this file.", 401) };
+  if (!user) return { ok: false as const, response: errorResponse("Sign in to access this file.", 401) };
 
   const scope = request.nextUrl.searchParams.get("scope");
-  if (!scope) return { response: errorResponse("A file scope is required.", 400) };
+  if (!scope) return { ok: false as const, response: errorResponse("A file scope is required.", 400) };
 
   try {
     const file = await storage.get(scope, user.id, fileId);
-    if (!file) return { response: errorResponse("File not found.", 404) };
-    return { file };
+    if (!file) return { ok: false as const, response: errorResponse("File not found.", 404) };
+    return { ok: true as const, file };
   } catch (error) {
     const message = error instanceof Error ? error.message : "The file could not be opened.";
-    return { response: errorResponse(message, 403) };
+    return { ok: false as const, response: errorResponse(message, 403) };
   }
 }
 
@@ -38,13 +38,14 @@ async function getOwnedFile(request: NextRequest, fileId: string) {
 export async function GET(request: NextRequest, context: FileRouteContext) {
   const { fileId } = await context.params;
   const result = await getOwnedFile(request, fileId);
-  if (!result.file) return result.response;
+  if (!result.ok) return result.response;
 
-  const safeName = encodeURIComponent(result.file.fileName);
-  return new Response(Buffer.from(result.file.bytes), {
+  const file = result.file;
+  const safeName = encodeURIComponent(file.fileName);
+  return new Response(Buffer.from(file.bytes), {
     headers: {
-      "Content-Type": result.file.mimeType || "application/octet-stream",
-      "Content-Length": String(result.file.sizeBytes),
+      "Content-Type": file.mimeType || "application/octet-stream",
+      "Content-Length": String(file.sizeBytes),
       "Content-Disposition": `attachment; filename*=UTF-8''${safeName}`,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",

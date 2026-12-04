@@ -20,16 +20,6 @@ export const ResourceCreateSchema = z.object({
   fileName: z.string().trim().max(255).optional(),
   mimeType: z.string().trim().max(160).optional(),
   sizeBytes: z.number().int().nonnegative().optional(),
-}).superRefine((value, context) => {
-  if (value.kind === "file" && (!value.fileId || !value.fileName)) {
-    context.addIssue({ code: "custom", message: "Upload a file first.", path: ["fileId"] });
-  }
-  if (value.kind === "link" && !value.sourceUrl) {
-    context.addIssue({ code: "custom", message: "Add a web address first.", path: ["sourceUrl"] });
-  }
-  if (value.kind === "note" && !value.body?.trim()) {
-    context.addIssue({ code: "custom", message: "Write something in your note first.", path: ["body"] });
-  }
 });
 
 export const ResourceUpdateSchema = z.object({

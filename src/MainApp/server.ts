@@ -1,6 +1,4 @@
 import "server-only";
-export { storage, MAX_STORAGE_FILE_BYTES } from "./adapters/storage";
-export type { StorageContract, StoredFileContent, StoredFileMetadata, StoreFileInput } from "./adapters/storage";
 import { providerSettings } from "./data/provider-settings";
 import { localJsonDb } from "./data/local-db";
 import { localJsonAuth } from "./data/local-auth";
@@ -11,6 +9,9 @@ import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation"
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { resolveMiniAppIdForCollection } from "@/MainApp/adapters/db";
 import { markSizeNeedsRecalculation, trackRecordChange, trackRequest, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
+
+export { storage, MAX_STORAGE_FILE_BYTES } from "./adapters/storage";
+export type { StorageContract, StoredFileContent, StoredFileMetadata, StoreFileInput } from "./adapters/storage";
 
 type CollectionFacade = {
   get<T extends BaseRecord>(): Promise<T[]>;
