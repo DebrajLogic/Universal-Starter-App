@@ -1,6 +1,54 @@
 // SA-RESOURCE-HUB-APP-ENTRY
-// Keep the registered route available while the Resource Hub screens are planned.
-// The actual interface will be built later with shadcn/ui components.
-export default function ResourceHubApp() {
-  return null;
+// Load one private workspace snapshot, then let the client manage local state.
+import { Suspense } from "react";
+import Link from "next/link";
+import { auth } from "@/MainApp/server";
+import { Button } from "./components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
+import { ResourceHubClient } from "./shared/components/ResourceHubClient";
+import { ResourceHubLoading } from "./shared/components/ResourceHubLoading";
+import { getResourceHubData } from "./features/resources/resources.queries";
+import "./shared/lib/resource-hub.css";
+
+type ResourceHubAppProps = { slug?: string[] };
+
+export default function ResourceHubApp({ slug = [] }: ResourceHubAppProps) {
+  return (
+    <Suspense fallback={<ResourceHubLoading />}>
+      <ResourceHubContent slug={slug} />
+    </Suspense>
+  );
+}
+
+async function ResourceHubContent({ slug }: { slug: string[] }) {
+  const user = await auth.getCurrentUser();
+
+  if (!user) {
+    return (
+      <main data-component-id="SA-RESOURCE-HUB-SIGN-IN-GATE" className="resource-hub-theme flex min-h-svh items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md border-0 shadow-lg">
+          <CardHeader className="items-center text-center">
+            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">G</div>
+            <CardTitle className="mt-2 text-xl">Your resources are waiting.</CardTitle>
+            <CardDescription>Sign in to save and organize your links, files, and notes.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Button asChild><Link href="/login">Sign in</Link></Button>
+            <Button asChild variant="outline"><Link href="/register">Create an account</Link></Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  const data = await getResourceHubData(user.id);
+  return (
+    <ResourceHubClient
+      userName={user.name}
+      userEmail={user.email}
+      slug={slug}
+      initialResources={data.resources}
+      initialCollections={data.collections}
+    />
+  );
 }

@@ -30,7 +30,7 @@ export async function createCollection(input: unknown): Promise<ResourceCollecti
   );
   if (duplicate) throw new Error("You already have a collection with that name.");
 
-  const saved = await db.insert<ResourceCollectionRecord>("resource_hub_collections", {
+  const saved = await db.insert<Omit<ResourceCollectionRecord, "id" | "created_at">>("resource_hub_collections", {
     userId: user.id,
     name: parsed.data.name,
     description: parsed.data.description,
@@ -49,7 +49,7 @@ export async function updateCollection(id: string, input: unknown): Promise<Reso
   const parsed = CollectionUpdateSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the collection details.");
 
-  const saved = await db.update<ResourceCollectionRecord>("resource_hub_collections", id, {
+  const saved = await db.update<Partial<ResourceCollectionRecord>>("resource_hub_collections", id, {
     ...parsed.data,
     updated_at: new Date().toISOString(),
   });

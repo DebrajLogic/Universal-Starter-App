@@ -2,7 +2,6 @@
 // Save the file and its resource record together so failed saves leave no orphan.
 import { NextRequest, NextResponse } from "next/server";
 import { auth, db, storage, MAX_STORAGE_FILE_BYTES } from "@/MainApp/server";
-import type { ResourceRecord } from "@/mini-apps/resource-hub/features/resources/resource.types";
 
 function errorResponse(message: string, status: number) {
   return NextResponse.json({ ok: false, error: message }, {
@@ -56,7 +55,7 @@ export async function POST(request: NextRequest) {
       bytes: new Uint8Array(await file.arrayBuffer()),
     });
 
-    const resource = await db.insert<ResourceRecord>("resource_hub_resources", {
+    const resource = await db.insert("resource_hub_resources", {
       userId: user.id,
       title,
       description,

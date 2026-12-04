@@ -33,7 +33,7 @@ export async function createResource(input: unknown): Promise<ResourceRecord> {
   const parsed = ResourceCreateSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the resource details.");
 
-  const saved = await db.insert<ResourceRecord>("resource_hub_resources", {
+  const saved = await db.insert<Omit<ResourceRecord, "id" | "created_at">>("resource_hub_resources", {
     userId: user.id,
     title: parsed.data.title,
     description: parsed.data.description,
@@ -57,7 +57,7 @@ export async function updateResource(id: string, input: unknown): Promise<Resour
   const parsed = ResourceUpdateSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the resource details.");
 
-  const saved = await db.update<ResourceRecord>("resource_hub_resources", id, {
+  const saved = await db.update<Partial<ResourceRecord>>("resource_hub_resources", id, {
     ...parsed.data,
     updated_at: new Date().toISOString(),
   });
