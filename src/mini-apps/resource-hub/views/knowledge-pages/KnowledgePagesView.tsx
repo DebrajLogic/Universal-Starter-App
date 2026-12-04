@@ -24,7 +24,7 @@ function matchesPageRules(page: KnowledgePageRecord, resource: ResourceRecord) {
 
   const filters = page.filters;
   const tests: boolean[] = [];
-  const queryTerms = filters.query.toLowerCase().split(/[,;\\n]+/).map((term) => term.trim()).filter(Boolean);
+  const queryTerms = filters.query.toLowerCase().split(/[,;\n]+/).map((term) => term.trim()).filter(Boolean);
 
   if (queryTerms.length) {
     const searchable = [

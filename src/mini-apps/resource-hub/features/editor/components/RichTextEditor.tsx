@@ -76,7 +76,7 @@ function GatherCodeBlockNodeView({ node, updateAttributes }: NodeViewProps) {
       </div>
       <div className="flex min-w-0 items-stretch">
         <div aria-hidden="true" className="select-none border-r border-white/10 px-3 py-4 text-right font-mono text-xs leading-[1.7] text-white/40">
-          {node.textContent.split("\\n").map((_, index) => <div key={index}>{index + 1}</div>)}
+          {node.textContent.split("\n").map((_, index) => <div key={index}>{index + 1}</div>)}
         </div>
         <pre className="!min-w-0 !flex-1 !p-4"><NodeViewContent as="code" /></pre>
       </div>
