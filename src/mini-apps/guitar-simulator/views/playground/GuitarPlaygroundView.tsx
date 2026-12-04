@@ -106,7 +106,7 @@ export function GuitarPlaygroundView() {
 
     playFrequency(frequency);
     setActiveNote(
-      \`\${stringLabel} — Fret \${fret} (\${frequency.toFixed(1)} Hz)\`,
+      `${stringLabel} — Fret ${fret} (${frequency.toFixed(1)} Hz)`,
     );
     setVibrating((previous) =>
       previous.map((value, index) =>
@@ -136,12 +136,12 @@ export function GuitarPlaygroundView() {
       Math.pow(2, (pitch - MIDI_REFERENCE_PITCH) / 12);
 
     playFrequency(frequency, velocity, durationSeconds);
-    setActiveNote(\`MIDI · \${getNoteName(pitch)} (\${frequency.toFixed(1)} Hz)\`);
+    setActiveNote(`MIDI · ${getNoteName(pitch)} (${frequency.toFixed(1)} Hz)`);
   }
 
   function addMidiNote(pitch: number, step: number) {
     const note: MidiNote = {
-      id: \`midi-\${pitch}-\${step}-\${Date.now()}\`,
+      id: `midi-${pitch}-${step}-${Date.now()}`,
       pitch,
       start: step,
       duration: noteLength,
@@ -206,7 +206,7 @@ export function GuitarPlaygroundView() {
           });
 
           setActiveNote(
-            \`MIDI · \${getNoteName(note.pitch)}\`,
+            `MIDI · ${getNoteName(note.pitch)}`,
           );
         });
 
