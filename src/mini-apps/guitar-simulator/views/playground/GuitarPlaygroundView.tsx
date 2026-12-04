@@ -188,7 +188,13 @@ export function GuitarPlaygroundView() {
             MIDI_REFERENCE_FREQUENCY *
             Math.pow(2, (note.pitch - MIDI_REFERENCE_PITCH) / 12);
 
-          playPluckedString(getAudioContext()!, {
+          const context = getAudioContext();
+
+          if (!context) {
+            return;
+          }
+
+          playPluckedString(context, {
             freq: frequency,
             pickup: settings.pickup,
             palmMute: settings.palmMute,

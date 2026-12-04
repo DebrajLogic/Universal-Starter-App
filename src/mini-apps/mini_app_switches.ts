@@ -47,7 +47,7 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
   "guitar-simulator": {
     enabled: true,
     name: "Guitar Studio",
-    description: "Playable real-time guitar with a MIDI piano-roll sequencer.",
+    description: "Karplus–Strong electric guitar with tuning, pickup, palm mute, chord strums, and a MIDI sequencer.",
     tablePrefix: "guitar_simulator_",
     collections: [],
   },
