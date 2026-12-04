@@ -181,7 +181,7 @@ export function ResourceHubClient({ userName, userEmail, userId, slug, initialRe
     title: string;
     content: string;
     document: Record<string, unknown>;
-    type: "note" | "code";
+    type: "note" | "code" | "idea" | "quote" | "task";
     sourceSessionId: string;
     sourceBlockId: string;
     existingResourceId?: string;

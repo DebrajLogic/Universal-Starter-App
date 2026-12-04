@@ -20,13 +20,13 @@ export function DashboardView(props: ResourceHubViewProps) {
   ];
   return (
     <div data-component-id="SA-RESOURCE-HUB-DASHBOARD-VIEW" className="space-y-8">
-      <div className="relative overflow-hidden rounded-2xl bg-[#1e4035] px-6 py-7 text-white shadow-sm sm:px-8 sm:py-9">
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800 px-6 py-7 text-white shadow-sm sm:px-8 sm:py-9">
         <div className="pointer-events-none absolute -right-12 -top-24 size-72 rounded-full border border-white/10" />
         <div className="pointer-events-none absolute -right-2 -top-14 size-52 rounded-full border border-white/10" />
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-100/75">Your personal library</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-300">Your personal library</p>
         <h2 className="mt-3 max-w-xl text-2xl font-semibold tracking-tight sm:text-3xl">Keep the good stuff close.</h2>
-        <p className="mt-2 max-w-lg text-sm leading-6 text-emerald-50/75">Save links, files, and ideas. Sort them when you are ready.</p>
-        <Button className="mt-5 bg-white text-[#1e4035] hover:bg-emerald-50" onClick={props.onAddResource}>Add a resource</Button>
+        <p className="mt-2 max-w-lg text-sm leading-6 text-zinc-400">Save links, files, and ideas. Sort them when you are ready.</p>
+        <Button className="mt-5 bg-zinc-100 text-zinc-950 hover:bg-white" onClick={props.onAddResource}>Add a resource</Button>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, detail }) => (

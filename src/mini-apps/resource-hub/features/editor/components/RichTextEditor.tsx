@@ -2,16 +2,17 @@
 
 // SA-GATHER-RICH-TEXT-EDITOR
 // Let people write clean notes and keep code blocks readable in one editor.
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent as ReactDragEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { uploadGatherImage } from "../image-upload.engine";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import {
-  Bold, Code2, Heading1, Heading2, ImagePlus, Italic, Link2, List,
-  ListChecks, ListOrdered, Minus, Quote, Redo2, Strikethrough, Table2, Underline as UnderlineIcon,
-  Undo2,
+  Bold, BookmarkPlus, Code2, Copy, CopyPlus, GripVertical, Heading1, Heading2,
+  ImagePlus, Italic, Link2, List, ListChecks, ListOrdered, Minus, MoreHorizontal,
+  Quote, Redo2, Star, Strikethrough, Table2, Trash2, Underline as UnderlineIcon, Undo2,
 } from "lucide-react";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Extension, type JSONContent } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -26,6 +27,7 @@ import TaskItem from "@tiptap/extension-task-item";
 import { common, createLowlight } from "lowlight";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 
 const lowlight = createLowlight(common);
 
@@ -230,12 +232,15 @@ export type GatherEditorChange = {
   text: string;
 };
 
+type GatherCaptureKind = "note" | "code" | "idea" | "quote" | "task";
+type GatherBlockCapture = { id: string; title: string; content: string; type: "note" | "code"; resourceId?: string; document: Record<string, unknown> };
 type RichTextEditorProps = {
   value?: JSONContent | null;
   placeholder?: string;
   appearance?: "default" | "minimal";
   onImageUploaded?: (resource: unknown) => void;
   onBlockDragStart?: (event: DragEvent) => void;
+  onCaptureBlock?: (block: GatherBlockCapture, type: GatherCaptureKind, isFavorite: boolean, document: JSONContent) => void;
   onChange: (value: GatherEditorChange) => void;
 };
 
@@ -245,11 +250,20 @@ export function RichTextEditor({
   appearance = "default",
   onImageUploaded,
   onBlockDragStart,
+  onCaptureBlock,
   onChange,
 }: RichTextEditorProps) {
   const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
   const [imagePasteError, setImagePasteError] = useState("");
+  const [hoveredBlock, setHoveredBlock] = useState<{ id: string; top: number; left: number } | null>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const editorShellRef = useRef<HTMLDivElement>(null);
+  const onChangeRef = useRef(onChange);
+  const pendingChangeTimerRef = useRef<number | null>(null);
+  const pendingChangeFlushRef = useRef<(() => void) | null>(null);
+  const lastLocalDocumentRef = useRef<JSONContent | null>(null);
+  const lastSyncedValueRef = useRef(value);
+  onChangeRef.current = onChange;
 
   const extensions = useMemo(() => [
     StarterKit.configure({ codeBlock: false }),
@@ -281,6 +295,14 @@ export function RichTextEditor({
       handleDOMEvents: {
         dragstart: (_view, event) => {
           onBlockDragStart?.(event as DragEvent);
+          return false;
+        },
+        blur: () => {
+          if (pendingChangeTimerRef.current !== null) {
+            window.clearTimeout(pendingChangeTimerRef.current);
+            pendingChangeTimerRef.current = null;
+            pendingChangeFlushRef.current?.();
+          }
           return false;
         },
       },
@@ -315,13 +337,21 @@ export function RichTextEditor({
       return true;
     },
     onUpdate: ({ editor: activeEditor }) => {
-      onChange({
-        document: activeEditor.getJSON(),
-        text: activeEditor.getText(),
-      });
+      // Keep ProseMirror responsive; send one document snapshot after a short typing pause.
+      if (pendingChangeTimerRef.current !== null) window.clearTimeout(pendingChangeTimerRef.current);
+      pendingChangeFlushRef.current = () => {
+        const document = activeEditor.getJSON();
+        lastLocalDocumentRef.current = document;
+        onChangeRef.current({ document, text: activeEditor.getText() });
+        pendingChangeTimerRef.current = null;
+      };
+      pendingChangeTimerRef.current = window.setTimeout(() => pendingChangeFlushRef.current?.(), 240);
       detectSlashCommand(activeEditor);
     },
-    onSelectionUpdate: ({ editor: activeEditor }) => detectSlashCommand(activeEditor),
+    onSelectionUpdate: ({ editor: activeEditor }) => {
+      detectSlashCommand(activeEditor);
+      updateBlockToolbar(activeEditor);
+    },
   });
 
   function detectSlashCommand(activeEditor: NonNullable<typeof editor>) {
@@ -345,14 +375,120 @@ export function RichTextEditor({
   }
 
   useEffect(() => {
-    if (!editor || !value) return;
-    if (JSON.stringify(editor.getJSON()) !== JSON.stringify(value)) {
-      editor.commands.setContent(value, { emitUpdate: false });
+    if (!editor || !value || value === lastSyncedValueRef.current) return;
+    // Parent echoes of this editor snapshot must never re-parse the document.
+    if (value === lastLocalDocumentRef.current) {
+      lastSyncedValueRef.current = value;
+      return;
     }
+    editor.commands.setContent(value, { emitUpdate: false });
+    lastSyncedValueRef.current = value;
   }, [editor, value]);
+
+  useEffect(() => () => {
+    if (pendingChangeTimerRef.current !== null) window.clearTimeout(pendingChangeTimerRef.current);
+    pendingChangeFlushRef.current?.();
+  }, []);
 
   if (!editor) {
     return <div className="min-h-[220px] animate-pulse rounded-xl bg-muted" />;
+  }
+
+  function updateBlockToolbar(activeEditor: NonNullable<typeof editor>) {
+    const { $from } = activeEditor.state.selection;
+    let blockId: string | null = null;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      const candidate = $from.node(depth).attrs.gatherBlockId;
+      if (typeof candidate === "string" && candidate) { blockId = candidate; break; }
+    }
+    if (!blockId) return;
+    const element = activeEditor.view.dom.querySelector<HTMLElement>(`[data-gather-block-id="${blockId}"]`);
+    if (element) showBlockToolbar(blockId, element);
+  }
+
+  function showBlockToolbar(id: string, element: HTMLElement) {
+    const shell = editorShellRef.current;
+    if (!shell) return;
+    const shellRect = shell.getBoundingClientRect();
+    const blockRect = element.getBoundingClientRect();
+    const width = 196;
+    const left = Math.max(8, Math.min(blockRect.right - shellRect.left - width, shell.clientWidth - width - 8));
+    const above = blockRect.top - shellRect.top - 38;
+    const top = above >= 0 ? above : blockRect.bottom - shellRect.top + 4;
+    setHoveredBlock((current) => current?.id === id && Math.abs(current.top - top) < 2 && Math.abs(current.left - left) < 2
+      ? current : { id, top, left });
+  }
+
+  function findBlock(id: string) {
+    let found: { node: ProseMirrorNode; position: number } | null = null;
+    editor.state.doc.descendants((node, position) => {
+      if (node.attrs.gatherBlockId === id) { found = { node, position }; return false; }
+    });
+    return found;
+  }
+
+  function getBlockCapture(id: string): GatherBlockCapture | null {
+    const found = findBlock(id);
+    if (!found) return null;
+    const node = found.node;
+    const content = node.textContent.trim();
+    if (!content && node.type.name !== "image") return null;
+    const blockDocument = node.type.name === "listItem"
+      ? { type: "doc", content: [{ type: "bulletList", content: [node.toJSON()] }] }
+      : node.type.name === "taskItem"
+        ? { type: "doc", content: [{ type: "taskList", content: [node.toJSON()] }] }
+        : { type: "doc", content: [node.toJSON()] };
+    return {
+      id,
+      title: content.split(/\s+/).slice(0, 10).join(" ").slice(0, 72) || "Captured image",
+      content,
+      type: node.type.name === "codeBlock" ? "code" : "note",
+      ...(typeof node.attrs.resourceId === "string" ? { resourceId: node.attrs.resourceId } : {}),
+      document: blockDocument,
+    };
+  }
+
+  function copyHoveredBlock() {
+    if (!hoveredBlock) return;
+    const block = getBlockCapture(hoveredBlock.id);
+    if (block) void navigator.clipboard.writeText(block.content);
+  }
+
+  function startBlockDrag(event: ReactDragEvent<HTMLButtonElement>) {
+    if (!hoveredBlock || !event.dataTransfer) return;
+    const block = getBlockCapture(hoveredBlock.id);
+    if (!block) { event.preventDefault(); return; }
+    event.dataTransfer.effectAllowed = "copy";
+    event.dataTransfer.setData("application/x-gather-block", JSON.stringify(block));
+    event.dataTransfer.setData("text/plain", block.content);
+  }
+
+  function duplicateHoveredBlock() {
+    if (!hoveredBlock) return;
+    const found = findBlock(hoveredBlock.id);
+    if (!found) return;
+    const duplicate = found.node.toJSON();
+    duplicate.attrs = { ...(duplicate.attrs ?? {}), gatherBlockId: null };
+    editor.chain().focus().insertContentAt(found.position + found.node.nodeSize, duplicate).run();
+  }
+
+  function deleteHoveredBlock() {
+    if (!hoveredBlock) return;
+    const found = findBlock(hoveredBlock.id);
+    if (!found) return;
+    editor.chain().focus().deleteRange({ from: found.position, to: found.position + found.node.nodeSize }).run();
+    setHoveredBlock(null);
+  }
+
+  function captureHoveredBlock(type: GatherCaptureKind, favorite = false) {
+    if (!hoveredBlock || !onCaptureBlock) return;
+    const block = getBlockCapture(hoveredBlock.id);
+    if (block) onCaptureBlock(block, type, favorite, editor.getJSON());
+  }
+
+  function handleEditorPointer(event: ReactMouseEvent<HTMLDivElement>) {
+    const target = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-gather-block-id]") : null;
+    if (target?.dataset.gatherBlockId) showBlockToolbar(target.dataset.gatherBlockId, target);
   }
 
   function addLink() {
@@ -429,7 +565,7 @@ export function RichTextEditor({
   ];
 
   return (
-    <div data-component-id="SA-GATHER-RICH-TEXT-EDITOR" className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
+    <div ref={editorShellRef} data-component-id="SA-GATHER-RICH-TEXT-EDITOR" onMouseMove={handleEditorPointer} onClick={handleEditorPointer} onMouseLeave={(event) => { const next = event.relatedTarget; if (next instanceof HTMLElement && next.closest('[data-slot="dropdown-content"]')) return; setHoveredBlock(null); }} className={appearance === "minimal" ? "relative overflow-visible bg-transparent" : "relative overflow-hidden rounded-xl border bg-card"}>
       <div className={appearance === "minimal" ? "sticky top-0 z-10 flex flex-wrap items-center gap-1 border-b border-border bg-background/90 p-2 backdrop-blur" : "flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2"}>
         {tools.map(({ label, icon: Icon, active, run }) => (
           <Button
@@ -488,6 +624,27 @@ export function RichTextEditor({
         </p>
       )}
       <EditorContent editor={editor} />
+      {hoveredBlock && (
+        <div data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY" role="toolbar" aria-label="Block actions" className="absolute z-30 flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 p-1 text-popover-foreground shadow-xl backdrop-blur" style={{ top: hoveredBlock.top, left: hoveredBlock.left }} onMouseDown={(event) => event.preventDefault()}>
+          <Button type="button" size="icon" variant="ghost" className="size-8" title="Favourite block" aria-label="Favourite block" onClick={() => captureHoveredBlock("note", true)}><Star className="size-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="size-8" title="Copy block" aria-label="Copy block" onClick={copyHoveredBlock}><Copy className="size-4" /></Button>
+          <Button type="button" size="icon" variant="ghost" className="size-8 cursor-grab" title="Drag block" aria-label="Drag block" draggable onDragStart={startBlockDrag}><GripVertical className="size-4" /></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="Save block" aria-label="Save block"><BookmarkPlus className="size-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44"><DropdownMenuLabel>Save this block as</DropdownMenuLabel><DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("note")}>Note</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("idea")}>Idea</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("quote")}>Quote</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("task")}>Task</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => captureHoveredBlock("code")}>Code</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" size="icon" variant="ghost" className="size-8" title="More block actions" aria-label="More block actions"><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-40"><DropdownMenuItem onSelect={duplicateHoveredBlock}><CopyPlus className="mr-2 size-4" />Duplicate</DropdownMenuItem><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={deleteHoveredBlock}><Trash2 className="mr-2 size-4" />Delete block</DropdownMenuItem></DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
     </div>
   );
 }

@@ -34,7 +34,7 @@ type IntakeCaptureInput = {
   title: string;
   content: string;
   document: Record<string, unknown>;
-  type: "note" | "code";
+  type: "note" | "code" | "idea" | "quote" | "task";
   sourceSessionId: string;
   sourceBlockId: string;
   existingResourceId?: string;
@@ -316,6 +316,7 @@ export function IntakeStudioView({
   async function captureBlock(
     block: DraggedBlock,
     destination: { collectionId?: string; knowledgePageId?: string; isFavorite?: boolean },
+    resourceType?: IntakeCaptureInput["type"],
   ) {
     const sourceSession = selectedSession ?? lastSavedSessionRef.current ?? await flushCurrentSession();
     if (!sourceSession) return;
@@ -323,7 +324,7 @@ export function IntakeStudioView({
       title: block.title || "Captured thought",
       content: block.content,
       document: block.document,
-      type: block.type,
+      type: resourceType ?? block.type,
       sourceSessionId: sourceSession.id,
       sourceBlockId: block.id,
       ...(block.resourceId ? { existingResourceId: block.resourceId } : {}),
@@ -341,6 +342,40 @@ export function IntakeStudioView({
         : destination.isFavorite ? "Saved to favorites."
         : "Saved to Inbox.",
     );
+  }
+
+  async function handleEditorBlockCapture(
+    block: DraggedBlock,
+    resourceType: IntakeCaptureInput["type"],
+    isFavorite: boolean,
+    document: JSONContent,
+  ) {
+    // Save the exact editor snapshot before linking a block to a resource.
+    documentRef.current = document;
+    setDraftDocument(document);
+    markChanged();
+    const version = editVersionRef.current;
+    const snapshot = { title: title.trim() || "Untitled session", document: document as Record<string, unknown> };
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    setSaveState("saving");
+    try {
+      const save = saveQueueRef.current.catch(() => null).then((previousSession) => onSaveSession(
+        selectedSession?.id ?? activeSessionIdRef.current ?? previousSession?.id ?? null,
+        snapshot,
+      ));
+      saveQueueRef.current = save;
+      const savedSession = await save;
+      activeSessionIdRef.current = savedSession.id;
+      lastSavedSessionRef.current = savedSession;
+      if (!selectedSession) justCreatedSessionIdRef.current = savedSession.id;
+      if (editVersionRef.current === version) { setIsDirty(false); setSaveState("saved"); }
+      await captureBlock(block, { isFavorite }, resourceType);
+    } catch {
+      setSaveState("error");
+    }
   }
 
   async function handleDrop(
@@ -469,6 +504,7 @@ export function IntakeStudioView({
                   onChange={handleDocumentChange}
                   onImageUploaded={onImageUploaded}
                   onBlockDragStart={handleBlockDragStart}
+                  onCaptureBlock={(block, type, isFavorite, document) => void handleEditorBlockCapture(block, type, isFavorite, document)}
                   appearance="minimal"
                 />
               </EditorErrorBoundary>

@@ -1,25 +1,25 @@
 /* SA-RESOURCE-HUB-ISOLATED-SHADCN-THEME
    Give Gather its own tokens, including inside Radix portals. */
 .resource-hub-theme {
-  --background: #f7f7f3;
-  --foreground: #202824;
+  --background: #ffffff;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #202824;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #202824;
-  --primary: #214b3d;
-  --primary-foreground: #ffffff;
-  --secondary: #edf1ed;
-  --secondary-foreground: #294337;
-  --muted: #f0f1ed;
-  --muted-foreground: #747c76;
-  --accent: #e8f0e9;
-  --accent-foreground: #214b3d;
-  --destructive: #bd4545;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #27272a;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e5e8e1;
-  --input: #dfe4dc;
-  --ring: #5b8a74;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #71717a;
   --radius: 0.8rem;
   color-scheme: light;
   background-color: var(--background);
@@ -88,10 +88,10 @@
 }
 .resource-hub-theme .gather-editor-content pre {
   overflow-x: auto;
-  border: 1px solid #263a31;
+  border: 1px solid #3f3f46;
   border-radius: 0.85rem;
-  background: #14221c;
-  color: #edf5ef;
+  background: #18181b;
+  color: #fafafa;
   padding: 1rem;
   font-size: 0.82rem;
   line-height: 1.7;
@@ -103,11 +103,11 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 .resource-hub-theme .gather-editor-content .hljs-comment,
-.resource-hub-theme .gather-editor-content .hljs-quote { color: #93a89a; }
+.resource-hub-theme .gather-editor-content .hljs-quote { color: #a1a1aa; }
 .resource-hub-theme .gather-editor-content .hljs-keyword,
 .resource-hub-theme .gather-editor-content .hljs-selector-tag { color: #c5a7ff; }
 .resource-hub-theme .gather-editor-content .hljs-string,
-.resource-hub-theme .gather-editor-content .hljs-attr { color: #a8d8a0; }
+.resource-hub-theme .gather-editor-content .hljs-attr { color: #86efac; }
 .resource-hub-theme .gather-editor-content .hljs-number,
 .resource-hub-theme .gather-editor-content .hljs-literal { color: #f2bd83; }
 .resource-hub-theme .gather-editor-content .hljs-title,
@@ -116,9 +116,9 @@
 .resource-hub-theme .gather-editor-content .hljs-type { color: #f3a7a7; }
 .resource-hub-theme .gather-code-block {
   overflow: hidden;
-  border: 1px solid #263a31;
+  border: 1px solid #3f3f46;
   border-radius: 0.85rem;
-  background: #14221c;
+  background: #18181b;
 }
 .resource-hub-theme .gather-code-block pre {
   margin: 0;
@@ -187,30 +187,30 @@
 /* SA-GATHER-DARK-WORKSPACE
    Keep Gather calm and readable at night without changing other mini-apps. */
 .resource-hub-theme[data-theme="dark"] {
-  --background: #0d1310;
-  --foreground: #e8eee9;
-  --card: #141d18;
-  --card-foreground: #e8eee9;
-  --popover: #18231d;
-  --popover-foreground: #e8eee9;
-  --primary: #80bd98;
-  --primary-foreground: #102017;
-  --secondary: #1d2a22;
-  --secondary-foreground: #d8e8dc;
-  --muted: #19231d;
-  --muted-foreground: #9aa99f;
-  --accent: #20372a;
-  --accent-foreground: #c3e5ce;
-  --destructive: #e36e6e;
-  --destructive-foreground: #fff5f5;
-  --border: #2a3a30;
-  --input: #2b3b31;
-  --ring: #80bd98;
+  --background: #09090b;
+  --foreground: #fafafa;
+  --card: #111113;
+  --card-foreground: #fafafa;
+  --popover: #111113;
+  --popover-foreground: #fafafa;
+  --primary: #e4e4e7;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --secondary-foreground: #e4e4e7;
+  --muted: #18181b;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #fafafa;
+  --destructive: #ef4444;
+  --destructive-foreground: #fff7f7;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #71717a;
   color-scheme: dark;
 }
 .resource-hub-theme[data-theme="dark"] ::selection {
-  background: #315c42;
-  color: #f1fff4;
+  background: #3f3f46;
+  color: #fafafa;
 }
 .resource-hub-theme .gather-editor-content.gather-editor-minimal {
   min-height: 58vh;
