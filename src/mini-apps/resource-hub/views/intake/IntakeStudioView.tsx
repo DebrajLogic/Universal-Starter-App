@@ -3,6 +3,7 @@
 // SA-GATHER-INTAKE-STUDIO
 // Give every new thought one calm home, then make saving a useful piece easy.
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import type { DragEvent as ReactDragEvent } from "react";
 import {
   ArrowLeft, BookOpen, Check, Folder,
@@ -11,7 +12,10 @@ import {
 import type { JSONContent } from "@tiptap/core";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { RichTextEditor } from "../../features/editor/components/RichTextEditor";
+const RichTextEditor = dynamic(
+  () => import("../../features/editor/components/RichTextEditor").then((module) => module.RichTextEditor),
+  { ssr: false, loading: () => <div className="min-h-[58vh] animate-pulse rounded-lg bg-muted/30" /> },
+);
 import { EditorErrorBoundary } from "../../features/editor/components/EditorErrorBoundary";
 import type { IntakeSessionRecord } from "../../features/intake/intake-session.types";
 import type { ResourceCollectionRecord } from "../../features/resources/resource.types";

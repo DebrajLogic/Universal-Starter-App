@@ -3,6 +3,7 @@
 // SA-GATHER-UNIVERSAL-CAPTURE-DIALOG
 // Capture first, add detail only when it helps, and keep the form phone-friendly.
 import { useEffect, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import {
   CheckSquare, Code2, File, FileText, Image, Lightbulb, Link2, Mic, Quote,
 } from "lucide-react";
@@ -15,7 +16,10 @@ import { Textarea } from "../../../components/ui/textarea";
 import { Label } from "../../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "../../../components/ui/tabs";
-import { RichTextEditor } from "../../editor/components/RichTextEditor";
+const RichTextEditor = dynamic(
+  () => import("../../editor/components/RichTextEditor").then((module) => module.RichTextEditor),
+  { ssr: false, loading: () => <div className="min-h-[220px] animate-pulse rounded-lg bg-muted/30" /> },
+);
 import { AudioCaptureRecorder } from "../../editor/components/AudioCaptureRecorder";
 import type {
   ResourceCollectionRecord,
