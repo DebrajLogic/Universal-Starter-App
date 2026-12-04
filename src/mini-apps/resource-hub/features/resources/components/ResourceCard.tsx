@@ -45,7 +45,11 @@ export function ResourceCard({ resource, collections, onEdit, onFavorite, onStat
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-color_3 pt-3">
-        {resource.kind === "file" && fileUrl && <a href={fileUrl} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90">Download</a>}
+        {resource.kind === "file" && fileUrl && <>
+          {["application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "text/plain"].includes(resource.mimeType || "") &&
+            <a href={fileUrl + "&view=1"} target="_blank" rel="noreferrer" className="rounded-lg border border-color_3 px-3 py-2 text-xs font-semibold text-color_5 hover:text-color_4">Preview</a>}
+          <a href={fileUrl} className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90">Download</a>
+        </>}
         {resource.kind === "link" && resource.sourceUrl && <a href={resource.sourceUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-color_6 px-3 py-2 text-xs font-semibold text-white hover:opacity-90">Open link</a>}
         {!isTrashed && <button type="button" onClick={() => onEdit(resource)} className="rounded-lg border border-color_3 px-3 py-2 text-xs text-color_5 hover:text-color_4"><Pencil size={13} className="mr-1 inline" /> Edit</button>}
         {isTrashed ? <>

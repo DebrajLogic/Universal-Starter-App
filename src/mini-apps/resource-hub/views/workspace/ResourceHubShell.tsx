@@ -129,7 +129,7 @@ export function ResourceHubShell({ activeView, initialResources, initialCollecti
         {activeView === "notes" && <NotesView {...listProps} />}
         {activeView === "favorites" && <FavoritesView {...listProps} />}
         {activeView === "trash" && <TrashView {...listProps} />}
-        {activeView === "collections" && <CollectionsView collections={collections} resources={resources} selectedCollectionId={selectedCollectionId} onSelect={setSelectedCollectionId} onCreate={handleCreateCollection} onDelete={handleDeleteCollection} onEdit={listProps.onEdit} onFavorite={handleFavorite} onStatusChange={handleStatusChange} onDeleteResource={handleDelete} onAssignCollection={handleAssignCollection} />}
+        {activeView === "collections" && <CollectionsView collections={collections} resources={visible} selectedCollectionId={selectedCollectionId} onSelect={setSelectedCollectionId} onCreate={handleCreateCollection} onDelete={handleDeleteCollection} onEdit={listProps.onEdit} onFavorite={handleFavorite} onStatusChange={handleStatusChange} onDeleteResource={handleDelete} onAssignCollection={handleAssignCollection} />}
       </main>
     </div>
     <ResourceHubQuickAdd isOpen={isQuickAddOpen} editingResource={editingResource} onClose={() => { setQuickAddOpen(false); setEditingResource(null); }} onCreated={(resource) => { setResources((current) => [resource, ...current]); setNotice("Saved to your Inbox."); }} onUpdated={(resource) => { replaceResource(resource); setNotice("Resource updated."); }} />

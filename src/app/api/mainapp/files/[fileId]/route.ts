@@ -42,11 +42,18 @@ export async function GET(request: NextRequest, context: FileRouteContext) {
 
   const file = result.file;
   const safeName = encodeURIComponent(file.fileName);
+  const previewableTypes = new Set([
+    "application/pdf", "image/jpeg", "image/png", "image/gif",
+    "image/webp", "image/avif", "text/plain",
+  ]);
+  const wantsPreview = request.nextUrl.searchParams.get("view") === "1";
+  const canPreview = previewableTypes.has(file.mimeType);
+
   return new Response(Buffer.from(file.bytes), {
     headers: {
       "Content-Type": file.mimeType || "application/octet-stream",
       "Content-Length": String(file.sizeBytes),
-      "Content-Disposition": `attachment; filename*=UTF-8''${safeName}`,
+      "Content-Disposition": (wantsPreview && canPreview ? "inline" : "attachment") + "; filename*=UTF-8''" + safeName,
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "private, no-store",
     },
