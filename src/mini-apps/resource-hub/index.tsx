@@ -1,6 +1,7 @@
 // SA-RESOURCE-HUB-APP-ENTRY
 // Load one private workspace snapshot, then let the client manage local state.
 import { Suspense } from "react";
+import "./shared/lib/resource-hub-theme.css";
 import Link from "next/link";
 import { auth } from "@/MainApp/server";
 import { Button } from "./components/ui/button";
