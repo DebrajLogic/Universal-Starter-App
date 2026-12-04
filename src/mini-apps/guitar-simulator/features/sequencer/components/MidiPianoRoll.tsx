@@ -59,7 +59,8 @@ export function MidiPianoRoll({ notes, playhead, noteLength, onNoteLengthChange,
     const changedNote = notes.find((note) => note.id === drag.noteId);
     if (changedNote) onPreviewNote(changedNote.pitch);
     dragRef.current = null;
-    const grid = gridRef.current;\n    if (grid?.hasPointerCapture(event.pointerId)) grid.releasePointerCapture(event.pointerId);
+    const grid = gridRef.current;
+    if (grid?.hasPointerCapture(event.pointerId)) grid.releasePointerCapture(event.pointerId);
   };
 
   return (
