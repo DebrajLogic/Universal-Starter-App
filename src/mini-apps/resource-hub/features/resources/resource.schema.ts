@@ -6,7 +6,7 @@ const resourceKind = z.enum(["link", "note", "file"]);
 const resourceStatus = z.enum(["inbox", "active", "trash"]);
 const tagsSchema = z.array(z.string().trim().min(1).max(32)).max(12);
 const webUrlSchema = z.string().trim().url("Enter a valid web address.").refine(
-  (value) => /^https?:\\/\\//i.test(value),
+  (value) => /^https?:\/\//i.test(value),
   "Use a web address that starts with http:// or https://.",
 );
 
@@ -63,7 +63,7 @@ const insert = z.object({
   title: z.string().min(1).max(160),
   description: z.string().max(1000),
   type: resourceKind,
-  url: z.string().url().optional(),
+  url: webUrlSchema.optional(),
   content: z.string().max(50000).optional(),
   fileId: z.string().uuid().optional(),
   fileName: z.string().max(255).optional(),
@@ -79,7 +79,7 @@ const insert = z.object({
 const update = z.object({
   title: z.string().min(1).max(160).optional(),
   description: z.string().max(1000).optional(),
-  url: z.string().url().optional(),
+  url: webUrlSchema.optional(),
   content: z.string().max(50000).optional(),
   fileId: z.string().uuid().optional(),
   fileName: z.string().max(255).optional(),
