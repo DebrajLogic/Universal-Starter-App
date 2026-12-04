@@ -48,7 +48,7 @@ type IntakeStudioViewProps = {
   theme: "dark" | "light";
   onThemeToggle: () => void;
   onBack: () => void;
-  onCreateSession: () => Promise<void>;
+  onCreateSession: () => void | Promise<void>;
   onSelectSession: (id: string) => void;
   onSaveSession: (id: string | null, input: IntakeSaveInput) => Promise<IntakeSessionRecord>;
   onCapture: (input: IntakeCaptureInput) => Promise<void>;
@@ -112,6 +112,7 @@ export function IntakeStudioView({
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const saveTimerRef = useRef<number | null>(null);
   const editVersionRef = useRef(0);
+  const justCreatedSessionIdRef = useRef<string | null>(null);
   const documentRef = useRef(draftDocument);
 
   useEffect(() => {
@@ -119,6 +120,10 @@ export function IntakeStudioView({
   }, [draftDocument]);
 
   useEffect(() => {
+    if (selectedSession?.id && justCreatedSessionIdRef.current === selectedSession.id) {
+      justCreatedSessionIdRef.current = null;
+      return;
+    }
     setTitle(selectedSession?.title ?? "Untitled session");
     setDraftDocument(
       (selectedSession?.document as JSONContent | undefined) ?? EMPTY_INTAKE_DOCUMENT,
@@ -140,7 +145,8 @@ export function IntakeStudioView({
       saveQueueRef.current = saveQueueRef.current
         .catch(() => undefined)
         .then(() => onSaveSession(selectedSession?.id ?? null, snapshot))
-        .then(() => {
+        .then((savedSession) => {
+          if (!selectedSession) justCreatedSessionIdRef.current = savedSession.id;
           if (editVersionRef.current === version) {
             setIsDirty(false);
             setSaveState("saved");
@@ -283,6 +289,7 @@ export function IntakeStudioView({
       .then(() => onSaveSession(selectedSession?.id ?? null, snapshot));
     saveQueueRef.current = save.then(() => undefined, () => undefined);
     const savedSession = await save;
+    if (!selectedSession) justCreatedSessionIdRef.current = savedSession.id;
 
     if (editVersionRef.current === version) {
       setIsDirty(false);
