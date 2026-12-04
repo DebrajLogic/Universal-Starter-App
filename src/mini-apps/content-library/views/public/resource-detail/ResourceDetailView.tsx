@@ -25,7 +25,11 @@ import type { LibraryReview } from "../../../features/reviews/review.queries";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
 import { createReview } from "../../../features/reviews/review.actions";
 import { saveResourceNote } from "../../../features/notes/note.actions";
-import { saveBookmarkProgress, setBookmarkStatus } from "../../../features/bookmarks/bookmark.actions";
+import {
+  saveBookmarkProgress,
+  setBookmarkStatus,
+  toggleBookmark,
+} from "../../../features/bookmarks/bookmark.actions";
 import { ResourceCard } from "../../../shared/components/ResourceCard";
 import { getResourceHeadings } from "../../../shared/components/ResourceMarkdown";
 import { ResourceContentSurface } from "../../../features/content-editor/components/ResourceContentSurface";
@@ -554,6 +558,7 @@ export function ResourceDetailView({
                 isSaved={savedIds.includes(item.id)}
                 signedIn={Boolean(user)}
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>

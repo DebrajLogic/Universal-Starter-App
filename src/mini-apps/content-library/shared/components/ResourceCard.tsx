@@ -35,11 +35,13 @@ export function ResourceCard({
   isSaved = false,
   signedIn = false,
   canEditResources = false,
+  onToggleBookmark,
 }: {
   resource: LibraryResource;
   isSaved?: boolean;
   signedIn?: boolean;
   canEditResources?: boolean;
+  onToggleBookmark: (contentId: string) => Promise<void>;
 }) {
   const Icon = typeIcons[resource.type] || BookOpen;
 
@@ -105,7 +107,11 @@ export function ResourceCard({
             </Link>
           )}
           {signedIn ? (
-            <BookmarkButton contentId={resource.id} isSaved={isSaved} />
+            <BookmarkButton
+              contentId={resource.id}
+              isSaved={isSaved}
+              onToggleBookmark={onToggleBookmark}
+            />
           ) : (
             <Link
               href={"/login?next=%2Fcontent_library%2Fresource%2F" + resource.id}

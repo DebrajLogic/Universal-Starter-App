@@ -18,6 +18,7 @@ import type { AuthUser } from "@/MainApp";
 import type { LibraryResource } from "../../../shared/types/content.types";
 import type { LibraryBookmark } from "../../../features/bookmarks/bookmark.queries";
 import type { LibraryReview } from "../../../features/reviews/review.queries";
+import { toggleBookmark } from "../../../features/bookmarks/bookmark.actions";
 import { ResourceCard } from "../../../shared/components/ResourceCard";
 
 type ReadingItem = {
@@ -257,6 +258,7 @@ export function ExploreView({
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>
@@ -284,6 +286,7 @@ export function ExploreView({
                 isSaved={false}
                 signedIn
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>
@@ -316,6 +319,7 @@ export function ExploreView({
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>
@@ -346,6 +350,7 @@ export function ExploreView({
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>
@@ -442,6 +447,7 @@ export function ExploreView({
                 isSaved={savedIds.includes(resource.id)}
                 signedIn={Boolean(user)}
                 canEditResources={canEditResources}
+                onToggleBookmark={toggleBookmark}
               />
             ))}
           </div>

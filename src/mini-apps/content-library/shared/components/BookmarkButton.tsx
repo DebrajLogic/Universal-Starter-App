@@ -6,14 +6,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, Check } from "lucide-react";
-import { toggleBookmark } from "../../features/bookmarks/bookmark.actions";
 
 export function BookmarkButton({
   contentId,
   isSaved,
+  onToggleBookmark,
 }: {
   contentId: string;
   isSaved: boolean;
+  onToggleBookmark: (contentId: string) => Promise<void>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,7 @@ export function BookmarkButton({
     setBusy(true);
     setError("");
     try {
-      await toggleBookmark(contentId);
+      await onToggleBookmark(contentId);
       setSaved((current) => !current);
       router.refresh();
     } catch (actionError) {
