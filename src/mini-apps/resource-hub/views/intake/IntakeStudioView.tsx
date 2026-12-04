@@ -368,7 +368,7 @@ export function IntakeStudioView({
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
       },
-      onDrop: (event: React.DragEvent<HTMLElement>) =>
+      onDrop: (event: ReactDragEvent<HTMLElement>) =>
         void handleDrop(event, destination),
     };
   }
@@ -441,7 +441,7 @@ export function IntakeStudioView({
                 </div>
               </div>
               {selectedText && (
-                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onClick={() => void captureSelectedText({ knowledgePageId: page.id })}>
+                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({ knowledgePageId: page.id })}>
                   <Plus className="size-3" /> Save selection here
                 </Button>
               )}
@@ -459,7 +459,7 @@ export function IntakeStudioView({
                 </div>
               </div>
               {selectedText && (
-                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onClick={() => void captureSelectedText({ collectionId: collection.id })}>
+                <Button size="sm" variant="ghost" className="mt-2 h-7 w-full justify-start text-xs" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({ collectionId: collection.id })}>
                   <Plus className="size-3" /> Save selection here
                 </Button>
               )}
@@ -516,10 +516,10 @@ export function IntakeStudioView({
                   <span className="hidden rounded-full bg-accent px-3 py-1 text-xs text-accent-foreground sm:inline">
                     {selectedText.length} characters selected
                   </span>
-                  <Button size="sm" variant="outline" onClick={() => void captureSelectedText({})}>
+                  <Button size="sm" variant="outline" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({})}>
                     <Plus className="size-3.5" /> Save selection
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => void captureSelectedText({ isFavorite: true })}>
+                  <Button size="sm" variant="ghost" onMouseDown={(event) => event.preventDefault()} onClick={() => void captureSelectedText({ isFavorite: true })}>
                     <Star className="size-3.5" /> Favorite
                   </Button>
                 </div>

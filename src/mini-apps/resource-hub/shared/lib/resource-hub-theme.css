@@ -296,3 +296,9 @@
     display: none;
   }
 }
+
+@media (hover: none) {
+  .resource-hub-theme .gather-image-resize-handle {
+    opacity: 1;
+  }
+}

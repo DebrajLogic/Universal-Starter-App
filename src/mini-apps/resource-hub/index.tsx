@@ -44,7 +44,7 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
     );
   }
 
-  const data = await getResourceHubData(user.id);
+  const data = await getResourceHubData(user.id, slug[0] === "intake");
   return (
     <ResourceHubClient
       userName={user.name}

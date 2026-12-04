@@ -15,7 +15,10 @@ import type {
   KnowledgePageRecord,
 } from "../knowledge-pages/knowledge-page.types";
 
-export async function getResourceHubData(userId: string): Promise<{
+export async function getResourceHubData(
+  userId: string,
+  includeIntakeSessions = false,
+): Promise<{
   resources: ResourceRecord[];
   collections: ResourceCollectionRecord[];
   knowledgePages: KnowledgePageRecord[];
@@ -33,7 +36,9 @@ export async function getResourceHubData(userId: string): Promise<{
     db.getAll<ResourceCollectionRecord>("resource_hub_collections"),
     db.getAll<KnowledgePageRecord>("resource_hub_knowledge_pages"),
     db.getAll<KnowledgePageItemRecord>("resource_hub_knowledge_page_items"),
-    db.getAll<IntakeSessionRecord>("resource_hub_intake_sessions"),
+    includeIntakeSessions
+      ? db.getAll<IntakeSessionRecord>("resource_hub_intake_sessions")
+      : Promise.resolve([] as IntakeSessionRecord[]),
   ]);
 
   const resources = resourceRows.flatMap((row) => {
