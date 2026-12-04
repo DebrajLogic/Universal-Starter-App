@@ -1,7 +1,19 @@
-// SA-RESOURCE-HUB-RESOURCE-TYPES
-// Keep every saved item on one predictable shape for views and actions.
-export type ResourceKind = "link" | "note" | "file";
-export type ResourceStatus = "inbox" | "active" | "trash";
+// SA-RESOURCE-HUB-UNIVERSAL-RESOURCE-TYPES
+// Give every capture one shared shape so it can appear in any Gather view.
+export type ResourceKind =
+  | "link"
+  | "note"
+  | "idea"
+  | "file"
+  | "image"
+  | "audio"
+  | "code"
+  | "quote"
+  | "task";
+
+export type ResourceStatus = "inbox" | "active" | "archive" | "trash";
+export type ResourceTaskStatus = "todo" | "doing" | "done";
+export type ResourceDocument = Record<string, unknown>;
 
 export interface ResourceRecord {
   id: string;
@@ -11,12 +23,25 @@ export interface ResourceRecord {
   type: ResourceKind;
   url?: string;
   content?: string;
+  /** First text capture. Updates never replace this value. */
+  originalContent?: string;
+  /** Structured editor content; old plain-text records remain valid. */
+  document?: ResourceDocument;
   fileId?: string;
   fileName?: string;
   mimeType?: string;
   sizeBytes?: number;
   tags: string[];
+  /** Legacy first collection, retained for older screens and records. */
   collectionId: string | null;
+  /** New many-to-many collection support without a second database table. */
+  collectionIds?: string[];
+  codeLanguage?: string;
+  taskStatus?: ResourceTaskStatus;
+  dueAt?: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+  derivedFromId?: string;
   isFavorite: boolean;
   status: ResourceStatus;
   created_at?: string;
@@ -35,11 +60,19 @@ export interface ResourceCollectionRecord {
 export type ResourceCreateInput = {
   title: string;
   description?: string;
-  type: "link" | "note";
+  type: Exclude<ResourceKind, "file" | "image" | "audio">;
   url?: string;
   content?: string;
+  document?: ResourceDocument;
   tags?: string[];
   collectionId?: string | null;
+  collectionIds?: string[];
+  codeLanguage?: string;
+  taskStatus?: ResourceTaskStatus;
+  dueAt?: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+  derivedFromId?: string;
 };
 
 export type ResourceUpdateInput = Partial<{
@@ -47,8 +80,16 @@ export type ResourceUpdateInput = Partial<{
   description: string;
   url: string;
   content: string;
+  document: ResourceDocument;
   tags: string[];
   collectionId: string | null;
+  collectionIds: string[];
   isFavorite: boolean;
   status: ResourceStatus;
+  codeLanguage: string;
+  taskStatus: ResourceTaskStatus;
+  dueAt: string | null;
+  sourceTitle: string;
+  sourceUrl: string;
+  derivedFromId: string | null;
 }>;
