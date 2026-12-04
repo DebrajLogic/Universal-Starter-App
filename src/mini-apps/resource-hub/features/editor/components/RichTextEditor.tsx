@@ -19,7 +19,7 @@ import { BlockIdentity } from "../extensions/block-identity.extension";
 import { ResizableImage } from "./ResizableImageNodeView";
 import { HighlightedCodeBlock } from "./CodeBlockNodeView";
 import { EditorToolbar } from "./EditorToolbar";
-import { BlockDragGutter, type GatherHoveredBlock } from "./BlockDragGutter";
+import { BlockDragGutter, setBlockHighlight, type GatherHoveredBlock } from "./BlockDragGutter";
 
 
 export type GatherEditorChange = {
@@ -185,13 +185,7 @@ export function RichTextEditor({
   }
 
   function removeBlockHighlight(element: HTMLElement | null) {
-    if (!element) return;
-    element.removeAttribute("data-gather-block-hovered");
-    element.style.removeProperty("background-color");
-    element.style.removeProperty("outline");
-    element.style.removeProperty("outline-offset");
-    element.style.removeProperty("border-radius");
-    element.style.removeProperty("box-shadow");
+    if (element) setBlockHighlight(element, false);
   }
 
   function clearBlockHover() {
@@ -205,13 +199,7 @@ export function RichTextEditor({
       removeBlockHighlight(hoveredBlockElementRef.current);
       hoveredBlockElementRef.current = element;
     }
-    // Inline styles make the active block visible even if the theme stylesheet misses the editor.
-    element.setAttribute("data-gather-block-hovered", "true");
-    element.style.setProperty("background-color", "color-mix(in srgb, var(--muted) 88%, transparent)", "important");
-    element.style.setProperty("outline", "2px solid color-mix(in srgb, var(--muted-foreground) 58%, transparent)", "important");
-    element.style.setProperty("outline-offset", "2px", "important");
-    element.style.setProperty("border-radius", "0.4rem", "important");
-    element.style.setProperty("box-shadow", "0 0 0 2px color-mix(in srgb, var(--muted-foreground) 12%, transparent)", "important");
+    setBlockHighlight(element, true);
     showBlockToolbar(id, element);
   }
 

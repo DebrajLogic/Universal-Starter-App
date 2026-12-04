@@ -7,6 +7,39 @@ import { Button } from "../../../components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "../../../components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../../components/ui/tooltip";
 export type GatherHoveredBlock = { id: string; top: number; left: number };
+
+// Apply the active outline directly to the real ProseMirror block.
+// Inline styles keep the cue visible even if theme CSS does not load.
+export function setBlockHighlight(element: HTMLElement, isActive: boolean) {
+  if (!isActive) {
+    element.removeAttribute("data-gather-block-hovered");
+    element.style.removeProperty("background-color");
+    element.style.removeProperty("outline");
+    element.style.removeProperty("outline-offset");
+    element.style.removeProperty("border-radius");
+    element.style.removeProperty("box-shadow");
+    return;
+  }
+
+  element.setAttribute("data-gather-block-hovered", "true");
+  element.style.setProperty(
+    "background-color",
+    "color-mix(in srgb, var(--muted) 88%, transparent)",
+    "important",
+  );
+  element.style.setProperty(
+    "outline",
+    "2px solid color-mix(in srgb, var(--muted-foreground) 58%, transparent)",
+    "important",
+  );
+  element.style.setProperty("outline-offset", "2px", "important");
+  element.style.setProperty("border-radius", "0.4rem", "important");
+  element.style.setProperty(
+    "box-shadow",
+    "0 0 0 2px color-mix(in srgb, var(--muted-foreground) 12%, transparent)",
+    "important",
+  );
+}
 type CaptureKind = "note" | "code" | "idea" | "tip" | "quote" | "task";
 type Props = { block: GatherHoveredBlock | null; onDragStart: (event: DragEvent<HTMLButtonElement>) => void; onFavorite: () => void; onCopy: () => void; onSaveAs: (kind: CaptureKind) => void; onDelete: () => void };
 export function BlockDragGutter({ block, onDragStart, onFavorite, onCopy, onSaveAs, onDelete }: Props) {
