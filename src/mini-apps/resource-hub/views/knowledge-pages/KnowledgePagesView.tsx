@@ -24,14 +24,14 @@ function matchesPageRules(page: KnowledgePageRecord, resource: ResourceRecord) {
 
   const filters = page.filters;
   const tests: boolean[] = [];
-  const query = filters.query.trim().toLowerCase();
+  const queryTerms = filters.query.toLowerCase().split(/[,;\\n]+/).map((term) => term.trim()).filter(Boolean);
 
-  if (query) {
+  if (queryTerms.length) {
     const searchable = [
       resource.title, resource.description, resource.url, resource.content,
       resource.fileName, resource.sourceTitle, ...resource.tags,
     ].filter(Boolean).join(" ").toLowerCase();
-    tests.push(searchable.includes(query));
+    queryTerms.forEach((term) => tests.push(searchable.includes(term)));
   }
   if (filters.tags.length) {
     tests.push(filters.tags.some((tag) =>
@@ -215,47 +215,64 @@ export function KnowledgePagesView(props: KnowledgePagesViewProps) {
             )}
           </div>
           {pageResources.length ? (
-            <div className="space-y-3">
-              {pageResources.map((resource) => {
-                const Icon = getTypeIcon(resource.type);
-                const href = getResourceHref(resource);
+            <div className="space-y-6">
+              {Object.entries(pageResources.reduce<Record<string, ResourceRecord[]>>((groups, resource) => {
                 const manualItem = selectedItems.find((item) => item.resourceId === resource.id);
-                return (
-                  <Card key={resource.id}>
-                    <CardContent className="flex min-w-0 items-start gap-3 p-4">
-                      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-                        <Icon className="size-5" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-semibold">{resource.title}</h4>
-                          <Badge variant="outline">{resource.type}</Badge>
-                          {manualItem && <Badge variant="secondary">Added by you</Badge>}
-                        </div>
-                        {(resource.description || resource.content) && (
-                          <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                            {resource.description || resource.content}
-                          </p>
-                        )}
-                        <div className="mt-3 flex flex-wrap items-center gap-3">
-                          {href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">Open original <ExternalLink className="size-3.5" /></a>}
-                          <button type="button" onClick={() => props.onEditResource(resource)} className="text-sm text-muted-foreground hover:text-foreground">Edit capture</button>
-                          {manualItem && !ruleMatchIds.has(resource.id) && (
-                            <button type="button" onClick={() => props.onRemoveKnowledgePageItem(selectedPage.id, manualItem.id)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-destructive">
-                              <Trash2 className="size-3.5" /> Remove from page
-                            </button>
-                          )}
-                        </div>
-                        {resource.tags.length > 0 && (
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            {resource.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                const section = manualItem && manualItem.sectionTitle !== "Collected material"
+                  ? manualItem.sectionTitle
+                  : resource.type === "link" ? "Articles and links"
+                  : ["file", "image", "audio"].includes(resource.type) ? "Files and media"
+                  : ["note", "idea"].includes(resource.type) ? "Notes and ideas"
+                  : resource.type === "code" ? "Code snippets"
+                  : resource.type === "quote" ? "Quotes"
+                  : "Tasks";
+                (groups[section] ??= []).push(resource);
+                return groups;
+              }, {})).map(([section, items]) => (
+                <section key={section} className="space-y-3">
+                  <h4 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{section}</h4>
+                  {items.map((resource) => {
+                    const Icon = getTypeIcon(resource.type);
+                    const href = getResourceHref(resource);
+                    const manualItem = selectedItems.find((item) => item.resourceId === resource.id);
+                    return (
+                      <Card key={resource.id}>
+                        <CardContent className="flex min-w-0 items-start gap-3 p-4">
+                          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+                            <Icon className="size-5" />
                           </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-semibold">{resource.title}</h4>
+                              <Badge variant="outline">{resource.type}</Badge>
+                              {manualItem && <Badge variant="secondary">Added by you</Badge>}
+                            </div>
+                            {(resource.description || resource.content) && (
+                              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                                {resource.description || resource.content}
+                              </p>
+                            )}
+                            <div className="mt-3 flex flex-wrap items-center gap-3">
+                              {href && <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">Open original <ExternalLink className="size-3.5" /></a>}
+                              <button type="button" onClick={() => props.onEditResource(resource)} className="text-sm text-muted-foreground hover:text-foreground">Edit capture</button>
+                              {manualItem && !ruleMatchIds.has(resource.id) && (
+                                <button type="button" onClick={() => props.onRemoveKnowledgePageItem(selectedPage.id, manualItem.id)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-destructive">
+                                  <Trash2 className="size-3.5" /> Remove from page
+                                </button>
+                              )}
+                            </div>
+                            {resource.tags.length > 0 && (
+                              <div className="mt-3 flex flex-wrap gap-1.5">
+                                {resource.tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </section>
+              ))}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
