@@ -296,6 +296,15 @@ export function IntakeStudioView({
     setIsCreatingSession(true);
     try {
       await flushCurrentSession();
+      // Reset the canvas even when the user starts another draft on the same URL.
+      setTitle("Untitled session");
+      setDraftDocument(EMPTY_INTAKE_DOCUMENT);
+      setIsDirty(false);
+      setSaveState("saved");
+      lastSavedSessionRef.current = null;
+      activeSessionIdRef.current = null;
+      justCreatedSessionIdRef.current = null;
+      clearStoredIntakeDraft(draftStorageKey);
       await onCreateSession();
       setMobilePanel(null);
     } catch {
