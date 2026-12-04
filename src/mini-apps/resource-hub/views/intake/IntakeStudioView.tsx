@@ -253,7 +253,11 @@ export function IntakeStudioView({
       const id = target?.dataset.gatherBlockId;
       if (!id || !dragEvent.dataTransfer) return;
 
-      const block = makeDraggedBlock(documentRef.current, id);
+      const selected = window.getSelection()?.toString().trim() ?? "";
+      const blockText = target?.innerText.trim() ?? "";
+      const block = selected && selected !== blockText
+        ? createSelectionBlock(selected)
+        : makeDraggedBlock(documentRef.current, id);
       if (!block) return;
       dragEvent.dataTransfer.effectAllowed = "copy";
       dragEvent.dataTransfer.setData(
