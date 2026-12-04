@@ -44,6 +44,13 @@ export const MINI_APP_SWITCHES: Record<string, MiniAppConfig> = {
       "notes",
     ],
   },
+  "guitar-simulator": {
+    enabled: true,
+    name: "Guitar Studio",
+    description: "Playable real-time guitar with a MIDI piano-roll sequencer.",
+    tablePrefix: "guitar_simulator_",
+    collections: [],
+  },
   resource_hub: {
     enabled: true,
     name: "Resource Hub",

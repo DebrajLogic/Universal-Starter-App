@@ -235,6 +235,34 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
       'The workspace requires a signed-in account. Each server action checks ownership before changing a resource or collection.'
     ]
   },
+  "guitar-simulator": {
+    tagline: "A playable guitar and a MIDI sequencer in one studio",
+    summary: "Guitar Studio lets visitors play notes on a six-string fretboard, build two-bar patterns in a piano-roll editor, and hear the sequence through browser-generated guitar tones. Patterns live in page state; no database or account is needed.",
+    features: [
+      "Playable six-string fretboard in standard E A D G B E tuning",
+      "MIDI piano roll with 25 pitches, 32 steps, and adjustable note lengths",
+      "Real-time playback with tempo, master volume, play, stop, and clear controls",
+      "Browser-generated plucked-string tones with no prerecorded audio files",
+      "Motion feedback for the studio entrance, note blocks, and current note"
+    ],
+    routes: ["/guitar-simulator — guitar and MIDI studio"],
+    inputs: [{ group: "Current inputs", items: ["Tap a fret to play a note", "Click MIDI cells to add or remove notes", "Choose note length, tempo, and master volume", "Play, stop, or clear the sequence"] }],
+    outputs: [{ group: "Current outputs", items: ["Immediate guitar note playback", "Two-bar MIDI note pattern", "Sequenced guitar playback at the selected tempo"] }],
+    stores: [],
+    services: [],
+    dependencies: [],
+    flow: [
+      { title: "Player input", detail: "Plays a fret or edits a note cell", kind: "input", items: ["Six-string fretboard", "MIDI piano-roll cells", "Tempo and volume controls"] },
+      { title: "Guitar Studio", detail: "Keeps the pattern in client state", kind: "app", items: ["Note and timing state", "Playback step and playhead", "Fretboard note mapping"] },
+      { title: "Browser audio engine", detail: "Builds each pluck with Web Audio oscillators and a short noise transient", kind: "service", items: ["MIDI pitch to frequency", "Harmonic string tone", "Volume and decay envelope"] },
+      { title: "Audio output", detail: "Plays the notes through the browser audio device", kind: "output", items: ["Live fretboard notes", "Sequenced MIDI pattern"] }
+    ],
+    notes: [
+      "The first version keeps MIDI notes in page state. Reloading the page clears the pattern; saving and MIDI file export are later additions.",
+      "Audio starts after the first user interaction because browsers require a gesture before sound can play.",
+      "The sound is synthesized in the browser. It is a plucked-string approximation, not a sampled acoustic guitar."
+    ]
+  },
   whiteboard: {
     tagline: "Two canvases for open ideas and clear Next.js architecture",
     summary: "Whiteboard opens with two workspaces. Universal Whiteboard is a blank freeform canvas. Next.js Whiteboard starts with a root spine, section branches, and smaller spines for connected parts. Both boards save in browser localStorage.",
@@ -292,7 +320,7 @@ export function getMiniAppOverview(id: string): MiniAppOverview | null {
     id,
     name: config.name,
     route: '/' + id,
-    maturity: id === 'ecommerce' || id === 'content_library' || id === 'resource_hub' || id === 'whiteboard' ? 'Working mini-app' : 'Starter shell',
+    maturity: id === 'ecommerce' || id === 'content_library' || id === 'resource_hub' || id === 'whiteboard' || id === 'guitar-simulator' ? 'Working mini-app' : 'Starter shell',
     ...details
   };
 }
