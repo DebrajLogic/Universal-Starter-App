@@ -4,7 +4,7 @@
 // Keep navigation, search, and live resource state in one fast client shell.
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Bookmark, BookOpen, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Archive, Bookmark, BookOpen, File, FileText, Folder, Inbox, LayoutDashboard, Library, Lightbulb, Link2, Menu, Plus, Search, Star, Tags, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Badge } from "../../components/ui/badge";
@@ -27,16 +27,26 @@ import { NotesView } from "../../views/notes/NotesView";
 import { FavoritesView } from "../../views/favorites/FavoritesView";
 import { TrashView } from "../../views/trash/TrashView";
 import { KnowledgePagesView } from "../../views/knowledge-pages/KnowledgePagesView";
+import { IdeasView } from "../../views/ideas/IdeasView";
+import { LinksView } from "../../views/links/LinksView";
+import { FilesView } from "../../views/files/FilesView";
+import { ArchiveView } from "../../views/archive/ArchiveView";
+import { TagsView } from "../../views/tags/TagsView";
 
 type NavItem = { id: string; label: string; icon: LucideIcon; description: string };
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Overview", icon: LayoutDashboard, description: "Your workspace at a glance" },
-  { id: "inbox", label: "Inbox", icon: Inbox, description: "New saves waiting to be sorted" },
-  { id: "library", label: "Library", icon: Library, description: "Everything you have organized" },
-  { id: "collections", label: "Collections", icon: Folder, description: "Groups for your best finds" },
+  { id: "inbox", label: "Inbox", icon: Inbox, description: "New captures waiting for you" },
+  { id: "library", label: "Everything", icon: Library, description: "Every capture in one place" },
+  { id: "ideas", label: "Ideas", icon: Lightbulb, description: "Loose thoughts and new directions" },
+  { id: "notes", label: "Notes", icon: FileText, description: "Brain dumps and written thoughts" },
+  { id: "links", label: "Links", icon: Link2, description: "Articles, tools, and web pages" },
+  { id: "files", label: "Files", icon: File, description: "Documents, images, and audio" },
+  { id: "collections", label: "Collections", icon: Folder, description: "Groups for projects and topics" },
+  { id: "tags", label: "Tags", icon: Tags, description: "Quick labels for related captures" },
+  { id: "favorites", label: "Favorites", icon: Star, description: "Your most useful captures" },
+  { id: "archive", label: "Archive", icon: Archive, description: "Keep older captures safe" },
   { id: "knowledge", label: "Knowledge Pages", icon: BookOpen, description: "Turn captures into living articles" },
-  { id: "notes", label: "Notes", icon: FileText, description: "Thoughts and ideas" },
-  { id: "favorites", label: "Favorites", icon: Star, description: "Your most useful resources" },
   { id: "trash", label: "Trash", icon: Trash2, description: "Items you have removed" },
 ];
 
@@ -203,7 +213,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
       try {
         await setResourceStatus(resource.id, status);
         setResources((current) => current.map((item) => item.id === resource.id ? { ...item, status } : item));
-        setNotice(status === "trash" ? "Moved to Trash." : status === "inbox" ? "Moved to Inbox." : "Moved to Library.");
+        setNotice(status === "trash" ? "Moved to Trash." : status === "inbox" ? "Moved to Inbox." : status === "archive" ? "Moved to Archive." : "Moved to Everything.");
       } catch (error) { setNotice(error instanceof Error ? error.message : "The resource could not be moved."); }
     });
   }
@@ -242,7 +252,10 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   async function handleDeleteCollection(id: string) {
     await deleteCollection(id);
     setCollections((current) => current.filter((item) => item.id !== id));
-    setResources((current) => current.map((item) => {\n      const collectionIds = (item.collectionIds ?? (item.collectionId ? [item.collectionId] : [])).filter((value) => value !== id);\n      return { ...item, collectionIds, collectionId: collectionIds[0] ?? null };\n    }));
+    setResources((current) => current.map((item) => {
+      const collectionIds = (item.collectionIds ?? (item.collectionId ? [item.collectionId] : [])).filter((value) => value !== id);
+      return { ...item, collectionIds, collectionId: collectionIds[0] ?? null };
+    }));
     setNotice("Collection deleted. Your resources are safe.");
   }
 
@@ -304,6 +317,11 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
   };
 
   const view = activeView === "knowledge" ? <KnowledgePagesView {...viewProps} />
+    : activeView === "ideas" ? <IdeasView {...viewProps} />
+    : activeView === "links" ? <LinksView {...viewProps} />
+    : activeView === "files" ? <FilesView {...viewProps} />
+    : activeView === "archive" ? <ArchiveView {...viewProps} />
+    : activeView === "tags" ? <TagsView {...viewProps} />
     : activeView === "inbox" ? <InboxView {...viewProps} />
     : activeView === "library" ? <LibraryView {...viewProps} />
     : activeView === "collections" ? <CollectionsView {...viewProps} />
@@ -313,7 +331,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     : <DashboardView {...viewProps} />;
 
   return (
-      <div data-component-id="SA-RESOURCE-HUB-WORKSPACE" className="resource-hub-theme min-h-svh">
+      <div data-component-id="SA-GATHER-MAIN-WORKSPACE" className="resource-hub-theme min-h-svh">
         <div className="mx-auto flex min-h-svh max-w-[1680px]">
           <div className="hidden w-[250px] shrink-0 border-r bg-card lg:block">
             <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => openEditor()} />
