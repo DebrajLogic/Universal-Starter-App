@@ -57,11 +57,22 @@ const BlockIdentity = Extension.create({
       "paragraph", "heading", "blockquote", "codeBlock",
       "listItem", "taskItem", "image", "table",
     ]);
+    // Scan once for existing blocks, then only rescan when a transaction inserts block nodes.
+    let hasInitializedBlockIds = false;
     return [new Plugin({
       appendTransaction: (transactions, _oldState, newState) => {
-        if (!transactions.some((transaction) => transaction.docChanged)) {
-          return null;
-        }
+        if (!transactions.some((transaction) => transaction.docChanged)) return null;
+        const insertsBlockNode = transactions.some((transaction) => transaction.steps.some((step) => {
+          const slicedStep = step as unknown as {
+            slice?: { content?: { descendants: (callback: (node: { type: { name: string } }) => void) => void } };
+          };
+          let foundBlock = false;
+          slicedStep.slice?.content?.descendants((node) => {
+            if (blockTypes.has(node.type.name)) foundBlock = true;
+          });
+          return foundBlock;
+        }));
+        if (hasInitializedBlockIds && !insertsBlockNode) return null;
         const seen = new Set<string>();
         const transaction = newState.tr;
         newState.doc.descendants((node, position) => {
@@ -77,6 +88,7 @@ const BlockIdentity = Extension.create({
             seen.add(currentId);
           }
         });
+        hasInitializedBlockIds = true;
         return transaction.docChanged ? transaction : null;
       },
     })];
