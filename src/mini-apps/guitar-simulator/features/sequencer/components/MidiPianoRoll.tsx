@@ -32,10 +32,10 @@ export function MidiPianoRoll({ notes, playhead, noteLength, onNoteLengthChange,
     setSelectedNoteId(note.id);
     onPreviewNote(note.pitch);
     dragRef.current = { noteId: note.id, mode, originX: event.clientX, originY: event.clientY, start: note.start, duration: note.duration, pitch: note.pitch };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    gridRef.current?.setPointerCapture(event.pointerId);
   };
 
-  const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const moveDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     const grid = gridRef.current;
     if (!drag || !grid) return;
@@ -53,13 +53,13 @@ export function MidiPianoRoll({ notes, playhead, noteLength, onNoteLengthChange,
     });
   };
 
-  const endDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current;
     if (!drag) return;
     const changedNote = notes.find((note) => note.id === drag.noteId);
     if (changedNote) onPreviewNote(changedNote.pitch);
     dragRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    const grid = gridRef.current;\n    if (grid?.hasPointerCapture(event.pointerId)) grid.releasePointerCapture(event.pointerId);
   };
 
   return (
@@ -83,7 +83,7 @@ export function MidiPianoRoll({ notes, playhead, noteLength, onNoteLengthChange,
             <div className="sticky left-0 z-20 flex items-center justify-center bg-[#171e26] text-[10px] font-semibold uppercase tracking-wider text-slate-500">Note</div>
             {Array.from({ length: 32 }, (_, step) => <div key={step} className={`flex h-9 items-center justify-center text-[10px] font-semibold ${step % 4 === 0 ? "border-l border-white/20 text-slate-300" : "border-l border-white/[0.04] text-slate-600"} ${step === playhead ? "bg-emerald-400/15 text-emerald-300" : ""}`}>{step % 16 === 0 ? `Bar ${Math.floor(step / 16) + 1}` : step % 4 === 0 ? step % 16 / 4 + 1 : ""}</div>)}
           </div>
-          <div ref={gridRef}>
+          <div ref={gridRef} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={() => { dragRef.current = null; }}>
             {pitches.map((pitch) => (
               <div key={pitch} className="relative grid h-7 grid-cols-[58px_repeat(32,minmax(0,1fr))]">
                 <div className={`sticky left-0 z-10 flex h-7 items-center justify-center border-b border-r border-white/10 text-[10px] font-medium ${pitch % 12 === 0 ? "bg-[#26313b] text-emerald-200" : "bg-[#1a222b] text-slate-400"}`}>{getNoteName(pitch)}</div>

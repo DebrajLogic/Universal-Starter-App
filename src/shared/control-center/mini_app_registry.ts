@@ -239,7 +239,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     tagline: "A playable guitar and a MIDI sequencer in one studio",
     summary: "Guitar Studio lets visitors play notes on a six-string fretboard, build two-bar patterns in a piano-roll editor, and hear the sequence through browser-generated guitar tones. Patterns live in page state; no database or account is needed.",
     features: [
-      "Playable six-string fretboard in standard E A D G B E tuning",
+      "Playable six-string electric fretboard with standard, Drop D, DADGAD, Open G, Open D, Open E, half-step-down, whole-step-down, and custom string tuning",
       "MIDI piano roll with 25 pitches, 32 steps, draggable note placement, pitch movement, edge resizing, and live note preview",
       "Real-time playback with tempo, master volume, play, stop, and clear controls",
       "Browser-generated electric amp voices with clean, crunch, and driven lead tones",
@@ -254,7 +254,7 @@ const OVERVIEWS: Record<string, Omit<MiniAppOverview,'id'|'name'|'route'|'maturi
     flow: [
       { title: "Player input", detail: "Plays a fret or edits a note cell", kind: "input", items: ["Six-string fretboard", "MIDI piano-roll cells", "Tempo and volume controls"] },
       { title: "Guitar Studio", detail: "Keeps the pattern in client state", kind: "app", items: ["Note and timing state", "Playback step and playhead", "Fretboard note mapping"] },
-      { title: "Browser audio engine", detail: "Builds each pluck with Web Audio oscillators and a short noise transient", kind: "service", items: ["MIDI pitch to frequency", "Harmonic string tone", "Volume and decay envelope"] },
+      { title: "Browser audio engine", detail: "Builds electric guitar voices with a picked attack, amp distortion, cabinet filtering, and compression", kind: "service", items: ["MIDI pitch to frequency", "Electric amp and cabinet tone", "Pick transient, compression, and decay envelope"] },
       { title: "Audio output", detail: "Plays the notes through the browser audio device", kind: "output", items: ["Live fretboard notes", "Sequenced MIDI pattern"] }
     ],
     notes: [
