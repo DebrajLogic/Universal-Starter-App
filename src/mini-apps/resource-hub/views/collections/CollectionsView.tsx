@@ -4,7 +4,7 @@
 // Group related resources and keep each collection easy to rename or remove.
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Folder, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../../components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../../components/ui/alert-dialog";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
@@ -25,6 +25,8 @@ export function CollectionsView(props: ResourceHubViewProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [formError, setFormError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const selected = props.collections.find((item) => item.id === selectedId) ?? null;
   const countResources = (id: string) => props.resources.filter((item) => item.collectionId === id && item.status !== "trash").length;
@@ -39,6 +41,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
+    setIsSaving(true);
     try {
       if (editing) await props.onUpdateCollection(editing.id, { name, description });
       else await props.onCreateCollection({ name, description });
@@ -46,6 +49,23 @@ export function CollectionsView(props: ResourceHubViewProps) {
       setEditing(null);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "The collection could not be saved.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!editing) return;
+    setFormError("");
+    setIsDeleting(true);
+    try {
+      await props.onDeleteCollection(editing.id);
+      setIsDeleteOpen(false);
+      setEditing(null);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "The collection could not be deleted.");
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -54,9 +74,8 @@ export function CollectionsView(props: ResourceHubViewProps) {
     return (
       <section data-component-id="SA-RESOURCE-HUB-COLLECTION-DETAIL-VIEW" className="space-y-5">
         <Button variant="ghost" size="sm" onClick={() => setSelectedId(null)}><ArrowLeft /> All collections</Button>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div><div className="flex items-center gap-2"><Folder className="size-5 text-primary" /><h2 className="text-xl font-semibold">{selected.name}</h2></div><p className="mt-1 text-sm text-muted-foreground">{selected.description || "Resources in this collection."}</p></div>
-          <Button variant="outline" onClick={() => { setEditing(selected); setIsDialogOpen(true); }}><Pencil /> Edit collection</Button>
         </div>
         <ResourceGrid {...props} resources={resources} emptyTitle="This collection is empty" emptyDescription="Edit a resource and add it to this collection." />
       </section>
@@ -79,7 +98,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
                   <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label="Collection actions"><MoreHorizontal /></Button></DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem onSelect={() => { setEditing(collection); setIsDialogOpen(true); }}><Pencil /> Rename or edit</DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => { setEditing(collection); setIsDeleteOpen(true); }}><Trash2 /> Delete collection</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => { setEditing(collection); setFormError(""); setIsDeleteOpen(true); }}><Trash2 /> Delete collection</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </CardHeader>
@@ -96,7 +115,7 @@ export function CollectionsView(props: ResourceHubViewProps) {
       ) : (
         <div className="flex min-h-64 flex-col items-center justify-center rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
           <Folder className="size-8 text-primary" /><h3 className="mt-4 font-semibold">Create your first collection</h3><p className="mt-1 max-w-sm text-sm text-muted-foreground">Group resources by project, topic, or anything that makes sense to you.</p>
-          <Button className="mt-5" onClick={() => setIsDialogOpen(true)}><Plus /> New collection</Button>
+          <Button className="mt-5" onClick={() => { setEditing(null); setIsDialogOpen(true); }}><Plus /> New collection</Button>
         </div>
       )}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -106,13 +125,15 @@ export function CollectionsView(props: ResourceHubViewProps) {
             <div className="space-y-2"><Label htmlFor="collection-name">Name</Label><Input id="collection-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required /></div>
             <div className="space-y-2"><Label htmlFor="collection-description">Description <span className="font-normal text-muted-foreground">(optional)</span></Label><Textarea id="collection-description" rows={3} value={description} onChange={(event) => setDescription(event.target.value)} maxLength={240} /></div>
             {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
-            <DialogFooter><Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={props.isPending}>{props.isPending ? "Saving..." : "Save collection"}</Button></DialogFooter>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button><Button type="submit" disabled={isSaving || props.isPending}>{isSaving || props.isPending ? "Saving..." : "Save collection"}</Button></DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-        <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Delete this collection?</AlertDialogTitle><AlertDialogDescription>The resources stay in your library. They are simply removed from this collection.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel>Keep collection</AlertDialogCancel><AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={async () => { if (editing) await props.onDeleteCollection(editing.id); setEditing(null); setIsDeleteOpen(false); }}>Delete collection</AlertDialogAction></AlertDialogFooter>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete this collection?</AlertDialogTitle><AlertDialogDescription>The resources stay in your library. They are simply removed from this collection.</AlertDialogDescription></AlertDialogHeader>
+          {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+          <AlertDialogFooter><AlertDialogCancel>Keep collection</AlertDialogCancel><Button variant="destructive" disabled={isDeleting} onClick={handleDelete}>{isDeleting ? "Deleting..." : "Delete collection"}</Button></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </section>

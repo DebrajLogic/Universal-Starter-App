@@ -12,9 +12,7 @@ function errorResponse(message: string, status: number) {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) {
-    return errorResponse("Request origin is not allowed.", 403);
-  }
+  if (origin && origin !== request.nextUrl.origin) return errorResponse("Request origin is not allowed.", 403);
 
   const user = await auth.getCurrentUser();
   if (!user) return errorResponse("Sign in before uploading a file.", 401);
@@ -26,26 +24,29 @@ export async function POST(request: NextRequest) {
     const file = formData.get("file");
     if (!(file instanceof File)) return errorResponse("Choose a file first.", 400);
     if (!file.size) return errorResponse("This file is empty.", 400);
-    if (file.size > MAX_STORAGE_FILE_BYTES) {
-      return errorResponse("Files must be 20 MB or smaller.", 413);
-    }
+    if (file.size > MAX_STORAGE_FILE_BYTES) return errorResponse("Files must be 20 MB or smaller.", 413);
 
     const title = String(formData.get("title") || file.name).trim().slice(0, 160);
     const description = String(formData.get("description") || "").trim().slice(0, 1000);
     const tagsValue = String(formData.get("tags") || "");
+    const requestedCollectionId = String(formData.get("collectionId") || "none");
+    const collectionId = requestedCollectionId === "none" ? null : requestedCollectionId;
     let tags: string[] = [];
     try {
       const parsed: unknown = JSON.parse(tagsValue);
       if (Array.isArray(parsed)) {
         tags = parsed.filter((item): item is string => typeof item === "string")
-          .map((item) => item.trim().slice(0, 32))
-          .filter(Boolean)
-          .slice(0, 12);
+          .map((item) => item.trim().slice(0, 32)).filter(Boolean).slice(0, 12);
       }
     } catch {
       return errorResponse("The tags could not be read.", 400);
     }
     if (!title) return errorResponse("Add a title for this file.", 400);
+
+    if (collectionId) {
+      const collection = await db.getById<{ id: string; userId: string }>("resource_hub_collections", collectionId);
+      if (!collection || collection.userId !== user.id) return errorResponse("That collection is not available.", 400);
+    }
 
     savedFile = await storage.put({
       scope: "resource_hub",
@@ -65,19 +66,15 @@ export async function POST(request: NextRequest) {
       mimeType: savedFile.mimeType,
       sizeBytes: savedFile.sizeBytes,
       tags,
-      collectionId: null,
+      collectionId,
       isFavorite: false,
       status: "inbox",
       updated_at: new Date().toISOString(),
     });
 
-    return NextResponse.json({ ok: true, resource }, {
-      headers: { "Cache-Control": "no-store" },
-    });
+    return NextResponse.json({ ok: true, resource }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (savedFile) {
-      await storage.delete("resource_hub", user.id, savedFile.id).catch(() => undefined);
-    }
+    if (savedFile) await storage.delete("resource_hub", user.id, savedFile.id).catch(() => undefined);
     const message = error instanceof Error ? error.message : "The file could not be saved.";
     return errorResponse(message, 400);
   }

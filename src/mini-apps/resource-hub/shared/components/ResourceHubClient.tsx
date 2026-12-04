@@ -4,8 +4,7 @@
 // Keep navigation, search, and live resource state in one fast client shell.
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Bookmark, ChevronDown, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Settings2, Star, Trash2 } from "lucide-react";
+import { Bookmark, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Settings2, Star, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Badge } from "../../components/ui/badge";
@@ -55,15 +54,23 @@ function getInitials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "U";
 }
 
-function ResourceHubSidebar({ activeView, userName, userEmail, onNavigate }: { activeView: string; userName: string; userEmail: string; onNavigate?: () => void }) {
-  const inboxCount = 0;
+function ResourceHubSidebar({
+  activeView, userName, userEmail, inboxCount, onAddResource, onNavigate,
+}: {
+  activeView: string;
+  userName: string;
+  userEmail: string;
+  inboxCount: number;
+  onAddResource: () => void;
+  onNavigate?: () => void;
+}) {
   return (
     <aside data-component-id="SA-RESOURCE-HUB-SIDEBAR" className="flex h-full flex-col">
       <Link href="/resource_hub" className="flex items-center gap-3 px-5 py-6" onClick={onNavigate}>
         <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"><Bookmark className="size-5" /></div>
         <div><p className="text-[15px] font-semibold tracking-tight">Gather</p><p className="text-[11px] text-muted-foreground">Your resource space</p></div>
       </Link>
-      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={() => window.dispatchEvent(new CustomEvent("resource-hub:add"))}><Plus /> Add resource</Button></div>
+      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={onAddResource}><Plus /> Add resource</Button></div>
       <Separator />
       <nav aria-label="Resource Hub navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
@@ -112,6 +119,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     setEditingResource(resource ?? null);
     setIsEditorOpen(true);
   };
+  const inboxCount = resources.filter((item) => item.status === "inbox").length;
 
   async function handleSaveResource(values: ResourceEditorValues) {
     startTransition(async () => {
@@ -122,6 +130,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
           formData.append("title", values.title);
           formData.append("description", values.description);
           formData.append("tags", JSON.stringify(values.tags));
+          formData.append("collectionId", values.collectionId ?? "none");
           const response = await fetch("/api/resource-hub/upload", { method: "POST", body: formData });
           const result = await response.json() as { ok?: boolean; resource?: ResourceRecord; error?: string };
           if (!response.ok || !result.ok || !result.resource) throw new Error(result.error || "The file could not be saved.");
@@ -232,12 +241,17 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     <TooltipProvider>
       <div data-component-id="SA-RESOURCE-HUB-WORKSPACE" className="resource-hub-theme min-h-svh">
         <div className="mx-auto flex min-h-svh max-w-[1680px]">
-          <div className="hidden w-[250px] shrink-0 border-r bg-card lg:block"><ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} /></div>
+          <div className="hidden w-[250px] shrink-0 border-r bg-card lg:block">
+            <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => openEditor()} />
+          </div>
           <div className="flex min-w-0 flex-1 flex-col">
             <header className="sticky top-0 z-30 flex min-h-[72px] items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
               <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
                 <SheetTrigger asChild><Button variant="outline" size="icon" className="lg:hidden" aria-label="Open navigation"><Menu /></Button></SheetTrigger>
-                <SheetContent side="left" className="p-0 lg:hidden"><SheetHeader className="sr-only"><SheetTitle>Resource Hub navigation</SheetTitle></SheetHeader><ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} onNavigate={() => setIsMobileNavOpen(false)} /></SheetContent>
+                <SheetContent side="left" className="p-0 lg:hidden">
+                  <SheetHeader className="sr-only"><SheetTitle>Resource Hub navigation</SheetTitle></SheetHeader>
+                  <ResourceHubSidebar activeView={activeView} userName={userName} userEmail={userEmail} inboxCount={inboxCount} onAddResource={() => { setIsMobileNavOpen(false); openEditor(); }} onNavigate={() => setIsMobileNavOpen(false)} />
+                </SheetContent>
               </Sheet>
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Workspace</p>

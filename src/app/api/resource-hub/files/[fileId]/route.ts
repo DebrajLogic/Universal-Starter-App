@@ -29,7 +29,7 @@ export async function GET(
       headers: {
         "Content-Type": file.mimeType,
         "Content-Length": String(file.sizeBytes),
-        "Content-Disposition": `inline; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+        "Content-Disposition": `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

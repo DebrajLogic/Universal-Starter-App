@@ -1,6 +1,7 @@
 // SA-RESOURCE-HUB-DASHBOARD-VIEW
 // Put the latest work and useful workspace counts in one quick glance.
-import { ArrowRight, Bookmark, FileText, Folder, Star } from "lucide-react";
+import { ArrowRight, Bookmark, FileText, Star } from "lucide-react";
+import Link from "next/link";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
@@ -29,22 +30,17 @@ export function DashboardView(props: ResourceHubViewProps) {
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, detail }) => (
-          <Card key={label} className="shadow-none">
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</p>
-                <Icon className="size-4 text-primary/70" />
-              </div>
-              <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
-            </CardContent>
-          </Card>
+          <Card key={label} className="shadow-none"><CardContent className="p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</p><Icon className="size-4 text-primary/70" /></div>
+            <p className="mt-3 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{value}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+          </CardContent></Card>
         ))}
       </div>
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <div><h2 className="text-lg font-semibold tracking-tight">Recently saved</h2><p className="mt-1 text-sm text-muted-foreground">Pick up where you left off.</p></div>
-          <Button variant="ghost" size="sm" asChild><a href="/resource_hub/library">View library <ArrowRight /></a></Button>
+          <Button variant="ghost" size="sm" asChild><Link href="/resource_hub/library">View library <ArrowRight /></Link></Button>
         </div>
         <ResourceGrid {...props} resources={active.slice(0, 6)} emptyTitle="Your workspace starts here" emptyDescription="Save a link, note, or file. It will show up here." />
       </section>
