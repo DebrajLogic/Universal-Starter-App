@@ -365,6 +365,7 @@ export function RichTextEditor({
     },
     onSelectionUpdate: ({ editor: activeEditor }) => {
       detectSlashCommand(activeEditor);
+      activateSelectionBlock(activeEditor);
     },
   });
 
@@ -408,10 +409,35 @@ export function RichTextEditor({
     return <div className="min-h-[220px] animate-pulse rounded-xl bg-muted" />;
   }
 
+  function removeBlockHighlight(element: HTMLElement | null) {
+    if (!element) return;
+    element.removeAttribute("data-gather-block-hovered");
+    element.style.removeProperty("background-color");
+    element.style.removeProperty("outline");
+    element.style.removeProperty("outline-offset");
+    element.style.removeProperty("border-radius");
+    element.style.removeProperty("box-shadow");
+  }
+
   function clearBlockHover() {
-    hoveredBlockElementRef.current?.removeAttribute("data-gather-block-hovered");
+    removeBlockHighlight(hoveredBlockElementRef.current);
     hoveredBlockElementRef.current = null;
     setHoveredBlock(null);
+  }
+
+  function activateBlock(id: string, element: HTMLElement) {
+    if (hoveredBlockElementRef.current !== element) {
+      removeBlockHighlight(hoveredBlockElementRef.current);
+      hoveredBlockElementRef.current = element;
+    }
+    // Inline styles make the active block visible even if the theme stylesheet misses the editor.
+    element.setAttribute("data-gather-block-hovered", "true");
+    element.style.setProperty("background-color", "color-mix(in srgb, var(--muted) 88%, transparent)", "important");
+    element.style.setProperty("outline", "2px solid color-mix(in srgb, var(--muted-foreground) 58%, transparent)", "important");
+    element.style.setProperty("outline-offset", "2px", "important");
+    element.style.setProperty("border-radius", "0.4rem", "important");
+    element.style.setProperty("box-shadow", "0 0 0 2px color-mix(in srgb, var(--muted-foreground) 12%, transparent)", "important");
+    showBlockToolbar(id, element);
   }
 
   function showBlockToolbar(id: string, element: HTMLElement) {
@@ -420,11 +446,26 @@ export function RichTextEditor({
     const shellRect = shell.getBoundingClientRect();
     const blockRect = element.getBoundingClientRect();
     const width = 190;
-    // Anchor the slim action rod to the right edge without changing the document layout.
+    // Keep block actions in the right gutter and the drag grip in the reserved left gutter.
     const left = Math.max(4, shell.clientWidth - width - 6);
-    const top = Math.max(6, blockRect.top - shellRect.top - 32);
+    const top = Math.max(6, blockRect.top - shellRect.top - 2);
     setHoveredBlock((current) => current?.id === id && Math.abs(current.top - top) < 2
       ? current : { id, top, left });
+  }
+
+  function activateSelectionBlock(activeEditor: NonNullable<typeof editor>) {
+    const { $from } = activeEditor.state.selection;
+    for (let depth = $from.depth; depth > 0; depth -= 1) {
+      const node = $from.node(depth);
+      const id = node.attrs.gatherBlockId;
+      if (typeof id !== "string" || !id) continue;
+      const position = $from.before(depth);
+      const dom = activeEditor.view.nodeDOM(position);
+      if (dom instanceof HTMLElement) {
+        activateBlock(id, dom);
+        return;
+      }
+    }
   }
 
   function findBlock(id: string) {
@@ -488,22 +529,39 @@ export function RichTextEditor({
   function handleEditorPointer(event: ReactMouseEvent<HTMLDivElement>) {
     const eventTarget = event.target instanceof HTMLElement ? event.target : null;
     if (!eventTarget) return;
-    // Keep the toolbar alive while the pointer moves from the block into its floating actions.
-    if (eventTarget.closest('[data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"]')) return;
+    // Keep the active block lit while moving onto either gutter control.
+    if (
+      eventTarget.closest('[data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"]') ||
+      eventTarget.closest('[data-component-id="SA-GATHER-BLOCK-DRAG-HANDLE"]')
+    ) return;
 
-    const target = eventTarget.closest<HTMLElement>("[data-gather-block-id]");
-    if (!target?.dataset.gatherBlockId) {
-      clearBlockHover();
+    let target = eventTarget.closest<HTMLElement>("[data-gather-block-id]");
+    let id = target?.dataset.gatherBlockId;
+
+    // Resolve the block from ProseMirror coordinates if a nested node view hides its ID from the event target.
+    if (!target || !id) {
+      const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+      if (hit) {
+        const $position = editor.state.doc.resolve(hit.pos);
+        for (let depth = $position.depth; depth > 0; depth -= 1) {
+          const node = $position.node(depth);
+          const nodeId = node.attrs.gatherBlockId;
+          if (typeof nodeId !== "string" || !nodeId) continue;
+          const dom = editor.view.nodeDOM($position.before(depth));
+          if (dom instanceof HTMLElement) {
+            target = dom;
+            id = nodeId;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!target || !id) {
+      activateSelectionBlock(editor);
       return;
     }
-
-    // Highlight the block wherever the pointer lands; actions remain parked in the right gutter.
-    if (hoveredBlockElementRef.current !== target) {
-      hoveredBlockElementRef.current?.removeAttribute("data-gather-block-hovered");
-      hoveredBlockElementRef.current = target;
-      target.setAttribute("data-gather-block-hovered", "true");
-    }
-    showBlockToolbar(target.dataset.gatherBlockId, target);
+    activateBlock(id, target);
   }
 
   function addLink() {
@@ -641,6 +699,25 @@ export function RichTextEditor({
       <EditorContent editor={editor} />
       {hoveredBlock && (
         <TooltipProvider delayDuration={350}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                data-component-id="SA-GATHER-BLOCK-DRAG-HANDLE"
+                type="button"
+                size="icon"
+                variant="outline"
+                aria-label="Drag block"
+                title="Drag block"
+                draggable
+                onDragStart={startBlockDrag}
+                className="absolute z-40 size-8 cursor-grab border-border bg-popover text-muted-foreground shadow-md hover:bg-accent hover:text-foreground active:cursor-grabbing"
+                style={{ top: hoveredBlock.top, left: 0 }}
+              >
+                <GripVertical className="size-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="left">Drag this block into a collection or article</TooltipContent>
+          </Tooltip>
           <div
             data-component-id="SA-GATHER-BLOCK-ACTION-OVERLAY"
             role="toolbar"
@@ -664,14 +741,6 @@ export function RichTextEditor({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>Copy block</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button type="button" size="icon" variant="ghost" className="size-7 cursor-grab rounded-sm" aria-label="Drag block" draggable onDragStart={startBlockDrag}>
-                  <GripVertical className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Drag block</TooltipContent>
             </Tooltip>
             <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-border" />
             <DropdownMenu>
