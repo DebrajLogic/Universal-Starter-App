@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bold, Code2, Heading1, Heading2, ImagePlus, Italic, Link2, List,
-  ListOrdered, Minus, Quote, Redo2, Strikethrough, Underline as UnderlineIcon,
+  ListOrdered, Minus, Quote, Redo2, Strikethrough, Table2, Underline as UnderlineIcon,
   Undo2,
 } from "lucide-react";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, EditorContent } from "@tiptap/react";
@@ -17,6 +17,7 @@ import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Underline from "@tiptap/extension-underline";
+import { TableKit } from "@tiptap/extension-table";
 import { common, createLowlight } from "lowlight";
 import { Button } from "../../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
@@ -98,6 +99,8 @@ export function RichTextEditor({
   placeholder = "Start writing...",
   onChange,
 }: RichTextEditorProps) {
+  const [slashMenu, setSlashMenu] = useState<{ from: number; to: number; query: string } | null>(null);
+
   const extensions = useMemo(() => [
     StarterKit.configure({ codeBlock: false }),
     Underline,
@@ -110,6 +113,7 @@ export function RichTextEditor({
       enableTabIndentation: true,
       tabSize: 2,
     }),
+    TableKit.configure({ table: { resizable: true } }),
   ], [placeholder]);
 
   const editor = useEditor({
@@ -127,8 +131,30 @@ export function RichTextEditor({
         document: activeEditor.getJSON(),
         text: activeEditor.getText(),
       });
+      detectSlashCommand(activeEditor);
     },
+    onSelectionUpdate: ({ editor: activeEditor }) => detectSlashCommand(activeEditor),
   });
+
+  function detectSlashCommand(activeEditor: NonNullable<typeof editor>) {
+    if (!activeEditor || activeEditor.isActive("codeBlock")) {
+      setSlashMenu(null);
+      return;
+    }
+    const { $from } = activeEditor.state.selection;
+    if (!$from.parent.isTextblock) {
+      setSlashMenu(null);
+      return;
+    }
+    const beforeCursor = $from.parent.textBetween(0, $from.parentOffset, "\\n");
+    const match = /(^|\\s)\\/([a-z-]*)$/i.exec(beforeCursor);
+    if (!match) {
+      setSlashMenu(null);
+      return;
+    }
+    const from = $from.pos - match[0].length + match[1].length;
+    setSlashMenu({ from, to: $from.pos, query: match[2] });
+  }
 
   useEffect(() => {
     if (!editor || !value) return;
@@ -165,6 +191,28 @@ export function RichTextEditor({
     }
   }
 
+  const slashCommands = [
+    { label: "Paragraph", keywords: "text paragraph", run: () => editor.chain().focus().setParagraph().run() },
+    { label: "Heading 1", keywords: "title h1", run: () => editor.chain().focus().toggleHeading({ level: 1 }).run() },
+    { label: "Heading 2", keywords: "subtitle h2", run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+    { label: "Bulleted list", keywords: "bullet list", run: () => editor.chain().focus().toggleBulletList().run() },
+    { label: "Numbered list", keywords: "number list ordered", run: () => editor.chain().focus().toggleOrderedList().run() },
+    { label: "Quote", keywords: "blockquote", run: () => editor.chain().focus().toggleBlockquote().run() },
+    { label: "Code block", keywords: "code snippet", run: () => editor.chain().focus().toggleCodeBlock().run() },
+    { label: "Table", keywords: "rows columns grid", run: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+    { label: "Divider", keywords: "horizontal rule", run: () => editor.chain().focus().setHorizontalRule().run() },
+  ];
+  const visibleSlashCommands = slashCommands.filter((command) =>
+    `${command.label} ${command.keywords}`.toLowerCase().includes(slashMenu?.query.toLowerCase() ?? "")
+  );
+
+  function runSlashCommand(command: (typeof slashCommands)[number]) {
+    if (!slashMenu) return;
+    editor.chain().focus().deleteRange({ from: slashMenu.from, to: slashMenu.to }).run();
+    command.run();
+    setSlashMenu(null);
+  }
+
   const tools = [
     { label: "Bold", icon: Bold, active: editor.isActive("bold"), run: () => editor.chain().focus().toggleBold().run() },
     { label: "Italic", icon: Italic, active: editor.isActive("italic"), run: () => editor.chain().focus().toggleItalic().run() },
@@ -177,10 +225,11 @@ export function RichTextEditor({
     { label: "Quote", icon: Quote, active: editor.isActive("blockquote"), run: () => editor.chain().focus().toggleBlockquote().run() },
     { label: "Code block", icon: Code2, active: editor.isActive("codeBlock"), run: () => editor.chain().focus().toggleCodeBlock().run() },
     { label: "Divider", icon: Minus, active: false, run: () => editor.chain().focus().setHorizontalRule().run() },
+    { label: "Table", icon: Table2, active: editor.isActive("table"), run: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   ];
 
   return (
-    <div data-component-id="SA-GATHER-RICH-TEXT-EDITOR" className="overflow-hidden rounded-xl border bg-card">
+    <div data-component-id="SA-GATHER-RICH-TEXT-EDITOR" className="relative overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-center gap-1 border-b bg-muted/60 p-2">
         {tools.map(({ label, icon: Icon, active, run }) => (
           <Button
@@ -214,6 +263,24 @@ export function RichTextEditor({
           </Button>
         </span>
       </div>
+      {slashMenu && (
+        <div role="listbox" aria-label="Insert a block" className="absolute left-3 top-14 z-40 max-h-64 w-64 overflow-y-auto rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-xl">
+          <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Insert a block</p>
+          {visibleSlashCommands.length ? visibleSlashCommands.map((command) => (
+            <button
+              key={command.label}
+              type="button"
+              role="option"
+              aria-selected="false"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => runSlashCommand(command)}
+              className="flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              {command.label}
+            </button>
+          )) : <p className="px-2.5 py-3 text-sm text-muted-foreground">No matching blocks</p>}
+        </div>
+      )}
       <EditorContent editor={editor} />
     </div>
   );

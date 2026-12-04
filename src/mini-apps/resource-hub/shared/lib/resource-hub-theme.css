@@ -158,3 +158,33 @@
   height: 0;
   pointer-events: none;
 }
+
+/* SA-GATHER-EDITOR-TABLES
+   Keep tables readable on narrow screens and easy to scan on desktop. */
+.resource-hub-theme .gather-editor-content table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  overflow: hidden;
+}
+.resource-hub-theme .gather-editor-content th,
+.resource-hub-theme .gather-editor-content td {
+  min-width: 5rem;
+  border: 1px solid var(--border);
+  padding: 0.55rem 0.7rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.resource-hub-theme .gather-editor-content th {
+  background: var(--muted);
+  font-weight: 650;
+  text-align: left;
+}
+.resource-hub-theme .gather-editor-content .selectedCell:after {
+  background: var(--accent);
+  content: "";
+  inset: 0;
+  opacity: 0.55;
+  pointer-events: none;
+  position: absolute;
+}
