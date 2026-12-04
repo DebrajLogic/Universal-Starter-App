@@ -4,17 +4,19 @@
 // Capture first, add detail only when it helps, and keep the form phone-friendly.
 import { useEffect, useState, type FormEvent } from "react";
 import {
-  CheckSquare, Code2, File, FileText, Lightbulb, Link2, Quote,
+  CheckSquare, Code2, File, FileText, Image, Lightbulb, Link2, Mic, Quote,
 } from "lucide-react";
 import type { JSONContent } from "@tiptap/core";
 import { Button } from "../../../components/ui/button";
 import { Checkbox } from "../../../components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../components/ui/dialog";
 import { Input } from "../../../components/ui/input";
+import { Textarea } from "../../../components/ui/textarea";
 import { Label } from "../../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import { RichTextEditor } from "../../editor/components/RichTextEditor";
+import { AudioCaptureRecorder } from "../../editor/components/AudioCaptureRecorder";
 import type {
   ResourceCollectionRecord,
   ResourceKind,
@@ -170,10 +172,12 @@ export function ResourceEditorDialog({
         <form onSubmit={handleSubmit} className="space-y-5">
           {!isEditing && (
             <Tabs value={type} onValueChange={(value) => setType(value as ResourceKind)}>
-              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-4">
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 sm:grid-cols-3">
                 <TabsTrigger value="note"><FileText className="mr-1.5 size-4" />Note</TabsTrigger>
                 <TabsTrigger value="idea"><Lightbulb className="mr-1.5 size-4" />Idea</TabsTrigger>
                 <TabsTrigger value="link"><Link2 className="mr-1.5 size-4" />Link</TabsTrigger>
+                <TabsTrigger value="image"><Image className="mr-1.5 size-4" />Image</TabsTrigger>
+                <TabsTrigger value="audio"><Mic className="mr-1.5 size-4" />Audio</TabsTrigger>
                 <TabsTrigger value="code"><Code2 className="mr-1.5 size-4" />Code</TabsTrigger>
                 <TabsTrigger value="quote"><Quote className="mr-1.5 size-4" />Quote</TabsTrigger>
                 <TabsTrigger value="task"><CheckSquare className="mr-1.5 size-4" />Task</TabsTrigger>
@@ -228,7 +232,17 @@ export function ResourceEditorDialog({
             </div>
           )}
 
-          {isUpload && (
+          {type === "audio" && (
+            <div className="space-y-3">
+              <AudioCaptureRecorder disabled={isSaving} onRecordingReady={setFile} />
+              <div className="space-y-2">
+                <Label htmlFor="resource-audio-file">Or upload an audio file</Label>
+                <Input id="resource-audio-file" type="file" accept="audio/*" onChange={(event) => setFile(event.target.files?.[0])} />
+              </div>
+            </div>
+          )}
+
+          {isUpload && type !== "audio" && (
             <div className="space-y-2">
               <Label htmlFor="resource-file">Choose a file</Label>
               {initialResource?.fileName ? (
@@ -246,6 +260,13 @@ export function ResourceEditorDialog({
               <p className="text-xs text-muted-foreground">
                 Images and audio are detected from the file. Maximum size: 20 MB.
               </p>
+            </div>
+          )}
+
+          {type === "audio" && (
+            <div className="space-y-2">
+              <Label htmlFor="audio-transcript">Transcript <span className="font-normal text-muted-foreground">(optional, write it yourself)</span></Label>
+              <Textarea id="audio-transcript" rows={4} value={content} onChange={(event) => setContent(event.target.value)} placeholder="Add a manual transcript or a few key lines..." />
             </div>
           )}
 

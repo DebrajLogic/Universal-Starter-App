@@ -146,6 +146,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
           formData.append("title", values.title);
           formData.append("description", values.description);
           formData.append("tags", JSON.stringify(values.tags));
+          formData.append("content", values.content ?? "");
           formData.append("collectionIds", JSON.stringify(values.collectionIds));
           const response = await fetch("/api/resource-hub/upload", {
             method: "POST",
