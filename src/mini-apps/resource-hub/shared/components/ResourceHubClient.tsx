@@ -4,7 +4,7 @@
 // Keep navigation, search, and live resource state in one fast client shell.
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { Bookmark, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Star, Trash2 } from "lucide-react";
+import { Bookmark, BookOpen, FileText, Folder, Inbox, LayoutDashboard, Library, Menu, Plus, Search, Star, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "../../components/ui/avatar";
 import { Badge } from "../../components/ui/badge";
@@ -15,8 +15,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../.
 import { ResourceEditorDialog } from "../../features/resources/components/ResourceEditorDialog";
 import { createResource, permanentlyDeleteResource, setResourceStatus, toggleResourceFavorite, updateResource } from "../../features/resources/resources.actions";
 import { createCollection, deleteCollection, updateCollection } from "../../features/collections/collections.actions";
+import { addKnowledgePageItem, createKnowledgePage, deleteKnowledgePage, removeKnowledgePageItem, updateKnowledgePage } from "../../features/knowledge-pages/knowledge-pages.actions";
+import type { KnowledgePageItemRecord, KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
 import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus } from "../../features/resources/resource.types";
-import type { ResourceEditorValues, ResourceHubViewProps } from "../types/view.types";
+import type { KnowledgePageCreateInput, KnowledgePageUpdateInput, ResourceEditorValues, ResourceHubViewProps } from "../types/view.types";
 import { DashboardView } from "../../views/dashboard/DashboardView";
 import { InboxView } from "../../views/inbox/InboxView";
 import { LibraryView } from "../../views/library/LibraryView";
@@ -24,6 +26,7 @@ import { CollectionsView } from "../../views/collections/CollectionsView";
 import { NotesView } from "../../views/notes/NotesView";
 import { FavoritesView } from "../../views/favorites/FavoritesView";
 import { TrashView } from "../../views/trash/TrashView";
+import { KnowledgePagesView } from "../../views/knowledge-pages/KnowledgePagesView";
 
 type NavItem = { id: string; label: string; icon: LucideIcon; description: string };
 const NAV_ITEMS: NavItem[] = [
@@ -31,6 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "inbox", label: "Inbox", icon: Inbox, description: "New saves waiting to be sorted" },
   { id: "library", label: "Library", icon: Library, description: "Everything you have organized" },
   { id: "collections", label: "Collections", icon: Folder, description: "Groups for your best finds" },
+  { id: "knowledge", label: "Knowledge Pages", icon: BookOpen, description: "Turn captures into living articles" },
   { id: "notes", label: "Notes", icon: FileText, description: "Thoughts and ideas" },
   { id: "favorites", label: "Favorites", icon: Star, description: "Your most useful resources" },
   { id: "trash", label: "Trash", icon: Trash2, description: "Items you have removed" },
@@ -42,6 +46,8 @@ type ResourceHubClientProps = {
   slug: string[];
   initialResources: ResourceRecord[];
   initialCollections: ResourceCollectionRecord[];
+  initialKnowledgePages: KnowledgePageRecord[];
+  initialKnowledgePageItems: KnowledgePageItemRecord[];
 };
 
 function getActiveView(slug: string[]) {
@@ -67,11 +73,11 @@ function ResourceHubSidebar({
     <aside data-component-id="SA-RESOURCE-HUB-SIDEBAR" className="flex h-full flex-col">
       <Link href="/resource_hub" className="flex items-center gap-3 px-5 py-6" onClick={onNavigate}>
         <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm"><Bookmark className="size-5" /></div>
-        <div><p className="text-[15px] font-semibold tracking-tight">Gather</p><p className="text-[11px] text-muted-foreground">Your resource space</p></div>
+        <div><p className="text-[15px] font-semibold tracking-tight">Gather</p><p className="text-[11px] text-muted-foreground">Your idea space</p></div>
       </Link>
-      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={onAddResource}><Plus /> Add resource</Button></div>
+      <div className="px-3 pb-3"><Button className="w-full justify-start shadow-sm" onClick={onAddResource}><Plus /> Capture something</Button></div>
       <Separator />
-      <nav aria-label="Resource Hub navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav aria-label="Gather navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Workspace</p>
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeView === id;
@@ -92,11 +98,13 @@ function ResourceHubSidebar({
   );
 }
 
-export function ResourceHubClient({ userName, userEmail, slug, initialResources, initialCollections }: ResourceHubClientProps) {
+export function ResourceHubClient({ userName, userEmail, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems }: ResourceHubClientProps) {
   const activeView = getActiveView(slug);
   const activeNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];
   const [resources, setResources] = useState(initialResources);
   const [collections, setCollections] = useState(initialCollections);
+  const [knowledgePages, setKnowledgePages] = useState(initialKnowledgePages);
+  const [knowledgePageItems, setKnowledgePageItems] = useState(initialKnowledgePageItems);
   const [search, setSearch] = useState("");
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingResource, setEditingResource] = useState<ResourceRecord | null>(null);
@@ -238,9 +246,47 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     setNotice("Collection deleted. Your resources are safe.");
   }
 
+  async function handleCreateKnowledgePage(input: KnowledgePageCreateInput) {
+    const saved = await createKnowledgePage(input);
+    setKnowledgePages((current) => [saved, ...current]);
+    setNotice("Knowledge Page created.");
+    return saved;
+  }
+
+  async function handleUpdateKnowledgePage(id: string, input: KnowledgePageUpdateInput) {
+    const saved = await updateKnowledgePage(id, input);
+    setKnowledgePages((current) => current.map((page) =>
+      page.id === id ? saved : page
+    ));
+    setNotice("Knowledge Page updated.");
+    return saved;
+  }
+
+  async function handleDeleteKnowledgePage(id: string) {
+    await deleteKnowledgePage(id);
+    setKnowledgePages((current) => current.filter((page) => page.id !== id));
+    setKnowledgePageItems((current) => current.filter((item) => item.pageId !== id));
+    setNotice("Knowledge Page deleted. Your captures are safe.");
+  }
+
+  async function handleAddKnowledgePageItem(pageId: string, resourceId: string) {
+    const saved = await addKnowledgePageItem(pageId, resourceId);
+    setKnowledgePageItems((current) => current.some((item) => item.id === saved.id)
+      ? current
+      : [...current, saved]);
+    return saved;
+  }
+
+  async function handleRemoveKnowledgePageItem(pageId: string, itemId: string) {
+    await removeKnowledgePageItem(pageId, itemId);
+    setKnowledgePageItems((current) => current.filter((item) => item.id !== itemId));
+  }
+
   const viewProps: ResourceHubViewProps = {
     resources: filteredResources,
     collections,
+    knowledgePages,
+    knowledgePageItems,
     isPending,
     onAddResource: () => openEditor(),
     onEditResource: openEditor,
@@ -250,9 +296,15 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
     onCreateCollection: handleCreateCollection,
     onUpdateCollection: handleUpdateCollection,
     onDeleteCollection: handleDeleteCollection,
+    onCreateKnowledgePage: handleCreateKnowledgePage,
+    onUpdateKnowledgePage: handleUpdateKnowledgePage,
+    onDeleteKnowledgePage: handleDeleteKnowledgePage,
+    onAddKnowledgePageItem: handleAddKnowledgePageItem,
+    onRemoveKnowledgePageItem: handleRemoveKnowledgePageItem,
   };
 
-  const view = activeView === "inbox" ? <InboxView {...viewProps} />
+  const view = activeView === "knowledge" ? <KnowledgePagesView {...viewProps} />
+    : activeView === "inbox" ? <InboxView {...viewProps} />
     : activeView === "library" ? <LibraryView {...viewProps} />
     : activeView === "collections" ? <CollectionsView {...viewProps} />
     : activeView === "notes" ? <NotesView {...viewProps} />
@@ -283,7 +335,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input aria-label="Search resources" placeholder="Search everything..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} />
               </div>
-              <Button onClick={() => openEditor()} className="shrink-0"><Plus /><span className="hidden sm:inline">Add resource</span><span className="sm:hidden">Add</span></Button>
+              <Button onClick={() => openEditor()} className="shrink-0"><Plus /><span className="hidden sm:inline">Capture something</span><span className="sm:hidden">Add</span></Button>
             </header>
             <div data-mini-app-header className="border-b px-4 py-2 sm:hidden">
               <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search resources" placeholder="Search everything..." className="h-9 bg-card pl-9" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
@@ -298,7 +350,7 @@ export function ResourceHubClient({ userName, userEmail, slug, initialResources,
                 {view}
               </div>
             </main>
-            <footer data-mini-app-footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">Gather · A little more room for the things that matter.</footer>
+            <footer data-mini-app-footer className="border-t px-4 py-4 text-center text-xs text-muted-foreground">Gather · Capture first. Organize later.</footer>
           </div>
         </div>
         <ResourceEditorDialog open={isEditorOpen} isSaving={isPending} initialResource={editingResource} collections={collections} onOpenChange={(open) => { setIsEditorOpen(open); if (!open) setEditingResource(null); }} onSave={handleSaveResource} />

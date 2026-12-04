@@ -1,5 +1,5 @@
-// SA-GATHER-EDITOR-AND-VIEW-TYPES
-// Keep capture forms and every Gather view on one clear set of data shapes.
+// SA-GATHER-EDITOR-AND-KNOWLEDGE-VIEW-TYPES
+// Keep every screen connected to the same capture and page data shapes.
 import type {
   ResourceCollectionRecord,
   ResourceDocument,
@@ -8,6 +8,11 @@ import type {
   ResourceStatus,
   ResourceTaskStatus,
 } from "../../features/resources/resource.types";
+import type {
+  KnowledgePageFilters,
+  KnowledgePageItemRecord,
+  KnowledgePageRecord,
+} from "../../features/knowledge-pages/knowledge-page.types";
 
 export type ResourceEditorValues = {
   title: string;
@@ -27,9 +32,25 @@ export type ResourceEditorValues = {
   file?: File;
 };
 
+export type KnowledgePageCreateInput = {
+  title: string;
+  description: string;
+  filters: KnowledgePageFilters;
+};
+
+export type KnowledgePageUpdateInput = Partial<{
+  title: string;
+  description: string;
+  document: ResourceDocument;
+  filters: KnowledgePageFilters;
+  isFavorite: boolean;
+}>;
+
 export type ResourceHubViewProps = {
   resources: ResourceRecord[];
   collections: ResourceCollectionRecord[];
+  knowledgePages: KnowledgePageRecord[];
+  knowledgePageItems: KnowledgePageItemRecord[];
   isPending: boolean;
   onAddResource: () => void;
   onEditResource: (resource: ResourceRecord) => void;
@@ -39,4 +60,9 @@ export type ResourceHubViewProps = {
   onCreateCollection: (input: { name: string; description: string }) => Promise<void>;
   onUpdateCollection: (id: string, input: { name?: string; description?: string }) => Promise<void>;
   onDeleteCollection: (id: string) => Promise<void>;
+  onCreateKnowledgePage: (input: KnowledgePageCreateInput) => Promise<KnowledgePageRecord>;
+  onUpdateKnowledgePage: (id: string, input: KnowledgePageUpdateInput) => Promise<KnowledgePageRecord>;
+  onDeleteKnowledgePage: (id: string) => Promise<void>;
+  onAddKnowledgePageItem: (pageId: string, resourceId: string) => Promise<KnowledgePageItemRecord>;
+  onRemoveKnowledgePageItem: (pageId: string, itemId: string) => Promise<void>;
 };
