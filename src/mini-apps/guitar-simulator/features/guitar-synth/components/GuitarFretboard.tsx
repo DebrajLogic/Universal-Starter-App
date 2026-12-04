@@ -86,7 +86,7 @@ export function GuitarFretboard({
                   <button
                     key={fret}
                     type="button"
-                    aria-label={\`Play \${STRING_LABELS[tuning][stringIndex]} at fret \${fret}\`}
+                    aria-label={`Play ${STRING_LABELS[tuning][stringIndex]} at fret ${fret}`}
                     onPointerDown={() => onPluck(stringIndex, fret)}
                     onPointerEnter={() => {
                       if (isStrummingRef.current) {

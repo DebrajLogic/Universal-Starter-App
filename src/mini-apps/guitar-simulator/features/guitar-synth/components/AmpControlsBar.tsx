@@ -71,11 +71,11 @@ export function AmpControlsBar({
           type="button"
           onClick={onPalmMuteToggle}
           aria-pressed={palmMute}
-          className={\`rounded-lg border px-3 py-2 font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-300 \${
+          className={`rounded-lg border px-3 py-2 font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-300 ${
             palmMute
               ? "border-rose-500 bg-rose-500/20 text-rose-300"
               : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-          }\`}
+          }`}
         >
           Palm Mute: {palmMute ? "ON" : "OFF"}
         </button>

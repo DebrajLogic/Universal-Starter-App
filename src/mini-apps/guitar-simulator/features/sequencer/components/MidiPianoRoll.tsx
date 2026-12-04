@@ -184,14 +184,14 @@ export function MidiPianoRoll({
             {Array.from({ length: 32 }, (_, step) => (
               <div
                 key={step}
-                className={\`flex h-9 items-center justify-center text-[10px] font-semibold \${
+                className={`flex h-9 items-center justify-center text-[10px] font-semibold ${
                   step % 4 === 0
                     ? "border-l border-white/20 text-slate-300"
                     : "border-l border-white/[0.04] text-slate-600"
-                } \${step === playhead ? "bg-emerald-400/15 text-emerald-300" : ""}\`}
+                } ${step === playhead ? "bg-emerald-400/15 text-emerald-300" : ""}`}
               >
                 {step % 16 === 0
-                  ? \`Bar \${Math.floor(step / 16) + 1}\`
+                  ? `Bar ${Math.floor(step / 16) + 1}`
                   : step % 4 === 0
                     ? (step % 16) / 4 + 1
                     : ""}
@@ -213,11 +213,11 @@ export function MidiPianoRoll({
                 className="relative grid h-7 grid-cols-[58px_repeat(32,minmax(0,1fr))]"
               >
                 <div
-                  className={\`sticky left-0 z-10 flex h-7 items-center justify-center border-b border-r border-white/10 text-[10px] font-medium \${
+                  className={`sticky left-0 z-10 flex h-7 items-center justify-center border-b border-r border-white/10 text-[10px] font-medium ${
                     pitch % 12 === 0
                       ? "bg-[#26313b] text-emerald-200"
                       : "bg-[#1a222b] text-slate-400"
-                  }\`}
+                  }`}
                 >
                   {getNoteName(pitch)}
                 </div>
@@ -226,11 +226,11 @@ export function MidiPianoRoll({
                   <button
                     key={step}
                     type="button"
-                    aria-label={\`Add \${getNoteName(pitch)} at step \${step + 1}\`}
+                    aria-label={`Add ${getNoteName(pitch)} at step ${step + 1}`}
                     onClick={() => onCreateNote(pitch, step)}
-                    className={\`h-7 border-b border-l border-white/[0.055] transition-colors duration-100 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 \${
+                    className={`h-7 border-b border-l border-white/[0.055] transition-colors duration-100 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300 ${
                       step % 4 === 0 ? "border-l-white/20" : ""
-                    } \${step === playhead ? "bg-emerald-300/[0.08]" : "hover:bg-white/[0.07]"}\`}
+                    } ${step === playhead ? "bg-emerald-300/[0.08]" : "hover:bg-white/[0.07]"}`}
                   />
                 ))}
 
@@ -250,14 +250,14 @@ export function MidiPianoRoll({
                         setSelectedNoteId(note.id);
                         onPreviewNote(note.pitch);
                       }}
-                      aria-label={\`Move \${getNoteName(note.pitch)} note, duration \${note.duration} steps. Drag right edge to resize.\`}
-                      className={\`relative z-20 my-1 flex h-5 touch-none items-center justify-between overflow-hidden rounded-sm border px-1 text-[9px] font-bold text-[#062016] shadow-[0_0_12px_rgba(52,211,153,0.2)] \${
+                      aria-label={`Move ${getNoteName(note.pitch)} note, duration ${note.duration} steps. Drag right edge to resize.`}
+                      className={`relative z-20 my-1 flex h-5 touch-none items-center justify-between overflow-hidden rounded-sm border px-1 text-[9px] font-bold text-[#062016] shadow-[0_0_12px_rgba(52,211,153,0.2)] ${
                         selectedNoteId === note.id
                           ? "border-white bg-emerald-300"
                           : "border-emerald-300/70 bg-emerald-400"
-                      } cursor-grab active:cursor-grabbing\`}
+                      } cursor-grab active:cursor-grabbing`}
                       style={{
-                        gridColumn: \`\${note.start + 2} / span \${note.duration}\`,
+                        gridColumn: `${note.start + 2} / span ${note.duration}`,
                         gridRow: 1,
                       }}
                     >
