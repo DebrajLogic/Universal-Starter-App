@@ -126,19 +126,19 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
 
           <div className="rounded border border-black/15 bg-black/[0.045] px-2 py-3">
             <div className="mb-3 text-center font-mono text-[9px] font-black tracking-[0.22em] text-[#45433e]">
-              POWER AMP
+              MASTER / PRESENCE
             </div>
             <div className="grid grid-cols-2 gap-1">
-              <RotaryKnob
-                label="Presence"
-                value={amp.presence}
-                onChange={(value) => setKnob("presence", value)}
-              />
               <RotaryKnob
                 label="Master"
                 value={amp.master}
                 accent="#4f8062"
                 onChange={(value) => setKnob("master", value)}
+              />
+              <RotaryKnob
+                label="Presence"
+                value={amp.presence}
+                onChange={(value) => setKnob("presence", value)}
               />
             </div>
           </div>
