@@ -134,6 +134,7 @@ export function GuitarPlaygroundView() {
       pickup: settings.pickup,
       palmMute: settings.palmMute,
       volume: (settings.volume / 100) * velocity,
+      pickStrength: velocity,
       durationSeconds,
     }, (ctx, inputNode) => {
       // Every note keeps its own envelope, then joins the same guitar/amp signal.
