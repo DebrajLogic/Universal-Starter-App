@@ -13,8 +13,8 @@ import { AmpControlsBar } from "../../features/guitar-synth/components/AmpContro
 import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
 import { TuningHeadstockControl } from "../../features/guitar-synth/components/TuningHeadstockControl";
 import { PowerChordSelector } from "../../features/guitar-synth/components/PowerChordSelector";
-import { DEFAULT_SOLDANO_SETTINGS, routeThroughSoldanoAmp, SoldanoAmpHead } from "../../features/amp-rig";
-import type { AmpSettings } from "../../features/amp-rig";
+import { createSoldanoAmpBus, DEFAULT_SOLDANO_SETTINGS, SoldanoAmpHead } from "../../features/amp-rig";
+import type { AmpSettings, SoldanoAmpBus } from "../../features/amp-rig";
 import {
   getFretFrequency,
   playPluckedString,
@@ -41,10 +41,12 @@ const MIDI_REFERENCE_PITCH = 69;
 // SA-GS-GUITAR-PLAYGROUND-VIEW — Bring the real-time fretboard and MIDI editor together without hiding either one.
 export function GuitarPlaygroundView() {
   const audioContextRef = useRef<AudioContext | null>(null);
+  const ampBusRef = useRef<SoldanoAmpBus | null>(null);
   const [tuning, setTuning] = useState<TuningName>("Drop C");
   const [pickup, setPickup] = useState<PickupPosition>("neck");
   const [palmMute, setPalmMute] = useState(false);
   const [amp, setAmp] = useState<AmpSettings>(DEFAULT_SOLDANO_SETTINGS);
+  const [ampEnabled, setAmpEnabled] = useState(true);
   const [activeNote, setActiveNote] = useState(
     "Click or drag across strings",
   );
@@ -57,15 +59,32 @@ export function GuitarPlaygroundView() {
   const playbackStepRef = useRef(0);
 
   const notesRef = useRef(notes);
-  const playbackSettingsRef = useRef({ pickup, palmMute, volume, amp });
+  const playbackSettingsRef = useRef({ pickup, palmMute, volume, amp, ampEnabled });
 
   useEffect(() => {
     notesRef.current = notes;
   }, [notes]);
 
   useEffect(() => {
-    playbackSettingsRef.current = { pickup, palmMute, volume, amp };
-  }, [pickup, palmMute, volume, amp]);
+    playbackSettingsRef.current = { pickup, palmMute, volume, amp, ampEnabled };
+  }, [pickup, palmMute, volume, amp, ampEnabled]);
+
+  useEffect(() => {
+    ampBusRef.current?.updateSettings(amp);
+  }, [amp]);
+
+  useEffect(() => {
+    ampBusRef.current?.setBypassed(!ampEnabled);
+  }, [ampEnabled]);
+
+  // Disconnect the shared graph when this workspace leaves the screen.
+  useEffect(() => () => {
+    ampBusRef.current?.dispose();
+    ampBusRef.current = null;
+    const context = audioContextRef.current;
+    audioContextRef.current = null;
+    if (context && context.state !== "closed") void context.close();
+  }, []);
 
   function getAudioContext() {
     if (typeof window === "undefined") return null;
@@ -82,6 +101,18 @@ export function GuitarPlaygroundView() {
     }
 
     return audioContextRef.current;
+  }
+
+  function getAmpBus(context: AudioContext) {
+    if (!ampBusRef.current) {
+      const settings = playbackSettingsRef.current;
+      ampBusRef.current = createSoldanoAmpBus(
+        context,
+        settings.amp,
+        !settings.ampEnabled,
+      );
+    }
+    return ampBusRef.current;
   }
 
   // Resume audio before starting a string so browsers never queue a silent pluck.
@@ -104,8 +135,9 @@ export function GuitarPlaygroundView() {
       palmMute: settings.palmMute,
       volume: (settings.volume / 100) * velocity,
       durationSeconds,
-    }, (ctx, inputNode, playback) => {
-      routeThroughSoldanoAmp(ctx, inputNode, settings.amp, playback);
+    }, (ctx, inputNode) => {
+      // Every note keeps its own envelope, then joins the same guitar/amp signal.
+      inputNode.connect(getAmpBus(ctx).input);
     });
   }
 
@@ -364,7 +396,12 @@ export function GuitarPlaygroundView() {
           </div>
         </section>
 
-        <SoldanoAmpHead amp={amp} onChange={setAmp} />
+        <SoldanoAmpHead
+          amp={amp}
+          isEnabled={ampEnabled}
+          onChange={setAmp}
+          onToggleEnabled={() => setAmpEnabled((previous) => !previous)}
+        />
 
         <PowerChordSelector
           tuning={tuning}
