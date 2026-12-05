@@ -5,7 +5,8 @@
 **Repository:** [DebrajLogic/Universal-Starter-App](https://github.com/DebrajLogic/Universal-Starter-App)  
 **Snapshot checked:** 5 December 2026 (UTC)  
 **Documentation home:** `feat/guitar-simulator`  
-**Newest branch activity:** `feat/guitar-simulator`
+**Newest feature-work branch:** `feat/guitar-simulator`  
+**Latest branch-head commit:** `docs: add repository branch activity overview` (this file; documentation-only)
 
 This file is a repo-wide branch map. It is a readable summary of the branch histories and latest commit subjects—not a claim that every branch is merged, tested, or complete.
 
@@ -42,7 +43,8 @@ This file is a repo-wide branch map. It is a readable summary of the branch hist
 
 ### 1. `feat/guitar-simulator` — newest branch
 
-**Latest commit:** 5 Dec 2026 — `Reduce excessive pickup treble resonance`
+**Latest feature commit before this documentation update:** 5 Dec 2026 — `Reduce excessive pickup treble resonance`  
+**Current branch head:** `docs: add repository branch activity overview` — this documentation file
 
 Recent work focuses on the guitar simulator's sound engine:
 
