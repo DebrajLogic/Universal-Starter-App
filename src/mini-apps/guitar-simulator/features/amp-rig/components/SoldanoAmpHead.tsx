@@ -6,11 +6,18 @@ import { RotaryKnob } from "./RotaryKnob";
 
 type SoldanoAmpHeadProps = {
   amp: AmpSettings;
+  isEnabled: boolean;
   onChange: (next: AmpSettings) => void;
+  onToggleEnabled: () => void;
 };
 
-// SA-AMP-RIG-SOLDANO-AMP-HEAD — Group the controls like a Soldano front panel so gain, tone, and power are easy to scan.
-export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
+// SA-AMP-RIG-SOLDANO-AMP-HEAD — Keep amp tone controls visible and let players bypass the amp without muting the guitar.
+export function SoldanoAmpHead({
+  amp,
+  isEnabled,
+  onChange,
+  onToggleEnabled,
+}: SoldanoAmpHeadProps) {
   function setKnob(
     key: Exclude<keyof AmpSettings, "channel">,
     value: number,
@@ -19,16 +26,18 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
   }
 
   const jewelColor =
-    amp.channel === "overdrive"
-      ? "#ef4444"
-      : amp.channel === "crunch"
-        ? "#fbbf24"
-        : "#4ade80";
+    !isEnabled
+      ? "#52525b"
+      : amp.channel === "overdrive"
+        ? "#ef4444"
+        : amp.channel === "crunch"
+          ? "#fbbf24"
+          : "#4ade80";
 
   return (
     <section
       data-component-id="SA-AMP-RIG-SOLDANO-AMP-HEAD"
-      data-inspector-name="SLO-inspired high-gain tube amp head"
+      data-inspector-name="SLO-inspired high-gain tube amp head with dry bypass"
       aria-label="High-gain amplifier controls"
       className="overflow-hidden rounded-xl border-2 border-[#45433f] bg-[#171717] p-2 shadow-[0_18px_45px_rgba(0,0,0,0.55)] sm:p-3"
     >
@@ -40,7 +49,7 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
               className="h-3 w-3 rounded-full border border-black/70"
               style={{
                 backgroundColor: jewelColor,
-                boxShadow: `0 0 13px ${jewelColor}`,
+                boxShadow: isEnabled ? `0 0 13px ${jewelColor}` : "none",
               }}
             />
             <div>
@@ -54,6 +63,19 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={isEnabled}
+              onClick={onToggleEnabled}
+              className={
+                "min-h-9 rounded-md border px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 " +
+                (isEnabled
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                  : "border-zinc-600 bg-zinc-800 text-zinc-300 hover:bg-zinc-700")
+              }
+            >
+              Amp {isEnabled ? "ON" : "BYPASS"}
+            </button>
             <span className="font-mono text-[9px] font-bold tracking-[0.16em] text-zinc-500">
               CHANNEL
             </span>
@@ -75,7 +97,7 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
             Instrument input
           </span>
           <span className="ml-auto font-mono text-[9px] uppercase tracking-[0.16em] text-zinc-500">
-            Tube preamp · 4×12 cabinet
+            {isEnabled ? "Tube preamp · 4×12 cabinet" : "Dry guitar · amp bypassed"}
           </span>
         </div>
       </div>
@@ -153,11 +175,11 @@ export function SoldanoAmpHead({ amp, onChange }: SoldanoAmpHeadProps) {
                 className="h-3 w-3 rounded-full border border-black/50"
                 style={{
                   backgroundColor: jewelColor,
-                  boxShadow: `0 0 10px ${jewelColor}`,
+                  boxShadow: isEnabled ? `0 0 10px ${jewelColor}` : "none",
                 }}
               />
               <span className="font-mono text-[10px] font-black uppercase tracking-[0.14em]">
-                {amp.channel}
+                {isEnabled ? amp.channel : "bypassed"}
               </span>
             </div>
             <div className="text-center font-mono text-[8px] tracking-[0.16em] text-[#56534c]">
