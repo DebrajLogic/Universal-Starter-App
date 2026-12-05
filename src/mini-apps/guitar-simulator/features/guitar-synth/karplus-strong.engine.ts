@@ -89,13 +89,15 @@ function synthesizeStringBuffer(
   // to feel like a pick, not a layer of hiss sitting on every note.
   const transientSamples = Math.min(totalSamples, Math.floor(sampleRate * 0.002));
   let previousNoise = 0;
+  let transientLowpass = 0;
 
   for (let index = 0; index < transientSamples; index += 1) {
     const noise = Math.random() * 2 - 1;
     const highPassedNoise = noise - previousNoise * 0.86;
     previousNoise = noise;
+    transientLowpass += 0.42 * (highPassedNoise - transientLowpass);
     const envelope = 1 - index / Math.max(1, transientSamples);
-    output[index] += highPassedNoise * envelope * 0.075;
+    output[index] += transientLowpass * envelope * 0.16;
   }
 
   return buffer;
@@ -117,9 +119,9 @@ export function playPluckedString(
   const pickupFilter = ctx.createBiquadFilter();
   pickupFilter.type = "peaking";
   pickupFilter.frequency.value =
-    options.pickup === "neck" ? 1100 : 2800;
-  pickupFilter.Q.value = options.pickup === "neck" ? 1.4 : 2.2;
-  pickupFilter.gain.value = options.pickup === "neck" ? 4.5 : 7.0;
+    options.pickup === "neck" ? 2200 : 3400;
+  pickupFilter.Q.value = options.pickup === "neck" ? 1.25 : 1.65;
+  pickupFilter.gain.value = options.pickup === "neck" ? 2.8 : 3.8;
 
   const startTime = options.startTime ?? ctx.currentTime;
   const volume = Math.max(0, Math.min(1, options.volume ?? 1));
@@ -128,7 +130,7 @@ export function playPluckedString(
 
   // Hard low-string attacks start slightly sharp, then settle into the target
   // pitch over 35 ms. Softer notes and higher strings stay closer to steady pitch.
-  const pickStrength = Math.max(0, Math.min(1, (volume - 0.55) / 0.45));
+  const pickStrength = Math.max(0, Math.min(1, options.pickStrength ?? 1));
   const lowStringWeight = Math.max(0, Math.min(1, (180 - options.freq) / 110));
   const pitchLiftCents = 18 * pickStrength * lowStringWeight;
 
