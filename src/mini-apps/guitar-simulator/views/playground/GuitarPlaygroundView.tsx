@@ -12,6 +12,7 @@ import {
 import { AmpControlsBar } from "../../features/guitar-synth/components/AmpControlsBar";
 import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
 import { TuningHeadstockControl } from "../../features/guitar-synth/components/TuningHeadstockControl";
+import { PowerChordSelector } from "../../features/guitar-synth/components/PowerChordSelector";
 import {
   getFretFrequency,
   playPluckedString,
@@ -128,6 +129,26 @@ export function GuitarPlaygroundView() {
         );
       }
     });
+  }
+
+  // Let each chord ring as two real string notes, with a short strum between them.
+  function playPowerChord(
+    rootName: string,
+    rootFrequency: number,
+    fifthFrequency: number,
+  ) {
+    void playFrequency(rootFrequency, 0.92);
+
+    window.setTimeout(() => {
+      void playFrequency(fifthFrequency, 0.82);
+    }, 24);
+
+    setActiveNote(`${rootName}5 Power Chord`);
+    setVibrating((previous) =>
+      previous.map((value, index) =>
+        index < 2 ? Date.now() : value,
+      ),
+    );
   }
 
   function playMidiNote(
@@ -337,6 +358,11 @@ export function GuitarPlaygroundView() {
             />
           </div>
         </section>
+
+        <PowerChordSelector
+          tuning={tuning}
+          onPlayChord={playPowerChord}
+        />
 
         <section
           data-component-id="SA-GS-MIDI-TRANSPORT"
