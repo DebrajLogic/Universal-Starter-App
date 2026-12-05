@@ -13,7 +13,19 @@ function synthesizeStringBuffer(
   pickup: PluckOptions["pickup"],
 ): AudioBuffer {
   const sampleRate = ctx.sampleRate;
-  const delaySamples = Math.max(2, sampleRate / Math.max(1, freq));
+  const targetPeriodSamples = Math.max(2, sampleRate / Math.max(1, freq));
+  const stiffnessAmount = 0.12;
+  const fundamentalRadians = (2 * Math.PI * freq) / sampleRate;
+  const allPassPhase =
+    -2 * Math.atan(
+      ((1 - stiffnessAmount) / (1 + stiffnessAmount)) *
+        Math.tan(fundamentalRadians / 2),
+    );
+  // Compensate the all-pass phase at the fundamental so the open note stays in tune.
+  const delaySamples = Math.max(
+    2,
+    targetPeriodSamples + allPassPhase / fundamentalRadians,
+  );
   const ringLength = Math.ceil(delaySamples) + 2;
   const totalSamples = Math.floor(sampleRate * (palmMute ? 0.6 : 3.2));
   const buffer = ctx.createBuffer(1, totalSamples, sampleRate);
@@ -29,7 +41,6 @@ function synthesizeStringBuffer(
   }
 
   const decay = palmMute ? 0.968 : 0.9965;
-  const stiffnessAmount = 0.12;
   let writeIndex = 0;
   let previousLoopSample = 0;
   let previousAllPassInput = 0;
@@ -65,7 +76,7 @@ function synthesizeStringBuffer(
   // A pickup does not hear the whole string equally. Subtracting a short,
   // position-based delayed copy creates the harmonic notches of a real pickup.
   const pickupDistance = pickup === "neck" ? 0.22 : 0.08;
-  const pickupDelay = Math.max(1, delaySamples * pickupDistance);
+  const pickupDelay = Math.max(1, targetPeriodSamples * pickupDistance);
   const pickupRing = new Float32Array(Math.ceil(pickupDelay) + 2);
   let pickupWriteIndex = 0;
 
