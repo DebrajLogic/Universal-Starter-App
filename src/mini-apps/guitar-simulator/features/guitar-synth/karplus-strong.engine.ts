@@ -21,10 +21,12 @@ function synthesizeStringBuffer(
       ((1 - stiffnessAmount) / (1 + stiffnessAmount)) *
         Math.tan(fundamentalRadians / 2),
     );
-  // Compensate the all-pass phase at the fundamental so the open note stays in tune.
+  // Compensate both loop-filter phase shifts at the fundamental so the note stays in tune.
+  const smoothingPhase = -fundamentalRadians / 2;
   const delaySamples = Math.max(
     2,
-    targetPeriodSamples + allPassPhase / fundamentalRadians,
+    targetPeriodSamples +
+      (allPassPhase + smoothingPhase) / fundamentalRadians,
   );
   const ringLength = Math.ceil(delaySamples) + 2;
   const totalSamples = Math.floor(sampleRate * (palmMute ? 0.6 : 3.2));
