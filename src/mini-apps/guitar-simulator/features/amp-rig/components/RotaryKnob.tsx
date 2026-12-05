@@ -109,10 +109,10 @@ export function RotaryKnob({
         />
       </button>
 
-      <span className="text-center font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-zinc-300 sm:text-[10px]">
+      <span className="text-center font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-[#242321] sm:text-[10px]">
         {label}
       </span>
-      <span className="font-mono text-[11px] tabular-nums text-amber-200">
+      <span className="font-mono text-[11px] font-semibold tabular-nums text-[#76501e]">
         {value.toFixed(1)}
       </span>
     </div>
