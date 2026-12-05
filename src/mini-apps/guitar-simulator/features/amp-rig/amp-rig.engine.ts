@@ -1,11 +1,11 @@
 import type { AmpSettings } from "./amp-rig.types";
 
-// SA-AMP-RIG-ENGINE — Sum the guitar first, then run one shared tube and cabinet chain.
-function makeTubeCurve(driveAmount: number, asymmetry = 0.14): Float32Array {
+// SA-AMP-RIG-ENGINE — Turn the summed guitar signal into a driven amp and speaker sound.
+function makeTubeCurve(driveAmount: number, asymmetry = 0.22): Float32Array {
   const samples = 44100;
   const curve = new Float32Array(samples);
-  const k = Math.max(1, driveAmount * 28);
-  const bias = asymmetry * 0.35;
+  const k = Math.max(1, driveAmount * 8);
+  const bias = asymmetry * 0.45;
   const biasValue = Math.tanh(bias);
   const negativePeak = Math.tanh(-k + bias) - biasValue;
   const positivePeak = Math.tanh(k + bias) - biasValue;
@@ -15,9 +15,9 @@ function makeTubeCurve(driveAmount: number, asymmetry = 0.14): Float32Array {
     Number.EPSILON,
   );
 
-  for (let i = 0; i < samples; i += 1) {
-    const x = (i * 2) / (samples - 1) - 1;
-    curve[i] = (Math.tanh(k * x + bias) - biasValue) / normalization;
+  for (let index = 0; index < samples; index += 1) {
+    const x = (index * 2) / (samples - 1) - 1;
+    curve[index] = (Math.tanh(k * x + bias) - biasValue) / normalization;
   }
 
   return curve;
@@ -46,20 +46,25 @@ export function createSoldanoAmpBus(
   const bypassGain = ctx.createGain();
   const ampGain = ctx.createGain();
 
-  // The dry branch stays alive so bypass never cuts off the guitar.
+  // Keep the dry branch alive so bypass returns the untouched guitar mix.
   input.connect(bypassGain);
   bypassGain.connect(output);
   output.connect(ctx.destination);
 
-  // Keep one nonlinear chain for the whole guitar mix, not one per note.
   const tightFilter = ctx.createBiquadFilter();
   tightFilter.type = "highpass";
+
+  // Trim brittle pick noise before it reaches the first nonlinear stage.
+  const inputLowpass = ctx.createBiquadFilter();
+  inputLowpass.type = "lowpass";
+  inputLowpass.frequency.value = 6200;
+  inputLowpass.Q.value = 0.707;
 
   const preampGain = ctx.createGain();
   const stage1Tube = ctx.createWaveShaper();
   stage1Tube.oversample = "4x";
 
-  // This filter reins in the fizz before the second tube stage adds more drive.
+  // Shape the first stage before the next gain stage adds more drive.
   const interstageFilter = ctx.createBiquadFilter();
   interstageFilter.type = "lowpass";
   interstageFilter.frequency.value = 3200;
@@ -69,7 +74,6 @@ export function createSoldanoAmpBus(
   const stage2Tube = ctx.createWaveShaper();
   stage2Tube.oversample = "4x";
 
-  // A small upper-mid push helps distorted notes keep their pick and chord shape.
   const midPush = ctx.createBiquadFilter();
   midPush.type = "peaking";
   midPush.frequency.value = 1200;
@@ -90,41 +94,56 @@ export function createSoldanoAmpBus(
 
   const presence = ctx.createBiquadFilter();
   presence.type = "peaking";
-  presence.frequency.value = 4100;
-  presence.Q.value = 1.5;
+  presence.frequency.value = 3800;
+  presence.Q.value = 1.35;
 
-  // A compact V30-style response: low thump, upper-mid bark, a presence notch,
-  // then two gentle low-pass stages. This is a synthetic cabinet model, not an IR.
+  // Add a shared power-amp stage so chords compress and saturate together.
+  const powerAmpDrive = ctx.createGain();
+  const powerAmpTube = ctx.createWaveShaper();
+  powerAmpTube.curve = makeTubeCurve(0.9, 0.3);
+  powerAmpTube.oversample = "4x";
+
+  const powerAmpCompressor = ctx.createDynamicsCompressor();
+  powerAmpCompressor.threshold.value = -22;
+  powerAmpCompressor.knee.value = 12;
+  powerAmpCompressor.ratio.value = 3;
+  powerAmpCompressor.attack.value = 0.004;
+  powerAmpCompressor.release.value = 0.14;
+
+  // This synthetic speaker curve adds low thump, upper-mid bark and a firm
+  // high-frequency roll-off. It is intentionally not presented as a real IR.
   const cabResonance = ctx.createBiquadFilter();
   cabResonance.type = "peaking";
   cabResonance.frequency.value = 115;
   cabResonance.Q.value = 2;
-  cabResonance.gain.value = 4.5;
+  cabResonance.gain.value = 4;
 
   const cabBark = ctx.createBiquadFilter();
   cabBark.type = "peaking";
   cabBark.frequency.value = 1400;
   cabBark.Q.value = 1.15;
-  cabBark.gain.value = 2.2;
+  cabBark.gain.value = 3.2;
 
   const cabNotch = ctx.createBiquadFilter();
   cabNotch.type = "peaking";
   cabNotch.frequency.value = 2300;
   cabNotch.Q.value = 1.35;
-  cabNotch.gain.value = -2;
+  cabNotch.gain.value = -3;
 
   const cabRolloff1 = ctx.createBiquadFilter();
   cabRolloff1.type = "lowpass";
-  cabRolloff1.frequency.value = 4800;
+  cabRolloff1.frequency.value = 4000;
   cabRolloff1.Q.value = 0.707;
 
   const cabRolloff2 = ctx.createBiquadFilter();
   cabRolloff2.type = "lowpass";
-  cabRolloff2.frequency.value = 5200;
+  cabRolloff2.frequency.value = 4600;
   cabRolloff2.Q.value = 0.707;
 
+  input.connect(bypassGain);
   input.connect(tightFilter);
-  tightFilter.connect(preampGain);
+  tightFilter.connect(inputLowpass);
+  inputLowpass.connect(preampGain);
   preampGain.connect(stage1Tube);
   stage1Tube.connect(interstageFilter);
   interstageFilter.connect(odGain);
@@ -134,7 +153,10 @@ export function createSoldanoAmpBus(
   bass.connect(mid);
   mid.connect(treble);
   treble.connect(presence);
-  presence.connect(cabResonance);
+  presence.connect(powerAmpDrive);
+  powerAmpDrive.connect(powerAmpTube);
+  powerAmpTube.connect(powerAmpCompressor);
+  powerAmpCompressor.connect(cabResonance);
   cabResonance.connect(cabBark);
   cabBark.connect(cabNotch);
   cabNotch.connect(cabRolloff1);
@@ -148,6 +170,7 @@ export function createSoldanoAmpBus(
     bypassGain,
     ampGain,
     tightFilter,
+    inputLowpass,
     preampGain,
     stage1Tube,
     interstageFilter,
@@ -158,6 +181,9 @@ export function createSoldanoAmpBus(
     mid,
     treble,
     presence,
+    powerAmpDrive,
+    powerAmpTube,
+    powerAmpCompressor,
     cabResonance,
     cabBark,
     cabNotch,
@@ -171,71 +197,87 @@ export function createSoldanoAmpBus(
 
   function applySettings(next: AmpSettings, updateCurves: boolean) {
     const channelBoost =
-      next.channel === "clean" ? 0.8 : next.channel === "crunch" ? 2.4 : 4.2;
+      next.channel === "clean" ? 0.7 : next.channel === "crunch" ? 2.2 : 4.8;
 
     setParam(
       tightFilter.frequency,
-      next.channel === "clean" ? 75 : 135,
+      next.channel === "clean" ? 75 : 105,
       ctx.currentTime,
     );
     setParam(
       preampGain.gain,
-      (0.4 + (next.preamp / 10) * 2.2) * channelBoost,
+      (0.55 + (next.preamp / 10) * 2.4) * channelBoost,
       ctx.currentTime,
     );
     setParam(
       odGain.gain,
       next.channel === "overdrive"
-        ? 1.2 + (next.overdrive / 10) * 3.8
+        ? 1.5 + (next.overdrive / 10) * 4.5
         : next.channel === "crunch"
-          ? 0.9 + (next.overdrive / 10) * 1.4
-          : 0.7,
+          ? 0.9 + (next.overdrive / 10) * 1.7
+          : 0.65,
+      ctx.currentTime,
+    );
+    setParam(
+      powerAmpDrive.gain,
+      next.channel === "overdrive"
+        ? 1.8
+        : next.channel === "crunch"
+          ? 1.35
+          : 1,
       ctx.currentTime,
     );
 
     if (updateCurves) {
       stage1Tube.curve = makeTubeCurve(
-        next.channel === "clean" ? 0.15 : (next.preamp / 10) * 1.4,
-        0.1,
+        next.channel === "clean" ? 0.12 : (next.preamp / 10) * 1.25,
+        0.22,
       );
       stage2Tube.curve = makeTubeCurve(
         next.channel === "overdrive"
-          ? 0.6 + (next.overdrive / 10) * 2.4
+          ? 0.75 + (next.overdrive / 10) * 2.8
           : next.channel === "crunch"
-            ? 0.4 + (next.overdrive / 10) * 0.9
+            ? 0.4 + (next.overdrive / 10) * 1.1
             : 0.1,
-        0.18,
+        0.3,
       );
     }
 
     setParam(
       midPush.gain,
-      1.2 + (next.mid - 5) * 0.25,
+      2 + (next.mid - 5) * 0.35,
       ctx.currentTime,
     );
-    setParam(bass.gain, (next.bass - 5) * 2.4, ctx.currentTime);
-    setParam(mid.gain, (next.mid - 5) * 2.2, ctx.currentTime);
-    setParam(treble.gain, (next.treble - 5) * 2.4, ctx.currentTime);
-    setParam(presence.gain, (next.presence - 5) * 2, ctx.currentTime);
-    setParam(ampGain.gain, bypassed ? 0 : (next.master / 10) * 0.42, ctx.currentTime);
+    setParam(bass.gain, (next.bass - 5) * 2, ctx.currentTime);
+    setParam(mid.gain, (next.mid - 5) * 2, ctx.currentTime);
+    setParam(treble.gain, (next.treble - 5) * 1.6, ctx.currentTime);
+    setParam(presence.gain, (next.presence - 5) * 1.3, ctx.currentTime);
+    setParam(
+      ampGain.gain,
+      bypassed ? 0 : (next.master / 10) * 0.4,
+      ctx.currentTime,
+    );
   }
 
   stage1Tube.curve = makeTubeCurve(
-    settings.channel === "clean" ? 0.15 : (settings.preamp / 10) * 1.4,
-    0.1,
+    settings.channel === "clean" ? 0.12 : (settings.preamp / 10) * 1.25,
+    0.22,
   );
   stage2Tube.curve = makeTubeCurve(
     settings.channel === "overdrive"
-      ? 0.6 + (settings.overdrive / 10) * 2.4
+      ? 0.75 + (settings.overdrive / 10) * 2.8
       : settings.channel === "crunch"
-        ? 0.4 + (settings.overdrive / 10) * 0.9
+        ? 0.4 + (settings.overdrive / 10) * 1.1
         : 0.1,
-    0.18,
+    0.3,
   );
   applySettings(settings, false);
 
   bypassGain.gain.setValueAtTime(initiallyBypassed ? 1 : 0, now);
-  ampGain.gain.setValueAtTime(initiallyBypassed ? 0 : (settings.master / 10) * 0.42, now);
+  ampGain.gain.setValueAtTime(
+    initiallyBypassed ? 0 : (settings.master / 10) * 0.4,
+    now,
+  );
 
   return {
     input,
@@ -251,7 +293,7 @@ export function createSoldanoAmpBus(
       bypassed = nextBypassed;
       const time = ctx.currentTime;
       setParam(bypassGain.gain, bypassed ? 1 : 0, time);
-      setParam(ampGain.gain, bypassed ? 0 : (settings.master / 10) * 0.42, time);
+      setParam(ampGain.gain, bypassed ? 0 : (settings.master / 10) * 0.4, time);
     },
     dispose() {
       nodes.forEach((node) => node.disconnect());
