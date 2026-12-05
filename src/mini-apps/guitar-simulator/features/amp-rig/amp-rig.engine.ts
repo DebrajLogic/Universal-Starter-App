@@ -5,15 +5,21 @@ function makeTubeCurve(driveAmount: number, asymmetry = 0.14): Float32Array {
   const samples = 44100;
   const curve = new Float32Array(samples);
   const k = Math.max(1, driveAmount * 28);
+  // Keep the offset small and independent of drive so the tube curve stays stable.
+  const bias = asymmetry * 0.35;
+  const biasValue = Math.tanh(bias);
+  const negativePeak = Math.tanh(-k + bias) - biasValue;
+  const positivePeak = Math.tanh(k + bias) - biasValue;
+  const normalization = Math.max(
+    Math.abs(negativePeak),
+    Math.abs(positivePeak),
+    Number.EPSILON,
+  );
 
   for (let i = 0; i < samples; i += 1) {
-    const x = (i * 2) / samples - 1;
-    // The offset adds the uneven clipping that gives tube stages their bite.
-    const shifted = x + asymmetry;
-    const wet = Math.tanh(k * shifted) - Math.tanh(k * asymmetry);
-    const norm =
-      Math.tanh(k * (1 + asymmetry)) - Math.tanh(k * asymmetry);
-    curve[i] = wet / (norm || 1);
+    const x = (i * 2) / (samples - 1) - 1;
+    // Normalize both sides so even the hottest channel stays inside [-1, 1].
+    curve[i] = (Math.tanh(k * x + bias) - biasValue) / normalization;
   }
 
   return curve;
