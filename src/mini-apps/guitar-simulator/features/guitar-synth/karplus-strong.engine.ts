@@ -132,9 +132,9 @@ export function playPluckedString(
   const pickupFilter = ctx.createBiquadFilter();
   pickupFilter.type = "peaking";
   pickupFilter.frequency.value =
-    options.pickup === "neck" ? 2200 : 3400;
-  pickupFilter.Q.value = options.pickup === "neck" ? 1.25 : 1.65;
-  pickupFilter.gain.value = options.pickup === "neck" ? 2.8 : 3.8;
+    options.pickup === "neck" ? 1850 : 2750;
+  pickupFilter.Q.value = options.pickup === "neck" ? 1.1 : 1.35;
+  pickupFilter.gain.value = options.pickup === "neck" ? 1.6 : 2.2;
 
   const startTime = options.startTime ?? ctx.currentTime;
   const volume = Math.max(0, Math.min(1, options.volume ?? 1));
