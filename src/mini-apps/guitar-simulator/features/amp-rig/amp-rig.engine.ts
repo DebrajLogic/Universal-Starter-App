@@ -166,6 +166,7 @@ export function createSoldanoAmpBus(
   ];
 
   let settings = { ...initialSettings };
+  let bypassed = initiallyBypassed;
   const now = ctx.currentTime;
 
   function applySettings(next: AmpSettings, updateCurves: boolean) {
@@ -216,7 +217,7 @@ export function createSoldanoAmpBus(
     setParam(mid.gain, (next.mid - 5) * 2.2, ctx.currentTime);
     setParam(treble.gain, (next.treble - 5) * 2.4, ctx.currentTime);
     setParam(presence.gain, (next.presence - 5) * 2, ctx.currentTime);
-    setParam(ampGain.gain, (next.master / 10) * 0.42, ctx.currentTime);
+    setParam(ampGain.gain, bypassed ? 0 : (next.master / 10) * 0.42, ctx.currentTime);
   }
 
   stage1Tube.curve = makeTubeCurve(
@@ -246,7 +247,8 @@ export function createSoldanoAmpBus(
       settings = { ...next };
       applySettings(settings, curvesChanged);
     },
-    setBypassed(bypassed) {
+    setBypassed(nextBypassed) {
+      bypassed = nextBypassed;
       const time = ctx.currentTime;
       setParam(bypassGain.gain, bypassed ? 1 : 0, time);
       setParam(ampGain.gain, bypassed ? 0 : (settings.master / 10) * 0.42, time);
