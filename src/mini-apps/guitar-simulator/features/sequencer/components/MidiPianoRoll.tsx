@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { motion } from "motion/react";
 import type { MidiNote } from "../sequencer.types";
+import { TUNINGS, type TuningName } from "../../guitar-synth/guitar.types";
 import { getNoteName } from "../sequencer.utils";
 
 type DragMode = "create" | "move" | "resize";
@@ -28,6 +29,7 @@ type DraftNote = {
 type MidiPianoRollProps = {
   notes: MidiNote[];
   playhead: number;
+  tuning: TuningName;
   onCreateNote: (pitch: number, step: number, duration: number) => void;
   onUpdateNote: (
     noteId: string,
@@ -40,11 +42,22 @@ type MidiPianoRollProps = {
 export function MidiPianoRoll({
   notes,
   playhead,
+  tuning,
   onCreateNote,
   onUpdateNote,
   onPreviewNote,
 }: MidiPianoRollProps) {
-  const pitches = Array.from({ length: 25 }, (_, index) => 72 - index);
+  // Derive the visible keyboard from the active open-string tuning.
+  // The roll spans every open string through the 12th fret of the highest string.
+  const openStringPitches = TUNINGS[tuning].map((frequency) =>
+    Math.round(69 + 12 * Math.log2(frequency / 440)),
+  );
+  const lowestPitch = Math.min(...openStringPitches);
+  const highestPitch = Math.max(...openStringPitches) + 12;
+  const pitches = Array.from(
+    { length: highestPitch - lowestPitch + 1 },
+    (_, index) => highestPitch - index,
+  );
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<ActiveDrag | null>(null);
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
@@ -148,8 +161,8 @@ export function MidiPianoRoll({
       (event.clientY - drag.originY) / 28,
     );
     const nextPitch = Math.max(
-      48,
-      Math.min(72, drag.pitch + pitchDelta),
+      lowestPitch,
+      Math.min(highestPitch, drag.pitch + pitchDelta),
     );
 
     onUpdateNote(drag.noteId, {
@@ -210,9 +223,11 @@ export function MidiPianoRoll({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-400">
-          <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          Sixteenth-note snap
+        <div className="flex flex-col items-end gap-1">
+          <span className="text-[11px] font-semibold text-emerald-200">{tuning}</span>
+          <span className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-slate-400">
+            {getNoteName(lowestPitch)} – {getNoteName(highestPitch)} · 12-fret range
+          </span>
         </div>
       </div>
 

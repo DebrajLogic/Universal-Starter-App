@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { AmpControlsBar } from "../../features/guitar-synth/components/AmpControlsBar";
 import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
+import { TuningHeadstockControl } from "../../features/guitar-synth/components/TuningHeadstockControl";
 import {
   getFretFrequency,
   playPluckedString,
@@ -63,33 +64,36 @@ export function GuitarPlaygroundView() {
   }, [pickup, palmMute, volume]);
 
   function getAudioContext() {
-    if (typeof window === "undefined") {
-      return null;
-    }
+    if (typeof window === "undefined") return null;
 
     if (!audioContextRef.current) {
-      audioContextRef.current = new AudioContext();
-    }
+      const AudioContextConstructor =
+        window.AudioContext ??
+        (window as typeof window & {
+          webkitAudioContext?: typeof AudioContext;
+        }).webkitAudioContext;
 
-    if (audioContextRef.current.state === "suspended") {
-      void audioContextRef.current.resume();
+      if (!AudioContextConstructor) return null;
+      audioContextRef.current = new AudioContextConstructor();
     }
 
     return audioContextRef.current;
   }
 
-  function playFrequency(
+  // Resume audio before starting a string so browsers never queue a silent pluck.
+  async function playFrequency(
     freq: number,
     velocity = 1,
     durationSeconds?: number,
   ) {
     const context = getAudioContext();
-    if (!context) {
-      return;
+    if (!context) return;
+
+    if (context.state !== "running") {
+      await context.resume();
     }
 
     const settings = playbackSettingsRef.current;
-
     playPluckedString(context, {
       freq,
       pickup: settings.pickup,
@@ -164,7 +168,10 @@ export function GuitarPlaygroundView() {
   }
 
   function togglePlayback() {
-    getAudioContext();
+    const context = getAudioContext();
+    if (context && context.state !== "running") {
+      void context.resume();
+    }
     setIsPlaying((previous) => !previous);
   }
 
@@ -212,22 +219,11 @@ export function GuitarPlaygroundView() {
             MIDI_REFERENCE_FREQUENCY *
             Math.pow(2, (note.pitch - MIDI_REFERENCE_PITCH) / 12);
 
-          const context = getAudioContext();
-
-          if (!context) {
-            return;
-          }
-
-          playPluckedString(context, {
-            freq: frequency,
-            pickup: settings.pickup,
-            palmMute: settings.palmMute,
-            volume: (settings.volume / 100) * note.velocity,
-            durationSeconds: Math.max(
-              0.06,
-              (stepDurationMs * note.duration) / 1000,
-            ),
-          });
+          void playFrequency(
+            frequency,
+            note.velocity,
+            Math.max(0.06, (stepDurationMs * note.duration) / 1000),
+          );
 
           setActiveNote(
             `MIDI · ${getNoteName(note.pitch)}`,
@@ -275,10 +271,8 @@ export function GuitarPlaygroundView() {
           transition={{ duration: 0.3 }}
         >
           <AmpControlsBar
-            tuning={tuning}
             pickup={pickup}
             palmMute={palmMute}
-            onTuningChange={setTuning}
             onPickupToggle={() =>
               setPickup((previous) =>
                 previous === "neck" ? "bridge" : "neck",
@@ -330,11 +324,20 @@ export function GuitarPlaygroundView() {
           </motion.span>
         </section>
 
-        <GuitarFretboard
-          tuning={tuning}
-          vibrating={vibrating}
-          onPluck={handlePluck}
-        />
+        <section
+          data-component-id="SA-GS-GUITAR-PLAYING-AREA"
+          data-inspector-name="Headstock tuning beside the playable fretboard"
+          className="flex items-stretch gap-3"
+        >
+          <TuningHeadstockControl tuning={tuning} onTuningChange={setTuning} />
+          <div className="min-w-0 flex-1">
+            <GuitarFretboard
+              tuning={tuning}
+              vibrating={vibrating}
+              onPluck={handlePluck}
+            />
+          </div>
+        </section>
 
         <section
           data-component-id="SA-GS-MIDI-TRANSPORT"
@@ -419,6 +422,7 @@ export function GuitarPlaygroundView() {
         <MidiPianoRoll
           notes={notes}
           playhead={playhead}
+          tuning={tuning}
           onCreateNote={addMidiNote}
           onUpdateNote={updateMidiNote}
           onPreviewNote={(pitch) => playMidiNote(pitch, 0.72)}

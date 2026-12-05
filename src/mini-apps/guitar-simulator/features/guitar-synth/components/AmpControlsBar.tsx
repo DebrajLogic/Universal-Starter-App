@@ -1,26 +1,18 @@
 "use client";
 
-import {
-  TUNINGS,
-  type PickupPosition,
-  type TuningName,
-} from "../guitar.types";
+import type { PickupPosition } from "../guitar.types";
 
 type AmpControlsBarProps = {
-  tuning: TuningName;
   pickup: PickupPosition;
   palmMute: boolean;
-  onTuningChange: (tuning: TuningName) => void;
   onPickupToggle: () => void;
   onPalmMuteToggle: () => void;
 };
 
 // SA-GS-AMP-CONTROLS-BAR — Put tuning and amp feel within reach before the first note.
 export function AmpControlsBar({
-  tuning,
   pickup,
   palmMute,
-  onTuningChange,
   onPickupToggle,
   onPalmMuteToggle,
 }: AmpControlsBarProps) {
@@ -40,24 +32,6 @@ export function AmpControlsBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="sr-only" htmlFor="guitar-tuning">
-          Guitar tuning
-        </label>
-        <select
-          id="guitar-tuning"
-          value={tuning}
-          onChange={(event) =>
-            onTuningChange(event.target.value as TuningName)
-          }
-          className="rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 font-medium text-zinc-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-        >
-          {Object.keys(TUNINGS).map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </select>
-
         <button
           type="button"
           onClick={onPickupToggle}
