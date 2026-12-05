@@ -13,6 +13,9 @@ import { AmpControlsBar } from "../../features/guitar-synth/components/AmpContro
 import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
 import { TuningHeadstockControl } from "../../features/guitar-synth/components/TuningHeadstockControl";
 import { PowerChordSelector } from "../../features/guitar-synth/components/PowerChordSelector";
+import { SoldanoAmpHead } from "../../features/amp-rig/components/SoldanoAmpHead";
+import { DEFAULT_SOLDANO_SETTINGS } from "../../features/amp-rig/amp-rig.defaults";
+import type { AmpSettings } from "../../features/amp-rig/amp-rig.types";
 import {
   getFretFrequency,
   playPluckedString,
@@ -42,6 +45,7 @@ export function GuitarPlaygroundView() {
   const [tuning, setTuning] = useState<TuningName>("Drop C");
   const [pickup, setPickup] = useState<PickupPosition>("neck");
   const [palmMute, setPalmMute] = useState(false);
+  const [amp, setAmp] = useState<AmpSettings>(DEFAULT_SOLDANO_SETTINGS);
   const [activeNote, setActiveNote] = useState(
     "Click or drag across strings",
   );
@@ -54,15 +58,15 @@ export function GuitarPlaygroundView() {
   const playbackStepRef = useRef(0);
 
   const notesRef = useRef(notes);
-  const playbackSettingsRef = useRef({ pickup, palmMute, volume });
+  const playbackSettingsRef = useRef({ pickup, palmMute, volume, amp });
 
   useEffect(() => {
     notesRef.current = notes;
   }, [notes]);
 
   useEffect(() => {
-    playbackSettingsRef.current = { pickup, palmMute, volume };
-  }, [pickup, palmMute, volume]);
+    playbackSettingsRef.current = { pickup, palmMute, volume, amp };
+  }, [pickup, palmMute, volume, amp]);
 
   function getAudioContext() {
     if (typeof window === "undefined") return null;
@@ -101,6 +105,7 @@ export function GuitarPlaygroundView() {
       palmMute: settings.palmMute,
       volume: (settings.volume / 100) * velocity,
       durationSeconds,
+      amp: settings.amp,
     });
   }
 
@@ -358,6 +363,8 @@ export function GuitarPlaygroundView() {
             />
           </div>
         </section>
+
+        <SoldanoAmpHead amp={amp} onChange={setAmp} />
 
         <PowerChordSelector
           tuning={tuning}
