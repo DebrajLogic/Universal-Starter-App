@@ -231,7 +231,7 @@ export function MidiPianoRoll({
         </div>
       </div>
 
-      <div className="overflow-x-auto overscroll-x-contain">
+      <div className="max-h-[680px] overflow-auto overscroll-contain">
         <div className="min-w-[920px]">
           <div className="grid grid-cols-[58px_repeat(32,minmax(0,1fr))] border-b border-white/10 bg-[#171f29]">
             <div className="sticky left-0 z-20 flex items-center justify-center bg-[#171f29] text-[9px] font-bold uppercase tracking-wider text-slate-500">

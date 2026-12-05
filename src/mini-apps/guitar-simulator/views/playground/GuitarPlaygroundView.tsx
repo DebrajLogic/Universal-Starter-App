@@ -108,7 +108,7 @@ export function GuitarPlaygroundView() {
     const frequency = getFretFrequency(openFrequency, fret);
     const stringLabel = STRING_LABELS[tuning][stringIndex];
 
-    playFrequency(frequency);
+    void playFrequency(frequency);
     setActiveNote(
       `${stringLabel} — Fret ${fret} (${frequency.toFixed(1)} Hz)`,
     );
@@ -139,7 +139,7 @@ export function GuitarPlaygroundView() {
       MIDI_REFERENCE_FREQUENCY *
       Math.pow(2, (pitch - MIDI_REFERENCE_PITCH) / 12);
 
-    playFrequency(frequency, velocity, durationSeconds);
+    void playFrequency(frequency, velocity, durationSeconds);
     setActiveNote(`MIDI · ${getNoteName(pitch)} (${frequency.toFixed(1)} Hz)`);
   }
 
@@ -214,7 +214,6 @@ export function GuitarPlaygroundView() {
       notesRef.current
         .filter((note) => note.start === currentStep)
         .forEach((note) => {
-          const settings = playbackSettingsRef.current;
           const frequency =
             MIDI_REFERENCE_FREQUENCY *
             Math.pow(2, (note.pitch - MIDI_REFERENCE_PITCH) / 12);
