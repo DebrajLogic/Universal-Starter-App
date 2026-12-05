@@ -13,9 +13,8 @@ import { AmpControlsBar } from "../../features/guitar-synth/components/AmpContro
 import { GuitarFretboard } from "../../features/guitar-synth/components/GuitarFretboard";
 import { TuningHeadstockControl } from "../../features/guitar-synth/components/TuningHeadstockControl";
 import { PowerChordSelector } from "../../features/guitar-synth/components/PowerChordSelector";
-import { SoldanoAmpHead } from "../../features/amp-rig/components/SoldanoAmpHead";
-import { DEFAULT_SOLDANO_SETTINGS } from "../../features/amp-rig/amp-rig.defaults";
-import type { AmpSettings } from "../../features/amp-rig/amp-rig.types";
+import { DEFAULT_SOLDANO_SETTINGS, routeThroughSoldanoAmp, SoldanoAmpHead } from "../../features/amp-rig";
+import type { AmpSettings } from "../../features/amp-rig";
 import {
   getFretFrequency,
   playPluckedString,
@@ -105,7 +104,8 @@ export function GuitarPlaygroundView() {
       palmMute: settings.palmMute,
       volume: (settings.volume / 100) * velocity,
       durationSeconds,
-      amp: settings.amp,
+    }, (ctx, inputNode, playback) => {
+      routeThroughSoldanoAmp(ctx, inputNode, settings.amp, playback);
     });
   }
 
