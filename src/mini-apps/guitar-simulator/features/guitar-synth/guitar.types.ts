@@ -17,7 +17,17 @@ export const STRING_LABELS = {
 export type TuningName = keyof typeof TUNINGS;
 export type PickupPosition = "neck" | "bridge";
 
-import type { AmpSettings } from "../amp-rig/amp-rig.types";
+export type AudioSignalPlayback = {
+  volume?: number;
+  durationSeconds?: number;
+  startTime: number;
+};
+
+export type AudioSignalProcessor = (
+  ctx: AudioContext,
+  inputNode: AudioNode,
+  playback: AudioSignalPlayback,
+) => void;
 
 export type PluckOptions = {
   freq: number;
@@ -25,6 +35,5 @@ export type PluckOptions = {
   palmMute: boolean;
   volume?: number;
   durationSeconds?: number;
-  amp: AmpSettings;
   startTime?: number;
 };
