@@ -9,7 +9,7 @@ type AmpControlsBarProps = {
   onPalmMuteToggle: () => void;
 };
 
-// SA-GS-AMP-CONTROLS-BAR — Put tuning and amp feel within reach before the first note.
+// SA-GS-AMP-CONTROLS-BAR — Keep pickup tone and palm muting close while the guitar stays in view.
 export function AmpControlsBar({
   pickup,
   palmMute,
@@ -19,7 +19,7 @@ export function AmpControlsBar({
   return (
     <header
       data-component-id="SA-GS-AMP-CONTROLS-BAR"
-      data-inspector-name="Guitar tuning and amp controls"
+      data-inspector-name="Pickup tone and palm-mute controls"
       className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4"
     >
       <div>
