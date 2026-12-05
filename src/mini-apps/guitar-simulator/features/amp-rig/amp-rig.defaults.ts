@@ -1,13 +1,13 @@
 import type { AmpSettings } from "./amp-rig.types";
 
-// SA-AMP-RIG-DEFAULTS — Start on the high-gain channel with a ready-to-play lead tone.
+// SA-AMP-RIG-DEFAULTS — Start with a thick, mid-forward high-gain lead tone.
 export const DEFAULT_SOLDANO_SETTINGS: AmpSettings = {
   channel: "overdrive",
-  preamp: 7.5,
-  overdrive: 8.0,
-  bass: 6.5,
-  mid: 5.5,
-  treble: 7.0,
-  presence: 6.8,
+  preamp: 8.5,
+  overdrive: 8.5,
+  bass: 5.8,
+  mid: 6.5,
+  treble: 5.8,
+  presence: 5.2,
   master: 5.5,
 };
