@@ -140,7 +140,6 @@ export function createSoldanoAmpBus(
   cabRolloff2.frequency.value = 4600;
   cabRolloff2.Q.value = 0.707;
 
-  input.connect(bypassGain);
   input.connect(tightFilter);
   tightFilter.connect(inputLowpass);
   inputLowpass.connect(preampGain);
