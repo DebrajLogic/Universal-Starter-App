@@ -17,10 +17,14 @@ export const STRING_LABELS = {
 export type TuningName = keyof typeof TUNINGS;
 export type PickupPosition = "neck" | "bridge";
 
+import type { AmpSettings } from "../amp-rig/amp-rig.types";
+
 export type PluckOptions = {
   freq: number;
   pickup: PickupPosition;
   palmMute: boolean;
   volume?: number;
   durationSeconds?: number;
+  amp: AmpSettings;
+  startTime?: number;
 };
