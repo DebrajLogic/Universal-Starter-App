@@ -1,5 +1,4 @@
-import type { PluckOptions } from "./guitar.types";
-import { routeThroughSoldanoAmp } from "../amp-rig/amp-rig.engine";
+import type { AudioSignalProcessor, PluckOptions } from "./guitar.types";
 
 // SA-GS-KARPLUS-STRONG-ENGINE — Build each note from a vibrating string, then send it through the reusable amp rig.
 
@@ -47,6 +46,7 @@ function synthesizeStringBuffer(
 export function playPluckedString(
   ctx: AudioContext,
   options: PluckOptions,
+  processSignal?: AudioSignalProcessor,
 ): void {
   const source = ctx.createBufferSource();
   source.buffer = synthesizeStringBuffer(
@@ -66,11 +66,31 @@ export function playPluckedString(
   const volume = Math.max(0, Math.min(1, options.volume ?? 1));
 
   source.connect(pickupFilter);
-  routeThroughSoldanoAmp(ctx, pickupFilter, options.amp, {
+
+  const playback = {
     volume,
     durationSeconds: options.durationSeconds,
     startTime,
-  });
+  };
+
+  if (processSignal) {
+    // Let the host instrument choose its amp, pedal chain, or other processor.
+    processSignal(ctx, pickupFilter, playback);
+  } else {
+    // A guitar can still run on its own when no external amp is connected.
+    const outputGain = ctx.createGain();
+    outputGain.gain.setValueAtTime(volume, startTime);
+
+    if (options.durationSeconds && options.durationSeconds > 0.03) {
+      const stopAt = startTime + options.durationSeconds;
+      outputGain.gain.setValueAtTime(volume, Math.max(startTime, stopAt - 0.02));
+      outputGain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
+    }
+
+    pickupFilter.connect(outputGain);
+    outputGain.connect(ctx.destination);
+  }
+
   source.start(startTime);
 
   // MIDI notes stop after their drawn length; live fretboard notes keep ringing.
