@@ -1,6 +1,7 @@
 import type { PluckOptions } from "./guitar.types";
+import { routeThroughSoldanoAmp } from "../amp-rig/amp-rig.engine";
 
-// SA-GS-KARPLUS-STRONG-ENGINE — Build each note from a vibrating string, not a canned audio clip.
+// SA-GS-KARPLUS-STRONG-ENGINE — Build each note from a vibrating string, then send it through the reusable amp rig.
 
 export function getFretFrequency(openHz: number, fret: number): number {
   return openHz * Math.pow(2, fret / 12);
@@ -61,29 +62,19 @@ export function playPluckedString(
   pickupFilter.Q.value = options.pickup === "neck" ? 1.4 : 2.2;
   pickupFilter.gain.value = options.pickup === "neck" ? 4.5 : 7.0;
 
-  const cabinetFilter = ctx.createBiquadFilter();
-  cabinetFilter.type = "lowpass";
-  cabinetFilter.frequency.value =
-    options.pickup === "neck" ? 3600 : 5200;
-
-  const ampGain = ctx.createGain();
-  const now = ctx.currentTime;
+  const startTime = options.startTime ?? ctx.currentTime;
   const volume = Math.max(0, Math.min(1, options.volume ?? 1));
 
-  ampGain.gain.setValueAtTime(0.55 * volume, now);
-
   source.connect(pickupFilter);
-  pickupFilter.connect(cabinetFilter);
-  cabinetFilter.connect(ampGain);
-  ampGain.connect(ctx.destination);
+  routeThroughSoldanoAmp(ctx, pickupFilter, options.amp, {
+    volume,
+    durationSeconds: options.durationSeconds,
+    startTime,
+  });
+  source.start(startTime);
 
-  source.start();
-
-  // MIDI clips can stop at their own length while live fretboard notes ring naturally.
+  // MIDI notes stop after their drawn length; live fretboard notes keep ringing.
   if (options.durationSeconds && options.durationSeconds > 0.03) {
-    const stopAt = now + options.durationSeconds;
-    ampGain.gain.setValueAtTime(0.55 * volume, stopAt - 0.02);
-    ampGain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
-    source.stop(stopAt + 0.025);
+    source.stop(startTime + options.durationSeconds + 0.025);
   }
 }
