@@ -34,6 +34,7 @@ export type PluckOptions = {
   pickup: PickupPosition;
   palmMute: boolean;
   volume?: number;
+  pickStrength?: number;
   durationSeconds?: number;
   startTime?: number;
 };
