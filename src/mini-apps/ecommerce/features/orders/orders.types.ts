@@ -45,6 +45,4 @@ export const OrderSchema = z.preprocess(
   }),
 );
 
-export type OrderStatus = z.infer<typeof OrderStatusSchema>;
-export type OrderItem = z.infer<typeof OrderItemSchema>;
-export type OrderRecord = z.infer<typeof OrderSchema>;
+export type { OrderStatus, OrderItem, OrderRecord } from "../../shared/types";
