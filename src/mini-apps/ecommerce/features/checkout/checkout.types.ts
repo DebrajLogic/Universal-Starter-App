@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CartLineSchema } from "../cart/cart.types";
+import { CartLineSchema } from "../../shared/record-schemas";
 
 const phonePattern = /^\+?[0-9\s()-]{7,20}$/;
 const pinPattern = /^[0-9A-Za-z -]{4,12}$/;
