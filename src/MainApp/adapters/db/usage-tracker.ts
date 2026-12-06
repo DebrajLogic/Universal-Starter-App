@@ -226,21 +226,28 @@ export async function trackRequest(event: UsageEvent): Promise<void> {
   });
 }
 
-// Update the database total and its app or shared-data total together.
-export async function trackRecordChange(
+// Apply many related record changes with one snapshot read and one file write.
+export async function trackRecordChanges(
   provider: UsageProvider,
-  collection: string,
-  before: unknown | null,
-  after: unknown | null,
+  changes: Array<{
+    collection: string;
+    before: unknown | null;
+    after: unknown | null;
+  }>,
 ): Promise<void> {
-  const byteChange =
-    (after ? recordBytes(after) : 0) -
-    (before ? recordBytes(before) : 0);
-  const recordChange = (after ? 1 : 0) - (before ? 1 : 0);
+  const measured = changes.flatMap((change) => {
+    const byteChange =
+      (change.after ? recordBytes(change.after) : 0) -
+      (change.before ? recordBytes(change.before) : 0);
+    const recordChange =
+      (change.after ? 1 : 0) - (change.before ? 1 : 0);
 
-  if (!Number.isFinite(byteChange) || !Number.isFinite(recordChange)) {
-    return;
-  }
+    return Number.isFinite(byteChange) && Number.isFinite(recordChange)
+      ? [{ ...change, byteChange, recordChange }]
+      : [];
+  });
+
+  if (!measured.length) return;
 
   await locked(async () => {
     const data = await readData();
@@ -248,8 +255,6 @@ export async function trackRecordChange(
 
     // A first scan creates the baseline; changes before it are included there.
     if (!current || current.status !== "ready") return;
-
-    const appId = getUsageAppIdForCollection(collection);
 
     // A ready baseline must include both app and shared-data breakdowns.
     if (!current.byApp) {
@@ -259,68 +264,81 @@ export async function trackRecordChange(
       return;
     }
 
-    const appEntry = appId
-      ? current.byApp.find((item) => item.appId === appId)
-      : undefined;
+    for (const change of measured) {
+      const appId = getUsageAppIdForCollection(change.collection);
+      const appEntry = appId
+        ? current.byApp.find((item) => item.appId === appId)
+        : undefined;
 
-    const nextDatabaseBytes = current.bytes + byteChange;
-    const nextDatabaseRecords = current.records + recordChange;
-    const nextAppBytes = appEntry
-      ? appEntry.bytes + byteChange
-      : byteChange;
-    const nextAppRecords = appEntry
-      ? appEntry.records + recordChange
-      : recordChange;
-    const nextUnassignedBytes = appId
-      ? current.unassignedBytes ?? 0
-      : (current.unassignedBytes ?? 0) + byteChange;
-    const nextUnassignedRecords = appId
-      ? current.unassignedRecords ?? 0
-      : (current.unassignedRecords ?? 0) + recordChange;
+      const nextDatabaseBytes = current.bytes + change.byteChange;
+      const nextDatabaseRecords = current.records + change.recordChange;
+      const nextAppBytes = appEntry
+        ? appEntry.bytes + change.byteChange
+        : change.byteChange;
+      const nextAppRecords = appEntry
+        ? appEntry.records + change.recordChange
+        : change.recordChange;
+      const nextUnassignedBytes = appId
+        ? current.unassignedBytes ?? 0
+        : (current.unassignedBytes ?? 0) + change.byteChange;
+      const nextUnassignedRecords = appId
+        ? current.unassignedRecords ?? 0
+        : (current.unassignedRecords ?? 0) + change.recordChange;
 
-    // Never save negative totals; flag the snapshot for a fresh scan.
-    if (
-      nextDatabaseBytes < 0 ||
-      nextDatabaseRecords < 0 ||
-      (appId && (nextAppBytes < 0 || nextAppRecords < 0)) ||
-      nextUnassignedBytes < 0 ||
-      nextUnassignedRecords < 0
-    ) {
-      current.status = "needs-recalculation";
-      current.updatedAt = Date.now();
-      await writeData(data);
-      return;
-    }
-
-    // The database total includes every record, not just mini-app records.
-    current.bytes = nextDatabaseBytes;
-    current.records = nextDatabaseRecords;
-
-    if (appId) {
-      current.byApp ??= [];
-
-      if (appEntry) {
-        appEntry.bytes = nextAppBytes;
-        appEntry.records = nextAppRecords;
-      } else {
-        current.byApp.push({
-          appId,
-          bytes: byteChange,
-          records: recordChange,
-        });
+      // Never save negative totals; flag the snapshot for a fresh scan.
+      if (
+        nextDatabaseBytes < 0 ||
+        nextDatabaseRecords < 0 ||
+        (appId && (nextAppBytes < 0 || nextAppRecords < 0)) ||
+        nextUnassignedBytes < 0 ||
+        nextUnassignedRecords < 0
+      ) {
+        current.status = "needs-recalculation";
+        current.updatedAt = Date.now();
+        await writeData(data);
+        return;
       }
 
-      current.byApp = current.byApp.filter(
-        (item) => item.bytes > 0 || item.records > 0,
-      );
-    } else {
-      current.unassignedBytes = nextUnassignedBytes;
-      current.unassignedRecords = nextUnassignedRecords;
+      // The database total includes every record, not just mini-app records.
+      current.bytes = nextDatabaseBytes;
+      current.records = nextDatabaseRecords;
+
+      if (appId) {
+        current.byApp ??= [];
+
+        if (appEntry) {
+          appEntry.bytes = nextAppBytes;
+          appEntry.records = nextAppRecords;
+        } else {
+          current.byApp.push({
+            appId,
+            bytes: change.byteChange,
+            records: change.recordChange,
+          });
+        }
+
+        current.byApp = current.byApp.filter(
+          (item) => item.bytes > 0 || item.records > 0,
+        );
+      } else {
+        current.unassignedBytes = nextUnassignedBytes;
+        current.unassignedRecords = nextUnassignedRecords;
+      }
     }
 
     current.updatedAt = Date.now();
     await writeData(data);
   });
+}
+
+// Keep the single-record API for normal CRUD writes.
+export async function trackRecordChange(
+  provider: UsageProvider,
+  collection: string,
+  before: unknown | null,
+  after: unknown | null,
+): Promise<void> {
+  await trackRecordChanges(provider, [{ collection, before, after }]);
 }
 
 // Save one complete scan containing total, app, and shared-data sizes.
