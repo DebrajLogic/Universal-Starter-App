@@ -5,7 +5,7 @@ import { getCustomerOrders } from "../../features/orders/orders.queries";
 import { getCustomerReviews } from "../../features/reviews/reviews.queries";
 import { CustomerAccountClient } from "../../features/customer/components/CustomerAccountClient";
 import { EmptyState } from "../../shared/components/EmptyState";
-import { EcommerceShell } from "../../shared/components/EcommerceShell";
+import { EcommerceShell } from "../shared/components/EcommerceShell";
 
 export async function CustomerDashboardView({ tab = "overview", slug = [] }: { tab?: "overview" | "notifications" | "settings"; slug?: string[] }) {
   const user = await auth.getCurrentUser();
