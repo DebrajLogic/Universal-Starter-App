@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { Badge } from "../../components/ui/badge";
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function InboxView(props: ResourceHubViewProps) {
