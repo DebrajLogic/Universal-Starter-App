@@ -47,11 +47,13 @@ async function readSettings(): Promise<ActiveProviderSettings> {
         }
       }
     }
-    const allowed = Array.isArray(value.availableDatabases)
+    const allowed: DatabaseProvider[] = Array.isArray(value.availableDatabases)
       ? value.availableDatabases.filter((item): item is DatabaseProvider =>
           item === "local-json" || item === "appwrite" || item === "mongodb")
-      : DEFAULTS.availableDatabases;
-    const availableDatabases = allowed.length ? Array.from(new Set(allowed)) : ["local-json"];
+      : [...DEFAULTS.availableDatabases];
+    const availableDatabases: DatabaseProvider[] = allowed.length
+      ? Array.from(new Set<DatabaseProvider>(allowed))
+      : ["local-json"];
     if (!availableDatabases.includes(value.database as DatabaseProvider)) {
       availableDatabases.push(value.database as DatabaseProvider);
     }
