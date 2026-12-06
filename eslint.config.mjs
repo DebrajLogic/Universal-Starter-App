@@ -377,13 +377,13 @@ const miniAppArchitectureRule = {
       }
     }
 
-    function checkImport(node, source) {
+    function checkImport(node, source, isTypeOnly = false) {
       if (typeof source !== "string") return;
 
       if (source === "@/MainApp") return;
 
       if (source === "@/MainApp/server") {
-        if (isClientComponent) report(node, "serverClient");
+        if (isClientComponent && !isTypeOnly) report(node, "serverClient");
         return;
       }
 
@@ -427,10 +427,12 @@ const miniAppArchitectureRule = {
 
     return {
       ImportDeclaration(node) {
-        checkImport(node, node.source.value);
+        checkImport(node, node.source.value, node.importKind === "type");
       },
       ExportNamedDeclaration(node) {
-        if (node.source) checkImport(node, node.source.value);
+        if (node.source) {
+          checkImport(node, node.source.value, node.exportKind === "type");
+        }
       },
       ExportAllDeclaration(node) {
         if (node.source) checkImport(node, node.source.value);
