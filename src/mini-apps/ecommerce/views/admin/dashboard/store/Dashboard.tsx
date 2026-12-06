@@ -4,7 +4,7 @@ import { getAdminOrders } from "../../../../features/orders/orders.queries";
 import { getStoreAnalytics } from "../../../../features/analytics/analytics.queries";
 import { getAdminReviews } from "../../../../features/reviews/reviews.queries";
 import { Workspace } from "./Workspace";
-import { EcommerceShell } from "../../../../shared/components/EcommerceShell";
+import { EcommerceShell } from "../../../shared/components/EcommerceShell";
 
 export async function Dashboard({ isSuperAdmin = false }: { slug?: string[]; isSuperAdmin?: boolean }) {
   const [products, orders, analytics, categories, prompts, reviewData] = await Promise.all([
