@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderRecord } from "../orders/orders.types";
+import type { OrderStatus, OrderRecord } from "../../shared/types";
 
 export type CategoryRevenue = { name: string; revenue: number };
 export type BestSeller = { product_id: string; name: string; image?: string; category?: string; units: number; revenue: number };
