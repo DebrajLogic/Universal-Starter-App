@@ -1,11 +1,10 @@
 // Scoped Whiteboard selectors stay inert on other mini-apps and load at the route entry.
-import '@/mini-apps/whiteboard/features/engines/core-engines/canvas-engine/whiteboard.css';
 import { Suspense, type ComponentType } from 'react';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getMiniApp } from '@/mini-apps/registry';
 import { MINI_APP_SWITCHES } from '@/mini-apps/mini_app_switches';
-import { providerSettings } from '@/MainApp/data/provider-settings';
+import { getMiniAppDatabaseStatus } from '@/MainApp/server';
 
 type MiniAppComponent = ComponentType<{ slug?: string[] }>;
 type MiniAppCatchAllPageProps = {
@@ -43,12 +42,9 @@ async function MiniAppCatchAllContent({
   const config = MINI_APP_SWITCHES[mini_app];
   const AppComponent = getMiniApp(mini_app) as MiniAppComponent | null;
   if (!config || !AppComponent) notFound();
-  const global = await providerSettings.get();
-  const settings = await providerSettings.getMiniApp(mini_app, {
-    enabled: config.enabled, database: global.database, auth: "local_session",
-  });
-  if (!settings.enabled) notFound();
-  if (!global.availableDatabases.includes(settings.database)) {
+  const settings = await getMiniAppDatabaseStatus(mini_app);
+  if (!settings || !settings.enabled) notFound();
+  if (!settings.isAvailable) {
     return (
       <main className="flex min-h-[60vh] items-center justify-center bg-color_1 px-4 py-10 text-color_4">
         <section className="w-full max-w-xl rounded-2xl border-2 border-red-500 bg-color_2 p-6 shadow-sm animate-pulse motion-reduce:animate-none sm:p-8">
