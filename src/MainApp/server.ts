@@ -19,8 +19,8 @@ export { storage, MAX_STORAGE_FILE_BYTES } from "./adapters/storage";
 export type { StorageContract, StoredFileContent, StoredFileMetadata, StoreFileInput } from "./adapters/storage";
 
 type CollectionFacade = {
-  get<T extends BaseRecord>(): Promise<T[]>;
-  getById<T extends BaseRecord>(id: string): Promise<T | null>;
+  get<T = BaseRecord>(): Promise<T[]>;
+  getById<T = BaseRecord>(id: string): Promise<T | null>;
   create<T extends BaseRecord>(data: Partial<T>): Promise<T>;
   update<T extends object>(id: string, data: T): Promise<T & BaseRecord>;
   delete(id: string): Promise<void>;
