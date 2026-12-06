@@ -24,8 +24,14 @@ function importRequests(code) {
   const pattern =
     /(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s*)["']([^"']+)["']/g;
   const typeOnly = new Set(
-    [...code.matchAll(/\\bimport\\s+type\\s+[\\s\\S]*?\\sfrom\\s*["']([^"']+)["']/g)]
-      .map((match) => match[1]),
+    [
+      ...code.matchAll(
+        /\\bimport\\s+type\\s+[\\s\\S]*?\\sfrom\\s*["']([^"']+)["']/g,
+      ),
+      ...code.matchAll(
+        /\\bimport\\s+\\{\\s*type\\s+[^}]+\\}\\s*from\\s*["']([^"']+)["']/g,
+      ),
+    ].map((match) => match[1]),
   );
 
   for (const match of code.matchAll(pattern)) {
