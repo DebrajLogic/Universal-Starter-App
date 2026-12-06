@@ -1,6 +1,6 @@
 // SA-GATHER-IDEAS-VIEW
 // Keep raw ideas easy to find before they turn into bigger projects.
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function IdeasView(props: ResourceHubViewProps) {
