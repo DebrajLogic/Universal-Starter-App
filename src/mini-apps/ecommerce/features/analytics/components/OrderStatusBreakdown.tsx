@@ -1,4 +1,4 @@
-import type { OrderStatus } from "../../orders/orders.types";
+import type { OrderStatus } from "../../../shared/types";
 
 const STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 
