@@ -10,7 +10,7 @@ This file is the branch index for the project. It shows what each branch is for 
 
 | Branch | Purpose | Latest commit |
 |---|---|---|
-| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `ci: validate ESLint config without running legacy rules` |
+| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `test(appwrite): cover transaction operation limit` |
 | [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Base branch for platform hardening. Branch created from commit `cbc1b78fc1798b158db70cb1c2ad2d1088bfb8a8`. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: keep branch tracking in dedicated guide` |
 
 ## Feature Work
@@ -55,8 +55,10 @@ This file is the branch index for the project. It shows what each branch is for 
 - Account deletion now runs registered mini-app cleanup and checks session
   expiry before deletion.
 - Checkout uses atomic stock, order, and cart changes in Local JSON and
-  Appwrite. MongoDB is intentionally untouched because it is not configured.
-  A provider without atomic support fails safely instead of risking overselling.
+  Appwrite. Appwrite transactions are capped at 100 staged operations for the
+  safe Free-plan limit. MongoDB is intentionally untouched because it is not
+  configured. A provider without atomic support fails safely instead of risking
+  overselling.
 - Database settings resolve in one read. Local JSON reads use atomic snapshots.
   Request history appends to its event log, and size updates batch together.
 - Mini-app boundaries now use the `@/MainApp` public entry. Ecommerce and
