@@ -68,6 +68,21 @@ export type KnowledgePageFilters = {
   match: "any" | "all";
 };
 
+
+export type KnowledgePageCreateInput = {
+  title: string;
+  description: string;
+  filters: KnowledgePageFilters;
+};
+
+export type KnowledgePageUpdateInput = Partial<{
+  title: string;
+  description: string;
+  document: ResourceDocument;
+  filters: KnowledgePageFilters;
+  isFavorite: boolean;
+}>;
+
 export interface KnowledgePageRecord {
   id: string;
   userId: string;
