@@ -1,7 +1,7 @@
 // SA-GATHER-ARCHIVE-VIEW
 // Keep finished or quiet captures out of the way without deleting them.
 import { Archive } from "lucide-react";
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function ArchiveView(props: ResourceHubViewProps) {
