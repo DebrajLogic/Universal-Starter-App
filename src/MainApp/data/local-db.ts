@@ -79,6 +79,29 @@ async function readDatabase(): Promise<DatabaseFile> {
   }
 }
 
+// Atomic file replacement lets readers take a complete old or new snapshot
+// without waiting behind unrelated writes. Only first-time seeding needs a lock.
+async function readDatabaseSnapshot(): Promise<DatabaseFile> {
+  try {
+    const parsed: unknown = JSON.parse(await readFile(FILE_PATH, "utf8"));
+
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("local-db.json must contain a JSON object of collection arrays.");
+    }
+
+    return parsed as DatabaseFile;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      if (error instanceof SyntaxError) {
+        throw new Error("local-db.json contains invalid JSON.");
+      }
+      throw error;
+    }
+
+    return withLock(() => readDatabase());
+  }
+}
+
 async function writeDatabase(data: DatabaseFile): Promise<void> {
   await mkdir(path.dirname(FILE_PATH), { recursive: true });
   const temp = `${FILE_PATH}.${randomUUID()}.tmp`;
@@ -100,12 +123,14 @@ function makeCollection<T extends LocalRecord>(name: string): CollectionApi<T> {
   const key = collectionName(name);
   return {
     async get() {
-      return withLock(async () => {
-        const data = await readDatabase();
-        const rows = data[key] ?? [];
-        if (!Array.isArray(rows)) throw new Error(`Collection "${key}" must be an array.`);
-        return structuredClone(rows) as T[];
-      });
+      const data = await readDatabaseSnapshot();
+      const rows = data[key] ?? [];
+
+      if (!Array.isArray(rows)) {
+        throw new Error(`Collection "${key}" must be an array.`);
+      }
+
+      return structuredClone(rows) as T[];
     },
     async getById(id) {
       const rows = await this.get();
@@ -315,18 +340,19 @@ export async function importRecordsIfCollectionEmpty(
 export default localJsonDb;
 
 export async function listLocalJsonCollections(): Promise<string[]> {
-  return withLock(async () => {
-    const data = await readDatabase();
-    return Object.entries(data).filter(([, rows]) => Array.isArray(rows)).map(([name]) => name).sort();
-  });
+  const data = await readDatabaseSnapshot();
+
+  return Object.entries(data)
+    .filter(([, rows]) => Array.isArray(rows))
+    .map(([name]) => name)
+    .sort();
 }
 
 export async function getLocalJsonCollectionStats(): Promise<Array<{ name: string; count: number }>> {
-  return withLock(async () => {
-    const data = await readDatabase();
-    return Object.entries(data)
-      .filter((entry): entry is [string, LocalRecord[]] => Array.isArray(entry[1]))
-      .map(([name, rows]) => ({ name, count: rows.length }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  });
+  const data = await readDatabaseSnapshot();
+
+  return Object.entries(data)
+    .filter((entry): entry is [string, LocalRecord[]] => Array.isArray(entry[1]))
+    .map(([name, rows]) => ({ name, count: rows.length }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
