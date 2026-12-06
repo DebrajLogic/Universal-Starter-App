@@ -1,7 +1,7 @@
 // SA-GATHER-LINKS-VIEW
 // Keep useful web pages beside the notes and ideas they support.
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function LinksView(props: ResourceHubViewProps) {
   return (

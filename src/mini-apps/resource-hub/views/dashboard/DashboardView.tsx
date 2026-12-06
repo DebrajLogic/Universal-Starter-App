@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function DashboardView(props: ResourceHubViewProps) {
   const active = props.resources.filter((item) => item.status !== "trash");

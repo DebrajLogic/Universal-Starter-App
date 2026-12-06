@@ -6,7 +6,7 @@ import Link from "next/link";
 import { auth } from "@/MainApp/server";
 import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
-import { ResourceHubClient } from "./shared/components/ResourceHubClient";
+import { ResourceHubWorkspace } from "./views/workspace/ResourceHubWorkspace";
 import { ResourceHubLoading } from "./shared/components/ResourceHubLoading";
 import { getResourceHubData } from "./features/resources/resources.queries";
 import styles from "./shared/lib/resource-hub.module.css";
@@ -46,7 +46,7 @@ async function ResourceHubContent({ slug }: { slug: string[] }) {
 
   const data = await getResourceHubData(user.id, slug[0] === "intake");
   return (
-    <ResourceHubClient
+    <ResourceHubWorkspace
       userName={user.name}
       userEmail={user.email}
       userId={user.id}

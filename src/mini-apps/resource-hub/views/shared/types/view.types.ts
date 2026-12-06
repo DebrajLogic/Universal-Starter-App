@@ -7,12 +7,12 @@ import type {
   ResourceRecord,
   ResourceStatus,
   ResourceTaskStatus,
-} from "../../features/resources/resource.types";
+} from "../../../features/resources/resource.types";
 import type {
   KnowledgePageFilters,
   KnowledgePageItemRecord,
   KnowledgePageRecord,
-} from "../../features/knowledge-pages/knowledge-page.types";
+} from "../../../features/knowledge-pages/knowledge-page.types";
 
 export type ResourceEditorValues = {
   title: string;

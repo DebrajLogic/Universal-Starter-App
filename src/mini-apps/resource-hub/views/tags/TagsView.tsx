@@ -7,7 +7,7 @@ import { ArrowLeft, Tag } from "lucide-react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function TagsView(props: ResourceHubViewProps) {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);

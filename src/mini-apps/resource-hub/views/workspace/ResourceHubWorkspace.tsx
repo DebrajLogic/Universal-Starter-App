@@ -21,22 +21,22 @@ import { addKnowledgePageItem, createKnowledgePage, deleteKnowledgePage, removeK
 import type { KnowledgePageItemRecord, KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
 import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus } from "../../features/resources/resource.types";
 import { ResourceRecordSchema } from "../../features/resources/resource.schema";
-import type { KnowledgePageCreateInput, KnowledgePageUpdateInput, ResourceEditorValues, ResourceHubViewProps } from "../types/view.types";
-import { DashboardView } from "../../views/dashboard/DashboardView";
-import { InboxView } from "../../views/inbox/InboxView";
-import { LibraryView } from "../../views/library/LibraryView";
-import { CollectionsView } from "../../views/collections/CollectionsView";
-import { NotesView } from "../../views/notes/NotesView";
-import { FavoritesView } from "../../views/favorites/FavoritesView";
-import { TrashView } from "../../views/trash/TrashView";
-import { KnowledgePagesView } from "../../views/knowledge-pages/KnowledgePagesView";
-import { IdeasView } from "../../views/ideas/IdeasView";
-import { TipsView } from "../../views/tips/TipsView";
-import { LinksView } from "../../views/links/LinksView";
-import { FilesView } from "../../views/files/FilesView";
-import { ArchiveView } from "../../views/archive/ArchiveView";
-import { TagsView } from "../../views/tags/TagsView";
-import { IntakeStudioView } from "../../views/intake/IntakeStudioView";
+import type { KnowledgePageCreateInput, KnowledgePageUpdateInput, ResourceEditorValues, ResourceHubViewProps } from "../shared/types/view.types";
+import { DashboardView } from "../dashboard/DashboardView";
+import { InboxView } from "../inbox/InboxView";
+import { LibraryView } from "../library/LibraryView";
+import { CollectionsView } from "../collections/CollectionsView";
+import { NotesView } from "../notes/NotesView";
+import { FavoritesView } from "../favorites/FavoritesView";
+import { TrashView } from "../trash/TrashView";
+import { KnowledgePagesView } from "../knowledge-pages/KnowledgePagesView";
+import { IdeasView } from "../ideas/IdeasView";
+import { TipsView } from "../tips/TipsView";
+import { LinksView } from "../links/LinksView";
+import { FilesView } from "../files/FilesView";
+import { ArchiveView } from "../archive/ArchiveView";
+import { TagsView } from "../tags/TagsView";
+import { IntakeStudioView } from "../intake/IntakeStudioView";
 import { createIntakeSession, deleteIntakeSession, updateIntakeSession } from "../../features/intake/intake-sessions.actions";
 import type { IntakeSessionRecord } from "../../features/intake/intake-session.types";
 
@@ -58,7 +58,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "trash", label: "Trash", icon: Trash2, description: "Items you have removed" },
 ];
 
-type ResourceHubClientProps = {
+type ResourceHubWorkspaceProps = {
   userName: string;
   userEmail: string;
   userId: string;
@@ -119,7 +119,7 @@ function ResourceHubSidebar({
   );
 }
 
-export function ResourceHubClient({ userName, userEmail, userId, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
+export function ResourceHubWorkspace({ userName, userEmail, userId, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
   const router = useRouter();
   const activeView = getActiveView(slug);
   const activeNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];

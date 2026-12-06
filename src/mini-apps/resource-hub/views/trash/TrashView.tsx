@@ -1,7 +1,7 @@
 // SA-RESOURCE-HUB-TRASH-VIEW
 // Let people recover a mistake before they delete a resource for good.
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function TrashView(props: ResourceHubViewProps) {
   return (

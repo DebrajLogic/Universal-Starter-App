@@ -14,7 +14,7 @@ import { RichTextEditor } from "../../features/editor/components/RichTextEditor"
 import { KnowledgePageBuilderDialog } from "../../features/knowledge-pages/components/KnowledgePageBuilderDialog";
 import type { ResourceRecord } from "../../features/resources/resource.types";
 import type { KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 function matchesPageRules(page: KnowledgePageRecord, resource: ResourceRecord) {
   if (resource.status === "trash") return false;

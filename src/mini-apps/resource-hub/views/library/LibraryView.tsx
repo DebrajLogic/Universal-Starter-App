@@ -1,7 +1,7 @@
 // SA-GATHER-EVERYTHING-VIEW
 // Show every active capture in one searchable place without hiding its type.
 import { ResourceGrid } from "../../shared/components/ResourceGrid";
-import type { ResourceHubViewProps } from "../../shared/types/view.types";
+import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function LibraryView(props: ResourceHubViewProps) {
   return (
