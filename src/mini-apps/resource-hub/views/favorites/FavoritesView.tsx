@@ -1,6 +1,6 @@
 // SA-RESOURCE-HUB-FAVORITES-VIEW
 // Keep the links, files, and notes you reach for most within easy reach.
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function FavoritesView(props: ResourceHubViewProps) {
