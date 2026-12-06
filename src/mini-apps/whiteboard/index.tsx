@@ -3,6 +3,7 @@
 // Keeps the home page familiar and gives workspace routes their own controls.
 // Only the Whiteboard workspace gets the collapsible header.
 // ============================================================================
+import "./features/engines/core-engines/canvas-engine/whiteboard.css";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/MainApp";
 
