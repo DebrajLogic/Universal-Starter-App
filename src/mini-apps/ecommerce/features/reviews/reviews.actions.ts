@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
-import { OrderSchema } from "../orders/orders.types";
+import { OrderSchema } from "../../shared/record-schemas";
 import { ReviewInputSchema, ReviewSchema, ReviewUpdateSchema, type Review } from "./reviews.types";
 
 async function requireUser() {
