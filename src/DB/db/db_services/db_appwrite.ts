@@ -437,6 +437,13 @@ async function toAppwriteRowData(
 async function runAtomicAppwriteOperations(
   operations: DbAtomicOperation[],
 ): Promise<DbAtomicChange[]> {
+  // Free Appwrite plans allow up to 100 staged operations per transaction.
+  if (operations.length > 100) {
+    throw new Error(
+      "This checkout has too many separate changes for one Appwrite transaction. Reduce the number of cart lines and try again.",
+    );
+  }
+
   if (!Array.isArray(operations) || operations.length === 0) {
     throw new Error("An atomic database update needs at least one operation.");
   }
