@@ -189,15 +189,64 @@ export const localJsonAuth = {
   async deleteAccount(): Promise<void> {
     const jar = await cookies();
     const token = jar.get(SESSION_COOKIE)?.value;
-    if (!token) throw new Error("Sign in again before deleting your account.");
+
+    if (!token) {
+      throw new Error("Sign in again before deleting your account.");
+    }
+
     await locked(async () => {
       const data = await readFileData();
-      const session = data.sessions.find((item) => item.token_hash === hashToken(token));
-      if (!session) throw new Error("Your session has expired. Sign in again.");
-      data.users = data.users.filter((item) => item.id !== session.user_id);
-      data.sessions = data.sessions.filter((item) => item.user_id !== session.user_id);
-      await writeFileData(data);
+      const now = Date.now();
+      const session = data.sessions.find(
+        (item) =>
+          item.token_hash === hashToken(token) &&
+          Date.parse(item.expires_at) > now,
+      );
+
+      if (!session) {
+        throw new Error("Your session has expired. Sign in again.");
+      }
+
+      const storedUser = data.users.find(
+        (item) => item.id === session.user_id,
+      );
+
+      if (!storedUser) {
+        throw new Error("Your account could not be found.");
+      }
+
+      // Clear every app-owned record before removing the login record.
+      // Keep the auth lock while cleanup runs so this session cannot be
+      // replaced or deleted midway through the account-closing process.
+      await import("../../AUTH/account_cleanup_bootstrap");
+      const { runAccountCleanups } = await import(
+        "../../AUTH/account_cleanup"
+      );
+
+      await runAccountCleanups(safeUser(storedUser));
+
+      const latest = await readFileData();
+      const stillValid = latest.sessions.some(
+        (item) =>
+          item.token_hash === hashToken(token) &&
+          item.user_id === storedUser.id &&
+          Date.parse(item.expires_at) > Date.now(),
+      );
+
+      if (!stillValid) {
+        throw new Error("Your session expired during cleanup. Sign in again.");
+      }
+
+      latest.users = latest.users.filter(
+        (item) => item.id !== storedUser.id,
+      );
+      latest.sessions = latest.sessions.filter(
+        (item) => item.user_id !== storedUser.id,
+      );
+
+      await writeFileData(latest);
     });
+
     jar.delete(SESSION_COOKIE);
   },
 
