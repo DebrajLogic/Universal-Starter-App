@@ -19,7 +19,7 @@ import { createResource, permanentlyDeleteResource, setResourceStatus, toggleRes
 import { createCollection, deleteCollection, updateCollection } from "../../features/collections/collections.actions";
 import { addKnowledgePageItem, createKnowledgePage, deleteKnowledgePage, removeKnowledgePageItem, updateKnowledgePage } from "../../features/knowledge-pages/knowledge-pages.actions";
 import type { KnowledgePageItemRecord, KnowledgePageRecord } from "../../features/knowledge-pages/knowledge-page.types";
-import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus } from "../../features/resources/resource.types";
+import type { ResourceCollectionRecord, ResourceRecord, ResourceStatus, KnowledgePageRecord, KnowledgePageItemRecord, IntakeSessionRecord } from "../../shared/types";
 import { ResourceRecordSchema } from "../../features/resources/resource.schema";
 import type { KnowledgePageCreateInput, KnowledgePageUpdateInput, ResourceEditorValues, ResourceHubViewProps } from "../shared/types/view.types";
 import { DashboardView } from "../dashboard/DashboardView";
@@ -119,7 +119,19 @@ function ResourceHubSidebar({
   );
 }
 
-export function ResourceHubWorkspace({ userName, userEmail, userId, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubClientProps) {
+type ResourceHubWorkspaceProps = {
+  userName: string;
+  userEmail: string;
+  userId: string;
+  slug: string[];
+  initialResources: ResourceRecord[];
+  initialCollections: ResourceCollectionRecord[];
+  initialKnowledgePages: KnowledgePageRecord[];
+  initialKnowledgePageItems: KnowledgePageItemRecord[];
+  initialIntakeSessions: IntakeSessionRecord[];
+};
+
+export function ResourceHubWorkspace({ userName, userEmail, userId, slug, initialResources, initialCollections, initialKnowledgePages, initialKnowledgePageItems, initialIntakeSessions }: ResourceHubWorkspaceProps) {
   const router = useRouter();
   const activeView = getActiveView(slug);
   const activeNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];
