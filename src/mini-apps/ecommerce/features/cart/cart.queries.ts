@@ -1,10 +1,10 @@
 import "server-only";
 import { db } from "@/MainApp/server";
-import type { Product } from "../products/products.types";
-import { ProductSchema } from "../products/products.types";
+import type { Product } from "../../shared/types";
+import { ProductSchema } from "../../shared/record-schemas";
 import type { CartDetail } from "./cart.types";
 import { CartLineSchema, CartRecordSchema } from "./cart.types";
-import { getCartIdentity } from "./cart-owner";
+import { getCartIdentity } from "../../shared/cart-owner";
 
 export async function getCartLines() {
   const identity = await getCartIdentity();
