@@ -62,15 +62,6 @@ async function updateTrackedSize(
   }
 }
 
-function logReadFailure(operation: string, collection: string, error: unknown): void {
-  console.error("[MainApp] Database " + operation + " failed for \"" + collection + "\".", error);
-}
-
-async function withReadFallback<T>(operation: string, collection: string, fallback: T, read: () => Promise<T>): Promise<T> {
-  try { return await read(); }
-  catch (error) { logReadFailure(operation, collection, error); return fallback; }
-}
-
 async function getActiveDatabase(provider: "local-json" | "appwrite" | "mongodb"): Promise<DbContract> {
   if (provider === "appwrite") return db_appwrite;
   if (provider === "mongodb") return db_mongodb;
@@ -380,7 +371,7 @@ export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>,
 });
 
 export const auth = {
-  getCurrentUser: async () => withReadFallback("auth.getCurrentUser", "users", null, () => localJsonAuth.getCurrentUser()),
+  getCurrentUser: () => localJsonAuth.getCurrentUser(),
   login: (email: string, password: string) => localJsonAuth.login(email, password),
   register: (name: string, email: string, password: string) => localJsonAuth.register(name, email, password),
   logout: () => localJsonAuth.logout(),
