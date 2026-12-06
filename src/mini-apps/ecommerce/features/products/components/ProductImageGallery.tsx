@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Product } from "../../../shared/types";
-import { ProductArt } from "../../catalog/components/ProductArt";
+import { ProductArt } from "../../../shared/components/ProductArt";
 
 export function ProductImageGallery({ product }: { product: Product }) {
   const images = product.images?.length ? product.images : product.image ? [product.image] : [];
