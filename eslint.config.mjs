@@ -336,6 +336,11 @@ const miniAppArchitectureRule = {
 
     function checkTargetLayer(node, targetSegments) {
       const targetLayer = targetSegments[0];
+      const isMiniAppShadcnKit =
+        targetLayer === "components" && targetSegments[1] === "ui";
+
+      // Keep the mini-app's generated shadcn primitives as its shared UI kit.
+      if (isMiniAppShadcnKit) return;
 
       if (currentLayer === "features") {
         const isSameFeature =
