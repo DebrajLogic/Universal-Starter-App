@@ -8,7 +8,12 @@
 import "server-only";
 
 import { Client, ID, Query, TablesDB } from "node-appwrite";
-import type { BaseRecord, DbContract } from "../db_contract";
+import type {
+  BaseRecord,
+  DbAtomicChange,
+  DbAtomicOperation,
+  DbContract,
+} from "../db_contract";
 
 // ============================================================================
 // 1. APPWRITE CLIENT CACHE
@@ -428,7 +433,143 @@ async function toAppwriteRowData(
 // 6. APPWRITE TABLESDB ADAPTER
 // ============================================================================
 
+// Run stock, order, and cart changes in one Appwrite transaction.
+async function runAtomicAppwriteOperations(
+  operations: DbAtomicOperation[],
+): Promise<DbAtomicChange[]> {
+  if (!Array.isArray(operations) || operations.length === 0) {
+    throw new Error("An atomic database update needs at least one operation.");
+  }
+
+  const databaseId = getDatabaseId();
+  const tableIds = Array.from(
+    new Set(operations.map((operation) => validateTableId(operation.collection))),
+  );
+
+  // Finish table setup before opening the short-lived transaction.
+  await Promise.all(
+    tableIds.map((tableId) => ensureTable(databaseId, tableId)),
+  );
+
+  const { tablesDB } = getConnection();
+  const transaction = await tablesDB.createTransaction();
+  const transactionId = transaction.$id;
+  const changes: DbAtomicChange[] = [];
+
+  try {
+    for (const operation of operations) {
+      const tableId = validateTableId(operation.collection);
+
+      if (operation.kind === "decrement") {
+        if (
+          !Number.isSafeInteger(operation.amount) ||
+          operation.amount <= 0 ||
+          !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(operation.field)
+        ) {
+          throw new Error("The stock update contains an invalid amount or field.");
+        }
+
+        const rowId = validateRowId(operation.id);
+        const row = await tablesDB.getRow({
+          databaseId,
+          tableId,
+          rowId,
+          transactionId,
+        });
+        const before = normalizeRow<BaseRecord & Record<string, unknown>>(row);
+        const current = before[operation.field];
+        const minimum = operation.minimum ?? 0;
+
+        if (
+          typeof current !== "number" ||
+          !Number.isFinite(current) ||
+          !Number.isSafeInteger(minimum) ||
+          current - operation.amount < minimum
+        ) {
+          throw new Error("A product no longer has enough stock.");
+        }
+
+        const after = {
+          ...before,
+          [operation.field]: current - operation.amount,
+        };
+        const data = await toAppwriteRowData(
+          databaseId,
+          tableId,
+          after,
+        );
+
+        await tablesDB.updateRow({
+          databaseId,
+          tableId,
+          rowId,
+          data,
+          transactionId,
+        });
+        changes.push({ collection: tableId, before, after });
+        continue;
+      }
+
+      if (operation.kind === "insert") {
+        const record = operation.record;
+        const rowId = validateRowId(record.id);
+        const data = await toAppwriteRowData(
+          databaseId,
+          tableId,
+          record as unknown as Record<string, unknown>,
+        );
+        const row = await tablesDB.createRow({
+          databaseId,
+          tableId,
+          rowId,
+          data,
+          transactionId,
+        });
+        changes.push({
+          collection: tableId,
+          before: null,
+          after: normalizeRow<BaseRecord>(row),
+        });
+        continue;
+      }
+
+      const rowId = validateRowId(operation.id);
+      const row = await tablesDB.getRow({
+        databaseId,
+        tableId,
+        rowId,
+        transactionId,
+      });
+      const before = normalizeRow<BaseRecord>(row);
+
+      await tablesDB.deleteRow({
+        databaseId,
+        tableId,
+        rowId,
+        transactionId,
+      });
+      changes.push({ collection: tableId, before, after: null });
+    }
+
+    await tablesDB.updateTransaction({
+      transactionId,
+      commit: true,
+    });
+
+    return changes;
+  } catch (error) {
+    await tablesDB.updateTransaction({
+      transactionId,
+      rollback: true,
+    }).catch((rollbackError: unknown) => {
+      console.error("[Appwrite] Could not roll back checkout transaction.", rollbackError);
+    });
+    throw error;
+  }
+}
+
 export const db_appwrite: DbContract = {
+  runAtomic: runAtomicAppwriteOperations,
   async upsert<T extends BaseRecord>(collection: string, record: T): Promise<T> {
     await upsertAppwriteRecord(collection, record);
     return record;
