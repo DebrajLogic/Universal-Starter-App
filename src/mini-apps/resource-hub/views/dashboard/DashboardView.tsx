@@ -4,7 +4,7 @@ import { ArrowRight, Bookmark, FileText, Star } from "lucide-react";
 import Link from "next/link";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function DashboardView(props: ResourceHubViewProps) {
