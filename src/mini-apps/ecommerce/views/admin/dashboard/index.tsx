@@ -1,5 +1,5 @@
 import { getDashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.queries";
-import { EcommerceShell } from "@/mini-apps/ecommerce/shared/components/EcommerceShell";
+import { EcommerceShell } from "@/mini-apps/ecommerce/views/shared/components/EcommerceShell";
 import { DashboardClient } from "./Dashboard";
 
 export async function Dashboard() {
