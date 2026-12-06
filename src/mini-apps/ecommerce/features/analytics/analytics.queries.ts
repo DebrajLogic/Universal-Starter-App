@@ -1,7 +1,8 @@
 import "server-only";
 import { auth, db } from "@/MainApp/server";
-import { ProductSchema, type Product } from "../products/products.types";
-import { OrderSchema, type OrderRecord, type OrderStatus } from "../orders/orders.types";
+import { ProductSchema, OrderSchema } from "../../shared/record-schemas";
+import type { Product, OrderRecord, OrderStatus } from "../../shared/types";
+
 import type { AnalyticsSummary } from "./analytics.types";
 
 const ORDER_STATUSES: OrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
