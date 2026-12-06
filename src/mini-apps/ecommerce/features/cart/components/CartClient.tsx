@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { ProductArt } from "../../catalog/components/ProductArt";
+import { ProductArt } from "../../../shared/components/ProductArt";
 import { useEcommerceCart } from "../../../shared/components/EcommerceStateProvider";
 import { money } from "../../../shared/lib/formatters";
 
