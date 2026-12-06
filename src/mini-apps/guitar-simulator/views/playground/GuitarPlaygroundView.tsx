@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "@/MainApp";
 import { motion } from "motion/react";
 import {
@@ -58,6 +58,7 @@ export function GuitarPlaygroundView() {
   const [playhead, setPlayhead] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const playbackStepRef = useRef(0);
+  const pendingTimersRef = useRef<Set<number>>(new Set());
 
   const notesRef = useRef(notes);
   const playbackSettingsRef = useRef({ pickup, palmMute, volume, amp, ampEnabled });
@@ -117,31 +118,30 @@ export function GuitarPlaygroundView() {
   }
 
   // Resume audio before starting a string so browsers never queue a silent pluck.
-  async function playFrequency(
-    freq: number,
-    velocity = 1,
-    durationSeconds?: number,
-  ) {
-    const context = getAudioContext();
-    if (!context) return;
+  const playFrequency = useCallback(
+    async (freq: number, velocity = 1, durationSeconds?: number) => {
+      const context = getAudioContext();
+      if (!context) return;
 
-    if (context.state !== "running") {
-      await context.resume();
-    }
+      if (context.state !== "running") {
+        await context.resume();
+      }
 
-    const settings = playbackSettingsRef.current;
-    playPluckedString(context, {
-      freq,
-      pickup: settings.pickup,
-      palmMute: settings.palmMute,
-      volume: (settings.volume / 100) * velocity,
-      pickStrength: velocity,
-      durationSeconds,
-    }, (ctx, inputNode) => {
-      // Every note keeps its own envelope, then joins the same guitar/amp signal.
-      inputNode.connect(getAmpBus(ctx).input);
-    });
-  }
+      const settings = playbackSettingsRef.current;
+      playPluckedString(context, {
+        freq,
+        pickup: settings.pickup,
+        palmMute: settings.palmMute,
+        volume: (settings.volume / 100) * velocity,
+        pickStrength: velocity,
+        durationSeconds,
+      }, (ctx, inputNode) => {
+        // Every note keeps its own envelope, then joins the same guitar/amp signal.
+        inputNode.connect(getAmpBus(ctx).input);
+      });
+    },
+    [],
+  );
 
   function handlePluck(stringIndex: number, fret: number) {
     const openFrequency = TUNINGS[tuning][stringIndex];
@@ -159,10 +159,23 @@ export function GuitarPlaygroundView() {
     );
   }
 
+  function scheduleAudioTimeout(callback: () => void, delayMs: number) {
+    const timer = window.setTimeout(() => {
+      pendingTimersRef.current.delete(timer);
+      callback();
+    }, delayMs);
+    pendingTimersRef.current.add(timer);
+  }
+
+  useEffect(() => () => {
+    pendingTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    pendingTimersRef.current.clear();
+  }, []);
+
   function strumChord(frets: number[]) {
     frets.forEach((fret, stringIndex) => {
       if (fret >= 0) {
-        window.setTimeout(
+        scheduleAudioTimeout(
           () => handlePluck(stringIndex, fret),
           stringIndex * 24,
         );
@@ -178,7 +191,7 @@ export function GuitarPlaygroundView() {
   ) {
     void playFrequency(rootFrequency, 0.92);
 
-    window.setTimeout(() => {
+    scheduleAudioTimeout(() => {
       void playFrequency(fifthFrequency, 0.82);
     }, 24);
 
@@ -227,13 +240,13 @@ export function GuitarPlaygroundView() {
     );
   }
 
-  function togglePlayback() {
+  const togglePlayback = useCallback(() => {
     const context = getAudioContext();
     if (context && context.state !== "running") {
       void context.resume();
     }
     setIsPlaying((previous) => !previous);
-  }
+  }, []);
 
   function stopPlayback() {
     setIsPlaying(false);
@@ -259,7 +272,7 @@ export function GuitarPlaygroundView() {
 
     window.addEventListener("keydown", handlePlaybackShortcut);
     return () => window.removeEventListener("keydown", handlePlaybackShortcut);
-  });
+  }, [togglePlayback]);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -299,7 +312,7 @@ export function GuitarPlaygroundView() {
     );
 
     return () => window.clearInterval(timer);
-  }, [isPlaying, tempo]);
+  }, [isPlaying, tempo, playFrequency]);
 
   const noteCount = notes.length;
   const barCount = useMemo(
