@@ -1,66 +1,22 @@
-// SA-RESOURCE-HUB-UNIVERSAL-RESOURCE-TYPES
-// Give every capture one shared shape so it can appear in any Gather view.
-export type ResourceKind =
-  | "link"
-  | "note"
-  | "idea"
-  | "tip"
-  | "file"
-  | "image"
-  | "audio"
-  | "code"
-  | "quote"
-  | "task";
+// SA-RESOURCE-HUB-RESOURCE-INPUT-TYPES
+// Keep resource write inputs local; shared records live in /shared/types.
 
-export type ResourceStatus = "inbox" | "active" | "archive" | "trash";
-export type ResourceTaskStatus = "todo" | "doing" | "done";
-export type ResourceDocument = Record<string, unknown>;
+import type {
+  ResourceDocument,
+  ResourceKind,
+  ResourceRecord,
+  ResourceStatus,
+  ResourceTaskStatus,
+} from "../../shared/types";
 
-export interface ResourceRecord {
-  id: string;
-  userId: string;
-  title: string;
-  description: string;
-  type: ResourceKind;
-  url?: string;
-  content?: string;
-  /** First text capture. Updates never replace this value. */
-  originalContent?: string;
-  /** First structured draft, kept untouched when the working document changes. */
-  originalDocument?: ResourceDocument;
-  /** Structured editor content; old plain-text records remain valid. */
-  document?: ResourceDocument;
-  fileId?: string;
-  fileName?: string;
-  mimeType?: string;
-  sizeBytes?: number;
-  tags: string[];
-  /** Legacy first collection, retained for older screens and records. */
-  collectionId: string | null;
-  /** New many-to-many collection support without a second database table. */
-  collectionIds?: string[];
-  codeLanguage?: string;
-  taskStatus?: ResourceTaskStatus;
-  dueAt?: string;
-  sourceTitle?: string;
-  sourceUrl?: string;
-  derivedFromId?: string;
-  sourceSessionId?: string;
-  sourceBlockId?: string;
-  isFavorite: boolean;
-  status: ResourceStatus;
-  created_at?: string;
-  updated_at: string;
-}
-
-export interface ResourceCollectionRecord {
-  id: string;
-  userId: string;
-  name: string;
-  description: string;
-  created_at?: string;
-  updated_at: string;
-}
+export type {
+  ResourceCollectionRecord,
+  ResourceDocument,
+  ResourceKind,
+  ResourceRecord,
+  ResourceStatus,
+  ResourceTaskStatus,
+} from "../../shared/types";
 
 export type ResourceCreateInput = {
   title: string;
@@ -101,3 +57,6 @@ export type ResourceUpdateInput = Partial<{
   sourceUrl: string;
   derivedFromId: string | null;
 }>;
+
+// Keep the record type in scope for feature-local action signatures.
+export type ResourceRecordForActions = ResourceRecord;
