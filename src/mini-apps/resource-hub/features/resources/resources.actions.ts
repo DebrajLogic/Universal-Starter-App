@@ -5,8 +5,8 @@
 import { revalidatePath } from "next/cache";
 import { auth, db, storage } from "@/MainApp/server";
 import { ResourceCreateSchema, ResourceUpdateSchema } from "./resource.schema";
-import type { ResourceRecord, ResourceStatus } from "./resource.types";
-import type { IntakeSessionRecord } from "../intake/intake-session.types";
+import type { ResourceRecord, ResourceStatus, IntakeSessionRecord } from "../../shared/types";
+
 
 async function requireUser() {
   const user = await auth.getCurrentUser();
