@@ -87,7 +87,6 @@ async function resolveDatabaseForCollection(collection: string) {
     app
       ? {
           enabled: app.enabled,
-          database: "local-json",
           auth: "local_session",
         }
       : undefined,
