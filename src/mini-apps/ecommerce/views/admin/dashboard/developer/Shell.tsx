@@ -1,7 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { CircleHelp } from "lucide-react";
-import type { DashboardFeatures } from "@/MainApp";
-import { AppChromeSwitches } from "@/MainApp";
+import { AppChromeSwitches, type DashboardFeatures } from "@/MainApp";
 
 const testCases: Array<{ key: keyof DashboardFeatures; label: string }> = [
   { key: "sidebar", label: "Sidebar" },
