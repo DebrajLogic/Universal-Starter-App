@@ -22,8 +22,19 @@ function resolveRelative(file, request) {
 function importRequests(code) {
   const requests = [];
   const pattern =
-    /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["']([^"']+)["']/g;
-  for (const match of code.matchAll(pattern)) requests.push(match[1]);
+    /(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s*)["']([^"']+)["']/g;
+  const typeOnly = new Set(
+    [...code.matchAll(/\\bimport\\s+type\\s+[\\s\\S]*?\\sfrom\\s*["']([^"']+)["']/g)]
+      .map((match) => match[1]),
+  );
+
+  for (const match of code.matchAll(pattern)) {
+    requests.push({
+      source: match[1],
+      isTypeOnly: typeOnly.has(match[1]),
+    });
+  }
+
   return requests;
 }
 
@@ -91,11 +102,11 @@ function verifyMiniAppImports() {
       const code = readFileSync(absoluteFile, "utf8");
       const isClient = /^\s*["']use client["'];/m.test(code);
 
-      for (const request of importRequests(code)) {
+      for (const { source: request, isTypeOnly } of importRequests(code)) {
         if (request === "@/MainApp") continue;
 
         if (request === "@/MainApp/server") {
-          if (isClient) {
+          if (isClient && !isTypeOnly) {
             violations.push(`${relativeFile}: client file imports MainApp server entry`);
           }
           continue;
