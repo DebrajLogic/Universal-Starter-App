@@ -77,3 +77,5 @@ export { Dashboard, Shell, SubTabs } from "./shared/components/dashboard";
 export { DeveloperShell } from "./shared/components/DeveloperShell";
 export type { SubTabsProps } from "./shared/components/dashboard";
 export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
+
+export { ErrorBoundary } from "./shared/components/ErrorBoundary";
