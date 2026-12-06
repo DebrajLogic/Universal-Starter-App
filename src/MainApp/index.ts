@@ -34,6 +34,8 @@ export const auth = {
 };
 
 export { db, notifications };
+export { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
+export type { NotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 export const services = { notifications };
 export { registerAccountCleanup } from "@/AUTH/account_cleanup";
 export type { AuthUser } from "@/MainApp/server";
@@ -71,7 +73,7 @@ export type { BreadcrumbsProps } from "./ui/Breadcrumbs";
 // Mini-apps import the new workspace shell with: import { Dashboard } from "@/MainApp".
 // The old MainApp dashboard remains available from "@/MainApp/ui" temporarily.
 // ============================================================================
-export { Dashboard, SubTabs } from "./shared/components/dashboard";
+export { Dashboard, Shell, SubTabs } from "./shared/components/dashboard";
 export { DeveloperShell } from "./shared/components/DeveloperShell";
 export type { SubTabsProps } from "./shared/components/dashboard";
 export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
