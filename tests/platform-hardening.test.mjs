@@ -246,3 +246,53 @@ test("dynamic mini-app and Control Center routes have loading and error states",
     assert.ok(existsSync(path.join(repoRoot, root, "error.tsx")));
   }
 });
+
+
+test("Local JSON reads use atomic file snapshots without the write queue", () => {
+  const localDb = source("src/MainApp/data/local-db.ts");
+  assert.match(localDb, /readDatabaseSnapshot/);
+  assert.match(localDb, /rename\(/);
+});
+
+test("atomic checkout updates the storage baseline in one batch", () => {
+  const tracker = source("src/MainApp/adapters/db/usage-tracker.ts");
+  const server = source("src/MainApp/server.ts");
+  assert.match(tracker, /trackRecordChanges/);
+  assert.match(server, /trackRecordChanges\(resolved\.provider, changes\)/);
+});
+
+test("Resource Hub reads large collections in pages", () => {
+  const query = source(
+    "src/mini-apps/resource-hub/views/workspace/resources.queries.ts",
+  );
+  assert.match(query, /RESOURCE_HUB_PAGE_SIZE/);
+  assert.match(query, /db\.getPage/);
+  assert.match(query, /Promise\.all/);
+});
+
+test("MainApp loads optional mini-app layouts without importing Ecommerce internals", () => {
+  const hostLayout = source("src/app/[mini_app]/layout.tsx");
+  const registry = source("src/mini-apps/registry.generated.ts");
+  const generator = source("scripts/generate-mini-app-registry.mjs");
+  assert.match(hostLayout, /getMiniAppLayout/);
+  assert.doesNotMatch(hostLayout, /EcommerceStateProvider|ecommerce\/features/);
+  assert.match(registry, /MINI_APP_LAYOUT_REGISTRY/);
+  assert.match(generator, /MINI_APP_LAYOUT_REGISTRY/);
+});
+
+test("Whiteboard styles load from the Whiteboard entry, not the generic router", () => {
+  const hostPage = source("src/app/[mini_app]/[[...slug]]/page.tsx");
+  const whiteboard = source("src/mini-apps/whiteboard/index.tsx");
+  assert.doesNotMatch(hostPage, /whiteboard\.css/);
+  assert.match(whiteboard, /whiteboard\.css/);
+});
+
+test("Guitar playback cleans up keyboard listeners and delayed notes", () => {
+  const playground = source(
+    "src/mini-apps/guitar-simulator/views/playground/GuitarPlaygroundView.tsx",
+  );
+  assert.match(playground, /\[togglePlayback\]/);
+  assert.match(playground, /pendingTimersRef/);
+  assert.match(playground, /clearTimeout/);
+  assert.match(playground, /\[isPlaying, tempo, playFrequency\]/);
+});
