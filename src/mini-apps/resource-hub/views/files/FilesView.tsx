@@ -1,6 +1,6 @@
 // SA-GATHER-FILES-VIEW
 // Bring documents, images, and audio captures together in one place.
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 const FILE_TYPES = new Set(["file", "image", "audio"]);
