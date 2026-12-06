@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ErrorBoundary } from "@/MainApp";
 import { motion } from "motion/react";
 import {
   CircleStop,
@@ -489,14 +490,26 @@ export function GuitarPlaygroundView() {
           <Volume2 size={15} className="text-zinc-500" aria-hidden="true" />
         </section>
 
-        <MidiPianoRoll
-          notes={notes}
-          playhead={playhead}
-          tuning={tuning}
-          onCreateNote={addMidiNote}
-          onUpdateNote={updateMidiNote}
-          onPreviewNote={(pitch) => playMidiNote(pitch, 0.72)}
-        />
+        <ErrorBoundary
+          fallback={
+            <section
+              data-component-id="SA-GS-MIDI-EDITOR-ERROR"
+              role="alert"
+              className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 text-sm text-zinc-300"
+            >
+              The MIDI editor stopped. Your fretboard and amp controls still work.
+            </section>
+          }
+        >
+          <MidiPianoRoll
+            notes={notes}
+            playhead={playhead}
+            tuning={tuning}
+            onCreateNote={addMidiNote}
+            onUpdateNote={updateMidiNote}
+            onPreviewNote={(pitch) => playMidiNote(pitch, 0.72)}
+          />
+        </ErrorBoundary>
 
         <p className="text-center text-[11px] text-zinc-600">
           MIDI notes use the same tuned string physics, pickup position, and palm-mute setting as the fretboard.
