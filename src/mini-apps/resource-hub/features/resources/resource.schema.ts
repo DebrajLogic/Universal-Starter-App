@@ -79,7 +79,7 @@ export const ResourceRecordSchema = z.object({
   collectionIds: collectionIdsSchema.default([]),
   codeLanguage: z.string().max(40).optional(),
   taskStatus: taskStatus.optional(),
-  dueAt: z.string().optional(),
+  dueAt: z.string().nullable().optional(),
   sourceTitle: z.string().max(200).optional(),
   sourceUrl: webUrlSchema.optional(),
   derivedFromId: z.string().optional(),
