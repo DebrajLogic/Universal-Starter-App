@@ -1,8 +1,10 @@
 import "server-only";
 import { auth, db } from "@/MainApp/server";
-import { ProductSchema, type Product } from "../products/products.types";
-import { OrderSchema, type OrderRecord } from "../orders/orders.types";
-import { ReviewSchema, type Review } from "./reviews.types";
+import { ProductSchema, OrderSchema } from "../../shared/record-schemas";
+import type { Product, OrderRecord } from "../../shared/types";
+
+import { ReviewSchema } from "../../shared/record-schemas";
+import type { Review } from "../../shared/types";
 
 function normalizeReviews(rows: unknown[]): Review[] {
   return rows.flatMap(row => {
