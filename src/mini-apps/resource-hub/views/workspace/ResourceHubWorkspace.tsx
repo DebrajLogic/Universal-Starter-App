@@ -13,7 +13,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Separator } from "../../components/ui/separator";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../../components/ui/sheet";
-import { ResourceEditorDialog } from "../../features/resources/components/ResourceEditorDialog";
+import { ResourceEditorDialog } from "../shared/components/ResourceEditorDialog";
 import { BrainDumpSplitDialog } from "../../features/resources/components/BrainDumpSplitDialog";
 import { createResource, permanentlyDeleteResource, setResourceStatus, toggleResourceFavorite, updateResource } from "../../features/resources/resources.actions";
 import { createCollection, deleteCollection, updateCollection } from "../../features/collections/collections.actions";
