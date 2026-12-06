@@ -1,5 +1,5 @@
 import type { Product } from "../../../shared/types";
-import { ProductArt } from "../../catalog/components/ProductArt";
+import { ProductArt } from "../../../shared/components/ProductArt";
 import { ProgressBar } from "./ProgressBar";
 
 export type BestSellerItem = { product: Product; units: number };
