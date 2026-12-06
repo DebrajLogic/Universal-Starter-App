@@ -325,8 +325,16 @@ const miniAppArchitectureRule = {
       : null;
     // Whiteboard's canvas engines form one tightly coupled state machine.
     // Keep them grouped until that engine is split into stable public contracts.
-    const featureGroup = (name) =>
-      appName === "whiteboard" ? "whiteboard-core" : name;
+    const featureGroup = (name) => {
+      if (appName === "whiteboard") return "whiteboard-core";
+      if (
+        appName === "content-library" &&
+        ["content", "content-editor"].includes(name)
+      ) {
+        return "content-editor";
+      }
+      return name;
+    };
     const currentFeatureGroup = featureGroup(currentFeature);
     const isClientComponent = context.sourceCode.ast.body.some(
       (statement) =>
