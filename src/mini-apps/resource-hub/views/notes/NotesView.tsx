@@ -1,6 +1,6 @@
 // SA-GATHER-NOTES-VIEW
 // Bring written notes together without mixing them with links or uploads.
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function NotesView(props: ResourceHubViewProps) {
