@@ -7,7 +7,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 
-import { auth, db, notifications } from "@/MainApp";
+import { notifications } from "@/MainApp";
+import { auth, db } from "@/MainApp/server";
 import type { DbAtomicOperation } from "@/MainApp";
 import type { CartLine, CartRecord, Product } from "../../shared/types";
 import { CartRecordSchema, ProductSchema } from "../../shared/record-schemas";
