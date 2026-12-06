@@ -5,7 +5,7 @@
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
 import { CollectionCreateSchema, CollectionUpdateSchema } from "./collection.schema";
-import type { ResourceCollectionRecord, ResourceRecord } from "../resources/resource.types";
+import type { ResourceCollectionRecord, ResourceRecord } from "../../shared/types";
 
 async function requireUser() {
   const user = await auth.getCurrentUser();
