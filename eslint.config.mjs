@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import boundaries from "eslint-plugin-boundaries";
+import path from "node:path";
 
 // Keep database reads on the server, where they can safely access private data.
 const contentLibraryClientServerGuard = {
@@ -285,10 +286,174 @@ const contentLibraryArchitecture = {
   },
 };
 
+const miniAppArchitectureRule = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Enforce the same views, features, and shared boundaries in every mini-app",
+    },
+    schema: [],
+    messages: {
+      outsideApp:
+        "A mini-app can only import its own files or the public @/MainApp entry points.",
+      privateMainApp:
+        "Import project capabilities through @/MainApp or @/MainApp/server, never MainApp internals.",
+      featureBoundary:
+        "A feature can import only its own feature folder and its mini-app's /shared folder.",
+      sharedBoundary:
+        "A shared file can import only its mini-app's /shared folder.",
+      viewBoundary:
+        "A view can import only its mini-app's /views, /features, and /shared folders.",
+      serverClient:
+        "Client components cannot import the server-only @/MainApp/server entry point.",
+    },
+  },
+  create(context) {
+    const filePath = path.relative(process.cwd(), context.filename)
+      .split(path.sep)
+      .join("/");
+    const match = filePath.match(/^src\/mini-apps\/([^/]+)\/(.+)$/);
+
+    if (!match) return {};
+
+    const appName = match[1];
+    const fileInsideApp = match[2];
+    const currentSegments = fileInsideApp.split("/");
+    const currentLayer = currentSegments[0];
+    const currentFeature = currentLayer === "features"
+      ? currentSegments[1]
+      : null;
+    const isClientComponent = context.sourceCode.ast.body.some(
+      (statement) =>
+        statement.type === "ExpressionStatement" &&
+        statement.directive === "use client",
+    );
+    const appRoot = `src/mini-apps/${appName}/`;
+
+    function report(node, messageId) {
+      context.report({ node, messageId });
+    }
+
+    function checkTargetLayer(node, targetSegments) {
+      const targetLayer = targetSegments[0];
+
+      if (currentLayer === "features") {
+        const isSameFeature =
+          targetLayer === "features" &&
+          targetSegments[1] === currentFeature;
+        if (targetLayer !== "shared" && !isSameFeature) {
+          report(node, "featureBoundary");
+        }
+        return;
+      }
+
+      if (currentLayer === "shared") {
+        if (targetLayer !== "shared") report(node, "sharedBoundary");
+        return;
+      }
+
+      if (currentLayer === "views") {
+        if (!["views", "features", "shared"].includes(targetLayer)) {
+          report(node, "viewBoundary");
+        }
+      }
+    }
+
+    function checkImport(node, source) {
+      if (typeof source !== "string") return;
+
+      if (source === "@/MainApp") return;
+
+      if (source === "@/MainApp/server") {
+        if (isClientComponent) report(node, "serverClient");
+        return;
+      }
+
+      if (source.startsWith("@/MainApp/")) {
+        report(node, "privateMainApp");
+        return;
+      }
+
+      if (source.startsWith("@/mini-apps/")) {
+        const target = source.slice("@/mini-apps/".length).split("/");
+        if (target[0] !== appName) {
+          report(node, "outsideApp");
+          return;
+        }
+        checkTargetLayer(node, target.slice(1));
+        return;
+      }
+
+      if (source.startsWith("@/")) {
+        report(node, "outsideApp");
+        return;
+      }
+
+      if (!source.startsWith(".")) return;
+
+      const absoluteTarget = path.resolve(
+        path.dirname(path.join(process.cwd(), filePath)),
+        source,
+      );
+      const targetPath = path.relative(process.cwd(), absoluteTarget)
+        .split(path.sep)
+        .join("/");
+
+      if (!targetPath.startsWith(appRoot)) {
+        report(node, "outsideApp");
+        return;
+      }
+
+      checkTargetLayer(node, targetPath.slice(appRoot.length).split("/"));
+    }
+
+    return {
+      ImportDeclaration(node) {
+        checkImport(node, node.source.value);
+      },
+      ExportNamedDeclaration(node) {
+        if (node.source) checkImport(node, node.source.value);
+      },
+      ExportAllDeclaration(node) {
+        if (node.source) checkImport(node, node.source.value);
+      },
+      ImportExpression(node) {
+        if (node.source.type === "Literal") {
+          checkImport(node, node.source.value);
+        }
+      },
+      CallExpression(node) {
+        if (
+          node.callee.type === "Identifier" &&
+          node.callee.name === "require" &&
+          node.arguments[0]?.type === "Literal"
+        ) {
+          checkImport(node, node.arguments[0].value);
+        }
+      },
+    };
+  },
+};
+
+const miniAppArchitecture = {
+  files: ["src/mini-apps/**/*.{js,jsx,ts,tsx}"],
+  plugins: {
+    "mini-app-architecture": {
+      rules: {
+        "no-invalid-imports": miniAppArchitectureRule,
+      },
+    },
+  },
+  rules: {
+    "mini-app-architecture/no-invalid-imports": "error",
+  },
+};
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   contentLibraryArchitecture,
+  miniAppArchitecture,
   // Keep generated output out of lint so checks focus on source files.
   globalIgnores([
     ".next/**",
