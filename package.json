@@ -10,7 +10,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test"
+    "test": "node --test",
+    "lint:architecture": "node --test --test-name-pattern=\"mini-app imports\" tests/platform-hardening.test.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
