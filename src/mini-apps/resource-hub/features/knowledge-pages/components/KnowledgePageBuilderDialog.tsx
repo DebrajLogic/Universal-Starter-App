@@ -10,9 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "../../../components/ui/input";
 import { Label } from "../../../components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
-import type { ResourceCollectionRecord, ResourceKind } from "../../resources/resource.types";
+import type { ResourceCollectionRecord, ResourceKind, KnowledgePageCreateInput } from "../../../shared/types";
 import type { KnowledgePageFilters, KnowledgePageRecord } from "../knowledge-page.types";
-import type { KnowledgePageCreateInput } from "../../../shared/types/view.types";
+
 
 const TYPE_OPTIONS: { value: ResourceKind; label: string; icon: typeof FileText }[] = [
   { value: "note", label: "Notes", icon: FileText },
