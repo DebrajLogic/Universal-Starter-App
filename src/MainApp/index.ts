@@ -83,3 +83,5 @@ export type { ShellProps as DashboardProps } from "./shared/components/dashboard
 export type { DashboardFeatures } from "./shared/components/dashboard/Shell";
 
 export { ErrorBoundary } from "./shared/components/ErrorBoundary";
+
+export { DashboardStatCard } from "./ui";
