@@ -4,7 +4,6 @@
 import type {
   ResourceDocument,
   ResourceKind,
-  ResourceRecord,
   ResourceStatus,
   ResourceTaskStatus,
 } from "../../shared/types";
@@ -57,6 +56,3 @@ export type ResourceUpdateInput = Partial<{
   sourceUrl: string;
   derivedFromId: string | null;
 }>;
-
-// Keep the record type in scope for feature-local action signatures.
-export type ResourceRecordForActions = ResourceRecord;
