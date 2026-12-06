@@ -9,6 +9,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { DbAtomicChange, DbAtomicOperation } from "@/DB/db/db_contract";
 
 export interface LocalRecord {
   id: string;
@@ -157,6 +158,92 @@ function makeCollection<T extends LocalRecord>(name: string): CollectionApi<T> {
   };
 }
 
+// Keep checkout stock, order creation, and cart removal in one file write.
+async function runAtomicOperations(
+  operations: DbAtomicOperation[],
+): Promise<DbAtomicChange[]> {
+  if (!Array.isArray(operations) || operations.length === 0) {
+    throw new Error("An atomic database update needs at least one operation.");
+  }
+
+  return withLock(async () => {
+    const data = await readDatabase();
+    const changes: DbAtomicChange[] = [];
+
+    for (const operation of operations) {
+      const key = collectionName(operation.collection);
+      const rows = data[key] ?? [];
+
+      if (operation.kind === "decrement") {
+        if (
+          !Number.isSafeInteger(operation.amount) ||
+          operation.amount <= 0 ||
+          !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(operation.field)
+        ) {
+          throw new Error("The stock update contains an invalid amount or field.");
+        }
+
+        const index = rows.findIndex((row) => row.id === operation.id);
+        if (index < 0) {
+          throw new Error("A product changed before checkout. Refresh your bag.");
+        }
+
+        const before = rows[index];
+        const current = before[operation.field];
+        const minimum = operation.minimum ?? 0;
+
+        if (
+          typeof current !== "number" ||
+          !Number.isFinite(current) ||
+          !Number.isSafeInteger(minimum) ||
+          current - operation.amount < minimum
+        ) {
+          throw new Error("A product no longer has enough stock.");
+        }
+
+        const after = {
+          ...before,
+          [operation.field]: current - operation.amount,
+        };
+
+        data[key] = rows.map((row, rowIndex) =>
+          rowIndex === index ? after : row,
+        );
+        changes.push({ collection: key, before, after });
+        continue;
+      }
+
+      if (operation.kind === "insert") {
+        const record = operation.record;
+
+        if (
+          !record ||
+          typeof record.id !== "string" ||
+          !record.id.trim() ||
+          rows.some((row) => row.id === record.id)
+        ) {
+          throw new Error("The new record has a missing or duplicate ID.");
+        }
+
+        const after = structuredClone(record) as LocalRecord;
+        data[key] = [...rows, after];
+        changes.push({ collection: key, before: null, after });
+        continue;
+      }
+
+      const index = rows.findIndex((row) => row.id === operation.id);
+      if (index >= 0) {
+        const before = rows[index];
+        data[key] = rows.filter((row) => row.id !== operation.id);
+        changes.push({ collection: key, before, after: null });
+      }
+    }
+
+    if (changes.length > 0) await writeDatabase(data);
+    return changes;
+  });
+}
+
 export type LocalDatabase = {
   getAll<T extends LocalRecord>(collection: string): Promise<T[]>;
   getPage<T extends LocalRecord>(collection: string, offset: number, limit: number): Promise<T[]>;
@@ -165,6 +252,7 @@ export type LocalDatabase = {
   update<T extends object>(collection: string, id: string, data: T): Promise<T & LocalRecord>;
   remove(collection: string, id: string): Promise<void>;
   upsert<T extends LocalRecord>(collection: string, record: T): Promise<T>;
+  runAtomic(operations: DbAtomicOperation[]): Promise<DbAtomicChange[]>;
 };
 
 // The Proxy creates a typed collection API on demand while keeping the older
@@ -185,6 +273,7 @@ export const localJsonDb = new Proxy({} as LocalDatabase, {
     if (property === "update") return <T extends object>(name: string, id: string, input: T) => makeCollection<LocalRecord>(name).update(id, input) as Promise<T & LocalRecord>;
     if (property === "remove") return (name: string, id: string) => makeCollection(name).delete(id);
     if (property === "upsert") return <T extends LocalRecord>(name: string, record: T) => makeCollection<T>(name).upsert(record);
+    if (property === "runAtomic") return runAtomicOperations;
     return makeCollection(property);
   }
 });
