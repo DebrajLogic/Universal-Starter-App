@@ -21,12 +21,12 @@ function validateCollection(collection: string): string {
 }
 
 export const db_supabase: DbContract = {
-  async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
+  async getAll<T = BaseRecord>(collection: string): Promise<T[]> {
     const { data, error } = await getClient().from(validateCollection(collection)).select('*');
     throwIfError(error, 'read');
     return (data ?? []) as T[];
   },
-  async getById<T extends BaseRecord>(collection: string, id: string): Promise<T | null> {
+  async getById<T = BaseRecord>(collection: string, id: string): Promise<T | null> {
     const { data, error } = await getClient().from(validateCollection(collection)).select('*').eq('id', id).maybeSingle();
     throwIfError(error, 'read by ID');
     return (data as T | null) ?? null;
