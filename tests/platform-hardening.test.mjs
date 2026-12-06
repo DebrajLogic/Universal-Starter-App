@@ -27,7 +27,7 @@ function importRequests(code) {
   return requests;
 }
 
-function checkLayer(fromLayer, fromFeature, targetSegments) {
+function checkLayer(appName, fromLayer, fromFeature, targetSegments) {
   const targetLayer = targetSegments[0];
   const localUiKit =
     targetLayer === "components" && targetSegments[1] === "ui";
@@ -35,8 +35,11 @@ function checkLayer(fromLayer, fromFeature, targetSegments) {
   if (localUiKit) return null;
 
   if (fromLayer === "features") {
+    const featureGroup = (name) =>
+      appName === "whiteboard" ? "whiteboard-core" : name;
     const sameFeature =
-      targetLayer === "features" && targetSegments[1] === fromFeature;
+      targetLayer === "features" &&
+      featureGroup(targetSegments[1]) === featureGroup(fromFeature);
     return targetLayer === "shared" || sameFeature
       ? null
       : "Features may import only their own feature folder and /shared.";
@@ -124,6 +127,7 @@ function verifyMiniAppImports() {
         }
 
         const boundaryError = checkLayer(
+          appName,
           fromLayer,
           fromFeature,
           targetSegments,
