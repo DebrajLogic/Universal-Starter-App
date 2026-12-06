@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Product, Review } from "../../../shared/types";
 import { setReviewVisibility } from "../reviews.actions";
 import { ReviewListPanel } from "./ReviewListPanel";
-import { CheckoutNotice } from "../../checkout/components/CheckoutNotice";
+import { CheckoutNotice } from "../../../shared/components/CheckoutNotice";
 import { DashboardCategoryTabs } from "@/MainApp/shared/components/DashboardCategoryTabs";
 
 type ReviewFilter = "all" | "visible" | "hidden";
