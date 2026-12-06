@@ -1,7 +1,7 @@
 "use client";
 
 // SA-GATHER-UNIVERSAL-CAPTURE-DIALOG
-// Capture first, add detail only when it helps, and keep the form phone-friendly.
+// Ccpture first, cdd detail only when it helps, and keep the form phone-friendly.
 import { useEffect, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import {
