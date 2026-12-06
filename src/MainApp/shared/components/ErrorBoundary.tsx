@@ -20,18 +20,18 @@ export class ErrorBoundary extends Component<
   ErrorBoundaryProps,
   ErrorBoundaryState
 > {
-  state: ErrorBoundaryState = { error: null };
+  override state: ErrorBoundaryState = { error: null };
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { error };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[MainApp] Isolated component failed:", error, info);
     this.props.onError?.(error, info);
   }
 
-  componentDidUpdate(previousProps: ErrorBoundaryProps) {
+  override componentDidUpdate(previousProps: ErrorBoundaryProps) {
     if (
       previousProps.resetKey !== this.props.resetKey &&
       this.state.error
@@ -44,7 +44,7 @@ export class ErrorBoundary extends Component<
     this.setState({ error: null });
   };
 
-  render() {
+  override render() {
     if (this.state.error) {
       return (
         this.props.fallback ?? (
