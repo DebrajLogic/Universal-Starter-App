@@ -85,3 +85,5 @@ export type { DashboardFeatures } from "./shared/components/dashboard/Shell";
 export { ErrorBoundary } from "./shared/components/ErrorBoundary";
 
 export { DashboardStatCard } from "./ui";
+
+export { ThemeStudio } from "@/shared/themes/ThemeStudio";
