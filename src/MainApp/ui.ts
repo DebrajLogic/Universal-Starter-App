@@ -25,7 +25,6 @@ export {
   type NavigationGroup,
   type SubTab,
 } from "./shared/components/dashboard";
-export type { DashboardLabData, DashboardLabOrderStatus, DashboardData, DashboardOrderStatus } from "./shared/components/dashboard";
 
 // ============================================================================
 // COMPATIBILITY NAMES — all point to the new shared dashboard.
