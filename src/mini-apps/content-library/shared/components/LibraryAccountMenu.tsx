@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LogOut, UserRound } from "lucide-react";
 import { auth } from "@/MainApp";
-import type { AuthUser } from "@/MainApp/server";
+import type { AuthUser } from "@/MainApp";
 
 export function LibraryAccountMenu({
   user,
