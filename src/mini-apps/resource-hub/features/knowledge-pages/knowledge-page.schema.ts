@@ -3,17 +3,27 @@
 import { z } from "zod";
 
 const resourceKind = z.enum([
-  "link", "note", "idea", "file", "image", "audio", "code", "quote", "task",
+  "link", "note", "idea", "tip", "file", "image", "audio", "code", "quote", "task",
 ]);
 const filtersSchema = z.object({
   query: z.string().trim().max(160).default(""),
   tags: z.array(z.string().trim().min(1).max(32)).max(20).default([]),
   collectionIds: z.array(z.string().min(1)).max(50).default([]),
-  types: z.array(resourceKind).max(9).default([]),
+  types: z.array(resourceKind).max(10).default([]),
   includeInbox: z.boolean().default(false),
   includeArchive: z.boolean().default(false),
   match: z.enum(["any", "all"]).default("any"),
 });
+
+const DEFAULT_FILTERS: z.infer<typeof filtersSchema> = {
+  query: "",
+  tags: [],
+  collectionIds: [],
+  types: [],
+  includeInbox: false,
+  includeArchive: false,
+  match: "any",
+};
 
 const documentSchema = z.record(z.string(), z.unknown()).optional();
 
@@ -21,7 +31,7 @@ export const KnowledgePageCreateSchema = z.object({
   title: z.string().trim().min(1, "Give this page a title.").max(120),
   description: z.string().trim().max(500).default(""),
   document: documentSchema,
-  filters: filtersSchema.default({}),
+  filters: filtersSchema.default(DEFAULT_FILTERS),
 });
 
 export const KnowledgePageUpdateSchema = z.object({
