@@ -208,10 +208,11 @@ test("Resource Hub workspace orchestration lives under views", () => {
 });
 
 test("dynamic mini-app and Control Center routes have loading and error states", () => {
+  const segmentRoot = "src/app/[mini_app]";
   const routeRoot = "src/app/[mini_app]/[[...slug]]";
   const controlRoot = "src/app/control-center/apps/[appId]";
 
-  for (const root of [routeRoot, controlRoot]) {
+  for (const root of [segmentRoot, routeRoot, controlRoot]) {
     assert.ok(existsSync(path.join(repoRoot, root, "loading.tsx")));
     assert.ok(existsSync(path.join(repoRoot, root, "error.tsx")));
   }
