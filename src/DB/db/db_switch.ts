@@ -18,10 +18,10 @@ const rawDb = getActiveClientDb();
 export const db: DbContract = {
   getAll: <T = BaseRecord>(collection: string) => rawDb.getAll<T>(collection),
   getPage: rawDb.getPage
-    ? <T extends BaseRecord>(collection: string, offset: number, limit: number) =>
-        rawDb.getPage!(collection, offset, limit)
+    ? <T = BaseRecord>(collection: string, offset: number, limit: number) =>
+        rawDb.getPage!<T>(collection, offset, limit)
     : undefined,
-  getById: <T extends BaseRecord>(collection: string, id: string) =>
+  getById: <T = BaseRecord>(collection: string, id: string) =>
     rawDb.getById<T>(collection, id),
   insert: <T extends object>(collection: string, data: T) =>
     rawDb.insert<T>(collection, validateInsert(collection, data) as T),
