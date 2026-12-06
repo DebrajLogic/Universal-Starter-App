@@ -8,7 +8,9 @@
     "prebuild": "node scripts/generate-mini-app-registry.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
