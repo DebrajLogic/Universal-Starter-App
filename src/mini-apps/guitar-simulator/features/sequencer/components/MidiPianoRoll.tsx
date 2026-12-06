@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { motion } from "motion/react";
 import type { MidiNote } from "../sequencer.types";
-import { TUNINGS, type TuningName } from "../../guitar-synth/guitar.types";
+import { TUNINGS, type TuningName } from "../../../shared/guitar-tuning";
 import { getNoteName } from "../sequencer.utils";
 
 type DragMode = "create" | "move" | "resize";
