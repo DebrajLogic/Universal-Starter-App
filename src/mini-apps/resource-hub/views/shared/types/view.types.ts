@@ -1,5 +1,6 @@
 // SA-GATHER-EDITOR-AND-KNOWLEDGE-VIEW-TYPES
-// Keep every screen connected to the same capture and page data shapes.
+// Keep screen props here; shared record contracts live in /shared/types.
+
 import type {
   ResourceCollectionRecord,
   ResourceDocument,
@@ -7,12 +8,17 @@ import type {
   ResourceRecord,
   ResourceStatus,
   ResourceTaskStatus,
-} from "../../../features/resources/resource.types";
-import type {
   KnowledgePageFilters,
   KnowledgePageItemRecord,
   KnowledgePageRecord,
-} from "../../../features/knowledge-pages/knowledge-page.types";
+  KnowledgePageCreateInput,
+  KnowledgePageUpdateInput,
+} from "../../../shared/types";
+
+export type {
+  KnowledgePageCreateInput,
+  KnowledgePageUpdateInput,
+};
 
 export type ResourceEditorValues = {
   title: string;
@@ -31,20 +37,6 @@ export type ResourceEditorValues = {
   sourceUrl?: string;
   file?: File;
 };
-
-export type KnowledgePageCreateInput = {
-  title: string;
-  description: string;
-  filters: KnowledgePageFilters;
-};
-
-export type KnowledgePageUpdateInput = Partial<{
-  title: string;
-  description: string;
-  document: ResourceDocument;
-  filters: KnowledgePageFilters;
-  isFavorite: boolean;
-}>;
 
 export type ResourceHubViewProps = {
   resources: ResourceRecord[];
