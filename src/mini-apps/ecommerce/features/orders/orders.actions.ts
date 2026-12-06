@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth, db } from "@/MainApp/server";
+import { createNotificationRecord, getNotificationPreferences } from "@/MainApp";
 import { OrderSchema, OrderStatusSchema } from "./orders.types";
-import { createNotificationRecord } from "@/shared/notifications/notification.actions";
-import { getNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
+
+
 
 async function requireAdmin() {
   const user = await auth.getCurrentUser();
