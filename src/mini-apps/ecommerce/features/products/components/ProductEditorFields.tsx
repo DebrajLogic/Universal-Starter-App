@@ -1,4 +1,4 @@
-import { CheckoutTextField } from "../../checkout/components/CheckoutTextField";
+import { CheckoutTextField } from "../../../shared/components/CheckoutTextField";
 
 export type ProductEditorValue = {
   name: string;
