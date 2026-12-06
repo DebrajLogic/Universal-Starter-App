@@ -77,6 +77,20 @@ async function writeSettings(value: ActiveProviderSettings): Promise<void> {
 
 export const providerSettings = {
   get: () => locked(readSettings),
+  // Resolve global and mini-app choices from one file read. No cache means
+  // provider changes take effect on the very next database request.
+  getResolved: (
+    appId: string,
+    fallback?: MiniAppProviderSettings,
+  ) => locked(async () => {
+    const global = await readSettings();
+    return {
+      global,
+      miniApp: fallback
+        ? global.miniApps[appId] ?? fallback
+        : undefined,
+    };
+  }),
   setDatabaseAvailability: (database: DatabaseProvider, enabled: boolean) => locked(async () => {
     const current = await readSettings();
     const availableDatabases = enabled
