@@ -5,7 +5,7 @@ import { discountPercent } from "../../../shared/lib/formatters";
 import { createProduct, updateProduct, deleteProduct, importProducts as importProductsAction, createProductCategory, createEcommercePrompt, updateEcommercePrompt, deleteEcommercePrompt } from "../products.actions";
 import { ProductAdminRow } from "./ProductAdminRow";
 import { ProductEditorFields, type ProductEditorValue } from "./ProductEditorFields";
-import { CheckoutNotice } from "../../checkout/components/CheckoutNotice";
+import { CheckoutNotice } from "../../../shared/components/CheckoutNotice";
 import { EmptyState } from "../../../shared/components/EmptyState";
 
 const EMPTY_FORM: ProductEditorValue = { name: "", description: "", category: "", price: "1999", discount: "0", stock: "10", image: "" };
