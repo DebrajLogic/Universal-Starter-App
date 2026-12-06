@@ -1,6 +1,6 @@
 export type DashboardLabOrderStatus = "placed" | "processing" | "shipped" | "delivered" | "cancelled";
 
-import type { Review } from "../reviews/reviews.types";
+import type { Review } from "../../shared/types";
 
 export type DashboardLabData = {
   generatedAt: string;
