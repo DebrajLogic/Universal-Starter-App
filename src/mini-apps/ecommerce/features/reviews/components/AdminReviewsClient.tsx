@@ -5,7 +5,7 @@ import type { Product, Review } from "../../../shared/types";
 import { setReviewVisibility } from "../reviews.actions";
 import { ReviewListPanel } from "./ReviewListPanel";
 import { CheckoutNotice } from "../../../shared/components/CheckoutNotice";
-import { DashboardCategoryTabs } from "@/MainApp/shared/components/DashboardCategoryTabs";
+import { DashboardCategoryTabs } from "@/MainApp";
 
 type ReviewFilter = "all" | "visible" | "hidden";
 
