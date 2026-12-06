@@ -33,7 +33,7 @@ jobs:
         run: npm run lint:architecture
 
       - name: Validate ESLint configuration
-        run: npx eslint eslint.config.mjs
+        run: npx eslint --print-config src/mini-apps/ecommerce/app.tsx > /dev/null
 
       - name: Check TypeScript
         run: npm run typecheck
