@@ -7,7 +7,7 @@ import {
   BarChart3, Bell, Boxes, CheckCircle2, ClipboardList, Code2, Command, LayoutDashboard,
   Package, Search, Settings2, Star, Component,
 } from "lucide-react";
-import { Shell, type DashboardFeatures } from "@/MainApp/shared/components/dashboard/Shell";
+import { Shell, type DashboardFeatures } from "@/MainApp";
 import type { DashboardLabData } from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
 import type { DashboardTab, LabSubTab } from "./types";
 import { money, ProductThumb } from "./store/parts";
@@ -19,9 +19,9 @@ import { Reviews } from "./store/ReviewContent";
 import { Account } from "./my-account/Account";
 import { Developer } from "./developer/Developer";
 import { ShellPlayground } from "./developer/Shell";
-import { notifications } from "@/shared/notifications";
-import { notify } from "@/shared/plugins/toast/ToastPlugin";
-import { saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
+import { notifications } from "@/MainApp";
+import { notify } from "@/MainApp";
+import { saveNotificationPreferences } from "@/MainApp";
 
 const route = (tab: DashboardTab, subtab: string) =>
   "/ecommerce/admin/dashboard?tab=" + tab + "&subtab=" + subtab;
