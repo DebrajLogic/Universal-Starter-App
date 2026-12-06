@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { Product, Review } from "../../../shared/types";
 import { formatReviewDate } from "../../../shared/lib/formatters";
-import { ProductArt } from "../../catalog/components/ProductArt";
+import { ProductArt } from "../../../shared/components/ProductArt";
 import { StarRating } from "./StarRating";
 
 export function ReviewCard({
