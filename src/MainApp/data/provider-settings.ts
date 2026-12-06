@@ -81,7 +81,7 @@ export const providerSettings = {
   // provider changes take effect on the very next database request.
   getResolved: (
     appId: string,
-    fallback?: MiniAppProviderSettings,
+    fallback?: Omit<MiniAppProviderSettings, "database">,
   ) => locked(async () => {
     const global = await readSettings();
     return {
