@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getCustomerOrderById } from "../../features/orders/orders.queries";
 import { OrderProgress, StatusPill } from "../../features/orders/components/OrderStatus";
 import { money } from "../../shared/lib/formatters";
-import { EcommerceShell } from "../../shared/components/EcommerceShell";
+import { EcommerceShell } from "../shared/components/EcommerceShell";
 
 export async function ThankYouView({ orderId, slug = [] }: { orderId?: string; slug?: string[] }) {
   const order = orderId ? await getCustomerOrderById(orderId) : null;
