@@ -3,7 +3,7 @@ import { auth } from "@/MainApp/server";
 import { notifications } from "@/shared/notifications";
 import { getCustomerOrders } from "../../features/orders/orders.queries";
 import { getCustomerReviews } from "../../features/reviews/reviews.queries";
-import { CustomerAccountClient } from "../../features/customer/components/CustomerAccountClient";
+import { CustomerAccountClient } from "./CustomerAccountClient";
 import { EmptyState } from "../../shared/components/EmptyState";
 import { EcommerceShell } from "../shared/components/EcommerceShell";
 
