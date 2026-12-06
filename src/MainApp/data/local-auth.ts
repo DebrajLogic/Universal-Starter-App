@@ -223,7 +223,11 @@ export const localJsonAuth = {
         "../../AUTH/account_cleanup"
       );
 
-      await runAccountCleanups(safeUser(storedUser));
+      const cleanupUser = safeUser(storedUser);
+      if (cleanupUser.role === "public") {
+        throw new Error("This account does not have a valid user role.");
+      }
+      await runAccountCleanups(cleanupUser);
 
       const latest = await readFileData();
       const stillValid = latest.sessions.some(
