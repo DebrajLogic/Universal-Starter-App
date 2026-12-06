@@ -1,7 +1,7 @@
 # Branch Activity
 
-**Latest Branch:** [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator)  
-**Last reviewed:** 5 December 2026  
+**Latest Branch:** [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening)  
+**Last reviewed:** 6 December 2026  
 **Branches tracked:** 20
 
 This file is the branch index for the project. It shows what each branch is for and its latest commit. The order reflects project importance and working context—not commit date.
@@ -10,7 +10,8 @@ This file is the branch index for the project. It shows what each branch is for 
 
 | Branch | Purpose | Latest commit |
 |---|---|---|
-| [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Current working branch. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: remove separate branch activity file` |
+| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `chore: start platform hardening branch` |
+| [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Base branch for platform hardening. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: remove separate branch activity file` |
 
 ## Feature Work
 
