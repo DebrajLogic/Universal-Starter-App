@@ -59,7 +59,6 @@ export { MiniAppChromeProvider } from "./shared/components/MiniAppChromeProvider
 export { DashboardCategoryTabs } from "./shared/components/DashboardCategoryTabs";
 export { AppChromeSwitches } from "./shared/components/AppChromeSwitches";
 export { Footer } from "@/shared/layout/Footer";
-export { ThemeStudio } from "@/shared/themes/ThemeStudio";
 export { useThemeMode } from "@/shared/themes/ThemeProvider";
 export { notify } from "@/shared/plugins/toast/ToastPlugin";
 
