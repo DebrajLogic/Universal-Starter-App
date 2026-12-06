@@ -8,7 +8,6 @@ import type {
   ResourceRecord,
   ResourceStatus,
   ResourceTaskStatus,
-  KnowledgePageFilters,
   KnowledgePageItemRecord,
   KnowledgePageRecord,
   KnowledgePageCreateInput,
