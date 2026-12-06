@@ -10,7 +10,7 @@ import { ArrowRight, Plus, Search, Star } from 'lucide-react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Product, Review } from '../../../shared/types';
 import { money, salePrice, discountPercent } from '../../../shared/lib/formatters';
-import { ProductArt } from '../../catalog/components/ProductArt';
+import { ProductArt } from '../../../shared/components/ProductArt';
 
 type BestSeller = { product: Product; units: number };
 
