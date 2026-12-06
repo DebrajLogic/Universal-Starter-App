@@ -16,7 +16,7 @@ function getActiveClientDb(): DbContract {
 const rawDb = getActiveClientDb();
 
 export const db: DbContract = {
-  getAll: <T extends BaseRecord>(collection: string) => rawDb.getAll<T>(collection),
+  getAll: <T = BaseRecord>(collection: string) => rawDb.getAll<T>(collection),
   getPage: rawDb.getPage
     ? <T extends BaseRecord>(collection: string, offset: number, limit: number) =>
         rawDb.getPage!(collection, offset, limit)
