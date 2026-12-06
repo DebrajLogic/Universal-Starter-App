@@ -581,7 +581,7 @@ export const db_appwrite: DbContract = {
     await upsertAppwriteRecord(collection, record);
     return record;
   },
-  async getPage<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
+  async getPage<T = BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
     const safeOffset = Math.max(0, Math.floor(offset));
@@ -596,11 +596,11 @@ export const db_appwrite: DbContract = {
         queries: [Query.limit(safeLimit), Query.offset(safeOffset)],
         total: false,
       });
-      return response.rows.map((row) => normalizeRow<T>(row));
+      return response.rows.map((row) => normalizeRow(row) as T);
     }, []);
   },
 
-  async getAll<T extends BaseRecord>(collection: string): Promise<T[]> {
+  async getAll<T = BaseRecord>(collection: string): Promise<T[]> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
 
@@ -620,7 +620,7 @@ export const db_appwrite: DbContract = {
             total: false,
           });
 
-          records.push(...response.rows.map((row) => normalizeRow<T>(row)));
+          records.push(...response.rows.map((row) => normalizeRow(row) as T));
           if (response.rows.length < pageSize) break;
           offset += pageSize;
         }
@@ -631,7 +631,7 @@ export const db_appwrite: DbContract = {
     );
   },
 
-  async getById<T extends BaseRecord>(collection: string, id: string): Promise<T | null> {
+  async getById<T = BaseRecord>(collection: string, id: string): Promise<T | null> {
     const databaseId = getDatabaseId();
     const tableId = validateTableId(collection);
     const rowId = validateRowId(id);
@@ -639,7 +639,7 @@ export const db_appwrite: DbContract = {
     try {
       return await executeWithTable(databaseId, tableId, async (tablesDB) => {
         const row = await tablesDB.getRow({ databaseId, tableId, rowId });
-        return normalizeRow<T>(row);
+        return normalizeRow(row) as T;
       });
     } catch (error) {
       if (isNotFound(error)) return null;
