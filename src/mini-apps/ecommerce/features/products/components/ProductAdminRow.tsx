@@ -1,6 +1,6 @@
 import type { Product } from "../../../shared/types";
-import { ProductArt } from "../../catalog/components/ProductArt";
-import { ProductPrice } from "../../catalog/components/ProductPrice";
+import { ProductArt } from "../../../shared/components/ProductArt";
+import { ProductPrice } from "../../../shared/components/ProductPrice";
 import { ProductStockBadge } from "./ProductStockBadge";
 import { ProductStockControl } from "./ProductStockControl";
 import { ProductVisibilityButton } from "./ProductVisibilityButton";
