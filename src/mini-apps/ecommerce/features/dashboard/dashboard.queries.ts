@@ -1,12 +1,12 @@
 import "server-only";
 
 import { auth, db } from "@/MainApp/server";
-import type { DashboardLabData, DashboardLabOrderStatus } from "@/MainApp/shared/components/dashboard/types";
-import { ProductSchema } from "../products/products.types";
-import { OrderSchema } from "../orders/orders.types";
-import { ReviewSchema } from "../reviews/reviews.types";
-import { notifications } from "@/shared/notifications";
-import { getNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
+import type { DashboardLabData, DashboardLabOrderStatus } from "./dashboard.types";
+import { ProductSchema, OrderSchema, ReviewSchema } from "../../shared/record-schemas";
+
+
+import { notifications, getNotificationPreferences } from "@/MainApp";
+
 
 const ORDER_STATUSES: DashboardLabOrderStatus[] = ["placed", "processing", "shipped", "delivered", "cancelled"];
 
