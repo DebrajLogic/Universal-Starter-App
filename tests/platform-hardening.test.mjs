@@ -22,14 +22,14 @@ function resolveRelative(file, request) {
 function importRequests(code) {
   const requests = [];
   const pattern =
-    /(?:\\bfrom\\s*|\\bimport\\s*\\(\\s*|\\bimport\\s*)["']([^"']+)["']/g;
+    /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)["']([^"']+)["']/g;
   const typeOnly = new Set(
     [
       ...code.matchAll(
-        /\\bimport\\s+type\\s+[\\s\\S]*?\\sfrom\\s*["']([^"']+)["']/g,
+        /\bimport\s+type\s+[\s\S]*?\sfrom\s*["']([^"']+)["']/g,
       ),
       ...code.matchAll(
-        /\\bimport\\s+\\{\\s*type\\s+[^}]+\\}\\s*from\\s*["']([^"']+)["']/g,
+        /\bimport\s+\{\s*type\s+[^}]+\}\s*from\s*["']([^"']+)["']/g,
       ),
     ].map((match) => match[1]),
   );
