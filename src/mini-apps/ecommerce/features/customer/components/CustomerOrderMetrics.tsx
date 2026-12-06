@@ -1,5 +1,5 @@
 import { MetricCard } from "../../../shared/components/MetricCard";
-import type { OrderRecord } from "../../orders/orders.types";
+import type { OrderRecord } from "../../../shared/types";
 
 export function CustomerOrderMetrics({ orders, loading = false }: { orders: OrderRecord[]; loading?: boolean }) {
   const active = orders.filter(order => ["placed", "processing", "shipped"].includes(order.status)).length;
