@@ -25,11 +25,3 @@ export type SubTab = {
   href: string;
   icon?: LucideIcon;
 };
-
-// Ecommerce dashboard data now lives with the Ecommerce feature.
-export type {
-  DashboardLabData,
-  DashboardLabOrderStatus,
-  DashboardData,
-  DashboardOrderStatus,
-} from "@/mini-apps/ecommerce/features/dashboard/dashboard.types";
