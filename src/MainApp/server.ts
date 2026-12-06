@@ -79,6 +79,25 @@ async function getActiveDatabase(provider: "local-json" | "appwrite" | "mongodb"
 
 function providerCollectionId(collection: string): string { return collection; }
 
+/** Return one mini-app's active provider and availability in a single read. */
+export async function getMiniAppDatabaseStatus(appId: string) {
+  const app = MINI_APP_SWITCHES[appId];
+  if (!app) return null;
+
+  const { global, miniApp } = await providerSettings.getResolved(appId, {
+    enabled: app.enabled,
+    auth: "local_session",
+  });
+
+  if (!miniApp) return null;
+
+  return {
+    enabled: miniApp.enabled,
+    database: miniApp.database,
+    isAvailable: global.availableDatabases.includes(miniApp.database),
+  };
+}
+
 async function resolveDatabaseForCollection(collection: string) {
   const appId = resolveMiniAppIdForCollection(collection);
   const app = MINI_APP_SWITCHES[appId];
