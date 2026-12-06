@@ -37,7 +37,7 @@ export interface ResourceRecord {
   collectionIds?: string[];
   codeLanguage?: string;
   taskStatus?: ResourceTaskStatus;
-  dueAt?: string;
+  dueAt?: string | null;
   sourceTitle?: string;
   sourceUrl?: string;
   derivedFromId?: string;
