@@ -9,7 +9,7 @@ const dbEnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: DB_SWITCHES.server.supabase
     ? z.string().url('NEXT_PUBLIC_SUPABASE_URL is required when supabase is ON')
     : z.string().optional(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: DB_SWITCHES.supabase
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: DB_SWITCHES.server.supabase
     ? z.string().min(1, 'NEXT_PUBLIC_SUPABASE_ANON_KEY is required when supabase is ON')
     : z.string().optional(),
 
@@ -17,7 +17,7 @@ const dbEnvSchema = z.object({
   MONGODB_URI: DB_SWITCHES.server.mongodb
     ? z.string().min(1, 'MONGODB_URI is required when mongodb is ON')
     : z.string().optional(),
-  MONGODB_DB_NAME: DB_SWITCHES.mongodb
+  MONGODB_DB_NAME: DB_SWITCHES.server.mongodb
     ? z.string().min(1).default('universal_portfolio_db')
     : z.string().optional(),
 
