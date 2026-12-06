@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/MainApp/server";
 import { EmptyState } from "../../shared/components/EmptyState";
-import { EcommerceShell } from "../../shared/components/EcommerceShell";
+import { EcommerceShell } from "../shared/components/EcommerceShell";
 import { CheckoutClient } from "../../features/checkout/components/CheckoutClient";
 
 export async function CheckoutView({ slug = [] }: { slug?: string[] }) {
