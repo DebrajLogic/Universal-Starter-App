@@ -12,7 +12,7 @@ import type {
   KnowledgePageItemRecord,
   KnowledgePageRecord,
 } from "./knowledge-page.types";
-import type { ResourceRecord } from "../resources/resource.types";
+import type { ResourceRecord } from "../../shared/types";
 
 async function requireUser() {
   const user = await auth.getCurrentUser();
