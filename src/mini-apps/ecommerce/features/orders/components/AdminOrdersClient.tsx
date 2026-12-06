@@ -5,7 +5,7 @@ import type { OrderRecord, OrderStatus } from "../orders.types";
 import { updateOrderStatus, deleteOrderRecord } from "../orders.actions";
 import { EmptyState } from "../../../shared/components/EmptyState";
 import { OrderAdminCard } from "./OrderAdminCard";
-import { CheckoutNotice } from "../../checkout/components/CheckoutNotice";
+import { CheckoutNotice } from "../../../shared/components/CheckoutNotice";
 import { DashboardCategoryTabs } from "@/MainApp/shared/components/DashboardCategoryTabs";
 
 type OrderFilter = "all" | OrderStatus;
