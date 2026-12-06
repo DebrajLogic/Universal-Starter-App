@@ -3,7 +3,7 @@ import { AnalyticsMetricGrid } from "../../../../features/analytics/components/A
 import { CategoryRevenueList } from "../../../../features/analytics/components/CategoryRevenueList";
 import { BestSellerList } from "../../../../features/analytics/components/BestSellerList";
 import { OrderStatusBreakdown } from "../../../../features/analytics/components/OrderStatusBreakdown";
-import { EcommerceShell } from "../../../../shared/components/EcommerceShell";
+import { EcommerceShell } from "../../../shared/components/EcommerceShell";
 import { money } from "../../../../shared/lib/formatters";
 
 export async function Analytics({ slug = [] }: { slug?: string[] }) {
