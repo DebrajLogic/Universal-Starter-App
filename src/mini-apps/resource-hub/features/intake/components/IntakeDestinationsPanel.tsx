@@ -2,10 +2,11 @@
 // Give captured blocks clear destinations without mixing destination UI into editor state.
 import { useMemo, type DragEvent as ReactDragEvent } from "react";
 import { BookOpen, Folder, Plus, Search } from "lucide-react";
+import type { ResourceCollectionRecord, KnowledgePageRecord } from "../../../shared/types";
 import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
-import type { ResourceCollectionRecord } from "../../resources/resource.types";
-import type { KnowledgePageRecord } from "../../knowledge-pages/knowledge-page.types";
+
+
 
 type Destination = { collectionId?: string; knowledgePageId?: string; isFavorite?: boolean };
 type IntakeDestinationsPanelProps = {
