@@ -10,7 +10,7 @@ This file is the branch index for the project. It shows what each branch is for 
 
 | Branch | Purpose | Latest commit |
 |---|---|---|
-| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `chore: start platform hardening branch` |
+| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `fix(auth): run app cleanup before account deletion` |
 | [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Base branch for platform hardening. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: remove separate branch activity file` |
 
 ## Feature Work
