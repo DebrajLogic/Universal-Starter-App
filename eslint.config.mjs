@@ -427,7 +427,15 @@ const miniAppArchitectureRule = {
 
     return {
       ImportDeclaration(node) {
-        checkImport(node, node.source.value, node.importKind === "type");
+        checkImport(
+          node,
+          node.source.value,
+          node.importKind === "type" ||
+            (node.specifiers.length > 0 &&
+              node.specifiers.every(
+                (specifier) => specifier.importKind === "type",
+              )),
+        );
       },
       ExportNamedDeclaration(node) {
         if (node.source) {
