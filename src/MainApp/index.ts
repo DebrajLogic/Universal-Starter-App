@@ -35,6 +35,7 @@ export const auth = {
 
 export { db, notifications };
 export { getNotificationPreferences, saveNotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
+export { createNotificationRecord } from "@/shared/notifications/notification.actions";
 export type { NotificationPreferences } from "@/shared/notifications/notification-preferences.actions";
 export const services = { notifications };
 export { registerAccountCleanup } from "@/AUTH/account_cleanup";
@@ -77,5 +78,6 @@ export { Dashboard, Shell, SubTabs } from "./shared/components/dashboard";
 export { DeveloperShell } from "./shared/components/DeveloperShell";
 export type { SubTabsProps } from "./shared/components/dashboard";
 export type { ShellProps as DashboardProps } from "./shared/components/dashboard";
+export type { DashboardFeatures } from "./shared/components/dashboard/Shell";
 
 export { ErrorBoundary } from "./shared/components/ErrorBoundary";
