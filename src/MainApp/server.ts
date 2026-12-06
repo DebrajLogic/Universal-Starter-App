@@ -4,7 +4,12 @@ import { localJsonDb } from "./data/local-db";
 import { localJsonAuth } from "./data/local-auth";
 import { db_appwrite } from "@/DB/db/db_services/db_appwrite";
 import { db_mongodb } from "@/DB/db/db_services/db_mongodb";
-import type { BaseRecord, DbContract } from "@/DB/db/db_contract";
+import type {
+  BaseRecord,
+  DbAtomicChange,
+  DbAtomicOperation,
+  DbContract,
+} from "@/DB/db/db_contract";
 import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { resolveMiniAppIdForCollection } from "@/MainApp/adapters/db";
@@ -198,9 +203,105 @@ async function runUpsertOperation<T extends BaseRecord>(collection: string, reco
   }
 }
 
+// Keep checkout changes on one provider and record every affected DB row.
+async function runAtomicDatabaseOperations(
+  operations: DbAtomicOperation[],
+): Promise<DbAtomicChange[]> {
+  if (!operations.length) {
+    throw new Error("An atomic database update needs at least one operation.");
+  }
+
+  const startedAt = Date.now();
+  const resolved = await resolveDatabaseForCollection(
+    operations[0].collection,
+  );
+
+  if (!resolved.enabled) {
+    throw new Error("The " + resolved.provider + " database is disabled.");
+  }
+
+  for (const operation of operations) {
+    const target = await resolveDatabaseForCollection(operation.collection);
+
+    if (
+      target.provider !== resolved.provider ||
+      target.appId !== resolved.appId
+    ) {
+      throw new Error(
+        "One atomic update cannot span different database providers or mini-apps.",
+      );
+    }
+  }
+
+  if (!resolved.db.runAtomic) {
+    throw new Error(
+      "The selected database provider does not support safe atomic checkout. " +
+      "No stock or order records were changed.",
+    );
+  }
+
+  try {
+    const changes = await resolved.db.runAtomic(operations);
+
+    for (const change of changes) {
+      await updateTrackedSize(
+        resolved.provider,
+        change.collection,
+        change.before,
+        change.after,
+      );
+    }
+
+    const durationMs = Date.now() - startedAt;
+    for (const operation of operations) {
+      const eventOperation: DatabaseUsageEvent["operation"] =
+        operation.kind === "insert"
+          ? "create"
+          : operation.kind === "delete"
+            ? "delete"
+            : "update";
+
+      recordDatabaseUsage({
+        timestamp: Date.now(),
+        provider: resolved.provider,
+        appId: resolved.appId,
+        collection: operation.collection,
+        operation: eventOperation,
+        ok: true,
+        durationMs,
+      });
+    }
+
+    return changes;
+  } catch (error) {
+    const durationMs = Date.now() - startedAt;
+    for (const operation of operations) {
+      const eventOperation: DatabaseUsageEvent["operation"] =
+        operation.kind === "insert"
+          ? "create"
+          : operation.kind === "delete"
+            ? "delete"
+            : "update";
+
+      recordDatabaseUsage({
+        timestamp: Date.now(),
+        provider: resolved.provider,
+        appId: resolved.appId,
+        collection: operation.collection,
+        operation: eventOperation,
+        ok: false,
+        durationMs,
+      });
+    }
+
+    throw error;
+  }
+}
+
 export const db = new Proxy({} as DbContract & Record<string, CollectionFacade>, {
   get(_target, property: string | symbol) {
     if (typeof property !== "string") return undefined;
+    if (property === "runAtomic") return runAtomicDatabaseOperations;
     if (property === "upsert") return <T extends BaseRecord>(collection: string, record: T): Promise<T> =>
       runUpsertOperation(collection, record);
     if (property === "getAll") return <T extends BaseRecord>(collection: string): Promise<T[]> =>
