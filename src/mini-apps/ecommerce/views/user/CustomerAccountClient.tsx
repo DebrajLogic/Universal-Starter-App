@@ -6,7 +6,7 @@ import { Bell, LayoutDashboard, Settings, ShoppingBag, UserRound } from "lucide-
 import { AuthSignOutButton, notify, notifications } from "@/MainApp";
 import type { AuthUser, AppNotification } from "@/MainApp";
 import type { OrderRecord } from "../../shared/types";
-import type { Review } from "../../../shared/types";
+import type { Review } from "../../shared/types";
 import { CustomerOrdersClient } from "../shared/components/CustomerOrdersClient";
 import { Shell as DashboardShell } from "@/MainApp";
 import { MyAccount, type MyAccountSection } from "@/mini-apps/ecommerce/features/my-account/MyAccount";
