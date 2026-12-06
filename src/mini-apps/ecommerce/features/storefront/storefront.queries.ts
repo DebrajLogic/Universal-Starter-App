@@ -1,9 +1,9 @@
 import "server-only";
 
 import { auth, db } from "@/MainApp/server";
-import { OrderSchema } from "../orders/orders.types";
+import { OrderSchema, ReviewSchema } from "../../shared/record-schemas";
 import type { Review } from "../../shared/types";
-import { ReviewSchema } from "../reviews/reviews.types";
+
 
 // Return only the public signals needed by the storefront.
 // Do not send full order records or customer details to the browser.
