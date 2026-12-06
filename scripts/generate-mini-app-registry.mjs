@@ -58,14 +58,34 @@ const registryEntries = imports.flatMap((item) =>
   item.routeNames.map((routeName) => `  '${routeName}': ${item.identifier},`)
 );
 
+const layoutEntries = entries.flatMap((entry, index) => {
+  const layoutFile = join(miniAppsRoot, entry.name, 'layout.tsx');
+  if (!existsSync(layoutFile)) return [];
+
+  const identifier = `MiniAppLayout_${toIdentifier(entry.name)}_${index}`;
+  const file = './' + relative(miniAppsRoot, layoutFile)
+    .split(sep).join('/').replace(/\\.tsx$/, '');
+
+  return [{
+    name: entry.name,
+    identifier,
+    statement: `import ${identifier} from '${file}';`,
+  }];
+});
+
 const source = [
   '// AUTO-GENERATED FILE. DO NOT EDIT BY HAND.',
   '// Recreated by scripts/generate-mini-app-registry.mjs before dev and build.',
-  "import type { ComponentType } from 'react';",
+  "import type { ComponentType, ReactNode } from 'react';",
   ...imports.map((item) => item.statement),
+  ...layoutEntries.map((item) => item.statement),
   '',
   'export const MINI_APP_REGISTRY: Record<string, ComponentType<{ slug?: string[] }>> = {',
   ...registryEntries,
+  '};',
+  '',
+  'export const MINI_APP_LAYOUT_REGISTRY: Record<string, ComponentType<{ children: ReactNode }>> = {',
+  ...layoutEntries.map((item) => `  '${item.name}': ${item.identifier},`),
   '};',
   '',
 ].join('\n');
