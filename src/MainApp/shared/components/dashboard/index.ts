@@ -11,4 +11,4 @@ export { RightDrawer, type RightDrawerProps } from "./RightDrawer";
 export { Footer, type FooterProps } from "./Footer";
 export { MobileDrawer, type MobileDrawerProps } from "./MobileDrawer";
 export { Banner, type BannerProps } from "./Banner";
-export { type NavigationItem, type NavigationGroup, type SubTab, type DashboardLabData, type DashboardLabOrderStatus, type DashboardData, type DashboardOrderStatus } from "./types";
+export { type NavigationItem, type NavigationGroup, type SubTab } from "./types";
