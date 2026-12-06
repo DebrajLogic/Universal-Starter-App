@@ -13,7 +13,7 @@ import type {
 import { validateInsert, validateRecord, validateUpdate } from "@/DB/validation";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
 import { resolveMiniAppIdForCollection } from "@/MainApp/adapters/db";
-import { markSizeNeedsRecalculation, trackRecordChange, trackRequest, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
+import { markSizeNeedsRecalculation, trackRecordChange, trackRecordChanges, trackRequest, type UsageEvent } from "@/MainApp/adapters/db/usage-tracker";
 
 export { storage, MAX_STORAGE_FILE_BYTES } from "./adapters/storage";
 export type { StorageContract, StoredFileContent, StoredFileMetadata, StoreFileInput } from "./adapters/storage";
@@ -242,14 +242,14 @@ async function runAtomicDatabaseOperations(
   }
 
   for (const operation of operations) {
-    const target = await resolveDatabaseForCollection(operation.collection);
+    const targetApp = resolveMiniAppIdForCollection(operation.collection);
+    const targetAppId = MINI_APP_SWITCHES[targetApp]
+      ? targetApp
+      : "main-app";
 
-    if (
-      target.provider !== resolved.provider ||
-      target.appId !== resolved.appId
-    ) {
+    if (targetAppId !== resolved.appId) {
       throw new Error(
-        "One atomic update cannot span different database providers or mini-apps.",
+        "One atomic update cannot span different mini-apps.",
       );
     }
   }
@@ -264,12 +264,15 @@ async function runAtomicDatabaseOperations(
   try {
     const changes = await resolved.db.runAtomic(operations);
 
-    for (const change of changes) {
-      await updateTrackedSize(
-        resolved.provider,
-        change.collection,
-        change.before,
-        change.after,
+    try {
+      await trackRecordChanges(resolved.provider, changes);
+    } catch (error) {
+      console.error(
+        "[MainApp] Could not update database sizes after atomic checkout.",
+        error,
+      );
+      await markSizeNeedsRecalculation(resolved.provider).catch(
+        () => undefined,
       );
     }
 
