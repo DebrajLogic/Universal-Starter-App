@@ -1,6 +1,6 @@
 import "server-only";
 
-import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { MINI_APP_SWITCHES } from "@/mini-apps/mini_app_switches";
@@ -51,6 +51,17 @@ const FILE_PATH = path.join(
   "data",
   "database-usage.json",
 );
+// Append-only request history avoids rewriting the size snapshot for each call.
+const EVENTS_PATH = path.join(
+  process.cwd(),
+  "src",
+  "MainApp",
+  "data",
+  "database-usage-events.jsonl",
+);
+const MAX_SAVED_EVENTS = 10000;
+const MAX_EVENT_LOG_BYTES = 2 * 1024 * 1024;
+
 const EMPTY: UsageData = {
   schemaVersion: 3,
   autoCalculate: true,
@@ -158,18 +169,60 @@ function recordBytes(record: unknown): number {
   );
 }
 
-// Save each database request so dashboard history survives restarts.
+// Read the append-only history only when the dashboard asks for it.
+async function readEventLog(): Promise<UsageEvent[]> {
+  try {
+    const content = await readFile(EVENTS_PATH, "utf8");
+    return content
+      .split("\n")
+      .filter(Boolean)
+      .flatMap((line) => {
+        try {
+          const value: unknown = JSON.parse(line);
+          return value && typeof value === "object" &&
+            typeof (value as UsageEvent).timestamp === "number"
+            ? [value as UsageEvent]
+            : [];
+        } catch {
+          return [];
+        }
+      })
+      .slice(-MAX_SAVED_EVENTS);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw error;
+  }
+}
+
+// Save one small line per request. The size snapshot stays untouched.
 export async function trackRequest(event: UsageEvent): Promise<void> {
   await locked(async () => {
-    const data = await readData();
-    data.events.push(event);
+    await mkdir(path.dirname(EVENTS_PATH), { recursive: true });
+    await appendFile(
+      EVENTS_PATH,
+      JSON.stringify(event) + "\n",
+      { encoding: "utf8", mode: 0o600 },
+    );
 
-    // Keep the latest 10,000 events so this file stays small.
-    if (data.events.length > 10000) {
-      data.events.splice(0, data.events.length - 10000);
+    const fileStats = await stat(EVENTS_PATH);
+    if (fileStats.size <= MAX_EVENT_LOG_BYTES) return;
+
+    // Compact only after the log grows past its limit, not on every request.
+    const recentEvents = await readEventLog();
+    const temp = EVENTS_PATH + "." + randomUUID() + ".tmp";
+
+    try {
+      await writeFile(
+        temp,
+        recentEvents.map((item) => JSON.stringify(item)).join("\n") +
+          (recentEvents.length ? "\n" : ""),
+        { encoding: "utf8", mode: 0o600, flag: "wx" },
+      );
+      await rename(temp, EVENTS_PATH);
+    } catch (error) {
+      await unlink(temp).catch(() => undefined);
+      throw error;
     }
-
-    await writeData(data);
   });
 }
 
@@ -292,7 +345,17 @@ export async function saveDatabaseSize(
 
 // Read the saved snapshot without scanning provider records.
 export async function getUsageData(): Promise<UsageData> {
-  return locked(readData);
+  return locked(async () => {
+    const data = await readData();
+    const appendedEvents = await readEventLog();
+
+    // Merge old saved history with new events for the existing dashboard UI.
+    data.events = [...data.events, ...appendedEvents]
+      .sort((left, right) => left.timestamp - right.timestamp)
+      .slice(-MAX_SAVED_EVENTS);
+
+    return data;
+  });
 }
 
 // Save the admin's choice for automatic first-time calculation.
