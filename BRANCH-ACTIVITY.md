@@ -10,8 +10,8 @@ This file is the branch index for the project. It shows what each branch is for 
 
 | Branch | Purpose | Latest commit |
 |---|---|---|
-| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `fix(auth): run app cleanup before account deletion` |
-| [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Base branch for platform hardening. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: remove separate branch activity file` |
+| [`fix/platform-hardening`](https://github.com/DebrajLogic/Universal-Starter-App/tree/fix/platform-hardening) | Current working branch. Platform hardening: account cleanup, checkout safety, database performance, mini-app boundaries, route states and tests. | 6 Dec 2026 — `ci: validate ESLint config without running legacy rules` |
+| [`feat/guitar-simulator`](https://github.com/DebrajLogic/Universal-Starter-App/tree/feat/guitar-simulator) | Base branch for platform hardening. Branch created from commit `cbc1b78fc1798b158db70cb1c2ad2d1088bfb8a8`. Guitar simulator, audio engine, amp and pickup tuning. | 5 Dec 2026 — `docs: keep branch tracking in dedicated guide` |
 
 ## Feature Work
 
@@ -46,6 +46,28 @@ This file is the branch index for the project. It shows what each branch is for 
 | [`backup/feature-dashboard-lab-before-recovery-2026-12-01`](https://github.com/DebrajLogic/Universal-Starter-App/tree/backup/feature-dashboard-lab-before-recovery-2026-12-01) | Recovery snapshot taken before Dashboard Lab restoration work. | 1 Dec 2026 — `Block super admin route prerender for session check` |
 | [`backup/format-super-admin-dashboard-2026-12-01`](https://github.com/DebrajLogic/Universal-Starter-App/tree/backup/format-super-admin-dashboard-2026-12-01) | Recovery snapshot of the Super Admin dashboard formatting work. | 1 Dec 2026 — `Format migration status component` |
 | [`main`](https://github.com/DebrajLogic/Universal-Starter-App/tree/main) | Older baseline. Check the current working branch before using it as a starting point. | 3 Dec 2026 — `fix(whiteboard): pass prepared wire graph to store` |
+
+
+## Platform Hardening Notes
+
+- All implementation work stays on `fix/platform-hardening`; the base
+  `feat/guitar-simulator` branch remains unchanged.
+- Account deletion now runs registered mini-app cleanup and checks session
+  expiry before deletion.
+- Checkout uses atomic stock, order, and cart changes in Local JSON and
+  Appwrite. MongoDB is intentionally untouched because it is not configured.
+  A provider without atomic support fails safely instead of risking overselling.
+- Database settings resolve in one read. Local JSON reads use atomic snapshots.
+  Request history appends to its event log, and size updates batch together.
+- Mini-app boundaries now use the `@/MainApp` public entry. Ecommerce and
+  Resource Hub view orchestration lives under `/views`. Whiteboard's tightly
+  coupled canvas engines and Content Library's content editor/data modules are
+  recorded as explicit feature groups.
+- Dynamic mini-app and Control Center routes have loading and error states.
+  Guitar's MIDI editor has an isolated error boundary and playback timers clean
+  up on unmount.
+- Added platform guardrail tests and a GitHub Actions quality workflow.
+  The workflow checks architecture, TypeScript, and the new test suite.
 
 ## Working Rules
 
