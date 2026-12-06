@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { money } from "../../../shared/lib/formatters";
 import type { OrderItem } from "../orders.types";
-import { ProductArt } from "../../catalog/components/ProductArt";
+import { ProductArt } from "../../../shared/components/ProductArt";
 
 export function OrderItemsList({ items }: { items: OrderItem[] }) {
   return <div className="divide-y divide-color_3">
