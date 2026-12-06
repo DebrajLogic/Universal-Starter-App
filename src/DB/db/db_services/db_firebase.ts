@@ -331,7 +331,7 @@ export const db_firebase: DbContract = {
   // GET ALL
   // -----------------------------------------------
 
-  async getAll<T extends BaseRecord>(
+  async getAll<T = BaseRecord>(
     collection: string
   ): Promise<T[]> {
     const collectionPath = validateCollection(collection);
@@ -342,7 +342,7 @@ export const db_firebase: DbContract = {
         .get();
 
       return snapshot.docs.map((doc) =>
-        normalizeRecord<T>(doc)
+        normalizeRecord(doc) as T
       );
     });
   },
@@ -351,7 +351,7 @@ export const db_firebase: DbContract = {
   // GET BY ID
   // -----------------------------------------------
 
-  async getById<T extends BaseRecord>(
+  async getById<T = BaseRecord>(
     collection: string,
     id: string
   ): Promise<T | null> {
@@ -368,7 +368,7 @@ export const db_firebase: DbContract = {
         return null;
       }
 
-      return normalizeRecord<T>(snapshot);
+      return normalizeRecord(snapshot) as T;
     });
   },
 
