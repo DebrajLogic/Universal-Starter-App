@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { notify } from "@/MainApp";
-import { createReview, updateReview } from "../../reviews/reviews.actions";
+import { createReview, updateReview } from "../../features/reviews/reviews.actions";
 import { useEcommerceCart } from "../shared/components/EcommerceStateProvider";
 import { ProductArt } from "../shared/components/ProductArt";
 import type { Review } from "../../shared/types";
