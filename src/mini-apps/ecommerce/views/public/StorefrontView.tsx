@@ -1,6 +1,6 @@
 import { getStorefrontSignals } from "../../features/storefront/storefront.queries";
 import { EcommerceShell } from "../shared/components/EcommerceShell";
-import { StorefrontClient } from "../../features/storefront/components/StorefrontClient";
+import { StorefrontClient } from "./StorefrontClient";
 
 export async function StorefrontView({ slug = [] }: { slug?: string[] }) {
   const signals = await getStorefrontSignals();
