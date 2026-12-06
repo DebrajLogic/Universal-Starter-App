@@ -47,7 +47,7 @@ export const ReviewUpdateSchema = z.object({
   body: bodySchema.optional(),
 });
 
-export type Review = z.infer<typeof ReviewSchema>;
+export type { Review } from "../../shared/types";
 export type ReviewInput = z.infer<typeof ReviewInputSchema>;
 export type ReviewFormValue = { rating: number; body: string };
 export type ReviewRecord = Review;
