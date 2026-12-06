@@ -64,7 +64,7 @@ const layoutEntries = entries.flatMap((entry, index) => {
 
   const identifier = `MiniAppLayout_${toIdentifier(entry.name)}_${index}`;
   const file = './' + relative(miniAppsRoot, layoutFile)
-    .split(sep).join('/').replace(/\\.tsx$/, '');
+    .split(sep).join('/').replace(/\.tsx$/, '');
 
   return [{
     name: entry.name,
