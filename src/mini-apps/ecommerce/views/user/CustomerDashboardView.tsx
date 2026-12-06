@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/MainApp/server";
-import { notifications } from "@/shared/notifications";
+import { notifications } from "@/MainApp";
 import { getCustomerOrders } from "../../features/orders/orders.queries";
 import { getCustomerReviews } from "../../features/reviews/reviews.queries";
 import { CustomerAccountClient } from "./CustomerAccountClient";
