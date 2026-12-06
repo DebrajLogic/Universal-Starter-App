@@ -8,7 +8,7 @@ import { Button } from "./components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
 import { ResourceHubWorkspace } from "./views/workspace/ResourceHubWorkspace";
 import { ResourceHubLoading } from "./shared/components/ResourceHubLoading";
-import { getResourceHubData } from "./features/resources/resources.queries";
+import { getResourceHubData } from "./views/workspace/resources.queries";
 import styles from "./shared/lib/resource-hub.module.css";
 
 type ResourceHubAppProps = { slug?: string[] };
