@@ -270,9 +270,9 @@ async function runAtomicOperations(
 }
 
 export type LocalDatabase = {
-  getAll<T extends LocalRecord>(collection: string): Promise<T[]>;
-  getPage<T extends LocalRecord>(collection: string, offset: number, limit: number): Promise<T[]>;
-  getById<T extends LocalRecord>(collection: string, id: string): Promise<T | null>;
+  getAll<T = LocalRecord>(collection: string): Promise<T[]>;
+  getPage<T = LocalRecord>(collection: string, offset: number, limit: number): Promise<T[]>;
+  getById<T = LocalRecord>(collection: string, id: string): Promise<T | null>;
   insert<T extends Partial<LocalRecord>>(collection: string, data: T): Promise<T & LocalRecord>;
   update<T extends object>(collection: string, id: string, data: T): Promise<T & LocalRecord>;
   remove(collection: string, id: string): Promise<void>;
@@ -285,15 +285,15 @@ export type LocalDatabase = {
 export const localJsonDb = new Proxy({} as LocalDatabase, {
   get(_target, property: string | symbol) {
     if (typeof property !== "string") return undefined;
-    if (property === "getAll") return <T extends LocalRecord>(name: string) => makeCollection<T>(name).get();
+    if (property === "getAll") return <T = LocalRecord>(name: string) => makeCollection<LocalRecord>(name).get() as Promise<T[]>;
     // Local JSON is one file, so read the collection once and return the requested slice.
-    if (property === "getPage") return async <T extends LocalRecord>(name: string, offset: number, limit: number) => {
-      const rows = await makeCollection<T>(name).get();
+    if (property === "getPage") return async <T = LocalRecord>(name: string, offset: number, limit: number) => {
+      const rows = await makeCollection<LocalRecord>(name).get();
       const safeOffset = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
       const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.floor(limit)) : rows.length || 1;
-      return rows.slice(safeOffset, safeOffset + safeLimit);
+      return rows.slice(safeOffset, safeOffset + safeLimit) as T[];
     };
-    if (property === "getById") return <T extends LocalRecord>(name: string, id: string) => makeCollection<T>(name).getById(id);
+    if (property === "getById") return <T = LocalRecord>(name: string, id: string) => makeCollection<LocalRecord>(name).getById(id) as Promise<T | null>;
     if (property === "insert") return <T extends Partial<LocalRecord>>(name: string, input: T) => makeCollection<LocalRecord>(name).create(input) as Promise<T & LocalRecord>;
     if (property === "update") return <T extends object>(name: string, id: string, input: T) => makeCollection<LocalRecord>(name).update(id, input) as Promise<T & LocalRecord>;
     if (property === "remove") return (name: string, id: string) => makeCollection(name).delete(id);
