@@ -3,7 +3,7 @@
 // SA-GATHER-TIPS-VIEW
 // Keep practical advice separate from raw ideas so useful guidance is easy to find.
 import { Lightbulb } from "lucide-react";
-import { ResourceGrid } from "../../shared/components/ResourceGrid";
+import { ResourceGrid } from "../shared/components/ResourceGrid";
 import type { ResourceHubViewProps } from "../shared/types/view.types";
 
 export function TipsView(props: ResourceHubViewProps) {
