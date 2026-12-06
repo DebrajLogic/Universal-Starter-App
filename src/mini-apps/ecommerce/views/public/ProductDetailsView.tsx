@@ -2,7 +2,7 @@ import { auth } from "@/MainApp/server";
 import { getProductReviewContext } from "../../features/reviews/reviews.queries";
 import { getProductById } from "../../features/products/products.queries";
 import { EcommerceShell } from "../shared/components/EcommerceShell";
-import { ProductDetailsClient } from "../../features/products/components/ProductDetailsClient";
+import { ProductDetailsClient } from "./ProductDetailsClient";
 
 export async function ProductDetailsView({ productId, slug = [] }: { productId: string; slug?: string[] }) {
   const [user, reviewContext, product] = await Promise.all([
