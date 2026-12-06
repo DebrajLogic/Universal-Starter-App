@@ -16,7 +16,7 @@ import { CategoryRevenueList } from "../../../../features/analytics/components/C
 import { BestSellerList } from "../../../../features/analytics/components/BestSellerList";
 import { OrderStatusBreakdown } from "../../../../features/analytics/components/OrderStatusBreakdown";
 import { money } from "../../../../shared/lib/formatters";
-import { DashboardStatCard } from "@/MainApp/ui";
+import { DashboardStatCard } from "@/MainApp";
 import { Shell as DashboardWorkspaceShell } from "@/MainApp";
 
 type WorkspaceTab = "overview" | "products" | "orders" | "reviews" | "analytics";
