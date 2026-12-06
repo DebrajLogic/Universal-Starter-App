@@ -10,12 +10,12 @@ import { revalidatePath } from "next/cache";
 import { auth, db, notifications } from "@/MainApp";
 import type { DbAtomicOperation } from "@/MainApp";
 import type { CartLine, CartRecord, Product } from "../../shared/types";
-import { CartRecordSchema } from "../cart/cart.types";
-import { ProductSchema } from "../products/products.types";
-import type { OrderItem, OrderRecord } from "../orders/orders.types";
+import { CartRecordSchema, ProductSchema } from "../../shared/record-schemas";
+
+import type { OrderItem, OrderRecord } from "../../shared/types";
 import type { CheckoutDeliveryDetails } from "./checkout.types";
 import { CheckoutInputSchema } from "./checkout.types";
-import { getCartIdentity } from "../cart/cart-owner";
+import { getCartIdentity } from "../../shared/cart-owner";
 
 // ============================================================================
 // CHECKOUT
