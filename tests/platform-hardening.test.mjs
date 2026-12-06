@@ -35,8 +35,16 @@ function checkLayer(appName, fromLayer, fromFeature, targetSegments) {
   if (localUiKit) return null;
 
   if (fromLayer === "features") {
-    const featureGroup = (name) =>
-      appName === "whiteboard" ? "whiteboard-core" : name;
+    const featureGroup = (name) => {
+      if (appName === "whiteboard") return "whiteboard-core";
+      if (
+        appName === "content-library" &&
+        ["content", "content-editor"].includes(name)
+      ) {
+        return "content-editor";
+      }
+      return name;
+    };
     const sameFeature =
       targetLayer === "features" &&
       featureGroup(targetSegments[1]) === featureGroup(fromFeature);
