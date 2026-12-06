@@ -218,7 +218,7 @@ export const db_mongodb: DbContract = {
   // Get All Records
   // ----------------------------------------------
 
-  async getAll<T extends BaseRecord>(
+  async getAll<T = BaseRecord>(
     collection: string
   ): Promise<T[]> {
     const col = await getReadCollection(collection);
@@ -237,7 +237,7 @@ export const db_mongodb: DbContract = {
   },
 
   // Read a small slice for scans and reports instead of loading a full collection.
-  async getPage<T extends BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
+  async getPage<T = BaseRecord>(collection: string, offset: number, limit: number): Promise<T[]> {
     const col = await getReadCollection(collection);
     const safeOffset = Math.max(0, Math.floor(offset));
     const safeLimit = Math.min(500, Math.max(1, Math.floor(limit)));
@@ -251,7 +251,7 @@ export const db_mongodb: DbContract = {
   // Get Record By ID
   // ----------------------------------------------
 
-  async getById<T extends BaseRecord>(
+  async getById<T = BaseRecord>(
     collection: string,
     id: string
   ): Promise<T | null> {
