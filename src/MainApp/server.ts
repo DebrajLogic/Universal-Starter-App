@@ -82,23 +82,26 @@ function providerCollectionId(collection: string): string { return collection; }
 async function resolveDatabaseForCollection(collection: string) {
   const appId = resolveMiniAppIdForCollection(collection);
   const app = MINI_APP_SWITCHES[appId];
-  const global = await providerSettings.get();
-  if (app) {
-    const settings = await providerSettings.getMiniApp(appId, {
-      enabled: app.enabled, database: global.database, auth: "local_session",
-    });
-    return {
-      db: await getActiveDatabase(settings.database),
-      provider: settings.database,
-      appId,
-      enabled: global.availableDatabases.includes(settings.database),
-    };
-  }
+  const settings = await providerSettings.getResolved(
+    appId,
+    app
+      ? {
+          enabled: app.enabled,
+          database: "local-json",
+          auth: "local_session",
+        }
+      : undefined,
+  );
+  const provider = settings.miniApp?.database ?? settings.global.database;
+  const enabled =
+    (!settings.miniApp || settings.miniApp.enabled) &&
+    settings.global.availableDatabases.includes(provider);
+
   return {
-    db: await getActiveDatabase(global.database),
-    provider: global.database,
-    appId: "main-app",
-    enabled: global.availableDatabases.includes(global.database),
+    db: await getActiveDatabase(provider),
+    provider,
+    appId: app ? appId : "main-app",
+    enabled,
   };
 }
 
