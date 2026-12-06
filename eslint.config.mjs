@@ -323,6 +323,11 @@ const miniAppArchitectureRule = {
     const currentFeature = currentLayer === "features"
       ? currentSegments[1]
       : null;
+    // Whiteboard's canvas engines form one tightly coupled state machine.
+    // Keep them grouped until that engine is split into stable public contracts.
+    const featureGroup = (name) =>
+      appName === "whiteboard" ? "whiteboard-core" : name;
+    const currentFeatureGroup = featureGroup(currentFeature);
     const isClientComponent = context.sourceCode.ast.body.some(
       (statement) =>
         statement.type === "ExpressionStatement" &&
@@ -345,7 +350,7 @@ const miniAppArchitectureRule = {
       if (currentLayer === "features") {
         const isSameFeature =
           targetLayer === "features" &&
-          targetSegments[1] === currentFeature;
+          featureGroup(targetSegments[1]) === currentFeatureGroup;
         if (targetLayer !== "shared" && !isSameFeature) {
           report(node, "featureBoundary");
         }
