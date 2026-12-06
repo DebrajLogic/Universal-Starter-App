@@ -6,7 +6,7 @@ import { Profile } from "./components/Profile";
 import { Notifications, type AccountNotification } from "./components/Notifications";
 import { Security } from "./components/Security";
 import { Appearance } from "./components/Appearance";
-import { notify } from "@/shared/plugins/toast/ToastPlugin";
+import { notify } from "@/MainApp";
 
 export type MyAccountSection = "overview" | "orders" | "notifications" | "settings";
 export type MyAccountSettingsSection = "general" | "appearance" | "security" | "notifications";
