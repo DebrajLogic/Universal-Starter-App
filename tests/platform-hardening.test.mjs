@@ -198,6 +198,7 @@ test("Local JSON and Appwrite support atomic checkout; MongoDB stays unchanged",
 
   assert.match(localDb, /runAtomicOperations/);
   assert.match(appwrite, /runAtomicAppwriteOperations/);
+  assert.match(appwrite, /operations\.length > 100/);
   assert.doesNotMatch(mongo, /runAtomic/);
 });
 
