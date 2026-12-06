@@ -34,14 +34,14 @@ export type DbAtomicChange = {
 };
 
 export interface DbContract {
-  getAll<T extends BaseRecord>(collection: string): Promise<T[]>;
+  getAll<T = BaseRecord>(collection: string): Promise<T[]>;
   /** Optional cursor-style page used by large database scans. */
-  getPage?<T extends BaseRecord>(
+  getPage?<T = BaseRecord>(
     collection: string,
     offset: number,
     limit: number,
   ): Promise<T[]>;
-  getById<T extends BaseRecord>(
+  getById<T = BaseRecord>(
     collection: string,
     id: string,
   ): Promise<T | null>;
